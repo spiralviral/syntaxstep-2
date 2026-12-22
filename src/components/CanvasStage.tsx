@@ -427,6 +427,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onSnapshot={handleSnapshot}
+        snapshotStatus={snapshotStatus}
         onToggleFullscreen={handleToggleFullscreen}
       />
 
@@ -440,6 +441,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         exportElapsed={exporter.exportElapsed}
         exportError={exporter.exportError}
         exportedVideo={exporter.exportedVideo}
+        outputFolderName={outputFolderName}
+        onSaveExport={handleSaveExport}
         trackDurationSec={trackDurationSec}
         onVisualChange={onVisualChange}
         onExportConfigChange={onExportConfigChange}
