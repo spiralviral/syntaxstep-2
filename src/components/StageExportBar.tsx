@@ -132,7 +132,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   };
 
   return (
-    <div className="shrink-0 bg-[#000000]">
+    <div className="vintage-export-panel shrink-0 bg-[#000000]">
       {/* Slim Live Video Export Progress Bar */}
       {isExportingVideo && (
         <div className="px-3 py-1.5 border-b border-[#ffffff] bg-[#000000]">
