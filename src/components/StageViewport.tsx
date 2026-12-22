@@ -21,13 +21,14 @@ interface StageViewportProps {
   onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onPointerLeave: () => void;
   onSnapshot: () => void;
+  snapshotStatus?: string;
   onToggleFullscreen: () => void;
 }
 
 export const StageViewport: React.FC<StageViewportProps> = ({
   stageWrapperRef, frameRef, canvasRef, fillHeight, compact, isFullscreen, inverted,
   aspectNumeric, aspectRatio, maxStageHeight, pointer, isExportingVideo, exportElapsed,
-  targetDuration, dimsLabel, onPointerMove, onPointerLeave, onSnapshot, onToggleFullscreen,
+  targetDuration, dimsLabel, onPointerMove, onPointerLeave, onSnapshot, snapshotStatus, onToggleFullscreen,
 }) => (
 <div
   ref={stageWrapperRef}
@@ -94,6 +95,12 @@ export const StageViewport: React.FC<StageViewportProps> = ({
         >
           {pointer.x.toFixed(2)}, {pointer.y.toFixed(2)}
         </div>
+      </div>
+    )}
+
+    {snapshotStatus && (
+      <div role="status" className="absolute top-3 right-3 z-10 border border-[#ff0000] bg-[#000000] px-2 py-1 font-mono text-[9px] uppercase text-[#ffffff]">
+        {snapshotStatus}
       </div>
     )}
 
