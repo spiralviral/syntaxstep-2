@@ -4,7 +4,11 @@
     "strict": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
-    "noEmit": true
+    "noEmit": true,
+    "types": [
+      "vite/client",
+      "node"
+    ]
   },
   "include": [
     "src/audio/beatTimeline.ts",
@@ -16,5 +20,8 @@
     "tests/trackAnalyzer.test.ts",
     "tests/transportController.test.ts"
   ],
-  "exclude": ["dist", "node_modules"]
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
 }
