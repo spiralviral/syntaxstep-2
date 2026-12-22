@@ -45,6 +45,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER OUT" width={104} height={48} showReadout={false} />
+          <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={14} height={48} showReadout={false} />
           <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
           <button
             type="button"
