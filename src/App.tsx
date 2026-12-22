@@ -29,6 +29,8 @@ import { normalizePatch } from './utils/normalizePatch';
 import { loadCustomPresets, loadInitialPatch } from './utils/localStudioStorage';
 import { VISUAL_STYLES } from './visuals/catalog';
 
+const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
+const STORAGE_ACTIVE_PATCH = 'syntaxstep_active_patch_v2';
 const STORAGE_BPM_LOCKED = 'syntaxstep_bpm_locked_v1';
 
 const NAV_ITEMS: { id: AppView; label: string }[] = [
