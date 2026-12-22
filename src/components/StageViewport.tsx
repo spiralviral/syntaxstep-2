@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Camera, Maximize2, Minimize2 } from 'lucide-react';
 import { formatDuration } from '../utils/exporter';
 import { VintageIndicator, VintageMeter } from './vintage';
@@ -39,11 +39,10 @@ export const StageViewport: React.FC<StageViewportProps> = ({
   targetDuration, dimsLabel, onPointerMove, onPointerLeave, onSnapshot, snapshotStatus, onToggleFullscreen,
   meterRms = 0, meterPeak = 0,
 }) => {
-  const measureRef = useRef<HTMLDivElement | null>(null);
   const [frameSize, setFrameSize] = useState<FrameSize>({ width: 0, height: 0 });
 
   useEffect(() => {
-    const viewport = measureRef.current;
+    const viewport = stageWrapperRef.current;
     if (!fillHeight || isFullscreen || !viewport) return;
 
     const measure = () => {
@@ -65,14 +64,11 @@ export const StageViewport: React.FC<StageViewportProps> = ({
     observer.observe(viewport);
     measure();
     return () => observer.disconnect();
-  }, [aspectNumeric, fillHeight, isFullscreen]);
+  }, [aspectNumeric, fillHeight, isFullscreen, stageWrapperRef]);
 
   return (
 <div
-  ref={(node) => {
-    measureRef.current = node;
-    stageWrapperRef.current = node;
-  }}
+  ref={stageWrapperRef}
   className={`w-full flex items-center justify-center bg-[#000000] relative ${
     fillHeight
       ? 'flex-1 min-h-[min(58vh,560px)] border-b border-[#ffffff] p-2'
