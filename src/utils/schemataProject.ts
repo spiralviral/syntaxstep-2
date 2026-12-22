@@ -1,0 +1,69 @@
+import type { StudioPatch, TrackReactiveSettings } from '../types';
+
+export const SCHEMATA_FORMAT = 'schemata-project';
+export const SCHEMATA_VERSION = 1;
+
+export interface SchemataProject {
+  format: typeof SCHEMATA_FORMAT;
+  version: typeof SCHEMATA_VERSION;
+  savedAt: string;
+  project: {
+    patch: StudioPatch;
+    customPresets: StudioPatch[];
+    bpmLocked: boolean;
+    trackSettings: TrackReactiveSettings;
+  };
+}
+
+export function createSchemataProject(project: SchemataProject['project']): SchemataProject {
+  return {
+    format: SCHEMATA_FORMAT,
+    version: SCHEMATA_VERSION,
+    savedAt: new Date().toISOString(),
+    project,
+  };
+}
+
+export function serializeSchemataProject(project: SchemataProject): string {
+  return JSON.stringify(project, null, 2);
+}
+
+export function parseSchemataProject(source: string): SchemataProject {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    throw new Error('This .schemata file is not valid JSON.');
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('This file does not contain a Schemata project.');
+  }
+
+  const document = parsed as Partial<SchemataProject>;
+  if (document.format !== SCHEMATA_FORMAT) {
+    throw new Error('This file is not a Schemata project (.schemata).');
+  }
+  if (document.version !== SCHEMATA_VERSION) {
+    throw new Error(`Unsupported Schemata project version: ${String(document.version)}.`);
+  }
+
+  const project = document.project;
+  if (
+    !project ||
+    !project.patch ||
+    !project.patch.patterns ||
+    !project.patch.synth ||
+    !project.patch.visual ||
+    !Array.isArray(project.customPresets) ||
+    typeof project.bpmLocked !== 'boolean' ||
+    !project.trackSettings ||
+    typeof project.trackSettings.gain !== 'number' ||
+    typeof project.trackSettings.sensitivity !== 'number' ||
+    typeof project.trackSettings.loopEnabled !== 'boolean' ||
+    ![0.5, 1, 2].includes(project.trackSettings.bpmMultiplier)
+  ) {
+    throw new Error('The Schemata project is missing required studio data.');
+  }
+
+  return document as SchemataProject;
+}
