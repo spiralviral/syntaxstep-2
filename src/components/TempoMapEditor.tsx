@@ -110,7 +110,6 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
           {tempoMode === 'dynamic' ? `LIVE ${activeTempo.toFixed(1)} BPM` : 'One constant clock'}
         </span>
         <button type="button" onClick={addPoint} disabled={!canAdd}
-          title="Add a new point where the song changes tempo. You can edit its time and BPM below."
           className="ml-auto inline-flex items-center gap-1 px-2 py-1 border border-[#ffffff] font-mono text-[8px] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
           title="Insert a tempo breakpoint in the largest open section"
         >
@@ -118,8 +117,8 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
         </button>
       </div>
 
-      <div className="border-y border-[#ffffff] bg-[#000000]">
-        <svg viewBox="0 0 1000 72" preserveAspectRatio="none" className="block w-full h-[50px]" role="img" title="The red steps show the song tempo over time. White dots mark editable tempo changes."
+      <div className="border-y border-[#ffffff] bg-[#000000]" title="The red steps show the song tempo over time. White dots mark editable tempo changes.">
+        <svg viewBox="0 0 1000 72" preserveAspectRatio="none" className="block w-full h-[50px]" role="img"
           aria-label={`Tempo map from ${points[0].bpm} BPM to ${points[points.length - 1].bpm} BPM`}
         >
           {[14, 38, 62].map((y) => <line key={y} x1="0" x2="1000" y1={y} y2={y} stroke="#ffffff" strokeOpacity="0.18" strokeDasharray="4 8" />)}
