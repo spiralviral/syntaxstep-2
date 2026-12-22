@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true
+  },
+  "include": [
+    "src/audio/beatTimeline.ts",
+    "src/audio/trackAnalysisCore.ts",
+    "src/audio/trackAnalyzer.ts",
+    "src/audio/trackKey.ts",
+    "src/audio/transportController.ts",
+    "src/audio/trackAnalysis.worker.ts",
+    "tests/trackAnalyzer.test.ts",
+    "tests/transportController.test.ts"
+  ],
+  "exclude": ["dist", "node_modules"]
+}
