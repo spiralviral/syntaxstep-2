@@ -67,7 +67,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                     onClick={() => onAudition(ch)}
                     title={`Trigger ${meta.name}`}
                     aria-label={`Trigger ${meta.name}`}
-                    className="p-1 border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer shrink-0"
+                    className="p-1.5 border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer shrink-0"
                   >
                     <Volume2 className="w-2.5 h-2.5" />
                   </button>
@@ -120,7 +120,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
 
               {/* Interactive Step Strip */}
               <div
-                className="grid gap-[2px] h-[18px] items-center"
+                className="grid gap-[2px] h-7 items-center"
                 style={{ gridTemplateColumns: `repeat(${patch.stepCount}, minmax(0, 1fr))` }}
               >
                 {steps.map((s, idx) => {
