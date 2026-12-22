@@ -45,7 +45,7 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#d0d0d0" />
+            <stop offset="1" stopColor="#ffffff" />
           </linearGradient>
         </defs>
         <rect x="2" y="2" width="216" height="108" rx="5" fill={`url(#${gradientId})`} />
