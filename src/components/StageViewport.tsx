@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Camera, Maximize2, Minimize2 } from 'lucide-react';
 import { formatDuration } from '../utils/exporter';
-import { VintageIndicator, VintageMeter } from './vintage';
 
 interface FrameSize {
   width: number;
@@ -29,15 +28,12 @@ interface StageViewportProps {
   onSnapshot: () => void;
   snapshotStatus?: string;
   onToggleFullscreen: () => void;
-  meterRms?: number;
-  meterPeak?: number;
 }
 
 export const StageViewport: React.FC<StageViewportProps> = ({
   stageWrapperRef, frameRef, canvasRef, fillHeight, compact, isFullscreen, inverted,
   aspectNumeric, aspectRatio, maxStageHeight, pointer, isExportingVideo, exportElapsed,
   targetDuration, dimsLabel, onPointerMove, onPointerLeave, onSnapshot, snapshotStatus, onToggleFullscreen,
-  meterRms = 0, meterPeak = 0,
 }) => {
   const [frameSize, setFrameSize] = useState<FrameSize>({ width: 0, height: 0 });
 
@@ -112,16 +108,6 @@ export const StageViewport: React.FC<StageViewportProps> = ({
     }
   >
     <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
-    <div
-      className="absolute top-2 right-2 z-20 flex items-center gap-1.5 border border-[#ffffff] bg-[#000000]/90 p-1.5"
-      aria-label="Live output signal meters"
-      title="These meters show how loud the visualizer output is. The red PEAK light warns when the sound is close to clipping."
-    >
-      <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="OUT" width={66} height={30} showReadout={false} />
-      <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={9} height={30} showReadout={false} />
-      <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
-    </div>
-
     {pointer.inside && (
       <div className="pointer-events-none absolute inset-0">
         <div
