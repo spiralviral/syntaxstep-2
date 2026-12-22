@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { BUILTIN_PRESETS } from '../src/data/presets';
 import { validateStudioPatch } from '../src/utils/validateStudioPatch';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import {
