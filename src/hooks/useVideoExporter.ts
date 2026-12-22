@@ -69,6 +69,8 @@ export function useVideoExporter({
 
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportElapsed, setExportElapsed] = useState(0);
+  const [exportPhase, setExportPhase] = useState<'idle' | 'capturing' | 'rendering'>('idle');
+  const [exportProgressPct, setExportProgressPct] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportedVideo, setExportedVideo] = useState<ExportedVideoInfo | null>(null);
   const exportedUrlRef = useRef<string | null>(null);
@@ -112,9 +114,11 @@ export function useVideoExporter({
       } catch {
         cleanupVideoStream();
         setIsExportingVideo(false);
+        setExportPhase('idle');
       }
     } else if (!rec) {
       setIsExportingVideo(false);
+      setExportPhase('idle');
     }
   }, [cleanupVideoStream]);
 
@@ -151,6 +155,8 @@ export function useVideoExporter({
     };
     recorder.onstop = async () => {
       setExportElapsed(0);
+      setExportPhase('rendering');
+      setExportProgressPct(0);
       const captured = logRef.current;
       const initVis = initialVisualRef.current;
       const durationSec = captured.length > 1 ? captured[captured.length - 1].t / 1000 : 0;
@@ -166,7 +172,10 @@ export function useVideoExporter({
           initialSeed: initVis?.seed,
           initialAutomataRule: initVis?.automataRule,
           keepTempFileName: activeTempFileRef.current ?? undefined,
-          onProgress: setExportElapsed,
+          onProgress: (seconds) => {
+            setExportElapsed(seconds);
+            setExportProgressPct(Math.min(100, (seconds / Math.max(0.1, durationSec)) * 100));
+          },
           cancelled: () => cancelRef.current,
         });
         const warnings: string[] = [];
@@ -208,11 +217,14 @@ export function useVideoExporter({
       initialVisualRef.current = null;
       exportRecorderRef.current = null;
       setIsExportingVideo(false);
+      setExportPhase('idle');
     };
     exportStartTimeRef.current = 0;
     exportLastTickUiRef.current = 0;
     exportLastPushRef.current = 0;
     setExportElapsed(0);
+    setExportProgressPct(0);
+    setExportPhase('capturing');
     setIsExportingVideo(true);
     exportActiveRef.current = false;
     recorder.onstart = () => {
@@ -300,6 +312,8 @@ export function useVideoExporter({
     exportFrameCounterRef,
     isExportingVideo,
     exportElapsed,
+    exportPhase,
+    exportProgressPct,
     setExportElapsed,
     exportError,
     exportedVideo,
