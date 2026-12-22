@@ -231,7 +231,7 @@ export default function App() {
   return (
     <div
       className={`vintage-console bg-[#000000] text-[#ffffff] flex flex-col ${
-        isStage ? 'min-h-screen xl:h-screen xl:overflow-hidden' : 'min-h-screen'
+        isStage ? 'min-h-screen' : 'min-h-screen'
       }`}
     >
       {/* Strict 3-Zone Top Bar — pure black, white, red */}
@@ -302,14 +302,14 @@ export default function App() {
       <main
         className={`vintage-console__main flex-1 min-h-0 w-full ${
           isStage
-            ? 'overflow-y-auto xl:overflow-hidden flex flex-col'
+            ? 'overflow-visible flex flex-col'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
         }`}
       >
         {isStage && (
-          <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
-            <div className="vintage-console__left min-w-0 min-h-0 flex flex-col border-b xl:border-b-0 xl:border-r border-[#ffffff]">
+            <div className="vintage-console__left min-w-0 flex flex-col border-b lg:border-b-0 lg:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -338,13 +338,15 @@ export default function App() {
             </div>
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
-            <aside className="vintage-console__side min-w-0 min-h-0 flex flex-col overflow-y-auto xl:overflow-hidden">
+            <aside className="vintage-console__side min-w-0 flex flex-col">
               <TrackDeck
                 sourceMode={track.sourceMode}
                 trackPlayer={track.trackPlayerRef.current!}
                 analysis={track.trackAnalysis}
                 trackSettings={track.trackSettings}
                 patch={patch}
+                bpmLocked={bpmLocked}
+                onUpdateTempoMap={track.handleUpdateTempoMap}
                 onPatchChange={handlePatchChange}
                 onVisualChange={handleVisualChange}
                 isTrackPlaying={track.isTrackPlaying}
@@ -373,7 +375,6 @@ export default function App() {
                 onApplySeed={handleApplySeed}
                 onLoadPreset={loadPreset}
                 onDeleteCustomPreset={handleDeleteCustomPreset}
-                onPatchChange={handlePatchChange}
               />
             </aside>
           </div>
@@ -422,7 +423,7 @@ export default function App() {
 
       <footer
         className={`border-t border-[#ffffff] px-6 lg:px-8 py-4 text-xs text-[#ffffff] flex-wrap items-center justify-between gap-4 ${
-          isStage ? 'flex xl:hidden' : 'flex'
+          isStage ? 'flex lg:hidden' : 'flex'
         }`}
       >
         <span>SYNTAXSTEP · 6-voice audiovisual synthesizer, track BPM analyzer &amp; 4K 60fps studio</span>

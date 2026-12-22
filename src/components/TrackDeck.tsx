@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Pause, Play, Square, Trash2, Upload, X } from 'lucide-react';
-import { buildEffectiveBeatGrid, getTrackBeatPosition } from '../audio/beatTimeline';
+import { buildEffectiveBeatGrid, getTempoAtTime, getTrackBeatPosition } from '../audio/beatTimeline';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
 import {
   AudioSourceMode,
@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { formatDuration } from '../utils/exporter';
 import { TrackWaveform } from './TrackWaveform';
+import { TempoMapEditor } from './TempoMapEditor';
 import { VintageKnob, VintageToggle } from './VintageControls';
 import { VintageSelector } from './vintage';
 
@@ -20,6 +21,8 @@ interface TrackDeckProps {
   analysis: TrackAnalysis | null;
   trackSettings: TrackReactiveSettings;
   patch: StudioPatch;
+  bpmLocked: boolean;
+  onUpdateTempoMap: (next: TrackAnalysis['tempoMap']) => void;
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   isTrackPlaying: boolean;
@@ -51,6 +54,8 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   analysis,
   trackSettings,
   patch,
+  bpmLocked,
+  onUpdateTempoMap,
   onPatchChange,
   onVisualChange,
   isTrackPlaying,
@@ -80,14 +85,44 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   };
 
   const timeline = useMemo(
-    () => (analysis ? buildEffectiveBeatGrid(analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar) : null),
-    [analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar]
+    () => (analysis ? buildEffectiveBeatGrid(
+      analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar,
+      trackSettings.tempoMode ?? 'flat', trackSettings.flatBpm
+    ) : null),
+    [analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar, trackSettings.tempoMode, trackSettings.flatBpm]
   );
   const effectiveBpm = timeline?.effectiveBpm ?? 0;
   const pos = timeline ? getTrackBeatPosition(timeline, playheadSec) : null;
   const barNum = pos?.barNumber ?? 1;
   const beatInBar = pos?.beatInBar ?? 1;
   const playheadBpm = pos?.effectiveBpm ?? effectiveBpm;
+  const activeTempoIndex = analysis
+    ? analysis.tempoMap.reduce((active, point, index) => point.timeSec <= playheadSec ? index : active, 0)
+    : 0;
+  const lastDynamicSyncRef = useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (!analysis || !isTrackPlaying || sourceMode === 'synth' || trackSettings.tempoMode !== 'dynamic') {
+      lastDynamicSyncRef.current = null;
+      return;
+    }
+    const syncKey = activeTempoIndex + ':' + playheadBpm.toFixed(1);
+    if (lastDynamicSyncRef.current !== syncKey) {
+      lastDynamicSyncRef.current = syncKey;
+      onSyncPatchBpm(playheadBpm);
+    }
+  }, [analysis, isTrackPlaying, sourceMode, trackSettings.tempoMode, activeTempoIndex, playheadBpm, onSyncPatchBpm]);
+
+  const handleSelectTempoMode = (mode: 'flat' | 'dynamic') => {
+    if (!analysis) return;
+    onUpdateTrackSettings({ tempoMode: mode });
+    const baseBpm = mode === 'dynamic'
+      ? getTempoAtTime(analysis.tempoMap, playheadSec, analysis.bpm)
+      : trackSettings.flatBpm ?? analysis.tempoMap[0]?.bpm ?? analysis.bpm;
+    onSyncPatchBpm(baseBpm * trackSettings.bpmMultiplier);
+  };
+
+  const handleFlatBpmChange = (bpm: number) => onUpdateTrackSettings({ flatBpm: bpm });
   const frameIndex = analysis
     ? Math.max(0, Math.min(analysis.frameLow.length - 1, Math.floor(playheadSec / analysis.hopSec)))
     : 0;
@@ -98,7 +133,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   ] : [];
   const formatBpm = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(1);
   const masterControls = (
-    <div className={analysis ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border border-[#ffffff] p-2" : "flex justify-end border border-[#ffffff] p-2"}>
+    <div className="border border-[#ffffff] bg-[#000000] p-2 space-y-2">
       {analysis && (
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-1 mb-1 font-mono text-[8px] tracking-wider text-[#ff0000]">
@@ -119,10 +154,11 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           </div>
         </div>
       )}
-      <div className="flex items-center gap-1 border-l border-[#ffffff] pl-2">
+      <div className="grid grid-cols-4 gap-1 border-t border-[#ffffff] pt-2">
         <VintageKnob label="Master" value={Math.round(patch.masterVolume * 100)} min={0} max={100} step={1} defaultValue={80} displayValue={Math.round(patch.masterVolume * 100) + '%'} size={36} variant="chrome" onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))} />
         <VintageKnob label="Density" value={Math.round(patch.visual.complexity * 100)} min={0} max={100} step={1} defaultValue={65} displayValue={Math.round(patch.visual.complexity * 100) + '%'} size={36} variant="roland" onChange={(v) => onVisualChange({ complexity: v / 100 })} />
         <VintageKnob label="Zoom" value={Math.round(patch.visual.vectorScale * 100)} min={45} max={140} step={1} defaultValue={85} displayValue={Math.round(patch.visual.vectorScale * 100) + '%'} size={36} variant="bakelite" onChange={(v) => onVisualChange({ vectorScale: v / 100 })} />
+        <VintageKnob label="Tempo" value={patch.bpm} min={40} max={240} step={0.1} defaultValue={128} displayValue={formatBpm(patch.bpm)} size={36} variant="moog" lockedBadge={bpmLocked} onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))} />
       </div>
     </div>
   );
@@ -324,6 +360,17 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             compact={compact}
           />
 
+          <TempoMapEditor
+            tempoMap={analysis.tempoMap}
+            tempoMode={trackSettings.tempoMode ?? 'flat'}
+            flatBpm={trackSettings.flatBpm ?? analysis.tempoMap[0]?.bpm ?? analysis.bpm}
+            durationSec={analysis.durationSec}
+            playheadSec={playheadSec}
+            onTempoMapChange={onUpdateTempoMap}
+            onFlatBpmChange={handleFlatBpmChange}
+            onSelectMode={handleSelectTempoMode}
+          />
+
           {masterControls}
 
           {/* Compact Readouts + Multiplier + Track Knobs */}
@@ -416,7 +463,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
               onClick={() => onSyncPatchBpm(playheadBpm)}
               className="px-2 py-0.5 border border-[#ff0000] bg-[#000000] text-[#ff0000] hover:bg-[#ff0000] hover:text-[#ffffff] cursor-pointer whitespace-nowrap"
             >
-              Sync {formatBpm(playheadBpm)} BPM
+              Sync once · {formatBpm(playheadBpm)} BPM
             </button>
           </div>
         </div>

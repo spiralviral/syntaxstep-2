@@ -3,7 +3,7 @@ import { Dices, Trash2 } from 'lucide-react';
 import { ALL_CHANNELS, CHANNEL_META } from '../data/presets';
 import { AppView, ChannelId, StudioPatch } from '../types';
 import { generateSeedCode } from '../utils/prng';
-import { VintageFader, VintageKnob, VintageToggle } from './VintageControls';
+import { VintageFader, VintageToggle } from './VintageControls';
 import { VintageIndicator, VintageMeter, VintagePushButton } from './vintage';
 
 interface StageMatrixRackProps {
@@ -209,10 +209,9 @@ interface StageSideRackProps {
   onApplySeed: (seed: string) => void;
   onLoadPreset: (preset: StudioPatch) => void;
   onDeleteCustomPreset: (id: string) => void;
-  onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
 }
 
-/** Right console rack: Seed & Tempo + Composition Studies. */
+/** Right console rack: Seed & BPM lock + Composition Studies. */
 export const StageSideRack: React.FC<StageSideRackProps> = ({
   patch,
   allPresets,
@@ -223,7 +222,6 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
   onApplySeed,
   onLoadPreset,
   onDeleteCustomPreset,
-  onPatchChange,
 }) => {
   return (
     <div className="vintage-rack flex-1 min-h-0 flex flex-col bg-[#000000]">
@@ -279,29 +277,6 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
           </button>
         </div>
       </form>
-
-      {/* Tempo remains with Seed; Master, Density and Zoom are beside the track waveform. */}
-      <div className="vintage-rack__calibration shrink-0 px-3 py-2 border-b border-[#ffffff] space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[9px] font-semibold tracking-wider uppercase text-[#ffffff]">Master Tempo</span>
-          <span className="font-mono text-[8px] text-[#ff0000]">40–240 BPM · 0.1 precision</span>
-        </div>
-        <div className="flex justify-center">
-          <VintageKnob
-            label="Tempo"
-            value={patch.bpm}
-            min={40}
-            max={240}
-            step={0.1}
-            defaultValue={128}
-            displayValue={String(Number(patch.bpm.toFixed(1)))}
-            lockedBadge={bpmLocked}
-            size={48}
-            variant="moog"
-            onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))}
-          />
-        </div>
-      </div>
 
       {/* Composition Studies List */}
       <div className="vintage-rack__studies flex-1 min-h-0 flex flex-col p-3 gap-2">

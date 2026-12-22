@@ -34,10 +34,10 @@ export const StageViewport: React.FC<StageViewportProps> = ({
   ref={stageWrapperRef}
   className={`w-full flex items-center justify-center bg-[#000000] relative ${
     fillHeight
-      ? 'flex-1 min-h-[240px] border-b border-[#ffffff] p-2'
+      ? 'flex-none min-h-[72vh] border-b border-[#ffffff] p-2'
       : 'border border-[#ffffff] p-3 md:p-5'
   } ${isFullscreen ? 'h-screen border-0' : ''}`}
-  style={fillHeight ? undefined : { minHeight: compact ? '260px' : '360px' }}
+  style={fillHeight ? { minHeight: 'min(74vh, 900px)' } : { minHeight: compact ? '260px' : '360px' }}
 >
   <div
     ref={frameRef}
@@ -50,10 +50,10 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       fillHeight && !isFullscreen
         ? {
             aspectRatio: `${aspectNumeric}`,
-            height: '100%',
+            height: 'min(70vh, 820px)',
             width: 'auto',
             maxWidth: '100%',
-            maxHeight: '100%',
+            maxHeight: 'min(72vh, 860px)',
           }
         : {
             aspectRatio: `${aspectNumeric}`,
