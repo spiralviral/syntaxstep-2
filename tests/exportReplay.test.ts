@@ -68,8 +68,7 @@ const delayedBatch = takeStepEventsThrough(timeline, cursor, 116.7);
 assert.deepEqual(delayedBatch.events.map((event) => event.step), [2, 3]);
 assert.deepEqual(takeStepEventsThrough(timeline, delayedBatch.nextCursor, 200).events, []);
 
-assert.equal(getAudioSampleCountForDuration(48000, 480000, 2.5), 120000);
-assert.equal(getAudioSampleCountForDuration(48000, 96000, 2.5), 96000);
-assert.equal(getAudioSampleCountForDuration(48000, 480000, 0), 0);
+assert.equal(getAudioSampleCountForDuration(48000, 2.5), 120000);
+assert.equal(getAudioSampleCountForDuration(48000, 0), 0);
 
 process.stdout.write('Export replay timeline and audio-duration alignment tests passed.\\n');
