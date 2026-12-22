@@ -3,6 +3,7 @@ import type { AudioSourceMode } from '../types';
 export interface TransportEnginePort {
   getIsPlaying(): boolean;
   start(resetToStart?: boolean): void;
+  pause(): void;
   stop(): void;
 }
 
@@ -101,42 +102,41 @@ export class AudioTransportController {
     }
   };
 
-  togglePlay = (): void => {
+  playPlayback = (): void => {
     const { sourceMode } = this.snapshot;
-    if (sourceMode === 'track') {
-      if (this.track.getIsPlaying()) {
-        this.track.pause();
-        this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: false });
-      } else if (this.track.hasTrack()) {
-        this.engine.stop();
-        this.track.play();
-        this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: true });
-      }
-      return;
-    }
-
-    if (sourceMode === 'hybrid') {
-      const active = this.engine.getIsPlaying() || this.track.getIsPlaying();
-      if (active) {
-        this.engine.stop();
-        this.track.pause();
-        this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: false });
-      } else {
-        this.engine.start();
-        const hasTrack = this.track.hasTrack();
-        if (hasTrack) this.track.play();
-        this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: hasTrack });
-      }
-      return;
-    }
-
-    if (this.engine.getIsPlaying()) {
-      this.engine.stop();
-      this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: false });
-    } else {
-      this.engine.start();
+    if (sourceMode === 'synth') {
+      if (!this.engine.getIsPlaying()) this.engine.start();
       this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: false });
+      return;
     }
+    if (sourceMode === 'track') {
+      if (!this.track.hasTrack()) return;
+      if (!this.track.getIsPlaying()) this.track.play();
+      this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: true });
+      return;
+    }
+    if (!this.engine.getIsPlaying()) this.engine.start();
+    const hasTrack = this.track.hasTrack();
+    if (hasTrack && !this.track.getIsPlaying()) this.track.play();
+    this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: hasTrack });
+  };
+
+  pausePlayback = (): void => {
+    const { sourceMode } = this.snapshot;
+    if (sourceMode !== 'track' && this.engine.getIsPlaying()) this.engine.pause();
+    if (sourceMode !== 'synth' && this.track.getIsPlaying()) this.track.pause();
+    this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: false });
+  };
+
+  stopPlayback = (): void => {
+    this.engine.stop();
+    this.track.stop();
+    this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: false });
+  };
+
+  togglePlay = (): void => {
+    if (this.engine.getIsPlaying() || this.track.getIsPlaying()) this.pausePlayback();
+    else this.playPlayback();
   };
 
   startForExport = (): void => {
@@ -163,7 +163,7 @@ export class AudioTransportController {
 
   startSynthForStudy = (): void => {
     this.setSourceMode('synth');
-    if (!this.engine.getIsPlaying()) this.engine.start();
+    if (!this.engine.getIsPlaying()) this.engine.start(true);
     this.publish({ sourceMode: 'synth', isPlaying: true, isTrackPlaying: false });
   };
 
