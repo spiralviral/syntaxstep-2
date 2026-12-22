@@ -148,7 +148,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                       }
                       aria-label={`${meta.name} step ${idx + 1}`}
                       aria-pressed={s.active}
-                      className={`vintage-step-cell h-full border transition-colors cursor-pointer ${
+                      className={`vintage-step-cell h-full border transition-colors cursor-pointer ${isNow ? 'is-current' : ''} ${
                         s.active
                           ? isNow
                             ? 'bg-[#ff0000] border-[#ff0000]'
@@ -297,7 +297,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             defaultValue={128}
             displayValue={`${patch.bpm}`}
             lockedBadge={bpmLocked}
-            size={54}
+            size={62}
             variant="moog"
             onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))}
           />
@@ -357,7 +357,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             return (
               <div
                 key={preset.id}
-                className={`vintage-study-row flex items-center justify-between gap-2 px-2 py-2 transition-colors ${
+                className={`vintage-study-row flex items-center justify-between gap-2 px-2 py-2 transition-colors ${active ? 'is-active' : ''} ${
                   active ? 'bg-[#ffffff] text-[#000000]' : 'bg-[#000000] text-[#ffffff] hover:bg-[#ff0000]'
                 }`}
               >
