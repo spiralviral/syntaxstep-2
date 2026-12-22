@@ -29,7 +29,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch].solo);
 
   return (
-    <section className="shrink-0 bg-[#000000] px-3 py-2 flex flex-col gap-1">
+    <section className="vintage-rack-section vintage-rack-section--matrix shrink-0 px-3 py-2 flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#ffffff]">
         <div className="flex items-center gap-4 min-w-0">
           <h2 className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ffffff] whitespace-nowrap">
@@ -67,7 +67,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
           return (
             <div
               key={ch}
-              className="py-1 grid grid-cols-1 sm:grid-cols-[204px_minmax(0,1fr)_116px] gap-2.5 items-center"
+              className="vintage-channel-row py-1.5 grid grid-cols-1 sm:grid-cols-[204px_minmax(0,1fr)_116px] gap-2.5 items-center"
             >
               {/* Name + Trigger + Vintage M/S Toggles */}
               <div className="flex items-center justify-between gap-1.5 min-w-0">
@@ -148,7 +148,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                       }
                       aria-label={`${meta.name} step ${idx + 1}`}
                       aria-pressed={s.active}
-                      className={`h-full border transition-colors cursor-pointer ${
+                      className={`vintage-step-cell h-full border transition-colors cursor-pointer ${
                         s.active
                           ? isNow
                             ? 'bg-[#ff0000] border-[#ff0000]'
@@ -225,14 +225,14 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
   onVisualChange,
 }) => {
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-[#000000]">
+    <div className="vintage-rack flex-1 min-h-0 flex flex-col bg-[#000000]">
       {/* Seed & BPM Lock Module */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           onApplySeed(seedInput);
         }}
-        className="shrink-0 p-2.5 border-b border-[#ffffff] space-y-2"
+        className="vintage-rack__seed shrink-0 p-3 border-b border-[#ffffff] space-y-2"
       >
         <div className="flex items-center justify-between gap-2">
           <label
@@ -280,7 +280,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
       </form>
 
       {/* 4 Vintage Fluted Rotary Calibration Knobs */}
-      <div className="shrink-0 p-2.5 border-b border-[#ffffff] space-y-1.5">
+      <div className="vintage-rack__calibration shrink-0 p-3 border-b border-[#ffffff] space-y-2">
         <div className="flex items-center justify-between">
           <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ffffff]">
             Master Calibration
@@ -341,7 +341,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
       </div>
 
       {/* Composition Studies List */}
-      <div className="flex-1 min-h-0 flex flex-col p-2.5 gap-1.5">
+      <div className="vintage-rack__studies flex-1 min-h-0 flex flex-col p-3 gap-2">
         <div className="flex items-baseline justify-between shrink-0">
           <h2 className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ffffff]">
             Composition Studies
@@ -357,7 +357,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             return (
               <div
                 key={preset.id}
-                className={`flex items-center justify-between gap-2 px-2 py-1.5 transition-colors ${
+                className={`vintage-study-row flex items-center justify-between gap-2 px-2 py-2 transition-colors ${
                   active ? 'bg-[#ffffff] text-[#000000]' : 'bg-[#000000] text-[#ffffff] hover:bg-[#ff0000]'
                 }`}
               >
