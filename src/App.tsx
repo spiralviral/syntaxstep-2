@@ -4,7 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Square } from 'lucide-react';
+import { Pause, Play, Square } from 'lucide-react';
 import { SyntaxstepAudioEngine } from './audio/engine';
 import { CanvasStage } from './components/CanvasStage';
 import { ReferencesView } from './components/ReferencesView';
@@ -287,27 +287,40 @@ export default function App() {
           onLoadProject={handleLoadProjectFile}
         />
 
-        <button
-          type="button"
-          onClick={track.togglePlay}
-          className={`vintage-console__transport inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-            track.isPlaying
-              ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'
-              : 'bg-[#ffffff] border-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff]'
-          }`}
-        >
-          {track.isPlaying ? (
-            <>
-              <Square className="w-3 h-3 fill-current" />
-              <span>Stop Audio</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-3 h-3 fill-current" />
-              <span>Play Audio</span>
-            </>
-          )}
-        </button>
+        <div className="vintage-console__transport flex items-center gap-1 shrink-0 border border-[#ffffff] p-1" role="group" aria-label="Audio transport">
+          <button
+            type="button"
+            onClick={track.playPlayback}
+            disabled={track.sourceMode === 'track' && !track.trackAnalysis}
+            title="Play or resume the selected audio source."
+            aria-label="Play audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>PLAY</span>
+          </button>
+          <button
+            type="button"
+            onClick={track.pausePlayback}
+            disabled={!track.isPlaying}
+            title="Pause playback. Play resumes from the current position."
+            aria-label="Pause audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <Pause className="w-3.5 h-3.5 fill-current" />
+            <span>PAUSE</span>
+          </button>
+          <button
+            type="button"
+            onClick={track.stopPlayback}
+            title="Stop all audio and return the uploaded track to its beginning."
+            aria-label="Stop audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer transition-colors"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>STOP</span>
+          </button>
+        </div>
       </header>
 
       <main
@@ -349,7 +362,7 @@ export default function App() {
             </div>
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
-            <aside className="vintage-console__side min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto lg:overflow-hidden">
+            <aside className="vintage-console__side min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto lg:overflow-y-auto">
               <TrackDeck
                 sourceMode={track.sourceMode}
                 trackPlayer={track.trackPlayerRef.current!}
