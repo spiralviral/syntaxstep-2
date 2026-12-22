@@ -398,7 +398,7 @@ export class SyntaxstepAudioEngine {
       }
 
       this.scheduleStep(step, playTime, secondsPer16th);
-      if (this.pendingSteps.length < 64) this.pendingSteps.push({ time: playTime, step });
+      if (this.pendingSteps.length < 10_000) this.pendingSteps.push({ time: playTime, step });
 
       this.nextNoteTime += secondsPer16th;
       this.currentStep = (this.currentStep + 1) % stepCount;
@@ -438,7 +438,7 @@ export class SyntaxstepAudioEngine {
       if (this.isPlaying) {
         this.activeVisualStep = ev.step;
         this.drainedStepEvents.push({ time: ev.time, step: ev.step });
-        if (this.drainedStepEvents.length > 16) this.drainedStepEvents.shift();
+        if (this.drainedStepEvents.length > 10_000) this.drainedStepEvents.shift();
         stepChanged = true;
       }
     }
