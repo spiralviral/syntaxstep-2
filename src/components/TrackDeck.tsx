@@ -82,8 +82,8 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
 
   return (
     <section
-      className={`bg-[#000000] shrink-0 ${
-        compact ? 'border-b border-[#ffffff] p-2.5 space-y-2' : 'border border-[#ffffff] p-4 space-y-4'
+      className={`vintage-rack-section vintage-rack-section--track shrink-0 ${
+        compact ? 'border-b border-[#ffffff] p-3 space-y-2.5' : 'border border-[#ffffff] p-4 space-y-4'
       }`}
       onDragOver={(e) => {
         e.preventDefault();
@@ -97,7 +97,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
       }}
     >
       {/* Top row: Source Mode Switcher + Upload Trigger */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="vintage-rack-section__header flex items-center justify-between gap-2">
         <VintageSelector
           label="SOURCE"
           options={SOURCE_MODES.map((mode) => mode.label.toUpperCase())}
