@@ -3,6 +3,7 @@ import {
   EffectiveBeatGrid,
   buildEffectiveBeatGrid,
   getTrackBeatPosition,
+  getTempoAtTime,
 } from './beatTimeline';
 import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
@@ -78,11 +79,11 @@ export class SyntaxstepTrackPlayer {
   }
 
   public updateSettings(next: Partial<TrackReactiveSettings>): void {
-    const multChanged =
-      next.bpmMultiplier !== undefined && next.bpmMultiplier !== this.settings.bpmMultiplier;
+    const multiplierChanged = next.bpmMultiplier !== undefined && next.bpmMultiplier !== this.settings.bpmMultiplier;
+    const meterChanged = Object.prototype.hasOwnProperty.call(next, 'beatsPerBar') && next.beatsPerBar !== this.settings.beatsPerBar;
     this.settings = { ...this.settings, ...next };
-    if (multChanged && this.analysis) {
-      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier);
+    if ((multiplierChanged || meterChanged) && this.analysis) {
+      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar);
       this.resetEventCursors(this.getCurrentTime());
     }
     if (this.gainNode) {
@@ -119,7 +120,7 @@ export class SyntaxstepTrackPlayer {
     this.stop();
     this.buffer = decoded;
     this.analysis = analysis;
-    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier);
+    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar);
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
     return analysis;
@@ -252,7 +253,8 @@ export class SyntaxstepTrackPlayer {
 
   public getEffectiveBpm(): number {
     if (!this.analysis) return 120;
-    return this.timeline?.effectiveBpm ?? Number((this.analysis.bpm * this.settings.bpmMultiplier).toFixed(1));
+    const baseBpm = getTempoAtTime(this.analysis.tempoMap, this.getCurrentTime(), this.analysis.bpm);
+    return Number((baseBpm * this.settings.bpmMultiplier).toFixed(1));
   }
 
   /**
@@ -342,7 +344,7 @@ export class SyntaxstepTrackPlayer {
       beatPhase: pos.beatPhase,
       isDownbeat: pos.isDownbeat,
       isDropActive: this.dropFlashTimer > 0.1,
-      effectiveBpm: timeline.effectiveBpm,
+      effectiveBpm: pos.effectiveBpm,
     };
   }
 

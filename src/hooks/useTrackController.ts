@@ -96,7 +96,7 @@ export function useTrackController({
         if (gen !== uploadGenRef.current || controller.signal.aborted) return;
         setTrackAnalysis(result);
         transport.handleTrackLoaded();
-        onSyncPatchBpm(Math.round(result.bpm));
+        onSyncPatchBpm(result.bpm);
       } catch (err) {
         if (
           gen !== uploadGenRef.current ||

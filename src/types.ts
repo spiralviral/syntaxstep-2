@@ -174,6 +174,13 @@ export interface AudioFrameData {
 
 export type AudioSourceMode = 'synth' | 'track' | 'hybrid';
 
+export interface TempoPoint {
+  timeSec: number;
+  bpm: number;
+}
+
+export type BeatsPerBar = 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
 export interface TrackAnalysis {
   fileName: string;
   durationSec: number;
@@ -181,6 +188,7 @@ export interface TrackAnalysis {
   channels: number;
   bpm: number;
   bpmConfidence: number; // 0..100
+  tempoMap: TempoPoint[];
   beatOffsetSec: number;
   beats: number[];
   downbeats: number[];
@@ -209,6 +217,8 @@ export interface TrackReactiveSettings {
   sensitivity: number; // 0.4..2.2
   loopEnabled: boolean;
   bpmMultiplier: 0.5 | 1 | 2;
+  /** Undefined keeps automatic 2/4/8-beat mapping for the selected multiplier. */
+  beatsPerBar?: BeatsPerBar;
 }
 
 export interface TrackBeatState {

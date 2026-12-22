@@ -24,6 +24,7 @@ const baseAnalysis: TrackAnalysis = {
   channels: 2,
   bpm: 120,
   bpmConfidence: 95,
+  tempoMap: [{ timeSec: 0, bpm: 120 }],
   beatOffsetSec: 0,
   beats: Array.from({ length: 32 }, (_, i) => Number((i * 0.5).toFixed(4))),
   downbeats: [1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0],
@@ -460,5 +461,34 @@ try {
   (globalThis as { document?: unknown }).document = prevDoc;
   (globalThis as { Path2D?: unknown }).Path2D = prevPath2D;
 }
+
+// 10. Explicit meter and sustained tempo changes use the same authoritative beat grid.
+const threeBeatGrid = buildEffectiveBeatGrid(baseAnalysis, 1, 3);
+assert.equal(threeBeatGrid.beatsPerBar, 3);
+assert.deepEqual(threeBeatGrid.downbeats.slice(0, 3), [1.0, 2.5, 4.0]);
+assert.equal(getTrackBeatPosition(threeBeatGrid, 2.51).beatInBar, 1);
+
+const variableTempoRate = 22050;
+const variableTempoPcm = new Float32Array(variableTempoRate * 24);
+for (let segment = 0; segment < 2; segment++) {
+  const segmentBpm = segment === 0 ? 100 : 150;
+  const segmentStart = segment * 12;
+  const period = 60 / segmentBpm;
+  for (let beat = 0; beat * period < 12; beat++) {
+    const start = Math.floor((segmentStart + beat * period) * variableTempoRate);
+    for (let k = 0; k < Math.floor(0.11 * variableTempoRate) && start + k < variableTempoPcm.length; k++) {
+      const t = k / variableTempoRate;
+      variableTempoPcm[start + k] += 0.9 * Math.exp(-t * 26) * Math.sin(2 * Math.PI * (62 + 45 * Math.exp(-t * 35)) * t);
+    }
+  }
+}
+const variableTempoAnalysis = analyzePcmSamples(
+  variableTempoPcm, variableTempoPcm, variableTempoRate, 24, 1, 'variable-tempo-test.wav'
+);
+const earlyTempo = variableTempoAnalysis.tempoMap[0]?.bpm ?? variableTempoAnalysis.bpm;
+const lateTempo = variableTempoAnalysis.tempoMap[variableTempoAnalysis.tempoMap.length - 1]?.bpm ?? variableTempoAnalysis.bpm;
+assert.ok(Math.abs(earlyTempo - 100) < 12, `Expected first section near 100 BPM, got ${earlyTempo}`);
+assert.ok(Math.abs(lateTempo - 150) < 15, `Expected second section near 150 BPM, got ${lateTempo}`);
+assert.ok(lateTempo - earlyTempo > 20, `Expected tempo map transition, got ${earlyTempo} -> ${lateTempo}`);
 
 console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames, queued/per-step events, audio drain preservation & 15/60fps parity)');

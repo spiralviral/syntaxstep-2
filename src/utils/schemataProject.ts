@@ -80,7 +80,9 @@ export function parseSchemataProject(source: string): SchemataProject {
     !inRange(settings.gain, 0, 1.5) ||
     !inRange(settings.sensitivity, 0.4, 2.2) ||
     typeof settings.loopEnabled !== 'boolean' ||
-    ![0.5, 1, 2].includes(settings.bpmMultiplier as number)
+    ![0.5, 1, 2].includes(settings.bpmMultiplier as number) ||
+    (settings.beatsPerBar !== undefined &&
+      (!Number.isInteger(settings.beatsPerBar) || Number(settings.beatsPerBar) < 2 || Number(settings.beatsPerBar) > 8))
   ) {
     throw new Error('The Schemata project has invalid track-reactive settings.');
   }

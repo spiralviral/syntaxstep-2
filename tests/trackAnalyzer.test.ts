@@ -66,6 +66,7 @@ const analysis = {
   channels: 2,
   bpm: 120,
   bpmConfidence: 90,
+  tempoMap: [{ timeSec: 0, bpm: 120 }],
   beatOffsetSec: 0,
   beats: [0, 0.5],
   downbeats: [0],
