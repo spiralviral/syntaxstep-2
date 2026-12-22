@@ -419,7 +419,6 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
               Sync {formatBpm(playheadBpm)} BPM
             </button>
           </div>
-          </div>
         </div>
       )}
     </section>

@@ -212,7 +212,7 @@ interface StageSideRackProps {
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
 }
 
-/** Right console rack: Seed & Clock + 4 Vintage Rotary Knobs + Composition Studies. */
+/** Right console rack: Seed & Tempo + Composition Studies. */
 export const StageSideRack: React.FC<StageSideRackProps> = ({
   patch,
   allPresets,
