@@ -379,9 +379,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const handleSaveExport = async () => {
     const exported = exporter.exportedVideo;
     if (!exported) return;
-    const response = await fetch(exported.url);
-    if (!response.ok) throw new Error('Could not read the rendered MP4.');
-    await onSaveFile(await response.blob(), exported.fileName);
+    const blob = exported.blob ?? await fetch(exported.url).then((response) => {
+      if (!response.ok) throw new Error('Could not read the rendered MP4.');
+      return response.blob();
+    });
+    await onSaveFile(blob, exported.fileName);
   };
 
   const handleToggleFullscreen = async () => {
