@@ -143,7 +143,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                 : `${exportElapsed.toFixed(1)}s`}
             </span>
           </div>
-          <div className="relative h-1.5 overflow-hidden border border-[#ffffff] bg-[#171717]">
+          <div className="relative h-1.5 overflow-hidden border border-[#ffffff] bg-[#171717]" role="progressbar" aria-label={exportPhase === 'rendering' ? 'Video render progress' : 'Video capture progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminateProgress ? undefined : Math.round(progressPct)}>
             <div
               className={`h-full bg-[#ff0000] transition-[width] duration-150 ${indeterminateProgress ? 'export-indeterminate' : ''}`}
               style={{ width: indeterminateProgress ? '34%' : `${progressPct}%` }}
