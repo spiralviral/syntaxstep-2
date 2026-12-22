@@ -40,8 +40,8 @@ export const StageViewport: React.FC<StageViewportProps> = ({
 >
   <div
     ref={frameRef}
-    onPointerMove={handlePointerMove}
-    onPointerLeave={handlePointerLeave}
+    onPointerMove={onPointerMove}
+    onPointerLeave={onPointerLeave}
     className={`relative overflow-hidden border cursor-crosshair select-none ${
       inverted ? 'bg-[#ffffff] border-[#000000]' : 'bg-[#000000] border-[#ffffff]'
     }`}
@@ -58,14 +58,14 @@ export const StageViewport: React.FC<StageViewportProps> = ({
             aspectRatio: `${aspectNumeric}`,
             height:
               compact ||
-              patch.exportConfig.aspectRatio === '9:16' ||
-              patch.exportConfig.aspectRatio === '1:1'
+              aspectRatio === '9:16' ||
+              aspectRatio === '1:1'
                 ? `min(${maxStageHeight}px, 60vh)`
                 : undefined,
             width:
               compact ||
-              patch.exportConfig.aspectRatio === '9:16' ||
-              patch.exportConfig.aspectRatio === '1:1'
+              aspectRatio === '9:16' ||
+              aspectRatio === '1:1'
                 ? 'auto'
                 : '100%',
             maxWidth: '100%',
@@ -97,10 +97,10 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       </div>
     )}
 
-    {exporter.isExportingVideo && (
+    {isExportingVideo && (
       <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#ff0000] text-[#ffffff] px-2.5 py-1 font-mono text-[11px] tabular-nums font-semibold">
         <span>REC</span>
-        <span>{formatDuration(exporter.exportElapsed)}</span>
+        <span>{formatDuration(exportElapsed)}</span>
         {targetDuration > 0 && <span>/ {formatDuration(targetDuration)}</span>}
       </div>
     )}
@@ -108,9 +108,9 @@ export const StageViewport: React.FC<StageViewportProps> = ({
     <div className="absolute bottom-2.5 right-3 flex items-center gap-1">
       <button
         type="button"
-        onClick={handleSnapshot}
-        title={`Save ${dims.label} PNG snapshot`}
-        aria-label={`Save ${dims.label} PNG snapshot`}
+        onClick={onSnapshot}
+        title={`Save ${dimsLabel} PNG snapshot`}
+        aria-label={`Save ${dimsLabel} PNG snapshot`}
         className={`p-1.5 border transition-colors cursor-pointer ${
           inverted
             ? 'border-[#000000] bg-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff]'
@@ -121,7 +121,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       </button>
       <button
         type="button"
-        onClick={handleToggleFullscreen}
+        onClick={onToggleFullscreen}
         title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen stage'}
         aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen stage'}
         className={`p-1.5 border transition-colors cursor-pointer ${
