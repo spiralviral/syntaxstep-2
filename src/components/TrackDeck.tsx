@@ -10,6 +10,7 @@ import {
 import { formatDuration } from '../utils/exporter';
 import { TrackWaveform } from './TrackWaveform';
 import { VintageKnob, VintageToggle } from './VintageControls';
+import { VintageSelector } from './vintage';
 
 interface TrackDeckProps {
   sourceMode: AudioSourceMode;
@@ -97,29 +98,13 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     >
       {/* Top row: Source Mode Switcher + Upload Trigger */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center border border-[#ffffff]">
-          {SOURCE_MODES.map((m) => {
-            const active = sourceMode === m.id;
-            const disabled = (m.id === 'track' || m.id === 'hybrid') && !analysis;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                disabled={disabled}
-                onClick={() => onSourceModeChange(m.id)}
-                className={`px-2 py-1 text-[10px] font-mono uppercase cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[#ff0000] text-[#ffffff] font-semibold'
-                    : disabled
-                    ? 'bg-[#000000] text-[#ffffff] opacity-35 cursor-not-allowed'
-                    : 'bg-[#000000] text-[#ffffff] hover:bg-[#ffffff] hover:text-[#000000]'
-                }`}
-              >
-                {m.label}
-              </button>
-            );
-          })}
-        </div>
+        <VintageSelector
+          label="SOURCE"
+          options={SOURCE_MODES.map((mode) => mode.label.toUpperCase())}
+          selectedIndex={SOURCE_MODES.findIndex((mode) => mode.id === sourceMode)}
+          disabledOptions={[false, !analysis, !analysis]}
+          onChange={(index) => onSourceModeChange(SOURCE_MODES[index].id)}
+        />
 
         <div className="flex items-center gap-1">
           <input
