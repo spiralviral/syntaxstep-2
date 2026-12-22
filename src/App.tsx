@@ -399,7 +399,7 @@ export default function App() {
               trackDurationSec={track.trackAnalysis?.durationSec}
               patch={patch}
               currentStep={currentStep}
-              isPlaying={isPlaying || track.isTrackPlaying}
+              isPlaying={track.isPlaying || track.isTrackPlaying}
               compact
               onStartAudioForExport={track.startAudioForExport}
               onSaveFile={outputFolder.saveBlob}
