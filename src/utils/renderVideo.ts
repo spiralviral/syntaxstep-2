@@ -174,6 +174,7 @@ export async function renderVideo(opts: {
   baseWidth: number;
   baseHeight: number;
   fps: number;
+  durationSec: number;
   label: string;
   initialSeed?: string;
   initialAutomataRule?: 30 | 90 | 110 | 184;
@@ -216,7 +217,7 @@ export async function renderVideo(opts: {
 
   await cleanupOpfsTempFiles(opts.keepTempFileName);
 
-  const durationSec = Math.max(0.1, log[log.length - 1].t / 1000);
+  const durationSec = Math.max(0.1, opts.durationSec);
   const estimatedBytes = estimateExportBytes(bitrate, durationSec, Boolean(opts.audio?.size));
   if (typeof navigator.storage.estimate === 'function') {
     const estimate = await navigator.storage.estimate();
@@ -261,8 +262,13 @@ export async function renderVideo(opts: {
     let audioDropped = false;
     if (opts.audio?.size) {
       const decoder = new AudioContext();
-      buffer = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-      await decoder.close();
+      try {
+        buffer = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
+      } finally {
+        if (decoder.state !== 'closed') {
+          await decoder.close().catch(() => {});
+        }
+      }
       const codec = await getFirstEncodableAudioCodec(['aac', 'opus']);
       if (codec) {
         audioCodec = codec === 'aac' ? 'AAC' : codec === 'opus' ? 'Opus' : codec.toUpperCase();
@@ -286,7 +292,7 @@ export async function renderVideo(opts: {
     const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
     const scratchSpec = new Uint8Array(new ArrayBuffer(256));
 
-    const total = Math.max(1, Math.round((log[log.length - 1].t / 1000) * fps));
+    const total = Math.max(1, Math.round(durationSec * fps));
     let prevHits: [number, number, number] = [0, 0, 0];
     let sampleCursor = -1;
     for (let i = 0, j = 0; i < total; i++) {
