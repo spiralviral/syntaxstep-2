@@ -270,11 +270,9 @@ export function useTrackController({
   }, [setIsPlaying, sourceMode]);
 
   const handleUpdateTrackSettings = useCallback((next: Partial<TrackReactiveSettings>) => {
-    setTrackSettings((prev) => {
-      const merged = { ...prev, ...next };
-      trackPlayerRef.current?.updateSettings(next);
-      return merged;
-    });
+    // Keep the imperative audio player in sync outside React's pure state updater.
+    trackPlayerRef.current?.updateSettings(next);
+    setTrackSettings((prev) => ({ ...prev, ...next }));
   }, []);
 
   const handleSeekTrack = useCallback((sec: number) => {
