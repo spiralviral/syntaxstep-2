@@ -46,6 +46,11 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
             <span className="vintage-matrix-summary__hint hidden lg:inline">EXPAND / COLLAPSE</span>
           </summary>
 
+          <div className="pt-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 font-mono text-[8px] text-[#ff0000]">
+              <span>SPACE: PLAY</span><span>1–6: MODES</span><span>[ / ]: STYLE</span><span>R: ROLL</span><span>I: POLARITY</span>
+            </div>
+          </div>
           <div className="divide-y divide-white pt-2">
             {ALL_CHANNELS.map((ch) => {
               const meta = CHANNEL_META[ch];
