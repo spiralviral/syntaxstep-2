@@ -241,10 +241,12 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
 
       if (e.code === 'Space') {
+        if (tag === 'BUTTON' || tag === 'A' || el?.getAttribute('role') === 'button') return;
         e.preventDefault();
         track.togglePlay();
       } else if (e.key === 'i' || e.key === 'I') {
@@ -387,6 +389,7 @@ export default function App() {
                 compact
                 onSourceModeChange={track.handleSourceModeChange}
                 onUploadFile={track.handleUploadFile}
+                onCancelAnalysis={track.handleCancelAnalysis}
                 onToggleTrackPlay={track.handleToggleTrackPlay}
                 onStopTrack={track.handleStopTrack}
                 onClearTrack={track.handleClearTrack}

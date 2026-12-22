@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
-import { Pause, Play, Square, Trash2, Upload } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Pause, Play, Square, Trash2, Upload, X } from 'lucide-react';
+import { buildEffectiveBeatGrid, getTrackBeatPosition } from '../audio/beatTimeline';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
 import {
   AudioSourceMode,
@@ -23,6 +24,7 @@ interface TrackDeckProps {
   compact?: boolean;
   onSourceModeChange: (mode: AudioSourceMode) => void;
   onUploadFile: (file: File) => void;
+  onCancelAnalysis?: () => void;
   onToggleTrackPlay: () => void;
   onStopTrack: () => void;
   onClearTrack: () => void;
@@ -50,6 +52,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   compact = false,
   onSourceModeChange,
   onUploadFile,
+  onCancelAnalysis,
   onToggleTrackPlay,
   onStopTrack,
   onClearTrack,
@@ -67,14 +70,14 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     onUploadFile(file);
   };
 
-  const effectiveBpm = analysis
-    ? Number((analysis.bpm * trackSettings.bpmMultiplier).toFixed(1))
-    : 0;
-  const beatPeriod = effectiveBpm > 0 ? 60 / effectiveBpm : 0.5;
-  const rel = analysis ? Math.max(0, playheadSec - analysis.beatOffsetSec) : 0;
-  const beatIndex = Math.floor(rel / beatPeriod);
-  const barNum = Math.floor(beatIndex / 4) + 1;
-  const beatInBar = (beatIndex % 4) + 1;
+  const timeline = useMemo(
+    () => (analysis ? buildEffectiveBeatGrid(analysis, trackSettings.bpmMultiplier) : null),
+    [analysis, trackSettings.bpmMultiplier]
+  );
+  const effectiveBpm = timeline?.effectiveBpm ?? 0;
+  const pos = timeline ? getTrackBeatPosition(timeline, playheadSec) : null;
+  const barNum = pos?.barNumber ?? 1;
+  const beatInBar = pos?.beatInBar ?? 1;
 
   return (
     <section
@@ -159,9 +162,22 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
       {/* Analysis progress bar */}
       {isAnalyzing && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[10px] font-mono">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
             <span className="text-[#ffffff] truncate">{analysisStage}</span>
-            <span className="text-[#ff0000] tabular-nums">{analysisProgress}%</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[#ff0000] tabular-nums">{analysisProgress}%</span>
+              {onCancelAnalysis && (
+                <button
+                  type="button"
+                  onClick={onCancelAnalysis}
+                  aria-label="Cancel analysis"
+                  title="Cancel analysis"
+                  className="p-0.5 border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000] cursor-pointer"
+                >
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="w-full h-1.5 border border-[#ffffff] bg-[#000000]">
             <div className="h-full bg-[#ff0000]" style={{ width: `${analysisProgress}%` }} />
@@ -250,6 +266,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           <TrackWaveform
             analysis={analysis}
             trackPlayer={trackPlayer}
+            bpmMultiplier={trackSettings.bpmMultiplier}
             onPlayheadTick={setPlayheadSec}
             onSeek={onSeekTrack}
             compact={compact}

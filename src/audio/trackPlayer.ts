@@ -1,4 +1,9 @@
 import { TrackAnalysis, TrackBeatState, TrackReactiveSettings } from '../types';
+import {
+  EffectiveBeatGrid,
+  buildEffectiveBeatGrid,
+  getTrackBeatPosition,
+} from './beatTimeline';
 import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
 
@@ -9,6 +14,12 @@ export const DEFAULT_TRACK_SETTINGS: TrackReactiveSettings = {
   bpmMultiplier: 1,
 };
 
+function makeAbortError(): Error {
+  const err = new Error('Track load cancelled.');
+  err.name = 'AbortError';
+  return err;
+}
+
 /**
  * Playback & real-time beat/onset/drop pulse bridge for uploaded audio files.
  * Routes decoded audio straight through SyntaxstepAudioEngine's master limiter,
@@ -18,6 +29,7 @@ export class SyntaxstepTrackPlayer {
   private audioEngine: SyntaxstepAudioEngine;
   private buffer: AudioBuffer | null = null;
   private analysis: TrackAnalysis | null = null;
+  private timeline: EffectiveBeatGrid | null = null;
   private settings: TrackReactiveSettings = { ...DEFAULT_TRACK_SETTINGS };
 
   private source: AudioBufferSourceNode | null = null;
@@ -33,6 +45,7 @@ export class SyntaxstepTrackPlayer {
   private lastDropIdx = -1;
   private lastFrameIdx = -1;
   private dropFlashTimer = 0;
+  private lastSyncNowMs = 0;
 
   private onEnded?: () => void;
 
@@ -48,6 +61,10 @@ export class SyntaxstepTrackPlayer {
     return this.analysis;
   }
 
+  public getTimeline(): EffectiveBeatGrid | null {
+    return this.timeline;
+  }
+
   public hasTrack(): boolean {
     return Boolean(this.buffer && this.analysis);
   }
@@ -61,7 +78,13 @@ export class SyntaxstepTrackPlayer {
   }
 
   public updateSettings(next: Partial<TrackReactiveSettings>): void {
+    const multChanged =
+      next.bpmMultiplier !== undefined && next.bpmMultiplier !== this.settings.bpmMultiplier;
     this.settings = { ...this.settings, ...next };
+    if (multChanged && this.analysis) {
+      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier);
+      this.resetEventCursors(this.getCurrentTime());
+    }
     if (this.gainNode) {
       try {
         const { ctx } = this.audioEngine.getTrackRouting();
@@ -77,19 +100,26 @@ export class SyntaxstepTrackPlayer {
 
   public async loadFile(
     file: File,
-    onProgress?: (pct: number, stage: string) => void
+    onProgress?: (pct: number, stage: string) => void,
+    signal?: AbortSignal
   ): Promise<TrackAnalysis> {
-    this.stop();
+    if (signal?.aborted) throw makeAbortError();
     onProgress?.(5, 'Reading file');
     const arrayBuffer = await file.arrayBuffer();
+    if (signal?.aborted) throw makeAbortError();
 
     const { ctx } = this.audioEngine.getTrackRouting();
     onProgress?.(12, 'Decoding audio');
     const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    if (signal?.aborted) throw makeAbortError();
 
-    const analysis = await analyzeAudioBuffer(decoded, file.name, onProgress);
+    const analysis = await analyzeAudioBuffer(decoded, file.name, onProgress, signal);
+    if (signal?.aborted) throw makeAbortError();
+
+    this.stop();
     this.buffer = decoded;
     this.analysis = analysis;
+    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier);
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
     return analysis;
@@ -99,6 +129,7 @@ export class SyntaxstepTrackPlayer {
     this.stop();
     this.buffer = null;
     this.analysis = null;
+    this.timeline = null;
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
   }
@@ -112,8 +143,9 @@ export class SyntaxstepTrackPlayer {
     if (!this.analysis) return;
 
     const a = this.analysis;
-    for (let i = 0; i < a.beats.length; i++) {
-      if (a.beats[i] <= timeSec) this.lastBeatIdx = i;
+    const beats = this.timeline?.beats ?? a.beats;
+    for (let i = 0; i < beats.length; i++) {
+      if (beats[i] <= timeSec) this.lastBeatIdx = i;
       else break;
     }
     for (let i = 0; i < a.onsets.length; i++) {
@@ -163,6 +195,7 @@ export class SyntaxstepTrackPlayer {
     this.startOffsetSec = offset;
     this.pausedOffsetSec = offset;
     this.isPlaying = true;
+    this.lastSyncNowMs = 0;
     this.audioEngine.setTrackPlaying(true);
     this.resetEventCursors(offset);
   }
@@ -179,6 +212,7 @@ export class SyntaxstepTrackPlayer {
     this.stopSourceNode();
     this.isPlaying = false;
     this.pausedOffsetSec = 0;
+    this.lastSyncNowMs = 0;
     this.resetEventCursors(0);
     this.audioEngine.setTrackPlaying(false);
   }
@@ -218,41 +252,38 @@ export class SyntaxstepTrackPlayer {
 
   public getEffectiveBpm(): number {
     if (!this.analysis) return 120;
-    return Number((this.analysis.bpm * this.settings.bpmMultiplier).toFixed(1));
+    return this.timeline?.effectiveBpm ?? Number((this.analysis.bpm * this.settings.bpmMultiplier).toFixed(1));
   }
 
   /**
    * Called each animation frame to inject exact beat-grid, onset, drop,
-   * and multi-band transient pulses into SyntaxstepAudioEngine.
+   * and multi-band transient pulses from the single effective beat timeline.
    */
-  public syncReactivePulses(): TrackBeatState | null {
+  public syncReactivePulses(nowMs?: number): TrackBeatState | null {
     const a = this.analysis;
     if (!a || !this.buffer) return null;
+    if (!this.timeline) {
+      this.timeline = buildEffectiveBeatGrid(a, this.settings.bpmMultiplier);
+    }
+    const timeline = this.timeline;
 
     const nowSec = this.getCurrentTime();
-    const effectiveBpm = this.getEffectiveBpm();
-    const beatPeriod = 60 / Math.max(30, effectiveBpm);
-    const rel = Math.max(0, nowSec - a.beatOffsetSec);
-    const beatIndex = Math.floor(rel / beatPeriod);
-    const beatPhase = (rel % beatPeriod) / beatPeriod;
-    const barNumber = Math.floor(beatIndex / 4) + 1;
-    const beatInBar = (beatIndex % 4) + 1;
+    const pos = getTrackBeatPosition(timeline, nowSec);
 
-    // Handle loop wrap cleanly
     const frameIdx = Math.min(a.frameLow.length - 1, Math.max(0, Math.floor(nowSec / a.hopSec)));
     if (this.isPlaying && frameIdx + 20 < this.lastFrameIdx) {
-      this.resetEventCursors(nowSec - 0.02);
+      this.resetEventCursors(Math.max(0, nowSec - 0.02));
     }
 
     if (this.isPlaying) {
       const sens = this.settings.sensitivity;
 
-      // 1) Beat-grid & downbeat pulses
-      const beatTimes = a.beats;
+      // 1) Authoritative effective beat-grid & downbeat pulses (honours 0.5× / 1× / 2×)
+      const beatTimes = timeline.beats;
       let curBeat = this.lastBeatIdx;
       while (curBeat + 1 < beatTimes.length && beatTimes[curBeat + 1] <= nowSec) {
         curBeat++;
-        const isDown = curBeat % 4 === 0;
+        const isDown = timeline.isDownbeatAt(curBeat);
         this.audioEngine.injectPulse('sub', (isDown ? 0.98 : 0.78) * sens);
         if (isDown) this.audioEngine.injectPulse('byte', 0.62 * sens);
       }
@@ -296,17 +327,20 @@ export class SyntaxstepTrackPlayer {
       this.lastFrameIdx = frameIdx;
     }
 
-    if (this.dropFlashTimer > 0) this.dropFlashTimer = Math.max(0, this.dropFlashTimer - 0.016);
+    const clockMs = nowMs ?? (typeof performance !== 'undefined' ? performance.now() : 0);
+    const dtSec = this.lastSyncNowMs > 0 ? Math.min(0.1, Math.max(0, (clockMs - this.lastSyncNowMs) / 1000)) : 1 / 60;
+    this.lastSyncNowMs = clockMs;
+    if (this.dropFlashTimer > 0) this.dropFlashTimer = Math.max(0, this.dropFlashTimer - dtSec);
 
     return {
       currentTime: nowSec,
       durationSec: a.durationSec,
-      beatIndex: Math.max(0, beatIndex),
-      barNumber: Math.max(1, barNumber),
-      beatInBar,
-      beatPhase,
+      beatIndex: Math.max(0, pos.beatIndex),
+      barNumber: Math.max(1, pos.barNumber),
+      beatInBar: pos.beatInBar,
+      beatPhase: pos.beatPhase,
       isDropActive: this.dropFlashTimer > 0.1,
-      effectiveBpm,
+      effectiveBpm: timeline.effectiveBpm,
     };
   }
 

@@ -47,7 +47,7 @@ export const HIT_LEVEL_THRESHOLD = 0.3;
 export const HIT_DELTA_THRESHOLD = 0.12;
 
 export function detectDrumHits(
-  frame: AudioFrameData,
+  frame: Pick<AudioFrameData, 'subPulse' | 'clickPulse' | 'grainPulse'>,
   prev: [number, number, number]
 ): { hits: DrumHits; nextPrev: [number, number, number] } {
   const levels: [number, number, number] = [frame.subPulse, frame.clickPulse, frame.grainPulse];

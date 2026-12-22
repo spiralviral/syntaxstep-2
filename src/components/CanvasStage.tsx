@@ -62,6 +62,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     audioEngine,
     patchRef,
     onStartAudioForExport,
+    onCaptureStart: (startPatch) => {
+      visualEngineRef.current?.resetLoop(startPatch.seed, startPatch.visual.automataRule);
+    },
   });
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -130,7 +133,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         lastSampleNow = now;
         const dtScale = Math.max(0.2, Math.min(3.0, dtMs / (1000 / 60)));
 
-        const beatState = tp?.syncReactivePulses() ?? null;
+        const beatState = tp?.syncReactivePulses(now) ?? null;
         const frame = audioEngine.sampleFrame(dtScale);
         const liveStep = audioEngine.getCurrentStep();
         const trackStep =
@@ -169,7 +172,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               {
                 showFrameOverlay: p.exportConfig.showFrameOverlay,
                 exportLabel: overlayLabel,
-                nowMs: now,
+                nowMs: Math.max(0, now - exporter.exportStartTimeRef.current),
                 track: trackStep >= 0 ? beatState : null,
               }
             );

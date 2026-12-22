@@ -37,6 +37,8 @@ export function useTrackController({
 
   const sourceModeRef = useRef(sourceMode);
   sourceModeRef.current = sourceMode;
+  const uploadGenRef = useRef(0);
+  const uploadAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     trackPlayerRef.current?.setOnEnded(() => {
@@ -44,6 +46,8 @@ export function useTrackController({
       if (sourceModeRef.current === 'track') setIsPlaying(false);
     });
     return () => {
+      uploadAbortRef.current?.abort();
+      uploadAbortRef.current = null;
       trackPlayerRef.current?.dispose();
     };
   }, [setIsPlaying]);
@@ -121,18 +125,47 @@ export function useTrackController({
     (next: AudioSourceMode) => {
       const engine = engineRef.current!;
       const tp = trackPlayerRef.current!;
+
+      // Capture state & playback position BEFORE altering either audio source
+      const wasSynthPlaying = engine.getIsPlaying();
+      const wasTrackPlaying = tp.getIsPlaying();
+      const wasAnyPlaying = wasSynthPlaying || wasTrackPlaying;
+      const trackPosition = tp.getCurrentTime();
+
       setSourceMode(next);
+
       if (next === 'synth') {
-        tp.pause();
+        if (wasTrackPlaying) tp.pause();
         setIsTrackPlaying(false);
-        setIsPlaying(engine.getIsPlaying());
-      } else if (next === 'track' && tp.hasTrack()) {
-        engine.stop();
-        if (engine.getIsPlaying() || tp.getIsPlaying()) {
-          tp.play();
+        if (wasAnyPlaying && !wasSynthPlaying) {
+          engine.start();
+        }
+        setIsPlaying(wasAnyPlaying);
+      } else if (next === 'track') {
+        if (wasSynthPlaying) engine.stop();
+        if (tp.hasTrack() && wasAnyPlaying) {
+          if (!wasTrackPlaying) {
+            tp.play(trackPosition);
+          }
           setIsTrackPlaying(true);
           setIsPlaying(true);
         } else {
+          setIsTrackPlaying(false);
+          setIsPlaying(false);
+        }
+      } else {
+        // Hybrid: keep both active if playback was running without resetting track position
+        if (wasAnyPlaying) {
+          if (!wasSynthPlaying) engine.start();
+          if (tp.hasTrack() && !wasTrackPlaying) {
+            tp.play(trackPosition);
+            setIsTrackPlaying(true);
+          } else {
+            setIsTrackPlaying(wasTrackPlaying);
+          }
+          setIsPlaying(true);
+        } else {
+          setIsTrackPlaying(false);
           setIsPlaying(false);
         }
       }
@@ -140,17 +173,38 @@ export function useTrackController({
     [engineRef, setIsPlaying]
   );
 
+  const handleCancelAnalysis = useCallback(() => {
+    uploadGenRef.current += 1;
+    uploadAbortRef.current?.abort();
+    uploadAbortRef.current = null;
+    setIsAnalyzing(false);
+    setAnalysisProgress(0);
+    setAnalysisStage('');
+  }, []);
+
   const handleUploadFile = useCallback(
     async (file: File) => {
+      // Invalidate any earlier in-flight upload/analysis before starting a new one
+      uploadAbortRef.current?.abort();
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
+      const gen = ++uploadGenRef.current;
+
       setTrackError(null);
       setIsAnalyzing(true);
       setAnalysisProgress(4);
       setAnalysisStage('Reading audio file');
       try {
-        const result = await trackPlayerRef.current!.loadFile(file, (pct, stage) => {
-          setAnalysisProgress(pct);
-          setAnalysisStage(stage);
-        });
+        const result = await trackPlayerRef.current!.loadFile(
+          file,
+          (pct, stage) => {
+            if (gen !== uploadGenRef.current || controller.signal.aborted) return;
+            setAnalysisProgress(pct);
+            setAnalysisStage(stage);
+          },
+          controller.signal
+        );
+        if (gen !== uploadGenRef.current || controller.signal.aborted) return;
         setTrackAnalysis(result);
         setSourceMode('track');
         engineRef.current?.stop();
@@ -158,16 +212,32 @@ export function useTrackController({
         setIsTrackPlaying(true);
         setIsPlaying(true);
         onSyncPatchBpm(Math.round(result.bpm));
-      } catch {
+      } catch (err) {
+        if (
+          gen !== uploadGenRef.current ||
+          controller.signal.aborted ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          return;
+        }
         setTrackError('Could not decode this audio file. Try MP3, WAV, OGG, FLAC, or M4A.');
       } finally {
-        setIsAnalyzing(false);
+        if (gen === uploadGenRef.current) {
+          uploadAbortRef.current = null;
+          setIsAnalyzing(false);
+        }
       }
     },
     [engineRef, onSyncPatchBpm, setIsPlaying]
   );
 
   const handleClearTrack = useCallback(() => {
+    uploadGenRef.current += 1;
+    uploadAbortRef.current?.abort();
+    uploadAbortRef.current = null;
+    setIsAnalyzing(false);
+    setAnalysisProgress(0);
+    setAnalysisStage('');
     trackPlayerRef.current?.clear();
     setTrackAnalysis(null);
     setIsTrackPlaying(false);
@@ -225,6 +295,7 @@ export function useTrackController({
     startAudioForExport,
     handleSourceModeChange,
     handleUploadFile,
+    handleCancelAnalysis,
     handleClearTrack,
     handleToggleTrackPlay,
     handleStopTrack,

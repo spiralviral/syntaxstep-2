@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { buildEffectiveBeatGrid } from '../audio/beatTimeline';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import { TrackAnalysis } from '../types';
+import { TrackAnalysis, TrackReactiveSettings } from '../types';
 
 interface TrackWaveformProps {
   analysis: TrackAnalysis;
   trackPlayer: SyntaxstepTrackPlayer;
+  bpmMultiplier?: TrackReactiveSettings['bpmMultiplier'];
   onPlayheadTick: (sec: number) => void;
   onSeek: (sec: number) => void;
   compact?: boolean;
@@ -12,17 +14,22 @@ interface TrackWaveformProps {
 
 /**
  * Pure black/white/red interactive peak waveform timeline with
- * red downbeat grid lines, bold drop flags, and click/drag scrubbing.
+ * authoritative red downbeat grid lines, bold drop flags, and click/drag scrubbing.
  */
 export const TrackWaveform: React.FC<TrackWaveformProps> = ({
   analysis,
   trackPlayer,
+  bpmMultiplier = 1,
   onPlayheadTick,
   onSeek,
   compact = false,
 }) => {
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scrubbingRef = useRef(false);
+  const timeline = useMemo(
+    () => buildEffectiveBeatGrid(analysis, bpmMultiplier),
+    [analysis, bpmMultiplier]
+  );
 
   useEffect(() => {
     let rafId = 0;
@@ -56,12 +63,12 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, Math.floor(h * 0.5), w, 1);
 
-      // Beat grid ticks (#FF0000 for downbeats, #FFFFFF ticks on top/bottom rail)
+      // Beat grid ticks (#FF0000 for authoritative downbeats, #FFFFFF ticks on top/bottom rail)
       const beatPath = new Path2D();
       const downPath = new Path2D();
-      for (let i = 0; i < analysis.beats.length; i++) {
-        const bx = Math.round((analysis.beats[i] / dur) * w);
-        if (i % 4 === 0) {
+      for (let i = 0; i < timeline.beats.length; i++) {
+        const bx = Math.round((timeline.beats[i] / dur) * w);
+        if (timeline.isDownbeatAt(i)) {
           downPath.rect(bx, 0, 1, h);
         } else {
           beatPath.rect(bx, 0, 1, 5);
@@ -118,7 +125,7 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
 
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [analysis, trackPlayer, onPlayheadTick]);
+  }, [analysis, compact, onPlayheadTick, timeline, trackPlayer]);
 
   const seekFromPointer = (clientX: number) => {
     const canvas = waveCanvasRef.current;

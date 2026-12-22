@@ -1,10 +1,13 @@
 import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { ExportedVideoInfo } from '../components/StageExportBar';
-import { StudioPatch } from '../types';
+import { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
 import {
   LoggedFrame,
+  MAX_CAPTURE_SECONDS,
+  MAX_LOGGED_FRAMES,
   cleanupOpfsTempFiles,
+  compactAudioFrame,
   removeOpfsTempFile,
   renderVideo,
 } from '../utils/renderVideo';
@@ -28,12 +31,14 @@ export interface UseVideoExporterArgs {
   audioEngine: SyntaxstepAudioEngine;
   patchRef: MutableRefObject<StudioPatch>;
   onStartAudioForExport: () => void;
+  onCaptureStart?: (patch: StudioPatch) => void;
 }
 
 export function useVideoExporter({
   audioEngine,
   patchRef,
   onStartAudioForExport,
+  onCaptureStart,
 }: UseVideoExporterArgs) {
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const exportCtxRef = useRef<CanvasRenderingContext2D | null>(null);
@@ -53,10 +58,14 @@ export function useVideoExporter({
   const exportFrameCounterRef = useRef(0);
   const exportRecorderRef = useRef<MediaRecorder | null>(null);
   const exportStopTimerRef = useRef<number | null>(null);
-  const exportChunksRef = useRef<Blob[]>([]);
 
   const logRef = useRef<LoggedFrame[]>([]);
   const cancelRef = useRef(false);
+  const hitCaptureLimitRef = useRef(false);
+  const initialVisualRef = useRef<{ seed: string; automataRule: 30 | 90 | 110 | 184 } | null>(null);
+  const lastLoggedPatchRef = useRef<StudioPatch | null>(null);
+  const onCaptureStartRef = useRef(onCaptureStart);
+  onCaptureStartRef.current = onCaptureStart;
 
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportElapsed, setExportElapsed] = useState(0);
@@ -130,11 +139,13 @@ export function useVideoExporter({
     const fps = p.exportConfig.fps;
     onStartAudioForExport();
 
-    // Pass 1 records sound and control data only; pictures are rendered afterwards
+    // Pass 1 records sound and compact quantized control data; pictures render deterministically afterwards
     const stream = audioEngine.getAudioStream();
     const recorder = new MediaRecorder(new MediaStream(stream?.getAudioTracks() ?? []));
     const chunks: Blob[] = [];
     logRef.current = [];
+    lastLoggedPatchRef.current = null;
+    hitCaptureLimitRef.current = false;
     cancelRef.current = false;
     recorder.ondataavailable = (ev) => {
       if (ev.data.size > 0) chunks.push(ev.data);
@@ -142,9 +153,10 @@ export function useVideoExporter({
     recorder.onstop = async () => {
       setExportElapsed(0);
       const captured = logRef.current;
+      const initVis = initialVisualRef.current;
       const durationSec = captured.length > 1 ? captured[captured.length - 1].t / 1000 : 0;
       if (durationSec > 0) {
-        console.info(`[SYNTAXSTEP] Capture sampled ${captured.length} frames in ${durationSec.toFixed(2)}s (${(captured.length / durationSec).toFixed(1)} samples/s)`);
+        console.info(`[SYNTAXSTEP] Capture sampled ${captured.length} compact frames in ${durationSec.toFixed(2)}s (${(captured.length / durationSec).toFixed(1)} samples/s)`);
       }
       try {
         const { file, tempFileName, codec, videoCodec, audioCodec, audioDropped, seconds } = await renderVideo({
@@ -152,11 +164,16 @@ export function useVideoExporter({
           audio: stream ? new Blob(chunks, { type: recorder.mimeType }) : null,
           width, height, baseWidth: base.width, baseHeight: base.height, fps,
           label: `${label} · ${p.exportConfig.aspectRatio}`,
+          initialSeed: initVis?.seed,
+          initialAutomataRule: initVis?.automataRule,
           keepTempFileName: activeTempFileRef.current ?? undefined,
           onProgress: setExportElapsed,
           cancelled: () => cancelRef.current,
         });
         const warnings: string[] = [];
+        if (hitCaptureLimitRef.current) {
+          warnings.push(`Manual capture reached the ${Math.round(MAX_CAPTURE_SECONDS / 60)}-minute memory cap and stopped automatically.`);
+        }
         if (videoCodec !== 'avc') {
           warnings.push(`Encoded as ${codec} instead of H.264 — some apps may not play it.`);
         }
@@ -172,7 +189,6 @@ export function useVideoExporter({
         setExportedVideo((prev) => {
           if (prev?.url) URL.revokeObjectURL(prev.url);
           const mbps = (file.size * 8) / seconds / 1_000_000;
-          // Named from the settings used for this render, not whatever is selected at download time
           const { resolution, aspectRatio } = p.exportConfig;
           return {
             url,
@@ -189,6 +205,8 @@ export function useVideoExporter({
         setExportError(err instanceof Error ? err.message : 'Render failed.');
       }
       logRef.current = [];
+      lastLoggedPatchRef.current = null;
+      initialVisualRef.current = null;
       exportRecorderRef.current = null;
       setIsExportingVideo(false);
     };
@@ -208,35 +226,56 @@ export function useVideoExporter({
         }
         return;
       }
+      const startPatch = patchRef.current;
+      initialVisualRef.current = {
+        seed: startPatch.seed,
+        automataRule: startPatch.visual.automataRule,
+      };
+      onCaptureStartRef.current?.(startPatch);
       const startNow = performance.now();
       exportStartTimeRef.current = exportLastTickUiRef.current = startNow;
       logRef.current = [];
+      lastLoggedPatchRef.current = null;
       exportActiveRef.current = true;
-      if (p.exportConfig.durationSec > 0) {
-        exportStopTimerRef.current = window.setTimeout(stopVideoExport, p.exportConfig.durationSec * 1000);
-      }
+      const limitSec =
+        startPatch.exportConfig.durationSec > 0
+          ? Math.min(startPatch.exportConfig.durationSec, MAX_CAPTURE_SECONDS)
+          : MAX_CAPTURE_SECONDS;
+      exportStopTimerRef.current = window.setTimeout(() => {
+        if (startPatch.exportConfig.durationSec <= 0 || startPatch.exportConfig.durationSec > MAX_CAPTURE_SECONDS) {
+          hitCaptureLimitRef.current = true;
+        }
+        stopVideoExport();
+      }, limitSec * 1000);
     };
     recorder.start(2500);
     exportRecorderRef.current = recorder;
   }, [audioEngine, cleanupVideoStream, onStartAudioForExport, patchRef, stopVideoExport]);
 
   /** Called by the preview loop while capturing */
-  const logFrame = useCallback((now: number, entry: Omit<LoggedFrame, 't'>) => {
+  const logFrame = useCallback((now: number, entry: { frame: AudioFrameData; step: number; track: TrackBeatState | null; patch: StudioPatch }) => {
     if (!exportActiveRef.current) return;
     const t = now - exportStartTimeRef.current;
     if (t < 0) return;
-    const f = entry.frame;
+    if (logRef.current.length >= MAX_LOGGED_FRAMES || t >= MAX_CAPTURE_SECONDS * 1000) {
+      hitCaptureLimitRef.current = true;
+      stopVideoExport();
+      return;
+    }
+    const patchObj = lastLoggedPatchRef.current === entry.patch ? lastLoggedPatchRef.current : entry.patch;
+    lastLoggedPatchRef.current = patchObj;
     logRef.current.push({
-      ...entry,
       t,
-      frame: { ...f, leftTime: f.leftTime.slice(), rightTime: f.rightTime.slice(), spectrum: f.spectrum.slice() },
+      frame: compactAudioFrame(entry.frame),
+      step: entry.step,
       track: entry.track ? { ...entry.track } : null,
+      patch: patchObj,
     });
     if (now - exportLastTickUiRef.current >= 200) {
       exportLastTickUiRef.current = now;
       setExportElapsed(t / 1000);
     }
-  }, []);
+  }, [stopVideoExport]);
 
   const dismissExported = useCallback(() => {
     setExportedVideo((prev) => {

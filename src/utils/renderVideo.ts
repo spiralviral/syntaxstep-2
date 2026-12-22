@@ -6,12 +6,123 @@ import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
 import { ExportVideoCodec, getAvcCodecString, getBitrate } from './exporter';
 
+export const CAPTURE_WAVE_SAMPLES = 512;
+export const FULL_WAVE_SAMPLES = 1024;
+export const MAX_CAPTURE_SECONDS = 600; // 10 min hard safety cap for manual capture
+export const MAX_LOGGED_FRAMES = 42_000; // ~93 MB max raw sample buffers at 60 fps
+
+export interface CompactAudioFrame {
+  leftQ: Int16Array;
+  rightQ: Int16Array;
+  spectrum: Uint8Array;
+  peakLevel: number;
+  rmsLevel: number;
+  subEnergy: number;
+  midEnergy: number;
+  highEnergy: number;
+  spectralCentroid: number;
+  spectralFlatness: number;
+  zeroCrossingRate: number;
+  phaseCorrelation: number;
+  clickPulse: number;
+  tonePulse: number;
+  noisePulse: number;
+  subPulse: number;
+  grainPulse: number;
+  bytePulse: number;
+  lastRatio: number;
+}
+
 export interface LoggedFrame {
   t: number; // ms since capture began
-  frame: AudioFrameData;
+  frame: CompactAudioFrame;
   step: number;
   track: TrackBeatState | null;
   patch: StudioPatch;
+}
+
+function quantizeWave(src: Float32Array): Int16Array {
+  const out = new Int16Array(CAPTURE_WAVE_SAMPLES);
+  const ratio = src.length / CAPTURE_WAVE_SAMPLES;
+  for (let i = 0; i < CAPTURE_WAVE_SAMPLES; i++) {
+    const v = src[Math.min(src.length - 1, Math.floor(i * ratio))];
+    const clamped = v < -1 ? -1 : v > 1 ? 1 : v;
+    out[i] = Math.round(clamped * 32767);
+  }
+  return out;
+}
+
+function dequantizeWave(src: Int16Array, target: Float32Array<ArrayBuffer>): void {
+  const n = src.length;
+  const maxSrc = n - 1;
+  const scale = 1 / 32767;
+  for (let i = 0; i < target.length; i++) {
+    const pos = (i / (target.length - 1)) * maxSrc;
+    const i0 = Math.floor(pos);
+    const i1 = i0 < maxSrc ? i0 + 1 : maxSrc;
+    const frac = pos - i0;
+    const s0 = src[i0] * scale;
+    const s1 = src[i1] * scale;
+    target[i] = s0 + (s1 - s0) * frac;
+  }
+}
+
+/** Pack an AudioFrameData into a compact quantized snapshot (~2.3 KB vs ~8.45 KB) */
+export function compactAudioFrame(f: AudioFrameData): CompactAudioFrame {
+  return {
+    leftQ: quantizeWave(f.leftTime),
+    rightQ: quantizeWave(f.rightTime),
+    spectrum: f.spectrum.slice(),
+    peakLevel: f.peakLevel,
+    rmsLevel: f.rmsLevel,
+    subEnergy: f.subEnergy,
+    midEnergy: f.midEnergy,
+    highEnergy: f.highEnergy,
+    spectralCentroid: f.spectralCentroid,
+    spectralFlatness: f.spectralFlatness,
+    zeroCrossingRate: f.zeroCrossingRate,
+    phaseCorrelation: f.phaseCorrelation,
+    clickPulse: f.clickPulse,
+    tonePulse: f.tonePulse,
+    noisePulse: f.noisePulse,
+    subPulse: f.subPulse,
+    grainPulse: f.grainPulse,
+    bytePulse: f.bytePulse,
+    lastRatio: f.lastRatio,
+  };
+}
+
+/** Expand a compact frame into reusable Float32/Uint8 scratch buffers for rendering */
+export function expandAudioFrame(
+  c: CompactAudioFrame,
+  leftBuf: Float32Array<ArrayBuffer>,
+  rightBuf: Float32Array<ArrayBuffer>,
+  specBuf: Uint8Array<ArrayBuffer>
+): AudioFrameData {
+  dequantizeWave(c.leftQ, leftBuf);
+  dequantizeWave(c.rightQ, rightBuf);
+  specBuf.set(c.spectrum.subarray(0, specBuf.length));
+  return {
+    leftTime: leftBuf,
+    rightTime: rightBuf,
+    spectrum: specBuf,
+    peakLevel: c.peakLevel,
+    rmsLevel: c.rmsLevel,
+    subEnergy: c.subEnergy,
+    midEnergy: c.midEnergy,
+    highEnergy: c.highEnergy,
+    spectralCentroid: c.spectralCentroid,
+    spectralFlatness: c.spectralFlatness,
+    zeroCrossingRate: c.zeroCrossingRate,
+    phaseCorrelation: c.phaseCorrelation,
+    clickPulse: c.clickPulse,
+    tonePulse: c.tonePulse,
+    noisePulse: c.noisePulse,
+    subPulse: c.subPulse,
+    grainPulse: c.grainPulse,
+    bytePulse: c.bytePulse,
+    lastRatio: c.lastRatio,
+  };
 }
 
 const OPFS_TEMP_PREFIX = 'syntaxstep-export-';
@@ -64,6 +175,8 @@ export async function renderVideo(opts: {
   baseHeight: number;
   fps: number;
   label: string;
+  initialSeed?: string;
+  initialAutomataRule?: 30 | 90 | 110 | 184;
   keepTempFileName?: string;
   onProgress: (seconds: number) => void;
   cancelled: () => boolean;
@@ -163,7 +276,16 @@ export async function renderVideo(opts: {
     outputStarted = true;
     if (audio && buffer) await audio.add(buffer);
 
-    const engine = new SyntaxstepVisualEngine(log[0].patch.seed, log[0].patch.visual.automataRule);
+    // Deterministic start matching the exact reset performed on recorder.onstart
+    const initSeed = opts.initialSeed ?? log[0].patch.seed;
+    const initRule = opts.initialAutomataRule ?? log[0].patch.visual.automataRule;
+    const engine = new SyntaxstepVisualEngine(initSeed, initRule);
+    engine.resetLoop(initSeed, initRule);
+
+    const scratchLeft = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
+    const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
+    const scratchSpec = new Uint8Array(new ArrayBuffer(256));
+
     const total = Math.max(1, Math.round((log[log.length - 1].t / 1000) * fps));
     let prevHits: [number, number, number] = [0, 0, 0];
     let sampleCursor = -1;
@@ -187,33 +309,18 @@ export async function renderVideo(opts: {
         if (res.hits.hat) hat = true;
       }
       sampleCursor = j;
-      // Keep peak-hold only for continuous level fields
-      let frame = e.frame;
+
+      const frame = expandAudioFrame(e.frame, scratchLeft, scratchRight, scratchSpec);
+      // Keep peak-hold only for continuous level fields across coalesced samples
       if (j > jStart) {
-        let subPulse = frame.subPulse;
-        let clickPulse = frame.clickPulse;
-        let grainPulse = frame.grainPulse;
-        let bytePulse = frame.bytePulse;
-        let noisePulse = frame.noisePulse;
-        let tonePulse = frame.tonePulse;
         for (let k = jStart + 1; k < j; k++) {
           const kf = log[k].frame;
-          if (kf.subPulse > subPulse) subPulse = kf.subPulse;
-          if (kf.clickPulse > clickPulse) clickPulse = kf.clickPulse;
-          if (kf.grainPulse > grainPulse) grainPulse = kf.grainPulse;
-          if (kf.bytePulse > bytePulse) bytePulse = kf.bytePulse;
-          if (kf.noisePulse > noisePulse) noisePulse = kf.noisePulse;
-          if (kf.tonePulse > tonePulse) tonePulse = kf.tonePulse;
-        }
-        if (
-          subPulse !== frame.subPulse ||
-          clickPulse !== frame.clickPulse ||
-          grainPulse !== frame.grainPulse ||
-          bytePulse !== frame.bytePulse ||
-          noisePulse !== frame.noisePulse ||
-          tonePulse !== frame.tonePulse
-        ) {
-          frame = { ...frame, subPulse, clickPulse, grainPulse, bytePulse, noisePulse, tonePulse };
+          if (kf.subPulse > frame.subPulse) frame.subPulse = kf.subPulse;
+          if (kf.clickPulse > frame.clickPulse) frame.clickPulse = kf.clickPulse;
+          if (kf.grainPulse > frame.grainPulse) frame.grainPulse = kf.grainPulse;
+          if (kf.bytePulse > frame.bytePulse) frame.bytePulse = kf.bytePulse;
+          if (kf.noisePulse > frame.noisePulse) frame.noisePulse = kf.noisePulse;
+          if (kf.tonePulse > frame.tonePulse) frame.tonePulse = kf.tonePulse;
         }
       }
       ctx.setTransform(width / baseWidth, 0, 0, height / baseHeight, 0, 0);
