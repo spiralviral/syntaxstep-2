@@ -1,5 +1,7 @@
 import { Env, Fn, G, Pt, TAU, batched, hatch, mix, path, stroke, style } from './textureShared';
 
+import { hash2, specAt } from './types';
+
 const facets = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
   const size = Math.min(w, h) / (3 + Math.round(rc.complexity * 3));
   const cols = Math.ceil(w / size), rows = Math.ceil(h / size);
