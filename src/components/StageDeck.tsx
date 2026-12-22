@@ -1,9 +1,10 @@
 import React from 'react';
-import { Dices, Trash2, Volume2 } from 'lucide-react';
+import { Dices, Trash2 } from 'lucide-react';
 import { ALL_CHANNELS, CHANNEL_META } from '../data/presets';
 import { AppView, ChannelId, StudioPatch } from '../types';
 import { generateSeedCode } from '../utils/prng';
 import { VintageFader, VintageKnob, VintageToggle } from './VintageControls';
+import { VintageIndicator, VintageMeter, VintagePushButton } from './vintage';
 
 interface StageMatrixRackProps {
   patch: StudioPatch;
@@ -11,6 +12,8 @@ interface StageMatrixRackProps {
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onAudition: (channel: ChannelId, ratioIndex?: number) => void;
   onNavigate: (view: AppView) => void;
+  meterRms: number;
+  meterPeak: number;
 }
 
 /** Compact 6-channel live matrix rack with vintage mini toggle switches and machined faders. */
@@ -20,6 +23,8 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   onPatchChange,
   onAudition,
   onNavigate,
+  meterRms,
+  meterPeak,
 }) => {
   const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch].solo);
 
@@ -38,13 +43,17 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
             <span>I: Polarity</span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('sequencer')}
-          className="font-mono text-[10px] text-[#ff0000] hover:text-[#ffffff] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
-        >
-          Full Sequencer
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER OUT" width={104} height={48} showReadout={false} />
+          <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
+          <button
+            type="button"
+            onClick={() => onNavigate('sequencer')}
+            className="font-mono text-[10px] text-[#e8b66e] hover:text-[#ffffff] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Full Sequencer
+          </button>
+        </div>
       </div>
 
       <div className="divide-y divide-[#ffffff]">
@@ -62,15 +71,15 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
               {/* Name + Trigger + Vintage M/S Toggles */}
               <div className="flex items-center justify-between gap-1.5 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <button
-                    type="button"
+                  <VintagePushButton
+                    label="TRIG"
+                    mode="momentary"
+                    variant="amber"
+                    size="xs"
+                    indicator={false}
                     onClick={() => onAudition(ch)}
-                    title={`Trigger ${meta.name}`}
-                    aria-label={`Trigger ${meta.name}`}
-                    className="p-1.5 border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer shrink-0"
-                  >
-                    <Volume2 className="w-2.5 h-2.5" />
-                  </button>
+                    ariaLabel={`Trigger ${meta.name}`}
+                  />
                   <div className="min-w-0">
                     <div
                       className={`text-[11px] font-semibold leading-none truncate ${
@@ -288,6 +297,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             displayValue={`${patch.bpm}`}
             lockedBadge={bpmLocked}
             size={54}
+            variant="moog"
             onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))}
           />
           <VintageKnob
@@ -299,6 +309,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             defaultValue={80}
             displayValue={`${Math.round(patch.masterVolume * 100)}%`}
             size={54}
+            variant="chrome"
             onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))}
           />
           <VintageKnob
@@ -310,6 +321,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             defaultValue={65}
             displayValue={`${Math.round(patch.visual.complexity * 100)}%`}
             size={54}
+            variant="roland"
             onChange={(v) => onVisualChange({ complexity: v / 100 })}
           />
           <VintageKnob
@@ -321,6 +333,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             defaultValue={85}
             displayValue={`${Math.round(patch.visual.vectorScale * 100)}%`}
             size={54}
+            variant="bakelite"
             onChange={(v) => onVisualChange({ vectorScale: v / 100 })}
           />
         </div>
