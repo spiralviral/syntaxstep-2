@@ -11,6 +11,7 @@ import { ReferencesView } from './components/ReferencesView';
 import { SequencerView } from './components/SequencerView';
 import { StageMatrixRack, StageSideRack } from './components/StageDeck';
 import { SynthesisView } from './components/SynthesisView';
+import { ProjectToolbar } from './components/ProjectToolbar';
 import { TrackDeck } from './components/TrackDeck';
 import {
   BUILTIN_PRESETS,
@@ -20,8 +21,10 @@ import {
   createEmptySteps,
 } from './data/presets';
 import { useTrackController } from './hooks/useTrackController';
+import { useOutputFolder } from './hooks/useOutputFolder';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
+import { createSchemataProject, serializeSchemataProject, SchemataProject } from './utils/schemataProject';
 import { VISUAL_STYLES } from './visuals/catalog';
 
 const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
@@ -118,6 +121,32 @@ export default function App() {
     () => [...BUILTIN_PRESETS, ...customPresets],
     [customPresets]
   );
+
+  const outputFolder = useOutputFolder();
+
+  const handleSaveProjectFile = useCallback(async () => {
+    const project = createSchemataProject({
+      patch: clonePatch(patch),
+      customPresets: customPresets.map(clonePatch),
+      bpmLocked,
+      trackSettings: { ...track.trackSettings },
+    });
+    const content = serializeSchemataProject(project);
+    const blob = new Blob([content], { type: 'application/vnd.schemata+json' });
+    const stem = patch.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
+    return outputFolder.saveBlob(blob, `${stem}.schemata`);
+  }, [patch, customPresets, bpmLocked, track.trackSettings, outputFolder.saveBlob]);
+
+  const handleLoadProjectFile = useCallback((projectFile: SchemataProject) => {
+    engineRef.current?.stop();
+    track.handleClearTrack();
+    setIsPlaying(false);
+    setCustomPresets(projectFile.project.customPresets.map(normalizePatch));
+    setPatch(normalizePatch(projectFile.project.patch));
+    setBpmLocked(projectFile.project.bpmLocked);
+    track.handleUpdateTrackSettings(projectFile.project.trackSettings);
+    setView('stage');
+  }, [track.handleClearTrack, track.handleUpdateTrackSettings]);
 
   useEffect(() => {
     setSeedInput(patch.seed);
@@ -299,6 +328,14 @@ export default function App() {
           SYNTAXSTEP
         </a>
 
+        <ProjectToolbar
+          folderName={outputFolder.folderName}
+          supportsFolderPicker={outputFolder.supportsFolderPicker}
+          onChooseFolder={outputFolder.chooseFolder}
+          onSaveProject={handleSaveProjectFile}
+          onLoadProject={handleLoadProjectFile}
+        />
+
         <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Studio views">
           {NAV_ITEMS.map((item) => {
             const active = view === item.id;
@@ -364,6 +401,8 @@ export default function App() {
                 isPlaying={isPlaying || track.isTrackPlaying}
                 fillHeight
                 onStartAudioForExport={track.startAudioForExport}
+                onSaveFile={outputFolder.saveBlob}
+                outputFolderName={outputFolder.folderName}
                 onVisualChange={handleVisualChange}
                 onExportConfigChange={handleExportConfigChange}
               />
@@ -441,6 +480,8 @@ export default function App() {
               isPlaying={isPlaying || track.isTrackPlaying}
               compact
               onStartAudioForExport={track.startAudioForExport}
+              onSaveFile={outputFolder.saveBlob}
+              outputFolderName={outputFolder.folderName}
               onVisualChange={handleVisualChange}
               onExportConfigChange={handleExportConfigChange}
             />
