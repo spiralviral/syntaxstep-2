@@ -40,6 +40,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   compact = false,
   fillHeight = false,
   onStartAudioForExport,
+  onSaveFile,
+  outputFolderName,
   onVisualChange,
   onExportConfigChange,
 }) => {
