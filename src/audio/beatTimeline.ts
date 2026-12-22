@@ -48,12 +48,18 @@ function nearestBeatIndex(beats: number[], target: number): number {
   if (lo > 0 && Math.abs(beats[lo - 1] - target) <= Math.abs(beats[lo] - target)) return lo - 1;
   return lo;
 }
-function createFlatBeatGrid(analysis: TrackAnalysis, bpm: number): number[] {
-  const period = 60 / Math.max(40, Math.min(240, bpm));
+function createTempoBeatGrid(analysis: TrackAnalysis, tempoMap: TempoPoint[], fallbackBpm: number): number[] {
   const beats: number[] = [];
-  const first = Math.max(0, analysis.beatOffsetSec);
-  for (let time = first; time < analysis.durationSec; time += period) beats.push(Number(time.toFixed(4)));
+  let time = Math.max(0, analysis.beatOffsetSec);
+  while (time < analysis.durationSec) {
+    beats.push(Number(time.toFixed(4)));
+    const bpm = Math.max(40, Math.min(240, getTempoAtTime(tempoMap, time, fallbackBpm)));
+    time += 60 / bpm;
+  }
   return beats;
+}
+function createFlatBeatGrid(analysis: TrackAnalysis, bpm: number): number[] {
+  return createTempoBeatGrid(analysis, [{ timeSec: 0, bpm }], bpm);
 }
 
 /** Dynamic consumes the approved map; pending/flat modes use one constant BPM. */
@@ -73,7 +79,9 @@ export function buildEffectiveBeatGrid(
   const effectiveBpm = Number((baseBpm * multiplier).toFixed(1));
   const beatPeriod = 60 / Math.max(20, effectiveBpm);
   const duration = Math.max(0, analysis.durationSec);
-  const sourceBeats = useDynamic ? analysis.beats : createFlatBeatGrid(analysis, flatTempo);
+  const sourceBeats = useDynamic
+    ? createTempoBeatGrid(analysis, tempoMap, analysis.bpm)
+    : createFlatBeatGrid(analysis, flatTempo);
   const sourceAnchor = analysis.downbeats[0] ?? analysis.beatOffsetSec ?? sourceBeats[0] ?? 0;
   const sourceDownbeatIndex = Math.max(0, nearestBeatIndex(sourceBeats, sourceAnchor));
   const defaultBeatsPerBar = multiplier === 0.5 ? 2 : multiplier === 2 ? 8 : 4;
@@ -91,9 +99,9 @@ export function buildEffectiveBeatGrid(
     }
   }
   let downbeats: number[] = [];
-  if (useDynamic && beatsPerBarOverride === undefined && analysis.downbeats.length) {
-    downbeats = analysis.downbeats.slice();
-  } else {
+  {
+    // Anchor bars to the analyser's first downbeat, but regenerate later downbeats
+    // against the currently approved/edited tempo map.
     const anchor = analysis.downbeats[0] ?? sourceBeats[0] ?? analysis.beatOffsetSec;
     const startIndex = Math.max(0, nearestBeatIndex(beats, anchor));
     for (let i = startIndex; i < beats.length; i += beatsPerBar) downbeats.push(beats[i]);

@@ -355,6 +355,8 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             trackPlayer={trackPlayer}
             bpmMultiplier={trackSettings.bpmMultiplier}
             beatsPerBar={trackSettings.beatsPerBar}
+            tempoMode={trackSettings.tempoMode ?? 'flat'}
+            flatBpm={trackSettings.flatBpm}
             onPlayheadTick={setPlayheadSec}
             onSeek={onSeekTrack}
             compact={compact}
@@ -366,6 +368,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             flatBpm={trackSettings.flatBpm ?? analysis.tempoMap[0]?.bpm ?? analysis.bpm}
             durationSec={analysis.durationSec}
             playheadSec={playheadSec}
+            dynamicSyncActive={isTrackPlaying && sourceMode !== 'synth' && trackSettings.tempoMode === 'dynamic'}
             onTempoMapChange={onUpdateTempoMap}
             onFlatBpmChange={handleFlatBpmChange}
             onSelectMode={handleSelectTempoMode}

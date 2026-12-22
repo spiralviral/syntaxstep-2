@@ -9,6 +9,7 @@ interface TempoMapEditorProps {
   flatBpm: number;
   durationSec: number;
   playheadSec: number;
+  dynamicSyncActive?: boolean;
   onTempoMapChange: (next: TempoPoint[]) => void;
   onFlatBpmChange: (bpm: number) => void;
   onSelectMode: (mode: 'flat' | 'dynamic') => void;
@@ -38,7 +39,7 @@ function tidyMap(points: TempoPoint[], durationSec: number): TempoPoint[] {
 
 /** Editable, step-based BPM map shown directly below the audio waveform. */
 export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
-  tempoMap, tempoMode, flatBpm, durationSec, playheadSec,
+  tempoMap, tempoMode, flatBpm, durationSec, playheadSec, dynamicSyncActive = false,
   onTempoMapChange, onFlatBpmChange, onSelectMode,
 }) => {
   const points = useMemo(() => tidyMap(tempoMap, durationSec), [tempoMap, durationSec]);
@@ -79,12 +80,12 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
         <div className="min-w-0">
           <div className="font-mono text-[9px] font-semibold tracking-wider text-[#ff0000] uppercase">BPM MAP · {points.length} POINT{points.length === 1 ? '' : 'S'}</div>
           <div className="font-mono text-[8px] text-[#ffffff]">
-            {tempoMode === 'pending' ? 'REVIEW REQUIRED · MAP NOT ACTIVE' : tempoMode === 'dynamic' ? 'DYNAMIC CLOCK · BPM FOLLOWS PLAYHEAD' : `FLAT CLOCK · ${flatBpm.toFixed(1)} BPM`}
+            {tempoMode === 'pending' ? 'REVIEW REQUIRED · MAP NOT ACTIVE' : tempoMode === 'dynamic' ? (dynamicSyncActive ? 'DYNAMIC MASTER SYNC · LIVE' : 'DYNAMIC APPROVED · START TRACK TO SYNC') : `FLAT CLOCK · ${flatBpm.toFixed(1)} BPM`}
           </div>
         </div>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => onSelectMode('flat')} className={`px-2 py-1 border font-mono text-[8px] cursor-pointer ${tempoMode === 'flat' ? 'bg-[#ffffff] text-[#000000] border-[#ffffff]' : 'bg-[#000000] text-[#ffffff] border-[#ffffff] hover:border-[#ff0000]'}`}>
-            {tempoMode === 'flat' ? 'FLAT ACTIVE' : 'USE FLAT BPM'}
+            {tempoMode === 'flat' ? 'APPLY FLAT BPM' : 'USE FLAT BPM'}
           </button>
           <button type="button" onClick={() => onSelectMode('dynamic')} className={`px-2 py-1 border font-mono text-[8px] cursor-pointer ${tempoMode === 'dynamic' ? 'bg-[#ff0000] text-[#ffffff] border-[#ff0000]' : 'bg-[#000000] text-[#ffffff] border-[#ff0000] hover:bg-[#ff0000]'}`}>
             {tempoMode === 'dynamic' ? 'DYNAMIC ACTIVE' : tempoMode === 'pending' ? 'APPROVE DYNAMIC' : 'USE DYNAMIC MAP'}

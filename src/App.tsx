@@ -59,10 +59,7 @@ export default function App() {
     setPatch((prev) => ({ ...prev, bpm: Math.max(40, Math.min(240, bpm)) }));
   }, []);
 
-  const track = useTrackController({
-    engineRef,
-    onSyncPatchBpm: syncPatchBpm,
-  });
+  const track = useTrackController({ engineRef });
 
   const allPresets = useMemo(
     () => [...BUILTIN_PRESETS, ...customPresets],
