@@ -438,24 +438,16 @@ try {
   };
   internals.ctx = { currentTime: 2.5 };
   internals.isPlaying = true;
-  internals.pendingSteps = [
-    { time: 2.1, step: 1 },
-    { time: 2.225, step: 2 },
-    { time: 2.35, step: 3 },
-    { time: 2.7, step: 4 }, // future event must remain pending
-  ];
+  internals.pendingSteps = Array.from({ length: 24 }, (_, step) => ({
+    time: 2.1 + step * 0.01,
+    step,
+  })).concat([{ time: 2.7, step: 24 }]); // future event must remain pending
   internals.drainScheduledEvents();
-  assert.equal(internals.getCurrentStep(), 3, 'activeVisualStep should still track latest overdue step');
+  assert.equal(internals.getCurrentStep(), 23, 'activeVisualStep should still track the latest overdue step');
   const consumed = audioEng.consumeStepEvents();
-  assert.deepEqual(
-    consumed,
-    [
-      { time: 2.1, step: 1 },
-      { time: 2.225, step: 2 },
-      { time: 2.35, step: 3 },
-    ],
-    'consumeStepEvents must return all overdue step events in order with original AudioContext timestamps'
-  );
+  assert.equal(consumed.length, 24, 'All 24 overdue events must survive a delayed callback (not just the previous 16-event cap)');
+  assert.deepEqual(consumed[0], { time: 2.1, step: 0 });
+  assert.deepEqual(consumed[23], { time: 2.1 + 23 * 0.01, step: 23 });
   assert.deepEqual(audioEng.consumeStepEvents(), [], 'consumeStepEvents must clear the queue');
   assert.equal(internals.pendingSteps.length, 1, 'Future step must remain queued');
 
