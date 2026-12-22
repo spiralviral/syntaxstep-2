@@ -77,17 +77,11 @@ export function takeStepEventsThrough(
   return { events: timeline.slice(start, nextCursor), nextCursor };
 }
 
-/** Audio sample count that keeps the MP4 audio track within the captured video duration. */
-export function getAudioSampleCountForDuration(
-  sampleRate: number,
-  sourceLength: number,
-  durationSec: number
-): number {
-  if (!Number.isFinite(sampleRate) || !Number.isFinite(sourceLength) ||
-      !Number.isFinite(durationSec) || sampleRate <= 0 || sourceLength <= 0 || durationSec <= 0) {
-    return 0;
-  }
-  return Math.min(Math.floor(sourceLength), Math.max(0, Math.floor(sampleRate * durationSec)));
+/** Audio sample count required for an exact MP4 video duration. */
+export function getAudioSampleCountForDuration(sampleRate: number, durationSec: number): number {
+  if (!Number.isFinite(sampleRate) || !Number.isFinite(durationSec) ||
+      sampleRate <= 0 || durationSec <= 0) return 0;
+  return Math.max(0, Math.floor(sampleRate * durationSec));
 }
 
 function quantizeWave(src: Float32Array): Int16Array {
@@ -176,21 +170,20 @@ export function expandAudioFrame(
 
 const OPFS_TEMP_PREFIX = 'syntaxstep-export-';
 
-/** Trim recorder audio to the captured visual duration so the MP4 tracks share an endpoint. */
-function trimAudioBufferToDuration(
+/** Trim or zero-pad recorder audio so the MP4 audio and video tracks share an endpoint. */
+function fitAudioBufferToDuration(
   buffer: AudioBuffer,
   durationSec: number,
   context: AudioContext
 ): AudioBuffer {
-  const sampleCount = getAudioSampleCountForDuration(
-    buffer.sampleRate, buffer.length, durationSec
-  );
-  if (sampleCount <= 0 || sampleCount >= buffer.length) return buffer;
-  const trimmed = context.createBuffer(buffer.numberOfChannels, sampleCount, buffer.sampleRate);
+  const sampleCount = getAudioSampleCountForDuration(buffer.sampleRate, durationSec);
+  if (sampleCount <= 0 || sampleCount === buffer.length) return buffer;
+  const fitted = context.createBuffer(buffer.numberOfChannels, sampleCount, buffer.sampleRate);
   for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    trimmed.copyToChannel(buffer.getChannelData(channel).subarray(0, sampleCount), channel);
+    const source = buffer.getChannelData(channel);
+    fitted.copyToChannel(source.subarray(0, Math.min(source.length, sampleCount)), channel);
   }
-  return trimmed;
+  return fitted;
 }
 
 /** Estimate output MP4 byte size from bitrate, duration, and optional 192 kbps audio with container headroom */
@@ -332,7 +325,7 @@ export async function renderVideo(opts: {
       const decoder = new AudioContext();
       try {
         const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-        buffer = trimAudioBufferToDuration(decoded, durationSec, decoder);
+        buffer = fitAudioBufferToDuration(decoded, durationSec, decoder);
       } finally {
         if (decoder.state !== 'closed') {
           await decoder.close().catch(() => {});
