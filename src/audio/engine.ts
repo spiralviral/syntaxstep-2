@@ -2,12 +2,12 @@ import { AudioFrameData, ChannelId, StudioPatch } from '../types';
 import { SeededRNG } from '../utils/prng';
 import { AnalysisBuffers, PulseState, computeAudioFrame } from './analysis';
 import {
-  buildBytebeatBuffer,
   buildNoiseBuffers,
   buildReverbImpulseBuffer,
   makeBitcrushCurve,
 } from './dsp';
 import { MasterAudioGraph, createMasterAudioGraph } from './graph';
+import { getCachedBytebeatBuffer } from './bytebeatCache';
 import {
   VoiceContext,
   triggerBytebeat,
@@ -178,14 +178,7 @@ export class SyntaxstepAudioEngine {
   }
 
   private getBytebeatBuffer(formula: number, clockHz: number, bits: number): AudioBuffer | null {
-    if (!this.ctx) return null;
-    const key = `${formula}:${clockHz}:${bits}`;
-    const existing = this.bytebeatCache.get(key);
-    if (existing) return existing;
-    const buf = buildBytebeatBuffer(this.ctx, this.patch.seed, formula, clockHz, bits);
-    if (this.bytebeatCache.size > 16) this.bytebeatCache.clear();
-    this.bytebeatCache.set(key, buf);
-    return buf;
+    return getCachedBytebeatBuffer(this.ctx, this.patch.seed, formula, clockHz, bits, this.bytebeatCache);
   }
 
   private syncMasterFx(): void {
