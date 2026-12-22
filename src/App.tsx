@@ -20,6 +20,7 @@ import {
 } from './data/presets';
 import { useTrackController } from './hooks/useTrackController';
 import { useOutputFolder } from './hooks/useOutputFolder';
+import { useAudioMeter } from './hooks/useAudioMeter';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
 import { createSchemataProject, serializeSchemataProject } from './utils/schemataProject';
@@ -74,6 +75,7 @@ export default function App() {
   });
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(-1);
+  const outputMeter = useAudioMeter();
 
   const engineRef = useRef<SyntaxstepAudioEngine | null>(null);
   if (!engineRef.current) engineRef.current = new SyntaxstepAudioEngine(patch);
@@ -376,6 +378,7 @@ export default function App() {
                 outputFolderName={outputFolder.folderName}
                 onVisualChange={handleVisualChange}
                 onExportConfigChange={handleExportConfigChange}
+                onMeterFrame={outputMeter.publish}
               />
               <StageMatrixRack
                 patch={patch}
@@ -383,6 +386,8 @@ export default function App() {
                 onPatchChange={handlePatchChange}
                 onAudition={handleAudition}
                 onNavigate={setView}
+                meterRms={outputMeter.levels.rms}
+                meterPeak={outputMeter.levels.peak}
               />
             </div>
 
