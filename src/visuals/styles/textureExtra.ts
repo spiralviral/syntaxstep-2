@@ -1,5 +1,7 @@
 import { Env, Fn, G, Pt, TAU, batched, hatch, mix, path, stroke, style } from './textureShared';
 
+import { hash2, specAt } from './types';
+
 const scales = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
   const R = Math.min(w, h) / (7 + Math.round(rc.complexity * 3));
   const front = (1 - kick) * h * 1.2;
