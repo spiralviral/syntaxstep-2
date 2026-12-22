@@ -26,6 +26,7 @@ import { generateSeedCode } from './utils/prng';
 import { createSchemataProject, serializeSchemataProject } from './utils/schemataProject';
 import type { SchemataProject } from './utils/schemataProject';
 import { normalizePatch } from './utils/normalizePatch';
+import { validateStudioPatch } from './utils/validateStudioPatch';
 import { VISUAL_STYLES } from './visuals/catalog';
 
 const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
@@ -44,8 +45,17 @@ function loadCustomPresets(): StudioPatch[] {
   try {
     const raw = localStorage.getItem(STORAGE_CUSTOM_PRESETS);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(normalizePatch) : [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry) => {
+      try {
+        const patch = normalizePatch(entry as Partial<StudioPatch>);
+        validateStudioPatch(patch, 'stored custom preset');
+        return [patch];
+      } catch {
+        return [];
+      }
+    });
   } catch {
     return [];
   }
@@ -54,9 +64,13 @@ function loadCustomPresets(): StudioPatch[] {
 function loadInitialPatch(): StudioPatch {
   try {
     const raw = localStorage.getItem(STORAGE_ACTIVE_PATCH);
-    if (raw) return normalizePatch(JSON.parse(raw) as Partial<StudioPatch>);
+    if (raw) {
+      const patch = normalizePatch(JSON.parse(raw) as Partial<StudioPatch>);
+      validateStudioPatch(patch, 'stored active patch');
+      return patch;
+    }
   } catch {
-    // ignore storage parse failure
+    // Invalid or outdated storage falls back to a known-good built-in preset.
   }
   return clonePatch(BUILTIN_PRESETS[0]);
 }
