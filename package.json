@@ -10,7 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx tests/beatSyncAndExport.test.ts && tsx tests/schemataProject.test.ts",
-    "check:lines": "node scripts/check-line-count.mjs"
+    "check:lines": "node scripts/check-line-count.mjs",
+    "check:vintage-build": "node scripts/check-vintage-build.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
