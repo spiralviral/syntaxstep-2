@@ -283,7 +283,9 @@ export async function renderVideo(opts: {
 
   await cleanupOpfsTempFiles(opts.keepTempFileName);
 
-  const durationSec = Math.max(0.1, opts.durationSec);
+  const requestedDurationSec = Math.max(0.1, opts.durationSec);
+  const total = Math.max(1, Math.round(requestedDurationSec * fps));
+  const durationSec = total / fps;
   const estimatedBytes = estimateExportBytes(bitrate, durationSec, Boolean(opts.audio?.size));
   if (typeof navigator.storage.estimate === 'function') {
     const estimate = await navigator.storage.estimate();
@@ -359,7 +361,6 @@ export async function renderVideo(opts: {
     const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
     const scratchSpec = new Uint8Array(new ArrayBuffer(256));
 
-    const total = Math.max(1, Math.round(durationSec * fps));
     const stepEventTimeline = buildStepEventTimeline(log);
     let stepEventCursor = 0;
     let prevHits: [number, number, number] = [0, 0, 0];
