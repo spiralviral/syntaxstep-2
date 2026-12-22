@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/vintage-controls.css";
+@import "./styles/vintage-monochrome.css";
 
 @theme {
   --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
