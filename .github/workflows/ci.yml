@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+      - run: npm install --global npm@10.9.4
+      - run: npm --version
       - run: npm ci
       - run: npm run check:lines
       - run: npm run lint
