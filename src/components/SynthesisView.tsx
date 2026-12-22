@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2 } from 'lucide-react';
+import { VintagePushButton, VintageSelector } from './vintage';
 import { BYTEBEAT_FORMULAS } from '../data/presets';
 import { ChannelId, StudioPatch } from '../types';
 
@@ -91,14 +91,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
               <h3 className="text-base font-semibold text-[#ffffff]">Sub Pulse</h3>
               <p className="text-xs text-[#ff0000]">Pure sine with pitch drop &amp; drive</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onAudition('sub')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>Test</span>
-            </button>
+            <VintagePushButton label="TEST" mode="momentary" variant="red" size="sm" onClick={() => onAudition('sub')} ariaLabel="Audition synthesis voice" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <ParamRow label="Frequency" value={sub.freqHz} unit="Hz" min={30} max={120} step={1} onChange={(v) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, sub: { ...p.synth.sub, freqHz: v } } }))} />
@@ -114,14 +107,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
               <h3 className="text-base font-semibold text-[#ffffff]">Click Impulse</h3>
               <p className="text-xs text-[#ff0000]">Resonant bandpass burst + wavefold</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onAudition('click')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>Test</span>
-            </button>
+            <VintagePushButton label="TEST" mode="momentary" variant="red" size="sm" onClick={() => onAudition('click')} ariaLabel="Audition synthesis voice" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <ParamRow label="Cutoff" value={click.freqHz} unit="Hz" min={600} max={11000} step={50} onChange={(v) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, click: { ...p.synth.click, freqHz: v } } }))} />
@@ -137,14 +123,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
               <h3 className="text-base font-semibold text-[#ffffff]">High Tone</h3>
               <p className="text-xs text-[#ff0000]">Stereo phase-paired sine / FM blips</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onAudition('tone', 1)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>Test</span>
-            </button>
+            <VintagePushButton label="TEST" mode="momentary" variant="red" size="sm" onClick={() => onAudition('tone', 1)} ariaLabel="Audition synthesis voice" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <ParamRow label="Fundamental" value={tone.baseFreqHz} unit="Hz" min={440} max={9500} step={20} onChange={(v) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, tone: { ...p.synth.tone, baseFreqHz: v } } }))} />
@@ -160,29 +139,17 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
               <h3 className="text-base font-semibold text-[#ffffff]">Noise Burst</h3>
               <p className="text-xs text-[#ff0000]">Seeded pink/white filtered grain</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onAudition('noise')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>Test</span>
-            </button>
+            <VintagePushButton label="TEST" mode="momentary" variant="red" size="sm" onClick={() => onAudition('noise')} ariaLabel="Audition synthesis voice" />
           </div>
-          <div className="flex items-center border border-[#ffffff]">
-            {(['pink', 'white'] as const).map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => onPatchChange((p) => ({ ...p, synth: { ...p.synth, noise: { ...p.synth.noise, color } } }))}
-                className={`flex-1 py-1 text-xs capitalize cursor-pointer ${
-                  noise.color === color ? 'bg-[#ffffff] text-[#000000] font-semibold' : 'bg-[#000000] text-[#ffffff] hover:text-[#ff0000]'
-                }`}
-              >
-                {color}
-              </button>
-            ))}
-          </div>
+          <VintageSelector
+            label="Noise colour"
+            options={['PINK', 'WHITE']}
+            selectedIndex={noise.color === 'white' ? 1 : 0}
+            onChange={(index) => onPatchChange((p) => ({
+              ...p,
+              synth: { ...p.synth, noise: { ...p.synth.noise, color: index === 0 ? 'pink' : 'white' } },
+            }))}
+          />
           <div className="grid grid-cols-2 gap-4">
             <ParamRow label="Cutoff" value={noise.filterFreqHz} unit="Hz" min={500} max={12000} step={50} onChange={(v) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, noise: { ...p.synth.noise, filterFreqHz: v } } }))} />
             <ParamRow label="Resonance" value={noise.filterQ} unit="Q" min={0.6} max={18} step={0.2} decimals={1} onChange={(v) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, noise: { ...p.synth.noise, filterQ: v } } }))} />
@@ -197,14 +164,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
               <h3 className="text-base font-semibold text-[#ffffff]">Grain Cloud</h3>
               <p className="text-xs text-[#ff0000]">Overlapping windowed micro-grains</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onAudition('grain', 2)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>Test</span>
-            </button>
+            <VintagePushButton label="TEST" mode="momentary" variant="red" size="sm" onClick={() => onAudition('grain', 2)} ariaLabel="Audition synthesis voice" />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <ParamRow label="Center Pitch" value={grain.baseFreqHz} unit="Hz" min={300} max={7500} step={25} onChange={(v) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, grain: { ...p.synth.grain, baseFreqHz: v } } }))} />
@@ -220,14 +180,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
               <h3 className="text-base font-semibold text-[#ffffff]">Bytebeat</h3>
               <p className="text-xs text-[#ff0000]">8-bit mathematical data pulse burst</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onAudition('byte')}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#ffffff] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>Test</span>
-            </button>
+            <VintagePushButton label="TEST" mode="momentary" variant="red" size="sm" onClick={() => onAudition('byte')} ariaLabel="Audition synthesis voice" />
           </div>
           <div className="grid grid-cols-2 gap-1">
             {BYTEBEAT_FORMULAS.map((bf) => (
