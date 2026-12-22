@@ -2,8 +2,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const LIMIT = 500;
-const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.html', '.yml', '.yaml']);
+const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.html', '.json', '.yml', '.yaml']);
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage', '.vite', 'build']);
+const IGNORED_FILES = new Set(['package-lock.json']);
 const root = process.cwd();
 const oversized = [];
 
@@ -14,7 +15,7 @@ async function inspect(directory) {
       if (!IGNORED_DIRS.has(entry.name)) await inspect(join(directory, entry.name));
       continue;
     }
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || IGNORED_FILES.has(entry.name)) continue;
     const file = join(directory, entry.name);
     const extension = entry.name.slice(entry.name.lastIndexOf('.'));
     if (!EXTENSIONS.has(extension)) continue;
