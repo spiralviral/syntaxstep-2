@@ -52,7 +52,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
             <span className="vintage-matrix-summary__hint hidden lg:inline">{matrixExpanded ? "COLLAPSE" : "EXPAND"}</span>
         </button>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 border border-[#ffffff] px-2 py-1">
           <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER" width={88} height={40} showReadout={false} />
           <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={12} height={40} showReadout={false} />
           <VintageIndicator color="red" state={meterPeak > 0.96 ? "on" : "off"} label="PEAK" size="sm" />
@@ -210,7 +210,6 @@ interface StageSideRackProps {
   onLoadPreset: (preset: StudioPatch) => void;
   onDeleteCustomPreset: (id: string) => void;
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
-  onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
 }
 
 /** Right console rack: Seed & Clock + 4 Vintage Rotary Knobs + Composition Studies. */
@@ -225,7 +224,6 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
   onLoadPreset,
   onDeleteCustomPreset,
   onPatchChange,
-  onVisualChange,
 }) => {
   return (
     <div className="vintage-rack flex-1 min-h-0 flex flex-col bg-[#000000]">
@@ -282,63 +280,25 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
         </div>
       </form>
 
-      {/* 4 Vintage Fluted Rotary Calibration Knobs */}
-      <div className="vintage-rack__calibration shrink-0 p-3 border-b border-[#ffffff] space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ffffff]">
-            Master Calibration
-          </span>
-          <span className="font-mono text-[9px] text-[#ff0000]">Drag · Scroll · 2× Reset</span>
+      {/* Tempo remains with Seed; Master, Density and Zoom are beside the track waveform. */}
+      <div className="vintage-rack__calibration shrink-0 px-3 py-2 border-b border-[#ffffff] space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[9px] font-semibold tracking-wider uppercase text-[#ffffff]">Master Tempo</span>
+          <span className="font-mono text-[8px] text-[#ff0000]">40–240 BPM · 0.1 precision</span>
         </div>
-        <div className="grid grid-cols-4 gap-1 py-1">
+        <div className="flex justify-center">
           <VintageKnob
             label="Tempo"
             value={patch.bpm}
             min={40}
             max={240}
-            step={1}
+            step={0.1}
             defaultValue={128}
-            displayValue={`${patch.bpm}`}
+            displayValue={String(Number(patch.bpm.toFixed(1)))}
             lockedBadge={bpmLocked}
-            size={62}
+            size={48}
             variant="moog"
             onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))}
-          />
-          <VintageKnob
-            label="Master"
-            value={Math.round(patch.masterVolume * 100)}
-            min={0}
-            max={100}
-            step={1}
-            defaultValue={80}
-            displayValue={`${Math.round(patch.masterVolume * 100)}%`}
-            size={54}
-            variant="chrome"
-            onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))}
-          />
-          <VintageKnob
-            label="Density"
-            value={Math.round(patch.visual.complexity * 100)}
-            min={0}
-            max={100}
-            step={1}
-            defaultValue={65}
-            displayValue={`${Math.round(patch.visual.complexity * 100)}%`}
-            size={54}
-            variant="roland"
-            onChange={(v) => onVisualChange({ complexity: v / 100 })}
-          />
-          <VintageKnob
-            label="Zoom"
-            value={Math.round(patch.visual.vectorScale * 100)}
-            min={45}
-            max={140}
-            step={1}
-            defaultValue={85}
-            displayValue={`${Math.round(patch.visual.vectorScale * 100)}%`}
-            size={54}
-            variant="bakelite"
-            onChange={(v) => onVisualChange({ vectorScale: v / 100 })}
           />
         </div>
       </div>

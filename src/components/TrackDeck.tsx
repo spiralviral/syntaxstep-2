@@ -4,8 +4,10 @@ import { buildEffectiveBeatGrid, getTrackBeatPosition } from '../audio/beatTimel
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
 import {
   AudioSourceMode,
+  BeatsPerBar,
   TrackAnalysis,
   TrackReactiveSettings,
+  StudioPatch,
 } from '../types';
 import { formatDuration } from '../utils/exporter';
 import { TrackWaveform } from './TrackWaveform';
@@ -17,6 +19,9 @@ interface TrackDeckProps {
   trackPlayer: SyntaxstepTrackPlayer;
   analysis: TrackAnalysis | null;
   trackSettings: TrackReactiveSettings;
+  patch: StudioPatch;
+  onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
+  onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   isTrackPlaying: boolean;
   isAnalyzing: boolean;
   analysisProgress: number;
@@ -45,6 +50,9 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   trackPlayer,
   analysis,
   trackSettings,
+  patch,
+  onPatchChange,
+  onVisualChange,
   isTrackPlaying,
   isAnalyzing,
   analysisProgress,
@@ -72,13 +80,52 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   };
 
   const timeline = useMemo(
-    () => (analysis ? buildEffectiveBeatGrid(analysis, trackSettings.bpmMultiplier) : null),
-    [analysis, trackSettings.bpmMultiplier]
+    () => (analysis ? buildEffectiveBeatGrid(analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar) : null),
+    [analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar]
   );
   const effectiveBpm = timeline?.effectiveBpm ?? 0;
   const pos = timeline ? getTrackBeatPosition(timeline, playheadSec) : null;
   const barNum = pos?.barNumber ?? 1;
   const beatInBar = pos?.beatInBar ?? 1;
+  const playheadBpm = pos?.effectiveBpm ?? effectiveBpm;
+  const frameIndex = analysis
+    ? Math.max(0, Math.min(analysis.frameLow.length - 1, Math.floor(playheadSec / analysis.hopSec)))
+    : 0;
+  const bandLevels = analysis ? [
+    { label: 'BASS', value: analysis.frameLow[frameIndex] ?? 0, range: '20–160 Hz' },
+    { label: 'MID', value: analysis.frameMid[frameIndex] ?? 0, range: '160 Hz–2.8 kHz' },
+    { label: 'HIGH', value: analysis.frameHigh[frameIndex] ?? 0, range: '2.8 kHz+' },
+  ] : [];
+  const formatBpm = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(1);
+  const masterControls = (
+    <div className={analysis ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border border-[#ffffff] p-2" : "flex justify-end border border-[#ffffff] p-2"}>
+      {analysis && (
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-1 mb-1 font-mono text-[8px] tracking-wider text-[#ff0000]">
+            <span>TRACK FREQUENCY RESPONSE</span>
+            <span className="text-[#ffffff]">LIVE · RELATIVE</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {bandLevels.map((band) => (
+              <div key={band.label} aria-label={band.label + ' frequency activity'} title={band.range} className="min-w-0">
+                <div className="flex items-center justify-between gap-1 font-mono text-[8px] text-[#ffffff]">
+                  <span>{band.label}</span><span className="tabular-nums text-[#ff0000]">{Math.round(band.value * 100)}%</span>
+                </div>
+                <div className="h-2 border border-[#ffffff] bg-[#000000] mt-1 overflow-hidden">
+                  <div className="h-full bg-[#ff0000] transition-[width] duration-100" style={{ width: Math.round(Math.max(0, Math.min(1, band.value)) * 100) + '%' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex items-center gap-1 border-l border-[#ffffff] pl-2">
+        <VintageKnob label="Master" value={Math.round(patch.masterVolume * 100)} min={0} max={100} step={1} defaultValue={80} displayValue={Math.round(patch.masterVolume * 100) + '%'} size={36} variant="chrome" onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))} />
+        <VintageKnob label="Density" value={Math.round(patch.visual.complexity * 100)} min={0} max={100} step={1} defaultValue={65} displayValue={Math.round(patch.visual.complexity * 100) + '%'} size={36} variant="roland" onChange={(v) => onVisualChange({ complexity: v / 100 })} />
+        <VintageKnob label="Zoom" value={Math.round(patch.visual.vectorScale * 100)} min={45} max={140} step={1} defaultValue={85} displayValue={Math.round(patch.visual.vectorScale * 100) + '%'} size={36} variant="bakelite" onChange={(v) => onVisualChange({ vectorScale: v / 100 })} />
+      </div>
+    </div>
+  );
 
   return (
     <section
@@ -213,6 +260,8 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
         </button>
       )}
 
+      {!analysis && !isAnalyzing && masterControls}
+
       {/* Loaded Track Deck */}
       {analysis && !isAnalyzing && (
         <div className="space-y-2">
@@ -269,17 +318,20 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             analysis={analysis}
             trackPlayer={trackPlayer}
             bpmMultiplier={trackSettings.bpmMultiplier}
+            beatsPerBar={trackSettings.beatsPerBar}
             onPlayheadTick={setPlayheadSec}
             onSeek={onSeekTrack}
             compact={compact}
           />
+
+          {masterControls}
 
           {/* Compact Readouts + Multiplier + Track Knobs */}
           <div className="flex items-center justify-between gap-2">
             <div className="grid grid-cols-2 gap-1 text-[9px] font-mono flex-1 min-w-0">
               <div className="border border-[#ffffff] px-1.5 py-0.5 truncate">
                 <span className="text-[#ff0000]">BPM </span>
-                <span className="tabular-nums font-semibold">{effectiveBpm}</span>
+                <span className="tabular-nums font-semibold">{formatBpm(playheadBpm)}</span>
               </div>
               <div className="border border-[#ffffff] px-1.5 py-0.5 truncate">
                 <span className="text-[#ff0000]">KEY </span>
@@ -323,30 +375,50 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-            <div className="flex items-center border border-[#ffffff]">
-              {([0.5, 1, 2] as const).map((mult) => (
-                <button
-                  key={mult}
-                  type="button"
-                  onClick={() => onUpdateTrackSettings({ bpmMultiplier: mult })}
-                  className={`px-1.5 py-0.5 cursor-pointer ${
-                    trackSettings.bpmMultiplier === mult
-                      ? 'bg-[#ffffff] text-[#000000] font-semibold'
-                      : 'bg-[#000000] text-[#ffffff] hover:text-[#ff0000]'
-                  }`}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center border border-[#ffffff]">
+                {([0.5, 1, 2] as const).map((mult) => (
+                  <button
+                    key={mult}
+                    type="button"
+                    onClick={() => onUpdateTrackSettings({ bpmMultiplier: mult })}
+                    className={trackSettings.bpmMultiplier === mult
+                      ? "px-1.5 py-0.5 cursor-pointer bg-[#ffffff] text-[#000000] font-semibold"
+                      : "px-1.5 py-0.5 cursor-pointer bg-[#000000] text-[#ffffff] hover:text-[#ff0000]"}
+                  >
+                    {mult}×
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-1.5 text-[8px] font-mono text-[#ff0000] whitespace-nowrap">
+                <span>BEATS / BAR</span>
+                <select
+                  aria-label="Beats per bar"
+                  value={trackSettings.beatsPerBar ?? 'auto'}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    onUpdateTrackSettings({
+                      beatsPerBar: value === 'auto' ? undefined : Number(value) as BeatsPerBar,
+                    });
+                  }}
+                  className="bg-[#000000] border border-[#ffffff] text-[#ffffff] px-1.5 py-1 text-[9px] focus:border-[#ff0000]"
                 >
-                  {mult}×
-                </button>
-              ))}
+                  <option value="auto">AUTO</option>
+                  {[2, 3, 4, 5, 6, 7, 8].map((count) => (
+                    <option key={count} value={count}>{count}</option>
+                  ))}
+                </select>
+              </label>
             </div>
             <button
               type="button"
-              onClick={() => onSyncPatchBpm(Math.round(effectiveBpm))}
+              onClick={() => onSyncPatchBpm(playheadBpm)}
               className="px-2 py-0.5 border border-[#ff0000] bg-[#000000] text-[#ff0000] hover:bg-[#ff0000] hover:text-[#ffffff] cursor-pointer whitespace-nowrap"
             >
-              Sync {Math.round(effectiveBpm)} BPM
+              Sync {formatBpm(playheadBpm)} BPM
             </button>
+          </div>
           </div>
         </div>
       )}

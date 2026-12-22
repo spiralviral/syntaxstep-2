@@ -7,6 +7,7 @@ interface TrackWaveformProps {
   analysis: TrackAnalysis;
   trackPlayer: SyntaxstepTrackPlayer;
   bpmMultiplier?: TrackReactiveSettings['bpmMultiplier'];
+  beatsPerBar?: TrackReactiveSettings['beatsPerBar'];
   onPlayheadTick: (sec: number) => void;
   onSeek: (sec: number) => void;
   compact?: boolean;
@@ -20,6 +21,7 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
   analysis,
   trackPlayer,
   bpmMultiplier = 1,
+  beatsPerBar,
   onPlayheadTick,
   onSeek,
   compact = false,
@@ -27,8 +29,8 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scrubbingRef = useRef(false);
   const timeline = useMemo(
-    () => buildEffectiveBeatGrid(analysis, bpmMultiplier),
-    [analysis, bpmMultiplier]
+    () => buildEffectiveBeatGrid(analysis, bpmMultiplier, beatsPerBar),
+    [analysis, bpmMultiplier, beatsPerBar]
   );
 
   useEffect(() => {
