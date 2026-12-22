@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx tests/beatSyncAndExport.test.ts",
+    "test": "tsx tests/beatSyncAndExport.test.ts && tsx tests/schemataProject.test.ts",
     "check:lines": "node scripts/check-line-count.mjs"
   },
   "dependencies": {
