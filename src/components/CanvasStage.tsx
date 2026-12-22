@@ -70,7 +70,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     },
   });
 
-  const [isFullscreen, setIsFullscreen] = useState(false);\n  const [snapshotStatus, setSnapshotStatus] = useState('');
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [snapshotStatus, setSnapshotStatus] = useState('');
   const [pointer, setPointer] = useState<{ x: number; y: number; inside: boolean }>({
     x: 0.5,
     y: 0.5,
