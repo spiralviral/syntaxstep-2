@@ -23,6 +23,8 @@ interface CanvasStageProps {
   compact?: boolean;
   fillHeight?: boolean;
   onStartAudioForExport: () => void;
+  onSaveFile: (blob: Blob, fileName: string) => Promise<'folder' | 'downloads'>;
+  outputFolderName?: string | null;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   onExportConfigChange: (updates: Partial<ExportSettings>) => void;
 }
@@ -68,7 +70,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     },
   });
 
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);\n  const [snapshotStatus, setSnapshotStatus] = useState('');
   const [pointer, setPointer] = useState<{ x: number; y: number; inside: boolean }>({
     x: 0.5,
     y: 0.5,
@@ -323,7 +325,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  const handleSnapshot = () => {
+  const handleSnapshot = async () => {
     const p = patchRef.current;
     const { width, height, label } = getExportDimensions(
       p.exportConfig.resolution,
@@ -356,10 +358,27 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
     );
 
-    const a = document.createElement('a');
-    a.href = offscreen.toDataURL('image/png');
-    a.download = `syntaxstep-${p.id}-${p.seed}-${width}x${height}.png`;
-    a.click();
+    const fileName = `syntaxstep-${p.id}-${p.seed}-${width}x${height}.png`;
+    const blob = await new Promise<Blob | null>((resolve) => offscreen.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      setSnapshotStatus('PNG SNAPSHOT FAILED');
+      return;
+    }
+    try {
+      const destination = await onSaveFile(blob, fileName);
+      setSnapshotStatus(destination === 'folder' ? `SAVED TO ${outputFolderName ?? 'FOLDER'}` : 'SENT TO DOWNLOADS');
+    } catch (error) {
+      setSnapshotStatus(error instanceof Error ? error.message : 'PNG SAVE FAILED');
+    }
+    window.setTimeout(() => setSnapshotStatus(''), 3200);
+  };
+
+  const handleSaveExport = async () => {
+    const exported = exporter.exportedVideo;
+    if (!exported) return;
+    const response = await fetch(exported.url);
+    if (!response.ok) throw new Error('Could not read the rendered MP4.');
+    await onSaveFile(await response.blob(), exported.fileName);
   };
 
   const handleToggleFullscreen = async () => {
