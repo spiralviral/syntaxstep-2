@@ -179,7 +179,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
               )}
             </div>
           </div>
-          <div className="w-full h-1.5 border border-[#ffffff] bg-[#000000]">
+          <div className="w-full h-1.5 border border-[#ffffff] bg-[#000000]" role="progressbar" aria-label={analysisStage || "Track analysis"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={analysisProgress}>
             <div className="h-full bg-[#ff0000]" style={{ width: `${analysisProgress}%` }} />
           </div>
         </div>
