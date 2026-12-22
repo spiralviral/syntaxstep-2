@@ -81,11 +81,13 @@ export function useTrackController({
       setIsAnalyzing(true);
       setAnalysisProgress(4);
       setAnalysisStage('Reading audio file');
+      let failedStage = 'Reading audio file';
       try {
         const result = await trackPlayerRef.current!.loadFile(
           file,
           (pct, stage) => {
             if (gen !== uploadGenRef.current || controller.signal.aborted) return;
+            failedStage = stage;
             setAnalysisProgress(pct);
             setAnalysisStage(stage);
           },
@@ -103,7 +105,9 @@ export function useTrackController({
         ) {
           return;
         }
-        setTrackError('Could not decode this audio file. Try MP3, WAV, OGG, FLAC, or M4A.');
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`[Schemata] Audio upload failed during "${failedStage}" for "${file.name}" (${file.type || 'unknown MIME type'}, ${file.size} bytes):`, err);
+        setTrackError(`Audio upload failed during ${failedStage}: ${message}`);
       } finally {
         if (gen === uploadGenRef.current) {
           uploadAbortRef.current = null;
