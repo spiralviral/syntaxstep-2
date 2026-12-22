@@ -51,10 +51,6 @@ export function useExportJob({
   const activeTempFileRef = useRef<string | null>(null);
 
   useEffect(() => {
-    exportedUrlRef.current = exportedVideo?.url ?? null;
-  }, [exportedVideo]);
-
-  useEffect(() => {
     void cleanupOpfsTempFiles();
     return () => {
       if (exportedUrlRef.current) URL.revokeObjectURL(exportedUrlRef.current);
@@ -281,21 +277,21 @@ export function useExportJob({
         }
 
         const url = URL.createObjectURL(file);
-        setExportedVideo((previous) => {
-          if (previous?.url) URL.revokeObjectURL(previous.url);
-          const mbps = seconds > 0 ? (file.size * 8) / seconds / 1_000_000 : 0;
-          const { resolution, aspectRatio } = patchAtStart.exportConfig;
-          return {
-            url,
-            blob: file,
-            ext: 'mp4',
-            label: `${label} · ${fps}fps · ${seconds.toFixed(1)}s · ${mbps.toFixed(1)} Mbps`,
-            sizeMb: (file.size / (1024 * 1024)).toFixed(1),
-            fileName: `syntaxstep-${patchAtStart.id}-${patchAtStart.seed}-${aspectRatio.replace(':', 'x')}-${resolution}-${fps}fps.mp4`,
-            videoCodec: codec,
-            audioCodec,
-            warnings,
-          };
+        const previousUrl = exportedUrlRef.current;
+        exportedUrlRef.current = url;
+        if (previousUrl && previousUrl !== url) URL.revokeObjectURL(previousUrl);
+        const mbps = seconds > 0 ? (file.size * 8) / seconds / 1_000_000 : 0;
+        const { resolution, aspectRatio } = patchAtStart.exportConfig;
+        setExportedVideo({
+          url,
+          blob: file,
+          ext: 'mp4',
+          label: `${label} · ${fps}fps · ${seconds.toFixed(1)}s · ${mbps.toFixed(1)} Mbps`,
+          sizeMb: (file.size / (1024 * 1024)).toFixed(1),
+          fileName: `syntaxstep-${patchAtStart.id}-${patchAtStart.seed}-${aspectRatio.replace(':', 'x')}-${resolution}-${fps}fps.mp4`,
+          videoCodec: codec,
+          audioCodec,
+          warnings,
         });
       } catch (error) {
         setExportError(error instanceof Error ? error.message : 'Render failed.');
@@ -335,7 +331,13 @@ export function useExportJob({
   /** Called by the preview loop while capturing. */
   const logFrame = useCallback((
     now: number,
-    entry: { frame: AudioFrameData; step: number; track: TrackBeatState | null; patch: StudioPatch }
+    entry: {
+      frame: AudioFrameData;
+      step: number;
+      track: TrackBeatState | null;
+      patch: StudioPatch;
+      stepEvents?: Array<{ step: number; timeMs: number }>;
+    }
   ) => {
     if (!exportActiveRef.current) return;
     const elapsedMs = now - exportStartTimeRef.current;
@@ -350,12 +352,20 @@ export function useExportJob({
       ? lastLoggedPatchRef.current
       : entry.patch;
     lastLoggedPatchRef.current = patchSnapshot;
+    const compactFrame = compactAudioFrame(entry.frame);
+    const stepEvents = entry.stepEvents
+      ?.filter((event) => Number.isInteger(event.step) && event.step >= 0 && Number.isFinite(event.timeMs))
+      .map((event) => ({
+        step: event.step,
+        t: Math.min(elapsedMs, Math.max(0, event.timeMs)),
+      }));
     logRef.current.push({
       t: elapsedMs,
-      frame: compactAudioFrame(entry.frame),
+      frame: compactFrame,
       step: entry.step,
       track: entry.track ? { ...entry.track } : null,
       patch: patchSnapshot,
+      ...(stepEvents && stepEvents.length > 0 ? { stepEvents } : {}),
     });
 
     if (now - exportLastTickUiRef.current >= 200) {
@@ -365,10 +375,10 @@ export function useExportJob({
   }, [stopVideoExport]);
 
   const dismissExported = useCallback(() => {
-    setExportedVideo((previous) => {
-      if (previous?.url) URL.revokeObjectURL(previous.url);
-      return null;
-    });
+    const url = exportedUrlRef.current;
+    exportedUrlRef.current = null;
+    if (url) URL.revokeObjectURL(url);
+    setExportedVideo(null);
     if (activeTempFileRef.current) {
       void removeOpfsTempFile(activeTempFileRef.current);
       activeTempFileRef.current = null;
