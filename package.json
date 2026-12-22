@@ -1,6 +1,7 @@
 {
   "name": "syntaxstep-2",
   "description": "Audio-reactive generative visual performance and export studio.",
+  "packageManager": "npm@10.9.4",
   "engines": {
     "node": ">=22 <25"
   },
