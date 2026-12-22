@@ -170,20 +170,18 @@ export function expandAudioFrame(
 
 const OPFS_TEMP_PREFIX = 'syntaxstep-export-';
 
-/** Trim or zero-pad recorder audio so the MP4 audio and video tracks share an endpoint. */
-function fitAudioBufferToDuration(
+/** Pad a short recorder buffer with silence without copying the full decoded audio. */
+function padAudioBufferToDuration(
   buffer: AudioBuffer,
   durationSec: number,
   context: AudioContext
-): AudioBuffer {
-  const sampleCount = getAudioSampleCountForDuration(buffer.sampleRate, durationSec);
-  if (sampleCount <= 0 || sampleCount === buffer.length) return buffer;
-  const fitted = context.createBuffer(buffer.numberOfChannels, sampleCount, buffer.sampleRate);
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const source = buffer.getChannelData(channel);
-    fitted.copyToChannel(source.subarray(0, Math.min(source.length, sampleCount)), channel);
-  }
-  return fitted;
+): AudioBuffer[] {
+  const missingSamples = getAudioSampleCountForDuration(buffer.sampleRate, durationSec) - buffer.length;
+  if (missingSamples <= 0) return [buffer];
+  return [
+    buffer,
+    context.createBuffer(buffer.numberOfChannels, missingSamples, buffer.sampleRate),
+  ];
 }
 
 /** Estimate output MP4 byte size from bitrate, duration, and optional 192 kbps audio with container headroom */
@@ -317,7 +315,7 @@ export async function renderVideo(opts: {
     });
     output.addVideoTrack(video, { frameRate: fps });
 
-    let buffer: AudioBuffer | null = null;
+    let audioBuffers: AudioBuffer[] = [];
     let audio: AudioBufferSource | null = null;
     let audioCodec: string | null = null;
     let audioDropped = false;
@@ -325,7 +323,7 @@ export async function renderVideo(opts: {
       const decoder = new AudioContext();
       try {
         const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-        buffer = fitAudioBufferToDuration(decoded, durationSec, decoder);
+        audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
       } finally {
         if (decoder.state !== 'closed') {
           await decoder.close().catch(() => {});
@@ -342,7 +340,9 @@ export async function renderVideo(opts: {
     }
     await output.start();
     outputStarted = true;
-    if (audio && buffer) await audio.add(buffer);
+    if (audio) {
+      for (const audioBuffer of audioBuffers) await audio.add(audioBuffer);
+    }
 
     // Deterministic start matching the exact reset performed on recorder.onstart
     const initSeed = opts.initialSeed ?? log[0].patch.seed;
