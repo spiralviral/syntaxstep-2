@@ -39,6 +39,7 @@ import { drawForFormat } from './portrait';
 import { PINS } from './pins';
 import { MOIRE } from './moire';
 import { TEXTURE } from './texture';
+import { DEPTH } from './depth';
 import { drawPinExodus, drawPinCast } from './pins2';
 import { setLayerScale } from './material2';
 import { StyleRenderCtx } from './types';
@@ -56,6 +57,7 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   ...(Object.fromEntries(PINS.map(([id, , , draw]) => [id, draw])) as Record<'pin_vortex' | 'pin_tide' | 'pin_studs' | 'pin_fur' | 'pin_craters' | 'pin_mandala' | 'pin_eye' | 'pin_hatch' | 'pin_cross' | 'pin_tower', (rc: StyleRenderCtx) => void>),
   ...(Object.fromEntries(MOIRE.map(([id, , , draw]) => [id, draw])) as Record<'mo_twin_rings' | 'mo_cross_grid' | 'mo_fans' | 'mo_vortex' | 'mo_halftone' | 'mo_liquid' | 'mo_box_orbit' | 'mo_zone_plate' | 'mo_red_tide' | 'mo_iris', (rc: StyleRenderCtx) => void>),
   ...(Object.fromEntries(TEXTURE.map(([id, , , draw]) => [id, draw])) as Record<'tx_facets' | 'tx_spheres' | 'tx_dial' | 'tx_pursuit' | 'tx_ledger' | 'tx_scales' | 'tx_quilt' | 'tx_spiral' | 'tx_monolith' | 'tx_plates', (rc: StyleRenderCtx) => void>),
+  ...(Object.fromEntries(DEPTH.map(([id, , , draw]) => [id, draw])) as Record<'dp_contour_relief' | 'dp_normal_hatch' | 'dp_z_slices' | 'dp_voxel_towers' | 'dp_anaglyph_shift' | 'dp_dof_dots' | 'dp_shadow_cast' | 'dp_displacement_grid' | 'dp_ambient_stipple' | 'dp_refract_lens', (rc: StyleRenderCtx) => void>),
   pin_fur: drawPinExodus,
   pin_hatch: drawPinCast,
   ...(Object.fromEntries(ARCS.map(([id, , , draw]) => [id, draw])) as Record<'differential_growth' | 'leaf_venation' | 'frost_bloom' | 'maze_carver' | 'circuit_collapse' | 'turing_skin' | 'strange_attractor' | 'crystal_city' | 'ring_packing' | 'flow_ribbons', (rc: StyleRenderCtx) => void>),

@@ -19,7 +19,8 @@ export type VisualCategory =
   | 'Material'
   | 'Build Arc'
   | 'Moiré'
-  | 'Texture';
+  | 'Texture'
+  | 'Depth';
 
 export interface VisualStyleMeta {
   id: VisualMode;

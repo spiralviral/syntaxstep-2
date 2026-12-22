@@ -29,6 +29,7 @@ export const VISUAL_CATEGORIES: Array<'All' | VisualCategory> = [
   'Build Arc',
   'Moiré',
   'Texture',
+  'Depth',
 ];
 
 export const VISUAL_STYLES: VisualStyleMeta[] = [
