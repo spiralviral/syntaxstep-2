@@ -51,6 +51,6 @@ const edited = {
 const manual = buildEffectiveBeatGrid(edited, 1, 3, 'dynamic');
 assert.equal(getTrackBeatPosition(manual, 3.1).effectiveBpm, 140);
 assert.equal(manual.beatsPerBar, 3);
-assert.equal(getTrackBeatPosition(manual, 3.1).beatInBar, 1);
+assert.equal(getTrackBeatPosition(manual, 3.1).beatInBar, 3, 'The beat count continues through the tempo breakpoint; the selected 3-beat bar remains intact.');
 
 console.log('Tempo-map mode tests passed (reviewed dynamic clock, flat clock, edited breakpoints and selectable meter).');
