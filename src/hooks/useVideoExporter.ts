@@ -2,7 +2,12 @@ import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'reac
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { ExportedVideoInfo } from '../components/StageExportBar';
 import { StudioPatch } from '../types';
-import { LoggedFrame, renderVideo } from '../utils/renderVideo';
+import {
+  LoggedFrame,
+  cleanupOpfsTempFiles,
+  removeOpfsTempFile,
+  renderVideo,
+} from '../utils/renderVideo';
 import {
   getExportDimensions,
 } from '../utils/exporter';
@@ -58,14 +63,20 @@ export function useVideoExporter({
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportedVideo, setExportedVideo] = useState<ExportedVideoInfo | null>(null);
   const exportedUrlRef = useRef<string | null>(null);
+  const activeTempFileRef = useRef<string | null>(null);
 
   useEffect(() => {
     exportedUrlRef.current = exportedVideo?.url ?? null;
   }, [exportedVideo]);
 
   useEffect(() => {
+    void cleanupOpfsTempFiles();
     return () => {
       if (exportedUrlRef.current) URL.revokeObjectURL(exportedUrlRef.current);
+      if (activeTempFileRef.current) {
+        void removeOpfsTempFile(activeTempFileRef.current);
+        activeTempFileRef.current = null;
+      }
     };
   }, []);
 
@@ -108,6 +119,11 @@ export function useVideoExporter({
       setExportError('Frame-accurate export needs current Chrome or Edge.');
       return;
     }
+    if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) {
+      setExportError('Large video export requires Origin Private File System support. Use current Chrome or Edge.');
+      return;
+    }
+    void cleanupOpfsTempFiles(activeTempFileRef.current ?? undefined);
     const p = patchRef.current;
     const { width, height, label } = getExportDimensions(p.exportConfig.resolution, p.exportConfig.aspectRatio);
     const base = getExportDimensions('1080p', p.exportConfig.aspectRatio);
@@ -131,11 +147,12 @@ export function useVideoExporter({
         console.info(`[SYNTAXSTEP] Capture sampled ${captured.length} frames in ${durationSec.toFixed(2)}s (${(captured.length / durationSec).toFixed(1)} samples/s)`);
       }
       try {
-        const { blob, codec, videoCodec, audioCodec, audioDropped, seconds } = await renderVideo({
+        const { file, tempFileName, codec, videoCodec, audioCodec, audioDropped, seconds } = await renderVideo({
           log: captured,
           audio: stream ? new Blob(chunks, { type: recorder.mimeType }) : null,
           width, height, baseWidth: base.width, baseHeight: base.height, fps,
           label: `${label} · ${p.exportConfig.aspectRatio}`,
+          keepTempFileName: activeTempFileRef.current ?? undefined,
           onProgress: setExportElapsed,
           cancelled: () => cancelRef.current,
         });
@@ -146,17 +163,22 @@ export function useVideoExporter({
         if (audioDropped) {
           warnings.push('Audio dropped — no AAC or Opus encoder available.');
         }
-        const url = URL.createObjectURL(blob);
+        const prevTemp = activeTempFileRef.current;
+        activeTempFileRef.current = tempFileName;
+        if (prevTemp && prevTemp !== tempFileName) {
+          void removeOpfsTempFile(prevTemp);
+        }
+        const url = URL.createObjectURL(file);
         setExportedVideo((prev) => {
           if (prev?.url) URL.revokeObjectURL(prev.url);
-          const mbps = (blob.size * 8) / seconds / 1_000_000;
+          const mbps = (file.size * 8) / seconds / 1_000_000;
           // Named from the settings used for this render, not whatever is selected at download time
           const { resolution, aspectRatio } = p.exportConfig;
           return {
             url,
             ext: 'mp4',
             label: `${label} · ${fps}fps · ${seconds.toFixed(1)}s · ${mbps.toFixed(1)} Mbps`,
-            sizeMb: (blob.size / (1024 * 1024)).toFixed(1),
+            sizeMb: (file.size / (1024 * 1024)).toFixed(1),
             fileName: `syntaxstep-${p.id}-${p.seed}-${aspectRatio.replace(':', 'x')}-${resolution}-${fps}fps.mp4`,
             videoCodec: codec,
             audioCodec,
@@ -221,6 +243,10 @@ export function useVideoExporter({
       if (prev?.url) URL.revokeObjectURL(prev.url);
       return null;
     });
+    if (activeTempFileRef.current) {
+      void removeOpfsTempFile(activeTempFileRef.current);
+      activeTempFileRef.current = null;
+    }
   }, []);
 
   return {
