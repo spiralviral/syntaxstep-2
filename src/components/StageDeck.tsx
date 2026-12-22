@@ -137,6 +137,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                         })
                       }
                       aria-label={`${meta.name} step ${idx + 1}`}
+                      aria-pressed={s.active}
                       className={`h-full border transition-colors cursor-pointer ${
                         s.active
                           ? isNow
