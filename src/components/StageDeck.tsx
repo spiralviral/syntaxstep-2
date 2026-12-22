@@ -52,6 +52,19 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
             <span className="vintage-matrix-summary__hint hidden lg:inline">{matrixExpanded ? "COLLAPSE" : "EXPAND"}</span>
         </button>
 
+        <div className="flex items-center gap-2 shrink-0">
+          <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER" width={88} height={40} showReadout={false} />
+          <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={12} height={40} showReadout={false} />
+          <VintageIndicator color="red" state={meterPeak > 0.96 ? "on" : "off"} label="PEAK" size="sm" />
+          <button
+            type="button"
+            onClick={() => onNavigate("sequencer")}
+            className="font-mono text-[10px] text-white hover:text-[#ff0000] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Full Sequencer
+          </button>
+        </div>
+      </div>
         <div id="stage-live-matrix" className="vintage-matrix-content pt-2" hidden={!matrixExpanded}>
           <div className="pt-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 font-mono text-[8px] text-[#ff0000]">
@@ -182,19 +195,6 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER" width={88} height={40} showReadout={false} />
-          <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={12} height={40} showReadout={false} />
-          <VintageIndicator color="red" state={meterPeak > 0.96 ? "on" : "off"} label="PEAK" size="sm" />
-          <button
-            type="button"
-            onClick={() => onNavigate("sequencer")}
-            className="font-mono text-[10px] text-white hover:text-[#ff0000] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            Full Sequencer
-          </button>
-        </div>
-      </div>
     </section>
   );
 };
