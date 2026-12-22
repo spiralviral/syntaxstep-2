@@ -22,7 +22,8 @@ import { useTrackController } from './hooks/useTrackController';
 import { useOutputFolder } from './hooks/useOutputFolder';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
-import { createSchemataProject, serializeSchemataProject, SchemataProject } from './utils/schemataProject';
+import { createSchemataProject, serializeSchemataProject } from './utils/schemataProject';
+import type { SchemataProject } from './utils/schemataProject';
 import { normalizePatch } from './utils/normalizePatch';
 import { VISUAL_STYLES } from './visuals/catalog';
 
@@ -298,14 +299,6 @@ export default function App() {
           SYNTAXSTEP
         </a>
 
-        <ProjectToolbar
-          folderName={outputFolder.folderName}
-          supportsFolderPicker={outputFolder.supportsFolderPicker}
-          onChooseFolder={outputFolder.chooseFolder}
-          onSaveProject={handleSaveProjectFile}
-          onLoadProject={handleLoadProjectFile}
-        />
-
         <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Studio views">
           {NAV_ITEMS.map((item) => {
             const active = view === item.id;
@@ -326,6 +319,14 @@ export default function App() {
             );
           })}
         </nav>
+
+                <ProjectToolbar
+          folderName={outputFolder.folderName}
+          supportsFolderPicker={outputFolder.supportsFolderPicker}
+          onChooseFolder={outputFolder.chooseFolder}
+          onSaveProject={handleSaveProjectFile}
+          onLoadProject={handleLoadProjectFile}
+        />
 
         <button
           type="button"
