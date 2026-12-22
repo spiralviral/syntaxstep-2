@@ -320,20 +320,20 @@ export async function renderVideo(opts: {
     let audioCodec: string | null = null;
     let audioDropped = false;
     if (opts.audio?.size) {
-      const decoder = new AudioContext();
-      try {
-        const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-        audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
-      } finally {
-        if (decoder.state !== 'closed') {
-          await decoder.close().catch(() => {});
-        }
-      }
       const codec = await getFirstEncodableAudioCodec(['aac', 'opus']);
       if (codec) {
         audioCodec = codec === 'aac' ? 'AAC' : codec === 'opus' ? 'Opus' : codec.toUpperCase();
         audio = new AudioBufferSource({ codec, bitrate: 192_000 });
         output.addAudioTrack(audio);
+        const decoder = new AudioContext();
+        try {
+          const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
+          audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
+        } finally {
+          if (decoder.state !== 'closed') {
+            await decoder.close().catch(() => {});
+          }
+        }
       } else {
         audioDropped = true;
       }
@@ -343,6 +343,7 @@ export async function renderVideo(opts: {
     if (audio) {
       for (const audioBuffer of audioBuffers) await audio.add(audioBuffer);
     }
+    audioBuffers.length = 0;
 
     // Deterministic start matching the exact reset performed on recorder.onstart
     const initSeed = opts.initialSeed ?? log[0].patch.seed;
