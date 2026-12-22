@@ -131,9 +131,9 @@ const restoredAsset = restoreEmbeddedTrackAsset(opened.project.trackAsset);
 assert.equal(restoredAsset.file.name, 'sample.wav');
 assert.equal(restoredAsset.file.type, 'audio/wav');
 assert.deepEqual(Array.from(new Uint8Array(await restoredAsset.file.arrayBuffer())), [0, 1, 2, 3, 254, 255]);
-assert.deepEqual(Array.from(restoredAsset.analysis.waveformPeaks), [0.1, 0.5, 0.9]);
+assert.deepEqual(restoredAsset.analysis.waveformPeaks, sampleAnalysis.waveformPeaks);
 assert.deepEqual(restoredAsset.analysis.tempoMap, sampleAnalysis.tempoMap);
-assert.deepEqual(Array.from(restoredAsset.analysis.frameFlux), [0.4, 0.5, 0.6]);
+assert.deepEqual(restoredAsset.analysis.frameFlux, sampleAnalysis.frameFlux);
 assert.equal(restoredAsset.analysis.durationSec, sampleAnalysis.durationSec);
 
 const damagedAsset = structuredClone(withAudio);
