@@ -5,6 +5,7 @@ import {
   resolveDownbeatPhase,
 } from '../src/audio/beatTimeline';
 import { analyzePcmSamples } from '../src/audio/trackAnalysisCore';
+import { analyzeKeyAndLoudness } from '../src/audio/trackKey';
 import {
   CAPTURE_WAVE_SAMPLES,
   FULL_WAVE_SAMPLES,
@@ -124,6 +125,25 @@ const analyzed = analyzePcmSamples(pcm, pcm, sr, dur, 2, 'synthetic-120.wav');
 assert.ok(Math.abs(analyzed.bpm - 120) <= 2, `Expected ~120 BPM, got ${analyzed.bpm}`);
 assert.ok(analyzed.beats.length >= 20);
 assert.ok(analyzed.downbeats.length >= 4);
+
+// 3b. Offline spectral centroid must move with the actual spectral centre, not zero-crossing rate.
+const tonalSampleRate = 22050;
+const makeTone = (hz: number) => {
+  const samples = new Float32Array(tonalSampleRate * 2);
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = Math.sin((2 * Math.PI * hz * i) / tonalSampleRate) * 0.5;
+  }
+  return samples;
+};
+const lowCentroid = analyzeKeyAndLoudness(
+  makeTone(220), tonalSampleRate, 0.5, 0.5
+).spectralCentroidAvg;
+const highCentroid = analyzeKeyAndLoudness(
+  makeTone(4400), tonalSampleRate, 0.5, 0.5
+).spectralCentroidAvg;
+assert.ok(lowCentroid > 150 && lowCentroid < 350, `Expected low-tone centroid near 220 Hz, got ${lowCentroid}`);
+assert.ok(highCentroid > 3000 && highCentroid < 5200, `Expected high-tone centroid near 4400 Hz, got ${highCentroid}`);
+assert.ok(highCentroid > lowCentroid * 8, 'Spectral centroid must track spectral frequency changes');
 
 // 4. Compact frame quantization, bounded memory cap, and drum hit detection parity
 const left = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
