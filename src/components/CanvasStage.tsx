@@ -379,10 +379,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const handleSaveExport = async () => {
     const exported = exporter.exportedVideo;
     if (!exported) return;
-    const blob = exported.blob ?? await fetch(exported.url).then((response) => {
+    let blob: Blob;
+    if (exported.blob instanceof Blob) {
+      blob = exported.blob;
+    } else {
+      const response = await fetch(exported.url);
       if (!response.ok) throw new Error('Could not read the rendered MP4.');
-      return response.blob();
-    });
+      blob = await response.blob();
+    }
     await onSaveFile(blob, exported.fileName);
   };
 
