@@ -37,26 +37,32 @@ function openHandleDatabase(): Promise<IDBDatabase> {
 
 async function storeDirectory(handle: OutputDirectoryHandle): Promise<void> {
   const db = await openHandleDatabase();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(handle, HANDLE_KEY);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error('Could not remember the output folder.'));
-  });
-  db.close();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(handle, HANDLE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Could not remember the output folder.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Could not remember the output folder.'));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function restoreOutputDirectory(): Promise<OutputDirectoryHandle | null> {
   if (typeof indexedDB === 'undefined') return null;
   try {
     const db = await openHandleDatabase();
-    const handle = await new Promise<OutputDirectoryHandle | null>((resolve, reject) => {
-      const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(HANDLE_KEY);
-      request.onsuccess = () => resolve((request.result as OutputDirectoryHandle | undefined) ?? null);
-      request.onerror = () => reject(request.error);
-    });
-    db.close();
-    return handle;
+    try {
+      return await new Promise<OutputDirectoryHandle | null>((resolve, reject) => {
+        const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(HANDLE_KEY);
+        request.onsuccess = () => resolve((request.result as OutputDirectoryHandle | undefined) ?? null);
+        request.onerror = () => reject(request.error);
+      });
+    } finally {
+      db.close();
+    }
   } catch {
     return null;
   }
