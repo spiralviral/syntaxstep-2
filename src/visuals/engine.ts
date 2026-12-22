@@ -450,6 +450,7 @@ export class SyntaxstepVisualEngine {
       freezeTime?: boolean;
       track?: TrackBeatState | null;
       hits?: DrumHits;
+      pendingSteps?: number[];
     }
   ): void {
     this.syncSeed(patch.seed, patch.visual.automataRule);
@@ -484,7 +485,25 @@ export class SyntaxstepVisualEngine {
       this.phase += (reducedMotion ? 0.003 : isPlaying ? 0.004 + audioDrive : 0.006) * dtScale;
     }
 
-    const isNewStep = !freezeTime && currentStep !== this.lastStep && currentStep >= 0;
+    // Collect ordered step transitions: queued steps from throttled preview draws, or single step change
+    const queuedSteps: number[] = [];
+    if (!freezeTime) {
+      if (options?.pendingSteps && options.pendingSteps.length > 0) {
+        let prevStep = this.lastStep;
+        for (let i = 0; i < options.pendingSteps.length; i++) {
+          const st = options.pendingSteps[i];
+          if (st >= 0 && st !== prevStep) {
+            queuedSteps.push(st);
+            prevStep = st;
+          }
+        }
+        if (currentStep >= 0 && currentStep !== prevStep) queuedSteps.push(currentStep);
+      } else if (currentStep !== this.lastStep && currentStep >= 0) {
+        queuedSteps.push(currentStep);
+      }
+    }
+    const isNewStep = queuedSteps.length > 0;
+    const anyBeatStep = queuedSteps.some((st) => st % 4 === 0);
     if (!reducedMotion && !freezeTime) {
       this.tickAcc = Math.min(this.tickAcc + dtScale, Math.max(8, Math.ceil(dtScale) + 2));
       let firstTick = true;
@@ -516,7 +535,7 @@ export class SyntaxstepVisualEngine {
           this.lifeNext = tmp;
         }
         if (mode === 'spectrogram' || mode === 'composite') {
-          this.pushSpectrogramColumn(frame, inverted, firstTick && isNewStep && currentStep % 4 === 0);
+          this.pushSpectrogramColumn(frame, inverted, firstTick && anyBeatStep);
         }
         firstTick = false;
       }
@@ -524,12 +543,13 @@ export class SyntaxstepVisualEngine {
     if (!reducedMotion && !freezeTime && (mode === 'vector' || mode === 'composite' || mode === 'automata')) {
       this.pushXYFrame(frame, Math.max(2, Math.round(2 + persistence * 4)));
     }
-    if (isNewStep) {
-      this.lastStep = currentStep;
-      if (isPlaying && !reducedMotion && (frame.subPulse > 0.62 || frame.bytePulse > 0.55 || currentStep % 4 === 0)) {
+    for (let i = 0; i < queuedSteps.length; i++) {
+      const st = queuedSteps[i];
+      this.lastStep = st;
+      if (isPlaying && !reducedMotion && (frame.subPulse > 0.62 || frame.bytePulse > 0.55 || st % 4 === 0)) {
         this.beatSeedShift = (this.beatSeedShift + 1.618 + frame.subPulse * 3.1) % 997;
       }
-      this.handleStepEvent(currentStep, frame, patch, isPlaying, reducedMotion);
+      this.handleStepEvent(st, frame, patch, isPlaying, reducedMotion);
     }
 
     if (mode !== this.memoryMode) {
@@ -539,7 +559,9 @@ export class SyntaxstepVisualEngine {
     const now = options?.nowMs ?? performance.now();
     if (isNewStep) {
       this.stepAtMs = now;
-      if (currentStep % 4 === 0) this.synthBeats++;
+      for (let i = 0; i < queuedSteps.length; i++) {
+        if (queuedSteps[i] % 4 === 0) this.synthBeats++;
+      }
     }
     const tr = options?.track;
     const stepFrac = isPlaying ? Math.min(1, (now - this.stepAtMs) / (15000 / patch.bpm)) : 0;

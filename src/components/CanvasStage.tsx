@@ -123,6 +123,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     let pendingKick = false;
     let pendingSnare = false;
     let pendingHat = false;
+    let lastQueuedStep = -1;
+    const pendingSteps: number[] = [];
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
 
@@ -157,6 +159,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             pendingKick = false;
             pendingSnare = false;
             pendingHat = false;
+            lastQueuedStep = -1;
+            pendingSteps.length = 0;
             resetPreviewTimerRef.current = false;
           }
           // Accumulate rising drum hit edges across every 60 Hz sample between 15 fps preview draws
@@ -165,6 +169,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           if (det.hits.kick) pendingKick = true;
           if (det.hits.snare) pendingSnare = true;
           if (det.hits.hat) pendingHat = true;
+          if (activeStep >= 0 && activeStep !== lastQueuedStep) {
+            lastQueuedStep = activeStep;
+            pendingSteps.push(activeStep);
+            if (pendingSteps.length > 8) pendingSteps.shift();
+          }
 
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
           if (lowResCtx && now - lastPreviewDrawNow >= 1000 / 15) {
@@ -173,6 +182,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             pendingKick = false;
             pendingSnare = false;
             pendingHat = false;
+            const flushedSteps = pendingSteps.length > 0 ? pendingSteps.splice(0, pendingSteps.length) : undefined;
             const previewW = Math.max(160, Math.min(480, Math.round(width * 0.5)));
             const previewH = Math.max(90, Math.round((previewW * baseDims.height) / baseDims.width));
             if (lowResCanvas.width !== previewW || lowResCanvas.height !== previewH) {
@@ -200,6 +210,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 nowMs: Math.max(0, now - exporter.exportStartTimeRef.current),
                 track: trackStep >= 0 ? beatState : null,
                 hits: previewHits,
+                pendingSteps: flushedSteps,
               }
             );
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -214,6 +225,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           pendingKick = false;
           pendingSnare = false;
           pendingHat = false;
+          lastQueuedStep = -1;
+          pendingSteps.length = 0;
           ctx.setTransform(
             canvas.width / baseDims.width,
             0,

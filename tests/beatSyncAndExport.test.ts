@@ -333,9 +333,37 @@ try {
     relDiff < 0.02,
     `15fps (${phase15.toFixed(4)}) and 60fps (${phase60.toFixed(4)}) phase diverged by ${(relDiff * 100).toFixed(2)}%`
   );
+
+  // 7. Queued step transitions (e.g. 240 BPM Synth/Hybrid crossing multiple steps between 15 fps preview draws)
+  const qEng = new SyntaxstepVisualEngine('QUEUE-SEED', 110);
+  qEng.render(ctx, 640, 360, rawFrame, patch, 0, true, false, { nowMs: 0 });
+  assert.equal(qEng.getLastBeatInfo()!.bar, 0);
+  // Steps 1, 2, 3, 4 all occurred between draws; flushing via pendingSteps must still count beat step 4
+  qEng.render(ctx, 640, 360, rawFrame, patch, 4, true, false, {
+    nowMs: 250,
+    pendingSteps: [1, 2, 3, 4],
+  });
+  const afterQueue = qEng.getLastBeatInfo()!;
+  assert.equal(afterQueue.newBeat, true, 'Flushed step queue containing step 4 must fire newBeat');
+  assert.equal(afterQueue.beatInBar, 1, 'Flushed steps [1,2,3,4] after step 0 must land on beatInBar 1');
+
+  // Flush a full extra 4-step beat (steps 5, 6, 7, 8) -> beatInBar 2
+  qEng.render(ctx, 640, 360, rawFrame, patch, 8, true, false, {
+    nowMs: 500,
+    pendingSteps: [5, 6, 7, 8],
+  });
+  assert.equal(qEng.getLastBeatInfo()!.beatInBar, 2, 'Queued step 8 must advance synth beat counter');
+  // Jumping straight to step 16 without skipping step 12 in pendingSteps must preserve bar 1 (newBar)
+  qEng.render(ctx, 640, 360, rawFrame, patch, 16, true, false, {
+    nowMs: 1000,
+    pendingSteps: [9, 10, 11, 12, 13, 14, 15, 16],
+  });
+  assert.equal(qEng.getLastBeatInfo()!.bar, 1, 'Queued steps through 16 must advance to bar 1');
+  assert.equal(qEng.getLastBeatInfo()!.beatInBar, 0, 'Queued step 16 must land on downbeat (beatInBar 0)');
+  assert.equal(qEng.getLastBeatInfo()!.newBar, true, 'Queued step 16 must trigger newBar');
 } finally {
   (globalThis as { document?: unknown }).document = prevDoc;
   (globalThis as { Path2D?: unknown }).Path2D = prevPath2D;
 }
 
-console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames & 15/60fps parity)');
+console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames, queued steps & 15/60fps parity)');
