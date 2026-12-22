@@ -284,12 +284,12 @@ export default function App() {
 
   return (
     <div
-      className={`bg-[#000000] text-[#ffffff] flex flex-col ${
+      className={`vintage-console bg-[#000000] text-[#ffffff] flex flex-col ${
         isStage ? 'min-h-screen 2xl:h-screen 2xl:overflow-hidden' : 'min-h-screen'
       }`}
     >
       {/* Strict 3-Zone Top Bar — pure black, white, red */}
-      <header className="sticky top-0 z-30 min-h-11 shrink-0 px-3 sm:px-4 lg:px-5 py-2 border-b border-[#ffffff] bg-[#000000] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <header className="vintage-console__header sticky top-0 z-30 min-h-11 shrink-0 px-3 sm:px-4 lg:px-5 py-2 border-b border-[#ffffff] bg-[#000000] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <a
           href="#stage"
           onClick={(e) => {
@@ -354,7 +354,7 @@ export default function App() {
       </header>
 
       <main
-        className={`flex-1 min-h-0 w-full ${
+        className={`vintage-console__main flex-1 min-h-0 w-full ${
           isStage
             ? 'overflow-y-auto lg:overflow-hidden flex flex-col'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
@@ -363,7 +363,7 @@ export default function App() {
         {isStage && (
           <div className="flex-1 min-h-0 grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(320px,384px)]">
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
-            <div className="min-w-0 min-h-0 flex flex-col border-b 2xl:border-b-0 2xl:border-r border-[#ffffff]">
+            <div className="vintage-console__left min-w-0 min-h-0 flex flex-col border-b 2xl:border-b-0 2xl:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -392,7 +392,7 @@ export default function App() {
             </div>
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
-            <aside className="min-w-0 min-h-0 flex flex-col overflow-y-auto 2xl:overflow-hidden">
+            <aside className="vintage-console__side min-w-0 min-h-0 flex flex-col overflow-y-auto 2xl:overflow-hidden">
               <TrackDeck
                 sourceMode={track.sourceMode}
                 trackPlayer={track.trackPlayerRef.current!}
