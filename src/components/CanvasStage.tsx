@@ -27,6 +27,7 @@ interface CanvasStageProps {
   outputFolderName?: string | null;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   onExportConfigChange: (updates: Partial<ExportSettings>) => void;
+  onMeterFrame?: (levels: { rms: number; peak: number }) => void;
 }
 
 export const CanvasStage: React.FC<CanvasStageProps> = ({
@@ -44,6 +45,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   outputFolderName,
   onVisualChange,
   onExportConfigChange,
+  onMeterFrame,
 }) => {
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +62,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   playingRef.current = isPlaying;
   trackPlayerRef.current = trackPlayer;
   sourceModeRef.current = sourceMode;
+  const meterFrameCallbackRef = useRef(onMeterFrame);
+  meterFrameCallbackRef.current = onMeterFrame;
 
   const resetPreviewTimerRef = useRef(false);
   const exporter = useVideoExporter({
@@ -136,6 +140,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rafId = 0;
     let lastSampleNow = 0;
+    let lastMeterUiUpdate = 0;
     let lastPreviewDrawNow = 0;
     let previewPrevHits: [number, number, number] = [0, 0, 0];
     let pendingKick = false;
@@ -161,6 +166,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
         const beatState = tp?.syncReactivePulses(now) ?? null;
         const frame = audioEngine.sampleFrame(dtScale);
+        if (now - lastMeterUiUpdate >= 80) {
+          lastMeterUiUpdate = now;
+          meterFrameCallbackRef.current?.({ rms: frame.rmsLevel, peak: frame.peakLevel });
+        }
         const drainedSteps = audioEngine.consumeStepEvents();
         const liveStep = audioEngine.getCurrentStep();
         const trackStep =
