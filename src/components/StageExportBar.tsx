@@ -62,6 +62,8 @@ interface StageExportBarProps {
   bitrateLabel: string;
   isExportingVideo: boolean;
   exportElapsed: number;
+  exportPhase?: 'idle' | 'capturing' | 'rendering';
+  exportProgressPct?: number;
   exportError: string | null;
   exportedVideo: ExportedVideoInfo | null;
   outputFolderName?: string | null;
@@ -82,6 +84,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   bitrateLabel,
   isExportingVideo,
   exportElapsed,
+  exportPhase = 'idle',
+  exportProgressPct = 0,
   exportError,
   exportedVideo,
   outputFolderName,
@@ -98,8 +102,11 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   const [saveError, setSaveError] = useState('');
   const [favourites, toggleFavourite] = useFavourites();
   const targetDuration = patch.exportConfig.durationSec;
-  const progressPct =
-    targetDuration > 0 ? Math.min(100, (exportElapsed / targetDuration) * 100) : 0;
+  const captureProgressPct = targetDuration > 0
+    ? Math.min(100, (exportElapsed / targetDuration) * 100)
+    : 0;
+  const progressPct = exportPhase === 'rendering' ? exportProgressPct : captureProgressPct;
+  const indeterminateProgress = exportPhase === 'capturing' && targetDuration <= 0;
   const activeMeta = getVisualStyleMeta(patch.visual.mode);
   const stepStyle = (delta: number) => {
     const idx = VISUAL_STYLES.findIndex((s) => s.id === patch.visual.mode);
@@ -123,9 +130,25 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   return (
     <div className="shrink-0 bg-[#000000]">
       {/* Slim Live Video Export Progress Bar */}
-      {isExportingVideo && targetDuration > 0 && (
-        <div className="w-full h-1 bg-[#000000] border-b border-[#ffffff]">
-          <div className="h-full bg-[#ff0000]" style={{ width: `${progressPct}%` }} />
+      {isExportingVideo && (
+        <div className="px-3 py-1.5 border-b border-[#ffffff] bg-[#000000]">
+          <div className="flex items-center justify-between gap-3 mb-1 font-mono text-[9px] uppercase tracking-[0.16em]">
+            <span className="flex items-center gap-2 text-[#ffffff]">
+              <span className="h-1.5 w-1.5 bg-[#ff0000] animate-pulse" />
+              {exportPhase === 'rendering' ? 'Render pass · encoding frames' : 'Capture pass · recording live'}
+            </span>
+            <span className="tabular-nums text-[#ff0000]">
+              {exportPhase === 'rendering' || targetDuration > 0
+                ? `${Math.round(progressPct)}%`
+                : `${exportElapsed.toFixed(1)}s`}
+            </span>
+          </div>
+          <div className="relative h-1.5 overflow-hidden border border-[#ffffff] bg-[#171717]">
+            <div
+              className={`h-full bg-[#ff0000] transition-[width] duration-150 ${indeterminateProgress ? 'export-indeterminate' : ''}`}
+              style={{ width: indeterminateProgress ? '34%' : `${progressPct}%` }}
+            />
+          </div>
         </div>
       )}
 
