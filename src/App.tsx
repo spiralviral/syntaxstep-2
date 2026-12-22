@@ -26,12 +26,8 @@ import { generateSeedCode } from './utils/prng';
 import { createSchemataProject, serializeSchemataProject } from './utils/schemataProject';
 import type { SchemataProject } from './utils/schemataProject';
 import { normalizePatch } from './utils/normalizePatch';
-import { loadCustomPresets, loadInitialPatch } from './utils/localStudioStorage';
+import { useStudioSession } from './hooks/useStudioSession';
 import { VISUAL_STYLES } from './visuals/catalog';
-
-const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
-const STORAGE_ACTIVE_PATCH = 'syntaxstep_active_patch_v2';
-const STORAGE_BPM_LOCKED = 'syntaxstep_bpm_locked_v1';
 
 const NAV_ITEMS: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
@@ -43,17 +39,16 @@ const NAV_ITEMS: { id: AppView; label: string }[] = [
 
 export default function App() {
   const [view, setView] = useState<AppView>('stage');
-  const [customPresets, setCustomPresets] = useState<StudioPatch[]>(loadCustomPresets);
-  const [patch, setPatch] = useState<StudioPatch>(loadInitialPatch);
+  const {
+    patch,
+    setPatch,
+    customPresets,
+    setCustomPresets,
+    bpmLocked,
+    setBpmLocked,
+    toggleBpmLock: handleToggleBpmLock,
+  } = useStudioSession();
   const [seedInput, setSeedInput] = useState(patch.seed);
-  const [bpmLocked, setBpmLocked] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_BPM_LOCKED) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(-1);
   const outputMeter = useAudioMeter();
 
@@ -66,7 +61,6 @@ export default function App() {
 
   const track = useTrackController({
     engineRef,
-    setIsPlaying,
     onSyncPatchBpm: syncPatchBpm,
   });
 
@@ -93,7 +87,6 @@ export default function App() {
   const handleLoadProjectFile = useCallback((projectFile: SchemataProject) => {
     engineRef.current?.stop();
     track.handleClearTrack();
-    setIsPlaying(false);
     setCustomPresets(projectFile.project.customPresets.map(normalizePatch));
     setPatch(normalizePatch(projectFile.project.patch));
     setBpmLocked(projectFile.project.bpmLocked);
@@ -121,20 +114,7 @@ export default function App() {
 
   useEffect(() => {
     engineRef.current?.updatePatch(patch);
-    try {
-      localStorage.setItem(STORAGE_ACTIVE_PATCH, JSON.stringify(patch));
-    } catch {
-      // ignore quota errors
-    }
   }, [patch]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CUSTOM_PRESETS, JSON.stringify(customPresets));
-    } catch {
-      // ignore quota errors
-    }
-  }, [customPresets]);
 
   useEffect(() => {
     return () => engineRef.current?.dispose();
@@ -160,18 +140,6 @@ export default function App() {
     []
   );
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_BPM_LOCKED, bpmLocked ? '1' : '0');
-    } catch {
-      // ignore quota errors
-    }
-  }, [bpmLocked]);
-
-  const handleToggleBpmLock = useCallback(() => {
-    setBpmLocked((prev) => !prev);
-  }, []);
-
   const handleApplySeed = useCallback(
     (nextSeed: string) => {
       const clean = nextSeed.trim() || generateSeedCode();
@@ -186,18 +154,14 @@ export default function App() {
   }, []);
 
   const handleLoadStudy = useCallback((presetId: string, visualMode: VisualMode) => {
-    // A study is a synth preset. Do not leave a track playing behind the synth.
-    track.handleSourceModeChange('synth');
+    // A study is a synth preset. The transport controller stops track playback.
+    track.startSynthForStudy();
     const found = BUILTIN_PRESETS.find((p) => p.id === presetId) ?? BUILTIN_PRESETS[0];
     const next = clonePatch(found);
     next.visual.mode = visualMode;
     setPatch(next);
     setView('stage');
-    if (!engineRef.current?.getIsPlaying()) {
-      engineRef.current?.start();
-    }
-    setIsPlaying(true);
-  }, [track.handleSourceModeChange]);
+  }, [track.startSynthForStudy]);
 
   const handleSavePreset = useCallback(
     (name: string) => {
@@ -316,12 +280,12 @@ export default function App() {
           type="button"
           onClick={track.togglePlay}
           className={`vintage-console__transport inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-            isPlaying
+            track.isPlaying
               ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'
               : 'bg-[#ffffff] border-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff]'
           }`}
         >
-          {isPlaying ? (
+          {track.isPlaying ? (
             <>
               <Square className="w-3 h-3 fill-current" />
               <span>Stop Audio</span>
@@ -353,7 +317,7 @@ export default function App() {
                 trackDurationSec={track.trackAnalysis?.durationSec}
                 patch={patch}
                 currentStep={currentStep}
-                isPlaying={isPlaying || track.isTrackPlaying}
+                isPlaying={track.isPlaying || track.isTrackPlaying}
                 fillHeight
                 onStartAudioForExport={track.startAudioForExport}
                 onSaveFile={outputFolder.saveBlob}
