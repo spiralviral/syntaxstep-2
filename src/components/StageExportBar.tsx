@@ -40,7 +40,7 @@ const DURATIONS: { sec: number; label: string }[] = [
   { sec: 15, label: '15s' },
   { sec: 30, label: '30s' },
   { sec: 60, label: '60s' },
-  { sec: 0, label: 'Man' },
+  { sec: 0, label: 'Manual' },
 ];
 
 export interface ExportedVideoInfo {
@@ -166,6 +166,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                 key={m.id}
                 type="button"
                 onClick={() => onVisualChange({ mode: m.id })}
+                aria-pressed={active}
                 className={`px-2 py-1 text-[11px] font-mono whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#ffffff] text-[#000000] border-[#ffffff] font-semibold'
@@ -287,6 +288,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={r.id}
                   type="button"
                   onClick={() => onExportConfigChange({ resolution: r.id })}
+                  aria-pressed={patch.exportConfig.resolution === r.id}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors ${
                     patch.exportConfig.resolution === r.id
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -304,6 +306,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={a.id}
                   type="button"
                   onClick={() => onExportConfigChange({ aspectRatio: a.id })}
+                  aria-pressed={patch.exportConfig.aspectRatio === a.id}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors ${
                     patch.exportConfig.aspectRatio === a.id
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -321,6 +324,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={fps}
                   type="button"
                   onClick={() => onExportConfigChange({ fps })}
+                  aria-pressed={patch.exportConfig.fps === fps}
                   className={`px-2 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors ${
                     patch.exportConfig.fps === fps
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -338,6 +342,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={d.sec}
                   type="button"
                   onClick={() => onExportConfigChange({ durationSec: d.sec })}
+                  aria-pressed={patch.exportConfig.durationSec === d.sec}
                   className={`px-2 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors ${
                     patch.exportConfig.durationSec === d.sec
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -353,6 +358,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   onClick={() =>
                     onExportConfigChange({ durationSec: Math.ceil(trackDurationSec) })
                   }
+                  aria-pressed={patch.exportConfig.durationSec === Math.ceil(trackDurationSec)}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors border-l border-[#ffffff] ${
                     patch.exportConfig.durationSec === Math.ceil(trackDurationSec)
                       ? 'bg-[#ff0000] text-[#ffffff] font-semibold'
