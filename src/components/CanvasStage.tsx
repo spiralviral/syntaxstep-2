@@ -150,6 +150,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const pendingStepEvents: Array<{ step: number; timeMs: number; frame: AudioFrameData }> = [];
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
+    const snapshotAudioFrame = (source: AudioFrameData): AudioFrameData => ({
+      ...source,
+      leftTime: source.leftTime.slice(),
+      rightTime: source.rightTime.slice(),
+      spectrum: source.spectrum.slice(),
+    });
 
     const loop = (now: number) => {
       const p = patchRef.current;
@@ -178,8 +184,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             : -1;
         const activeStep = trackStep >= 0 ? trackStep : liveStep >= 0 ? liveStep : stepRef.current;
 
-        exporter.logFrame(now, { frame, step: activeStep, track: trackStep >= 0 ? beatState : null, patch: p });
-
         if (exporter.exportActiveRef.current) {
           if (resetPreviewTimerRef.current) {
             lastPreviewDrawNow = 0;
@@ -192,15 +196,16 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             resetPreviewTimerRef.current = false;
           }
           const relNowMs = Math.max(0, now - exporter.exportStartTimeRef.current);
+          const exportStepEvents: Array<{ step: number; timeMs: number }> = [];
           // Accumulate rising drum hit edges across every 60 Hz sample between 15 fps preview draws
           const det = detectDrumHits(frame, previewPrevHits);
           previewPrevHits = det.nextPrev;
           if (det.hits.kick) pendingKick = true;
           if (det.hits.snare) pendingSnare = true;
           if (det.hits.hat) pendingHat = true;
-          // Record every audio-engine step event (survives stalled rAF loops) with its own frame snapshot
+          // Capture every scheduled synth transition, including several drained in one delayed animation callback.
           if (trackStep < 0 && drainedSteps.length > 0) {
-            const snap: AudioFrameData = { ...frame };
+            const snap = snapshotAudioFrame(frame);
             const audioNowSec = audioEngine.getAudioTime();
             for (let i = 0; i < drainedSteps.length; i++) {
               const ev = drainedSteps[i];
@@ -211,15 +216,27 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   ev.time > 0 && audioNowSec > 0
                     ? Math.max(0, relNowMs - Math.max(0, audioNowSec - ev.time) * 1000)
                     : relNowMs;
+                exportStepEvents.push({ step: st, timeMs: eventTimeMs });
                 pendingStepEvents.push({ step: st, timeMs: eventTimeMs, frame: snap });
                 if (pendingStepEvents.length > 16) pendingStepEvents.shift();
               }
             }
           } else if (activeStep >= 0 && activeStep !== lastQueuedStep) {
             lastQueuedStep = activeStep;
-            pendingStepEvents.push({ step: activeStep, timeMs: relNowMs, frame: { ...frame } });
+            const event = { step: activeStep, timeMs: relNowMs };
+            exportStepEvents.push(event);
+            pendingStepEvents.push({ ...event, frame: snapshotAudioFrame(frame) });
             if (pendingStepEvents.length > 16) pendingStepEvents.shift();
           }
+
+          // Persist audio samples and their step events together; the exporter compacts the sample immediately.
+          exporter.logFrame(now, {
+            frame,
+            step: activeStep,
+            track: trackStep >= 0 ? beatState : null,
+            patch: p,
+            stepEvents: exportStepEvents,
+          });
 
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
           if (lowResCtx && now - lastPreviewDrawNow >= 1000 / 15) {
