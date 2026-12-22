@@ -451,6 +451,7 @@ export class SyntaxstepVisualEngine {
       track?: TrackBeatState | null;
       hits?: DrumHits;
       pendingSteps?: number[];
+      pendingStepEvents?: Array<{ step: number; timeMs?: number; frame?: AudioFrameData }>;
     }
   ): void {
     this.syncSeed(patch.seed, patch.visual.automataRule);
@@ -485,25 +486,39 @@ export class SyntaxstepVisualEngine {
       this.phase += (reducedMotion ? 0.003 : isPlaying ? 0.004 + audioDrive : 0.006) * dtScale;
     }
 
-    // Collect ordered step transitions: queued steps from throttled preview draws, or single step change
-    const queuedSteps: number[] = [];
+    // Collect ordered step transitions with optional per-step frame snapshots
+    const queuedStepEvents: Array<{ step: number; timeMs?: number; frame: AudioFrameData }> = [];
     if (!freezeTime) {
-      if (options?.pendingSteps && options.pendingSteps.length > 0) {
+      if (options?.pendingStepEvents && options.pendingStepEvents.length > 0) {
+        let prevStep = this.lastStep;
+        for (let i = 0; i < options.pendingStepEvents.length; i++) {
+          const ev = options.pendingStepEvents[i];
+          if (ev.step >= 0 && ev.step !== prevStep) {
+            queuedStepEvents.push({ step: ev.step, timeMs: ev.timeMs, frame: ev.frame ?? frame });
+            prevStep = ev.step;
+          }
+        }
+        if (currentStep >= 0 && currentStep !== prevStep) {
+          queuedStepEvents.push({ step: currentStep, frame });
+        }
+      } else if (options?.pendingSteps && options.pendingSteps.length > 0) {
         let prevStep = this.lastStep;
         for (let i = 0; i < options.pendingSteps.length; i++) {
           const st = options.pendingSteps[i];
           if (st >= 0 && st !== prevStep) {
-            queuedSteps.push(st);
+            queuedStepEvents.push({ step: st, frame });
             prevStep = st;
           }
         }
-        if (currentStep >= 0 && currentStep !== prevStep) queuedSteps.push(currentStep);
+        if (currentStep >= 0 && currentStep !== prevStep) {
+          queuedStepEvents.push({ step: currentStep, frame });
+        }
       } else if (currentStep !== this.lastStep && currentStep >= 0) {
-        queuedSteps.push(currentStep);
+        queuedStepEvents.push({ step: currentStep, frame });
       }
     }
-    const isNewStep = queuedSteps.length > 0;
-    const anyBeatStep = queuedSteps.some((st) => st % 4 === 0);
+    const isNewStep = queuedStepEvents.length > 0;
+    const anyBeatStep = queuedStepEvents.some((ev) => ev.step % 4 === 0);
     if (!reducedMotion && !freezeTime) {
       this.tickAcc = Math.min(this.tickAcc + dtScale, Math.max(8, Math.ceil(dtScale) + 2));
       let firstTick = true;
@@ -543,13 +558,14 @@ export class SyntaxstepVisualEngine {
     if (!reducedMotion && !freezeTime && (mode === 'vector' || mode === 'composite' || mode === 'automata')) {
       this.pushXYFrame(frame, Math.max(2, Math.round(2 + persistence * 4)));
     }
-    for (let i = 0; i < queuedSteps.length; i++) {
-      const st = queuedSteps[i];
-      this.lastStep = st;
-      if (isPlaying && !reducedMotion && (frame.subPulse > 0.62 || frame.bytePulse > 0.55 || st % 4 === 0)) {
-        this.beatSeedShift = (this.beatSeedShift + 1.618 + frame.subPulse * 3.1) % 997;
+    for (let i = 0; i < queuedStepEvents.length; i++) {
+      const ev = queuedStepEvents[i];
+      const ef = ev.frame;
+      this.lastStep = ev.step;
+      if (isPlaying && !reducedMotion && (ef.subPulse > 0.62 || ef.bytePulse > 0.55 || ev.step % 4 === 0)) {
+        this.beatSeedShift = (this.beatSeedShift + 1.618 + ef.subPulse * 3.1) % 997;
       }
-      this.handleStepEvent(st, frame, patch, isPlaying, reducedMotion);
+      this.handleStepEvent(ev.step, ef, patch, isPlaying, reducedMotion);
     }
 
     if (mode !== this.memoryMode) {
@@ -558,9 +574,10 @@ export class SyntaxstepVisualEngine {
     }
     const now = options?.nowMs ?? performance.now();
     if (isNewStep) {
-      this.stepAtMs = now;
-      for (let i = 0; i < queuedSteps.length; i++) {
-        if (queuedSteps[i] % 4 === 0) this.synthBeats++;
+      const lastEv = queuedStepEvents[queuedStepEvents.length - 1];
+      this.stepAtMs = lastEv.timeMs ?? now;
+      for (let i = 0; i < queuedStepEvents.length; i++) {
+        if (queuedStepEvents[i].step % 4 === 0) this.synthBeats++;
       }
     }
     const tr = options?.track;

@@ -42,6 +42,7 @@ export class SyntaxstepAudioEngine {
   private timerId: number | null = null;
   private dustTimerId: number | null = null;
   private pendingSteps: Array<{ time: number; step: number }> = [];
+  private drainedStepEvents: Array<{ time: number; step: number }> = [];
   private pendingPulses: Array<{ time: number; ch: ChannelId; amount: number; ratio: number }> = [];
   private cachedVoiceCtx: VoiceContext | null = null;
 
@@ -89,6 +90,14 @@ export class SyntaxstepAudioEngine {
 
   public getCurrentStep(): number {
     return this.activeVisualStep;
+  }
+
+  /** Returns and clears all step events (with AudioContext timestamps) drained since the last call */
+  public consumeStepEvents(): Array<{ time: number; step: number }> {
+    if (!this.drainedStepEvents.length) return [];
+    const out = this.drainedStepEvents;
+    this.drainedStepEvents = [];
+    return out;
   }
 
   public getAudioTime(): number {
@@ -216,6 +225,7 @@ export class SyntaxstepAudioEngine {
       this.currentStep = 0;
       this.activeVisualStep = 0;
       this.pendingSteps.length = 0;
+      this.drainedStepEvents.length = 0;
       this.pendingPulses.length = 0;
       this.pulses.sub = 0;
       this.pulses.click = 0;
@@ -232,6 +242,7 @@ export class SyntaxstepAudioEngine {
     this.isPlaying = true;
     this.currentStep = 0;
     this.activeVisualStep = 0;
+    this.drainedStepEvents.length = 0;
     this.nextNoteTime = ctx.currentTime + 0.04;
     this.syncMasterFx();
     this.syncDrone();
@@ -251,6 +262,7 @@ export class SyntaxstepAudioEngine {
       this.dustTimerId = null;
     }
     this.pendingSteps.length = 0;
+    this.drainedStepEvents.length = 0;
     this.pendingPulses.length = 0;
     this.activeVisualStep = -1;
     this.syncDrone();
@@ -432,6 +444,8 @@ export class SyntaxstepAudioEngine {
       const ev = this.pendingSteps.shift()!;
       if (this.isPlaying) {
         this.activeVisualStep = ev.step;
+        this.drainedStepEvents.push({ time: ev.time, step: ev.step });
+        if (this.drainedStepEvents.length > 16) this.drainedStepEvents.shift();
         stepChanged = true;
       }
     }

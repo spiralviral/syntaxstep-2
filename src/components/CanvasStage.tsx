@@ -3,7 +3,7 @@ import { Camera, Maximize2, Minimize2 } from 'lucide-react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
 import { useVideoExporter } from '../hooks/useVideoExporter';
-import { AudioSourceMode, ExportSettings, StudioPatch } from '../types';
+import { AudioFrameData, AudioSourceMode, ExportSettings, StudioPatch } from '../types';
 import {
   formatDuration,
   getAspectNumeric,
@@ -101,18 +101,32 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     let width = 800;
     let height = 450;
 
+    let resizeRafId = 0;
+
     const resize = () => {
       const rect = frameEl.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = Math.max(160, Math.floor(rect.width));
-      height = Math.max(160, Math.floor(rect.height));
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
+      const nextWidth = Math.max(160, Math.floor(rect.width));
+      const nextHeight = Math.max(160, Math.floor(rect.height));
+      const backingW = Math.floor(nextWidth * dpr);
+      const backingH = Math.floor(nextHeight * dpr);
+      width = nextWidth;
+      height = nextHeight;
+      if (canvas.width !== backingW || canvas.height !== backingH) {
+        canvas.width = backingW;
+        canvas.height = backingH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     resize();
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(() => {
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = 0;
+        resize();
+      });
+    });
     ro.observe(frameEl);
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -124,7 +138,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     let pendingSnare = false;
     let pendingHat = false;
     let lastQueuedStep = -1;
-    const pendingSteps: number[] = [];
+    const pendingStepEvents: Array<{ step: number; timeMs: number; frame: AudioFrameData }> = [];
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
 
@@ -143,6 +157,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
         const beatState = tp?.syncReactivePulses(now) ?? null;
         const frame = audioEngine.sampleFrame(dtScale);
+        const drainedSteps = audioEngine.consumeStepEvents();
         const liveStep = audioEngine.getCurrentStep();
         const trackStep =
           beatState && (sourceModeRef.current === 'track' || liveStep < 0) && tp?.getIsPlaying()
@@ -160,19 +175,37 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             pendingSnare = false;
             pendingHat = false;
             lastQueuedStep = -1;
-            pendingSteps.length = 0;
+            pendingStepEvents.length = 0;
             resetPreviewTimerRef.current = false;
           }
+          const relNowMs = Math.max(0, now - exporter.exportStartTimeRef.current);
           // Accumulate rising drum hit edges across every 60 Hz sample between 15 fps preview draws
           const det = detectDrumHits(frame, previewPrevHits);
           previewPrevHits = det.nextPrev;
           if (det.hits.kick) pendingKick = true;
           if (det.hits.snare) pendingSnare = true;
           if (det.hits.hat) pendingHat = true;
-          if (activeStep >= 0 && activeStep !== lastQueuedStep) {
+          // Record every audio-engine step event (survives stalled rAF loops) with its own frame snapshot
+          if (trackStep < 0 && drainedSteps.length > 0) {
+            const snap: AudioFrameData = { ...frame };
+            const audioNowSec = audioEngine.getAudioTime();
+            for (let i = 0; i < drainedSteps.length; i++) {
+              const ev = drainedSteps[i];
+              const st = ev.step;
+              if (st >= 0 && st !== lastQueuedStep) {
+                lastQueuedStep = st;
+                const eventTimeMs =
+                  ev.time > 0 && audioNowSec > 0
+                    ? Math.max(0, relNowMs - Math.max(0, audioNowSec - ev.time) * 1000)
+                    : relNowMs;
+                pendingStepEvents.push({ step: st, timeMs: eventTimeMs, frame: snap });
+                if (pendingStepEvents.length > 16) pendingStepEvents.shift();
+              }
+            }
+          } else if (activeStep >= 0 && activeStep !== lastQueuedStep) {
             lastQueuedStep = activeStep;
-            pendingSteps.push(activeStep);
-            if (pendingSteps.length > 8) pendingSteps.shift();
+            pendingStepEvents.push({ step: activeStep, timeMs: relNowMs, frame: { ...frame } });
+            if (pendingStepEvents.length > 16) pendingStepEvents.shift();
           }
 
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
@@ -182,7 +215,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             pendingKick = false;
             pendingSnare = false;
             pendingHat = false;
-            const flushedSteps = pendingSteps.length > 0 ? pendingSteps.splice(0, pendingSteps.length) : undefined;
+            const flushedEvents = pendingStepEvents.length > 0 ? pendingStepEvents.splice(0, pendingStepEvents.length) : undefined;
             const previewW = Math.max(160, Math.min(480, Math.round(width * 0.5)));
             const previewH = Math.max(90, Math.round((previewW * baseDims.height) / baseDims.width));
             if (lowResCanvas.width !== previewW || lowResCanvas.height !== previewH) {
@@ -207,10 +240,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               {
                 showFrameOverlay: p.exportConfig.showFrameOverlay,
                 exportLabel: overlayLabel,
-                nowMs: Math.max(0, now - exporter.exportStartTimeRef.current),
+                nowMs: relNowMs,
                 track: trackStep >= 0 ? beatState : null,
                 hits: previewHits,
-                pendingSteps: flushedSteps,
+                pendingStepEvents: flushedEvents,
               }
             );
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -226,7 +259,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           pendingSnare = false;
           pendingHat = false;
           lastQueuedStep = -1;
-          pendingSteps.length = 0;
+          pendingStepEvents.length = 0;
+          const audioNowSec = audioEngine.getAudioTime();
+          const normalEvents =
+            trackStep < 0 && drainedSteps.length > 0
+              ? drainedSteps.map((ev) => ({
+                  step: ev.step,
+                  timeMs:
+                    ev.time > 0 && audioNowSec > 0
+                      ? Math.max(0, now - Math.max(0, audioNowSec - ev.time) * 1000)
+                      : now,
+                  frame,
+                }))
+              : undefined;
           ctx.setTransform(
             canvas.width / baseDims.width,
             0,
@@ -255,6 +300,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               exportLabel: overlayLabel,
               nowMs: now,
               track: trackStep >= 0 ? beatState : null,
+              pendingStepEvents: normalEvents,
             }
           );
         }
@@ -266,6 +312,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     rafId = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(rafId);
+      if (resizeRafId) cancelAnimationFrame(resizeRafId);
       ro.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -386,7 +433,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 }
           }
         >
-          <canvas ref={canvasRef} className="block w-full h-full" />
+          <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
 
           {pointer.inside && (
             <div className="pointer-events-none absolute inset-0">

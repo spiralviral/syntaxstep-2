@@ -361,9 +361,92 @@ try {
   assert.equal(qEng.getLastBeatInfo()!.bar, 1, 'Queued steps through 16 must advance to bar 1');
   assert.equal(qEng.getLastBeatInfo()!.beatInBar, 0, 'Queued step 16 must land on downbeat (beatInBar 0)');
   assert.equal(qEng.getLastBeatInfo()!.newBar, true, 'Queued step 16 must trigger newBar');
+
+  // 8. Per-step snapshot and timestamp replay via pendingStepEvents
+  const snapEng = new SyntaxstepVisualEngine('SNAP-SEED', 120);
+  const snapPatch = structuredClone(patch);
+  snapPatch.bpm = 120; // 125 ms per 16th-note step
+  const silentFrame = {
+    ...rawFrame,
+    peakLevel: 0,
+    rmsLevel: 0,
+    subEnergy: 0,
+    midEnergy: 0,
+    highEnergy: 0,
+    subPulse: 0,
+    clickPulse: 0,
+    tonePulse: 0,
+    noisePulse: 0,
+    grainPulse: 0,
+    bytePulse: 0,
+  };
+  const hotFrame = {
+    ...silentFrame,
+    subPulse: 0.95,
+    bytePulse: 0.9,
+    highEnergy: 0.8,
+  };
+  snapEng.render(ctx, 640, 360, silentFrame, snapPatch, 0, true, false, { nowMs: 0 });
+  const shiftBefore = (snapEng as unknown as { beatSeedShift: number }).beatSeedShift;
+  // Pass a silent current frame, but the queued step-1 event carries hotFrame at timeMs = 125ms while draw is at 187.5ms
+  snapEng.render(ctx, 640, 360, silentFrame, snapPatch, 1, true, false, {
+    nowMs: 187.5,
+    pendingStepEvents: [{ step: 1, timeMs: 125, frame: hotFrame }],
+  });
+  const shiftAfter = (snapEng as unknown as { beatSeedShift: number }).beatSeedShift;
+  assert.ok(
+    shiftAfter !== shiftBefore,
+    'Queued step event must evaluate its own frame snapshot (hotFrame pulses should advance beatSeedShift even when live frame is silent)'
+  );
+  // stepFrac should be (187.5 - 125) / 125 = 0.5 -> beat.phase = (1 + 0.5) / 4 = 0.375
+  assert.ok(
+    Math.abs(snapEng.getLastBeatInfo()!.phase - 0.375) < 1e-4,
+    `Expected beat.phase 0.375 from event timeMs=125 at nowMs=187.5, got ${snapEng.getLastBeatInfo()!.phase}`
+  );
+
+  // 9. Audio engine drainScheduledEvents preserves multiple overdue step events + timestamps until consumed or stopped
+  const { SyntaxstepAudioEngine } = await import('../src/audio/engine');
+  const audioEng = new SyntaxstepAudioEngine(snapPatch);
+  const internals = audioEng as unknown as {
+    ctx: { currentTime: number };
+    isPlaying: boolean;
+    pendingSteps: Array<{ time: number; step: number }>;
+    drainScheduledEvents: () => void;
+    getCurrentStep: () => number;
+    consumeStepEvents: () => Array<{ time: number; step: number }>;
+    stop: () => void;
+  };
+  internals.ctx = { currentTime: 2.5 };
+  internals.isPlaying = true;
+  internals.pendingSteps = [
+    { time: 2.1, step: 1 },
+    { time: 2.225, step: 2 },
+    { time: 2.35, step: 3 },
+    { time: 2.7, step: 4 }, // future event must remain pending
+  ];
+  internals.drainScheduledEvents();
+  assert.equal(internals.getCurrentStep(), 3, 'activeVisualStep should still track latest overdue step');
+  const consumed = audioEng.consumeStepEvents();
+  assert.deepEqual(
+    consumed,
+    [
+      { time: 2.1, step: 1 },
+      { time: 2.225, step: 2 },
+      { time: 2.35, step: 3 },
+    ],
+    'consumeStepEvents must return all overdue step events in order with original AudioContext timestamps'
+  );
+  assert.deepEqual(audioEng.consumeStepEvents(), [], 'consumeStepEvents must clear the queue');
+  assert.equal(internals.pendingSteps.length, 1, 'Future step must remain queued');
+
+  // Calling stop() must clear any unconsumed drained step events
+  internals.ctx.currentTime = 3.0;
+  internals.drainScheduledEvents();
+  audioEng.stop();
+  assert.deepEqual(audioEng.consumeStepEvents(), [], 'stop() must clear unconsumed drained step events');
 } finally {
   (globalThis as { document?: unknown }).document = prevDoc;
   (globalThis as { Path2D?: unknown }).Path2D = prevPath2D;
 }
 
-console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames, queued steps & 15/60fps parity)');
+console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames, queued/per-step events, audio drain preservation & 15/60fps parity)');
