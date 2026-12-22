@@ -23,7 +23,12 @@ import { useOutputFolder } from './hooks/useOutputFolder';
 import { useAudioMeter } from './hooks/useAudioMeter';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
-import { createSchemataProject, serializeSchemataProject } from './utils/schemataProject';
+import {
+  createEmbeddedTrackAsset,
+  createSchemataProject,
+  restoreEmbeddedTrackAsset,
+  serializeSchemataProject,
+} from './utils/schemataProject';
 import type { SchemataProject } from './utils/schemataProject';
 import { normalizePatch } from './utils/normalizePatch';
 import { useStudioSession } from './hooks/useStudioSession';
@@ -69,19 +74,23 @@ export default function App() {
   const outputFolder = useOutputFolder();
 
   const handleSaveProjectFile = useCallback(async () => {
+    const trackAsset = track.trackFile && track.trackAnalysis
+      ? await createEmbeddedTrackAsset(track.trackFile, track.trackAnalysis)
+      : undefined;
     const project = createSchemataProject({
       patch: clonePatch(patch),
       customPresets: customPresets.map(clonePatch),
       bpmLocked,
       trackSettings: { ...track.trackSettings },
+      ...(trackAsset ? { trackAsset } : {}),
     });
     const content = serializeSchemataProject(project);
     const blob = new Blob([content], { type: 'application/vnd.schemata+json' });
     const stem = patch.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
     return outputFolder.saveBlob(blob, `${stem}.schemata`);
-  }, [patch, customPresets, bpmLocked, track.trackSettings, outputFolder.saveBlob]);
+  }, [patch, customPresets, bpmLocked, track.trackSettings, track.trackFile, track.trackAnalysis, outputFolder.saveBlob]);
 
-  const handleLoadProjectFile = useCallback((projectFile: SchemataProject) => {
+  const handleLoadProjectFile = useCallback(async (projectFile: SchemataProject) => {
     engineRef.current?.stop();
     track.handleClearTrack();
     setCustomPresets(projectFile.project.customPresets.map(normalizePatch));
@@ -89,7 +98,12 @@ export default function App() {
     setBpmLocked(projectFile.project.bpmLocked);
     track.handleUpdateTrackSettings(projectFile.project.trackSettings);
     setView('stage');
-  }, [track.handleClearTrack, track.handleUpdateTrackSettings]);
+
+    if (projectFile.project.trackAsset) {
+      const restored = restoreEmbeddedTrackAsset(projectFile.project.trackAsset);
+      await track.handleRestoreTrack(restored.file, restored.analysis);
+    }
+  }, [track.handleClearTrack, track.handleUpdateTrackSettings, track.handleRestoreTrack]);
 
   useEffect(() => {
     setSeedInput(patch.seed);
@@ -299,14 +313,14 @@ export default function App() {
       <main
         className={`vintage-console__main flex-1 min-h-0 w-full ${
           isStage
-            ? 'overflow-visible flex flex-col'
+            ? 'overflow-visible lg:h-[calc(100dvh-56px)] lg:min-h-0 lg:overflow-hidden flex flex-col'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
         }`}
       >
         {isStage && (
-          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
+          <div className="flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
-            <div className="vintage-console__left min-w-0 flex flex-col border-b lg:border-b-0 lg:border-r border-[#ffffff]">
+            <div className="vintage-console__left min-w-0 min-h-0 lg:h-full flex flex-col overflow-hidden border-b lg:border-b-0 lg:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -322,6 +336,8 @@ export default function App() {
                 onVisualChange={handleVisualChange}
                 onExportConfigChange={handleExportConfigChange}
                 onMeterFrame={outputMeter.publish}
+                meterRms={outputMeter.levels.rms}
+                meterPeak={outputMeter.levels.peak}
               />
               <StageMatrixRack
                 patch={patch}
@@ -329,13 +345,11 @@ export default function App() {
                 onPatchChange={handlePatchChange}
                 onAudition={handleAudition}
                 onNavigate={setView}
-                meterRms={outputMeter.levels.rms}
-                meterPeak={outputMeter.levels.peak}
               />
             </div>
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
-            <aside className="vintage-console__side min-w-0 flex flex-col">
+            <aside className="vintage-console__side min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto lg:overflow-hidden">
               <TrackDeck
                 sourceMode={track.sourceMode}
                 trackPlayer={track.trackPlayerRef.current!}

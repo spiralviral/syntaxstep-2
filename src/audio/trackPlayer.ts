@@ -143,6 +143,31 @@ export class SyntaxstepTrackPlayer {
     return analysis;
   }
 
+  /** Restore already-analyzed project audio without running the analyzer again. */
+  public async restoreFile(file: File, analysis: TrackAnalysis, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) throw makeAbortError();
+    const arrayBuffer = await file.arrayBuffer();
+    const { ctx } = this.audioEngine.getTrackRouting();
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    if (signal?.aborted) throw makeAbortError();
+    if (Math.abs(decoded.duration - analysis.durationSec) > 0.25) {
+      throw new Error('The embedded audio duration does not match its saved analysis.');
+    }
+
+    this.stop();
+    this.buffer = decoded;
+    this.analysis = analysis;
+    this.timeline = buildEffectiveBeatGrid(
+      analysis,
+      this.settings.bpmMultiplier,
+      this.settings.beatsPerBar,
+      this.settings.tempoMode ?? 'flat',
+      this.settings.flatBpm
+    );
+    this.pausedOffsetSec = 0;
+    this.resetEventCursors(0);
+  }
+
   public clear(): void {
     this.stop();
     this.buffer = null;

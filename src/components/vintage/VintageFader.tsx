@@ -7,6 +7,7 @@ export interface VintageFaderProps {
   step?: number;
   onChange: (next: number) => void;
   ariaLabel: string;
+  helpText?: string;
   className?: string;
   orientation?: 'horizontal' | 'vertical';
   showTicks?: boolean;
@@ -14,7 +15,7 @@ export interface VintageFaderProps {
 }
 
 export const VintageFader: React.FC<VintageFaderProps> = ({
-  value, min, max, step = 1, onChange, ariaLabel, className = '',
+  value, min, max, step = 1, onChange, ariaLabel, helpText, className = '',
   orientation = 'horizontal', showTicks = true, centerDetent = false,
 }) => {
   const vertical = orientation === 'vertical';
@@ -40,6 +41,7 @@ export const VintageFader: React.FC<VintageFaderProps> = ({
         step={step}
         value={value}
         aria-label={ariaLabel}
+        title={helpText || `${ariaLabel}: drag the slider to change its level.`}
         aria-orientation={orientation}
         onChange={(event) => onChange(Number(event.target.value))}
         className="vintage-fader__input"

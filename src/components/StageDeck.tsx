@@ -4,7 +4,7 @@ import { ALL_CHANNELS, CHANNEL_META } from '../data/presets';
 import { AppView, ChannelId, StudioPatch } from '../types';
 import { generateSeedCode } from '../utils/prng';
 import { VintageFader, VintageToggle } from './VintageControls';
-import { VintageIndicator, VintageMeter, VintagePushButton } from './vintage';
+import { VintagePushButton } from './vintage';
 
 interface StageMatrixRackProps {
   patch: StudioPatch;
@@ -12,8 +12,6 @@ interface StageMatrixRackProps {
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onAudition: (channel: ChannelId, ratioIndex?: number) => void;
   onNavigate: (view: AppView) => void;
-  meterRms: number;
-  meterPeak: number;
 }
 
 /** Compact 6-channel live matrix rack with vintage mini toggle switches and machined faders. */
@@ -23,8 +21,6 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   onPatchChange,
   onAudition,
   onNavigate,
-  meterRms,
-  meterPeak,
 }) => {
   const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch].solo);
   const mutedCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].muted).length;
@@ -39,6 +35,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
           className="vintage-matrix-summary flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none text-left"
           aria-expanded={matrixExpanded}
           aria-controls="stage-live-matrix"
+          title="Open or close the six sound channels and their step patterns."
           onClick={() => setMatrixExpanded((expanded) => !expanded)}
         >
             <span className="vintage-matrix-summary__icon" aria-hidden="true">›</span>
@@ -53,9 +50,6 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
         </button>
 
         <div className="flex items-center gap-2 shrink-0 border border-[#ffffff] px-2 py-1">
-          <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER" width={88} height={40} showReadout={false} />
-          <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={12} height={40} showReadout={false} />
-          <VintageIndicator color="red" state={meterPeak > 0.96 ? "on" : "off"} label="PEAK" size="sm" />
           <button
             type="button"
             onClick={() => onNavigate("sequencer")}
@@ -93,6 +87,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                         indicator={false}
                         onClick={() => onAudition(ch)}
                         ariaLabel={"Trigger " + meta.name}
+                        helpText={"Press to play a quick test sound for " + meta.name + ". It does not change the sequence."}
                       />
                       <div className="min-w-0">
                         <div className={"text-[11px] font-semibold leading-none truncate " + (audible ? "text-white" : "text-[#ff0000] line-through")}>
@@ -153,6 +148,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                         <button
                           key={idx}
                           type="button"
+                          title={s.active ? `Turn off ${meta.name} on step ${idx + 1}.` : `Turn on ${meta.name} on step ${idx + 1}.`}
                           onClick={() =>
                             onPatchChange((prev) => {
                               const next = prev.patterns[ch].map((c) => ({ ...c }));
@@ -175,6 +171,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
                       step={1}
                       value={Math.round(voice.level * 100)}
                       ariaLabel={meta.name + " level"}
+                      helpText={"Sets how loud the " + meta.name + " sound channel is compared with the other channels."}
                       onChange={(val) =>
                         onPatchChange((prev) => ({
                           ...prev,
@@ -236,6 +233,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="seed-input"
+            title="This text seed determines the starting pattern and visual arrangement. Reuse it to get the same starting result."
             className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ff0000]"
           >
             Synthesis Seed
@@ -257,6 +255,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
             id="seed-input"
             type="text"
             value={seedInput}
+            title="Enter a seed code to recreate a particular starting composition."
             onChange={(e) => onSeedInputChange(e.target.value)}
             className="flex-1 min-w-0 px-2 py-1 text-[11px] font-mono bg-[#000000] border border-[#ffffff] text-[#ffffff] focus:outline-none focus:border-[#ff0000]"
           />
@@ -302,6 +301,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
                 <button
                   type="button"
                   onClick={() => onLoadPreset(preset)}
+                  title={`Load ${preset.name}: replace the current synthesis and visual settings with this study.`}
                   className="text-left min-w-0 flex-1 cursor-pointer"
                 >
                   <div className="flex items-baseline justify-between gap-2">

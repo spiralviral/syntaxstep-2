@@ -1,23 +1,142 @@
-import type { StudioPatch, TrackReactiveSettings } from '../types';
+import type { TrackAnalysis, TrackReactiveSettings, StudioPatch } from '../types';
 import { validateStudioPatch } from './validateStudioPatch';
 
 export const SCHEMATA_FORMAT = 'schemata-project';
-export const SCHEMATA_VERSION = 1;
+export const SCHEMATA_VERSION = 2;
+
+const FLOAT_FIELDS = [
+  'waveformPeaks',
+  'lowTimeline',
+  'midTimeline',
+  'highTimeline',
+  'frameLow',
+  'frameMid',
+  'frameHigh',
+  'frameFlux',
+] as const;
+
+type FloatField = typeof FLOAT_FIELDS[number];
+type SerializedTrackAnalysis = Omit<TrackAnalysis, FloatField> & {
+  [Key in FloatField]: string;
+};
+
+export interface EmbeddedTrackAsset {
+  fileName: string;
+  mimeType: string;
+  byteLength: number;
+  audioBase64: string;
+  analysis: SerializedTrackAnalysis;
+}
+
+export interface RestoredTrackAsset {
+  file: File;
+  analysis: TrackAnalysis;
+}
 
 export interface SchemataProject {
   format: typeof SCHEMATA_FORMAT;
-  version: typeof SCHEMATA_VERSION;
+  version: 1 | typeof SCHEMATA_VERSION;
   savedAt: string;
   project: {
     patch: StudioPatch;
     customPresets: StudioPatch[];
     bpmLocked: boolean;
     trackSettings: TrackReactiveSettings;
+    /** Original upload plus the saved analysis and editable tempo map. */
+    trackAsset?: EmbeddedTrackAsset;
   };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(source: string, allowEmpty = false): Uint8Array {
+  if ((!allowEmpty && !source) || source.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(source)) {
+    throw new Error('The embedded audio or analysis data is not valid base64.');
+  }
+  const binary = atob(source);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function encodeFloat32(values: Float32Array): string {
+  return bytesToBase64(new Uint8Array(values.buffer, values.byteOffset, values.byteLength));
+}
+
+function decodeFloat32(value: string, field: string): Float32Array {
+  const bytes = base64ToBytes(value, true);
+  if (bytes.byteLength % Float32Array.BYTES_PER_ELEMENT !== 0) {
+    throw new Error(`The embedded analysis field "${field}" is truncated.`);
+  }
+  const copy = bytes.slice();
+  return new Float32Array(copy.buffer as ArrayBuffer);
+}
+
+function serializeTrackAnalysis(analysis: TrackAnalysis): SerializedTrackAnalysis {
+  return {
+    ...analysis,
+    waveformPeaks: encodeFloat32(analysis.waveformPeaks),
+    lowTimeline: encodeFloat32(analysis.lowTimeline),
+    midTimeline: encodeFloat32(analysis.midTimeline),
+    highTimeline: encodeFloat32(analysis.highTimeline),
+    frameLow: encodeFloat32(analysis.frameLow),
+    frameMid: encodeFloat32(analysis.frameMid),
+    frameHigh: encodeFloat32(analysis.frameHigh),
+    frameFlux: encodeFloat32(analysis.frameFlux),
+  };
+}
+
+function deserializeTrackAnalysis(source: SerializedTrackAnalysis): TrackAnalysis {
+  return {
+    ...source,
+    waveformPeaks: decodeFloat32(source.waveformPeaks, 'waveformPeaks'),
+    lowTimeline: decodeFloat32(source.lowTimeline, 'lowTimeline'),
+    midTimeline: decodeFloat32(source.midTimeline, 'midTimeline'),
+    highTimeline: decodeFloat32(source.highTimeline, 'highTimeline'),
+    frameLow: decodeFloat32(source.frameLow, 'frameLow'),
+    frameMid: decodeFloat32(source.frameMid, 'frameMid'),
+    frameHigh: decodeFloat32(source.frameHigh, 'frameHigh'),
+    frameFlux: decodeFloat32(source.frameFlux, 'frameFlux'),
+  };
+}
+
+/** Encode the original upload and its analyzed data into the portable project. */
+export async function createEmbeddedTrackAsset(
+  file: File,
+  analysis: TrackAnalysis
+): Promise<EmbeddedTrackAsset> {
+  const audio = new Uint8Array(await file.arrayBuffer());
+  return {
+    fileName: file.name,
+    mimeType: file.type || 'application/octet-stream',
+    byteLength: audio.byteLength,
+    audioBase64: bytesToBase64(audio),
+    analysis: serializeTrackAnalysis(analysis),
+  };
+}
+
+/** Rebuild the original File and typed analysis arrays when a project is opened. */
+export function restoreEmbeddedTrackAsset(asset: EmbeddedTrackAsset): RestoredTrackAsset {
+  const audio = base64ToBytes(asset.audioBase64);
+  if (audio.byteLength !== asset.byteLength) {
+    throw new Error('The embedded audio is incomplete. The project file may be damaged.');
+  }
+  const analysis = deserializeTrackAnalysis(asset.analysis);
+  const audioBuffer = audio.buffer.slice(audio.byteOffset, audio.byteOffset + audio.byteLength) as ArrayBuffer;
+  const file = new File([audioBuffer], asset.fileName, { type: asset.mimeType });
+  return { file, analysis };
 }
 
 export function createSchemataProject(project: SchemataProject['project']): SchemataProject {
@@ -33,6 +152,48 @@ export function serializeSchemataProject(project: SchemataProject): string {
   return JSON.stringify(project, null, 2);
 }
 
+function validateEmbeddedTrackAsset(value: unknown): asserts value is EmbeddedTrackAsset {
+  if (!isRecord(value) ||
+    typeof value.fileName !== 'string' || !value.fileName ||
+    typeof value.mimeType !== 'string' ||
+    !Number.isInteger(value.byteLength) || Number(value.byteLength) <= 0 ||
+    typeof value.audioBase64 !== 'string' || !value.audioBase64 ||
+    !isRecord(value.analysis)) {
+    throw new Error('The Schemata project has an invalid embedded audio asset.');
+  }
+
+  const analysis = value.analysis;
+  const finite = (item: unknown) => typeof item === 'number' && Number.isFinite(item);
+  if (
+    typeof analysis.fileName !== 'string' ||
+    !finite(analysis.durationSec) || Number(analysis.durationSec) <= 0 ||
+    !finite(analysis.sampleRate) || Number(analysis.sampleRate) <= 0 ||
+    !finite(analysis.channels) || Number(analysis.channels) < 1 ||
+    !finite(analysis.bpm) || Number(analysis.bpm) < 40 || Number(analysis.bpm) > 240 ||
+    !Array.isArray(analysis.tempoMap) || analysis.tempoMap.length === 0 ||
+    !Array.isArray(analysis.beats) ||
+    !Array.isArray(analysis.downbeats) ||
+    !Array.isArray(analysis.onsets) ||
+    !Array.isArray(analysis.drops)
+  ) {
+    throw new Error('The Schemata project has incomplete embedded track analysis.');
+  }
+
+  for (const field of FLOAT_FIELDS) {
+    const encoded = analysis[field];
+    if (typeof encoded !== 'string' || encoded.length % 4 !== 0 ||
+      !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) {
+      throw new Error(`The Schemata project has invalid embedded analysis data: ${field}.`);
+    }
+  }
+  for (const point of analysis.tempoMap) {
+    if (!isRecord(point) || !finite(point.timeSec) || !finite(point.bpm) ||
+      Number(point.timeSec) < 0 || Number(point.bpm) < 40 || Number(point.bpm) > 240) {
+      throw new Error('The Schemata project has an invalid embedded tempo map.');
+    }
+  }
+}
+
 export function parseSchemataProject(source: string): SchemataProject {
   let parsed: unknown;
   try {
@@ -46,7 +207,8 @@ export function parseSchemataProject(source: string): SchemataProject {
   if (parsed.format !== SCHEMATA_FORMAT) {
     throw new Error('This file is not a Schemata project (.schemata).');
   }
-  if (parsed.version !== SCHEMATA_VERSION) {
+  // Version 1 projects remain readable; version 2 adds portable audio and analysis.
+  if (parsed.version !== 1 && parsed.version !== SCHEMATA_VERSION) {
     throw new Error(`Unsupported Schemata project version: ${String(parsed.version)}.`);
   }
 
@@ -63,7 +225,6 @@ export function parseSchemataProject(source: string): SchemataProject {
   ) {
     throw new Error('The Schemata project is missing required studio data.');
   }
-
   if (typeof parsed.savedAt !== 'string' || Number.isNaN(Date.parse(parsed.savedAt))) {
     throw new Error('The Schemata project has an invalid savedAt timestamp.');
   }
@@ -89,5 +250,6 @@ export function parseSchemataProject(source: string): SchemataProject {
     throw new Error('The Schemata project has invalid track-reactive settings.');
   }
 
-  return parsed as unknown as SchemataProject;
+  if (project.trackAsset !== undefined) validateEmbeddedTrackAsset(project.trackAsset);
+  return { ...parsed, version: SCHEMATA_VERSION } as unknown as SchemataProject;
 }

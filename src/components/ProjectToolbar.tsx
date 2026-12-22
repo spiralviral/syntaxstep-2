@@ -7,7 +7,7 @@ interface ProjectToolbarProps {
   supportsFolderPicker: boolean;
   onChooseFolder: () => Promise<string>;
   onSaveProject: () => Promise<'folder' | 'downloads'>;
-  onLoadProject: (project: SchemataProject) => void;
+  onLoadProject: (project: SchemataProject) => Promise<void>;
 }
 
 export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
@@ -49,8 +49,9 @@ export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
     if (!file) return;
     await run(async () => {
       const project = parseSchemataProject(await file.text());
-      onLoadProject(project);
-      return `OPENED · ${file.name.toUpperCase()}`;
+      await onLoadProject(project);
+      const restoredAudio = project.project.trackAsset ? ' · AUDIO + ANALYSIS RESTORED' : '';
+      return `OPENED · ${file.name.toUpperCase()}${restoredAudio}`;
     });
     if (fileRef.current) fileRef.current.value = '';
   };
@@ -85,7 +86,7 @@ export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
         type="button"
         onClick={() => void handleSave()}
         disabled={busy}
-        title="Save current studio as a .schemata project"
+        title="Save the studio, uploaded audio file, and its analysis/tempo map in one portable .schemata project"
         className="inline-flex items-center gap-1 px-2 py-1.5 border border-[#ff0000] bg-[#ff0000] text-[#ffffff] hover:bg-[#000000] disabled:opacity-40 cursor-pointer font-mono text-[10px] uppercase"
       >
         {busy ? <span className="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin" /> : <Save className="w-3.5 h-3.5" />}

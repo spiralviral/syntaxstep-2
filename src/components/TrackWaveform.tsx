@@ -163,6 +163,7 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
         role="slider"
         tabIndex={0}
         aria-label="Track position"
+        title="Click or drag to move through the song. White ticks show beats, red lines mark bars, and the playhead shows the current position."
         aria-valuemin={0}
         aria-valuemax={Math.max(0, analysis.durationSec)}
         aria-valuenow={currentTime}

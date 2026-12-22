@@ -75,7 +75,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
   };
 
   return (
-    <section className="tempo-map-panel border border-[#ffffff] bg-[#000000] p-2 space-y-2" aria-label="Track BPM map">
+    <section className="tempo-map-panel border border-[#ffffff] bg-[#000000] p-1.5 space-y-1.5" aria-label="Track BPM map">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="min-w-0">
           <div className="font-mono text-[9px] font-semibold tracking-wider text-[#ff0000] uppercase">BPM MAP · {points.length} POINT{points.length === 1 ? '' : 'S'}</div>
@@ -84,10 +84,10 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => onSelectMode('flat')} className={`px-2 py-1 border font-mono text-[8px] cursor-pointer ${tempoMode === 'flat' ? 'bg-[#ffffff] text-[#000000] border-[#ffffff]' : 'bg-[#000000] text-[#ffffff] border-[#ffffff] hover:border-[#ff0000]'}`}>
+          <button type="button" title="Use one steady BPM for the whole song. The tempo map stays saved but does not control playback." onClick={() => onSelectMode('flat')} className={`px-2 py-1 border font-mono text-[8px] cursor-pointer ${tempoMode === 'flat' ? 'bg-[#ffffff] text-[#000000] border-[#ffffff]' : 'bg-[#000000] text-[#ffffff] border-[#ffffff] hover:border-[#ff0000]'}`}>
             {tempoMode === 'flat' ? 'APPLY FLAT BPM' : 'USE FLAT BPM'}
           </button>
-          <button type="button" onClick={() => onSelectMode('dynamic')} className={`px-2 py-1 border font-mono text-[8px] cursor-pointer ${tempoMode === 'dynamic' ? 'bg-[#ff0000] text-[#ffffff] border-[#ff0000]' : 'bg-[#000000] text-[#ffffff] border-[#ff0000] hover:bg-[#ff0000]'}`}>
+          <button type="button" title="Use the BPM map below. Each value starts at its listed time and stays active until the next change." onClick={() => onSelectMode('dynamic')} className={`px-2 py-1 border font-mono text-[8px] cursor-pointer ${tempoMode === 'dynamic' ? 'bg-[#ff0000] text-[#ffffff] border-[#ff0000]' : 'bg-[#000000] text-[#ffffff] border-[#ff0000] hover:bg-[#ff0000]'}`}>
             {tempoMode === 'dynamic' ? 'DYNAMIC ACTIVE' : tempoMode === 'pending' ? 'APPROVE DYNAMIC' : 'USE DYNAMIC MAP'}
           </button>
         </div>
@@ -96,7 +96,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-1.5 font-mono text-[8px] text-[#ffffff] whitespace-nowrap">
           <span>FLAT BPM</span>
-          <input type="number" min={40} max={240} step={0.1} value={flatBpm}
+          <input type="number" min={40} max={240} step={0.1} title="The steady BPM used in Flat mode. Enter a number from 40 to 240." value={flatBpm}
             onChange={(event) => {
               if (event.target.value.trim() === '') return;
               const value = Number(event.target.value);
@@ -110,6 +110,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
           {tempoMode === 'dynamic' ? `LIVE ${activeTempo.toFixed(1)} BPM` : 'One constant clock'}
         </span>
         <button type="button" onClick={addPoint} disabled={!canAdd}
+          title="Add a new point where the song changes tempo. You can edit its time and BPM below."
           className="ml-auto inline-flex items-center gap-1 px-2 py-1 border border-[#ffffff] font-mono text-[8px] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
           title="Insert a tempo breakpoint in the largest open section"
         >
@@ -118,7 +119,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
       </div>
 
       <div className="border-y border-[#ffffff] bg-[#000000]">
-        <svg viewBox="0 0 1000 72" preserveAspectRatio="none" className="block w-full h-[66px]" role="img"
+        <svg viewBox="0 0 1000 72" preserveAspectRatio="none" className="block w-full h-[50px]" role="img" title="The red steps show the song tempo over time. White dots mark editable tempo changes."
           aria-label={`Tempo map from ${points[0].bpm} BPM to ${points[points.length - 1].bpm} BPM`}
         >
           {[14, 38, 62].map((y) => <line key={y} x1="0" x2="1000" y1={y} y2={y} stroke="#ffffff" strokeOpacity="0.18" strokeDasharray="4 8" />)}
@@ -128,14 +129,14 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
         </svg>
       </div>
 
-      <div className="grid grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)_24px] gap-1 font-mono text-[8px] text-[#ffffff]">
+      <div className="grid grid-cols-[22px_minmax(0,1fr)_minmax(0,1fr)_24px] gap-1 max-h-[104px] overflow-y-auto pr-1 font-mono text-[8px] text-[#ffffff]">
         <span>#</span><span>CHANGE AT · M:SS</span><span>BPM</span><span />
         {points.map((point, index) => (
           <React.Fragment key={index}>
             <span className="self-center text-[#ff0000] tabular-nums">{String(index + 1).padStart(2, '0')}</span>
             <label className="min-w-0">
               <span className="sr-only">Change time in seconds</span>
-              <input type="number" min={index === 0 ? 0 : 0.1} max={Math.max(0.1, durationSec - 0.1)} step={0.1}
+              <input type="number" title={index === 0 ? "The first tempo always begins at the start of the track." : "The exact time when this new BPM begins, in seconds from the start of the track."} min={index === 0 ? 0 : 0.1} max={Math.max(0.1, durationSec - 0.1)} step={0.1}
                 value={point.timeSec.toFixed(1)} disabled={index === 0}
                 onChange={(event) => {
                   if (event.target.value.trim() === '') return;
@@ -149,7 +150,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
             </label>
             <label className="min-w-0">
               <span className="sr-only">BPM at this change</span>
-              <input type="number" min={40} max={240} step={0.1} value={point.bpm.toFixed(1)}
+              <input type="number" title="The tempo from this point onward, until the next point. Allowed range: 40 to 240 BPM." min={40} max={240} step={0.1} value={point.bpm.toFixed(1)}
                 onChange={(event) => {
                   if (event.target.value.trim() === '') return;
                   const value = Number(event.target.value);
@@ -160,7 +161,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
               />
             </label>
             <button type="button" disabled={index === 0} onClick={() => onTempoMapChange(points.filter((_, pointIndex) => pointIndex !== index))}
-              aria-label={`Remove tempo change ${index + 1}`} title="Remove breakpoint"
+              aria-label={`Remove tempo change ${index + 1}`} title="Remove this tempo change. The previous BPM will continue until the next point."
               className="self-start flex h-7 w-6 items-center justify-center border border-[#ffffff] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000] disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
             >
               <Trash2 className="w-3 h-3" />
@@ -168,7 +169,7 @@ export const TempoMapEditor: React.FC<TempoMapEditorProps> = ({
           </React.Fragment>
         ))}
       </div>
-      <div className="font-mono text-[7px] text-[#ffffff]">BPM values hold until the next change. Manual points are used only when Dynamic mode is approved.</div>
+      <div className="font-mono text-[7px] text-[#ffffff]">Each BPM holds until the next change. Select Dynamic to use this map; Flat ignores it.</div>
     </section>
   );
 };

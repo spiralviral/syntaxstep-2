@@ -10,11 +10,12 @@ export interface VintagePushButtonProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   indicator?: boolean;
   ariaLabel?: string;
+  helpText?: string;
 }
 
 export const VintagePushButton: React.FC<VintagePushButtonProps> = ({
   label, active = false, onClick, onPressChange, mode = 'latching',
-  variant = 'graphite', size = 'md', indicator = true, ariaLabel,
+  variant = 'graphite', size = 'md', indicator = true, ariaLabel, helpText,
 }) => {
   const [pressed, setPressed] = useState(false);
   const lit = mode === 'momentary' ? pressed || active : active;
@@ -28,6 +29,7 @@ export const VintagePushButton: React.FC<VintagePushButtonProps> = ({
     <button
       type="button"
       aria-label={ariaLabel || label}
+      title={helpText || `Press ${label} to trigger this control.`}
       aria-pressed={mode === 'latching' ? active : pressed}
       onClick={onClick}
       onPointerDown={() => press(true)}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Camera, Maximize2, Minimize2 } from 'lucide-react';
 import { formatDuration } from '../utils/exporter';
+import { VintageIndicator, VintageMeter } from './vintage';
 
 interface StageViewportProps {
   stageWrapperRef: React.RefObject<HTMLDivElement | null>;
@@ -23,21 +24,24 @@ interface StageViewportProps {
   onSnapshot: () => void;
   snapshotStatus?: string;
   onToggleFullscreen: () => void;
+  meterRms?: number;
+  meterPeak?: number;
 }
 
 export const StageViewport: React.FC<StageViewportProps> = ({
   stageWrapperRef, frameRef, canvasRef, fillHeight, compact, isFullscreen, inverted,
   aspectNumeric, aspectRatio, maxStageHeight, pointer, isExportingVideo, exportElapsed,
   targetDuration, dimsLabel, onPointerMove, onPointerLeave, onSnapshot, snapshotStatus, onToggleFullscreen,
+  meterRms = 0, meterPeak = 0,
 }) => (
 <div
   ref={stageWrapperRef}
   className={`w-full flex items-center justify-center bg-[#000000] relative ${
     fillHeight
-      ? 'flex-none min-h-[72vh] border-b border-[#ffffff] p-2'
+      ? 'flex-1 min-h-0 border-b border-[#ffffff] p-2'
       : 'border border-[#ffffff] p-3 md:p-5'
   } ${isFullscreen ? 'h-screen border-0' : ''}`}
-  style={fillHeight ? { minHeight: 'min(74vh, 900px)' } : { minHeight: compact ? '260px' : '360px' }}
+  style={fillHeight ? { minHeight: 0, height: '100%' } : { minHeight: compact ? '260px' : '360px' }}
 >
   <div
     ref={frameRef}
@@ -50,10 +54,10 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       fillHeight && !isFullscreen
         ? {
             aspectRatio: `${aspectNumeric}`,
-            height: 'min(70vh, 820px)',
+            height: 'min(68vh, 820px, 100%)',
             width: 'auto',
             maxWidth: '100%',
-            maxHeight: 'min(72vh, 860px)',
+            maxHeight: '100%',
           }
         : {
             aspectRatio: `${aspectNumeric}`,
@@ -75,6 +79,15 @@ export const StageViewport: React.FC<StageViewportProps> = ({
     }
   >
     <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
+    <div
+      className="absolute top-2 right-2 z-20 flex items-center gap-1.5 border border-[#ffffff] bg-[#000000]/90 p-1.5"
+      aria-label="Live output signal meters"
+      title="These meters show how loud the visualizer output is. The red PEAK light warns when the sound is close to clipping."
+    >
+      <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="OUT" width={66} height={30} showReadout={false} />
+      <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={9} height={30} showReadout={false} />
+      <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
+    </div>
 
     {pointer.inside && (
       <div className="pointer-events-none absolute inset-0">
@@ -99,7 +112,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
     )}
 
     {snapshotStatus && (
-      <div role="status" className="absolute top-3 right-3 z-10 border border-[#ff0000] bg-[#000000] px-2 py-1 font-mono text-[9px] uppercase text-[#ffffff]">
+      <div role="status" className="absolute bottom-3 left-3 z-10 border border-[#ff0000] bg-[#000000] px-2 py-1 font-mono text-[9px] uppercase text-[#ffffff]">
         {snapshotStatus}
       </div>
     )}

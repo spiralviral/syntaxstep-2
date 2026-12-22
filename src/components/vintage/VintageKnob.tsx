@@ -14,6 +14,7 @@ export interface VintageKnobProps {
   size?: number;
   lockedBadge?: boolean;
   ariaLabel?: string;
+  helpText?: string;
   variant?: VintageKnobVariant;
   tickCount?: number;
 }
@@ -23,7 +24,7 @@ const SWEEP_ANGLE = 270;
 
 export const VintageKnob: React.FC<VintageKnobProps> = ({
   label, value, min, max, step = 1, defaultValue, displayValue,
-  onChange, size = 52, lockedBadge = false, ariaLabel,
+  onChange, size = 52, lockedBadge = false, ariaLabel, helpText,
   variant = 'moog', tickCount = 11,
 }) => {
   const [active, setActive] = useState(false);
@@ -96,7 +97,7 @@ export const VintageKnob: React.FC<VintageKnobProps> = ({
         aria-valuemax={max}
         aria-valuenow={clamped}
         aria-valuetext={displayValue}
-        title={`${label}: ${displayValue} · drag, scroll, type or double-click to reset`}
+        title={`${label}: ${helpText ? helpText + " " : ""}Current value ${displayValue}. Drag or scroll to adjust; double-click to reset.`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

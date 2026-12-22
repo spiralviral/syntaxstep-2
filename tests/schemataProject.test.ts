@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { validateStudioPatch } from '../src/utils/validateStudioPatch';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
+import type { TrackAnalysis } from '../src/types';
 import {
+  createEmbeddedTrackAsset,
   createSchemataProject,
   parseSchemataProject,
+  restoreEmbeddedTrackAsset,
   serializeSchemataProject,
 } from '../src/utils/schemataProject';
 
@@ -27,7 +30,7 @@ const project = createSchemataProject({
 const source = serializeSchemataProject(project);
 const restored = parseSchemataProject(source);
 assert.equal(restored.format, 'schemata-project');
-assert.equal(restored.version, 1);
+assert.equal(restored.version, 2);
 assert.equal(restored.project.patch.id, patch.id);
 assert.equal(restored.project.patch.seed, patch.seed);
 assert.deepEqual(restored.project.patch.patterns, patch.patterns);
@@ -83,5 +86,58 @@ assert.throws(
   () => parseSchemataProject(JSON.stringify(invalidTrackSettings)),
   /invalid track-reactive settings/
 );
+
+
+const legacyProject = structuredClone(project);
+legacyProject.version = 1;
+assert.equal(parseSchemataProject(JSON.stringify(legacyProject)).version, 2, 'Version 1 projects remain readable.');
+
+const sampleAnalysis = {
+  fileName: 'sample.wav',
+  durationSec: 2,
+  sampleRate: 44100,
+  channels: 2,
+  bpm: 120,
+  bpmConfidence: 88,
+  tempoMap: [{ timeSec: 0, bpm: 120 }, { timeSec: 1, bpm: 90 }],
+  beatOffsetSec: 0,
+  beats: [0, 0.5, 1, 1.5],
+  downbeats: [0, 1],
+  onsets: [0.1],
+  drops: [1],
+  key: 'C',
+  scale: 'major',
+  keyConfidence: 80,
+  rmsDb: -12,
+  peakDb: -1,
+  crestFactorDb: 11,
+  spectralCentroidAvg: 1200,
+  waveformPeaks: new Float32Array([0.1, 0.5, 0.9]),
+  lowTimeline: new Float32Array([0.2, 0.3]),
+  midTimeline: new Float32Array([0.4, 0.5]),
+  highTimeline: new Float32Array([0.6, 0.7]),
+  hopSec: 0.01,
+  frameLow: new Float32Array([0.1, 0.2, 0.3]),
+  frameMid: new Float32Array([0.2, 0.3, 0.4]),
+  frameHigh: new Float32Array([0.3, 0.4, 0.5]),
+  frameFlux: new Float32Array([0.4, 0.5, 0.6]),
+} satisfies TrackAnalysis;
+const uploaded = new File([new Uint8Array([0, 1, 2, 3, 254, 255])], 'sample.wav', { type: 'audio/wav' });
+const embedded = await createEmbeddedTrackAsset(uploaded, sampleAnalysis);
+const withAudio = createSchemataProject({ ...project.project, trackAsset: embedded });
+const opened = parseSchemataProject(serializeSchemataProject(withAudio));
+assert.ok(opened.project.trackAsset, 'The project contains its uploaded audio and analysis.');
+const restoredAsset = restoreEmbeddedTrackAsset(opened.project.trackAsset);
+assert.equal(restoredAsset.file.name, 'sample.wav');
+assert.equal(restoredAsset.file.type, 'audio/wav');
+assert.deepEqual(Array.from(new Uint8Array(await restoredAsset.file.arrayBuffer())), [0, 1, 2, 3, 254, 255]);
+assert.deepEqual(Array.from(restoredAsset.analysis.waveformPeaks), [0.1, 0.5, 0.9]);
+assert.deepEqual(restoredAsset.analysis.tempoMap, sampleAnalysis.tempoMap);
+assert.deepEqual(Array.from(restoredAsset.analysis.frameFlux), [0.4, 0.5, 0.6]);
+assert.equal(restoredAsset.analysis.durationSec, sampleAnalysis.durationSec);
+
+const damagedAsset = structuredClone(withAudio);
+damagedAsset.project.trackAsset!.byteLength += 1;
+assert.throws(() => restoreEmbeddedTrackAsset(damagedAsset.project.trackAsset!), /audio is incomplete/);
 
 process.stdout.write('Schemata project round-trip and validation tests passed.\n');

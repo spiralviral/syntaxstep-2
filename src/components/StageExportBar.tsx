@@ -227,6 +227,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                 type="button"
                 onClick={() => onVisualChange({ mode: m.id })}
                 aria-pressed={active}
+                title={`Use the ${m.label} visual style. This changes how the audio is drawn, not the sound itself.`}
                 className={`px-2 py-1 text-[11px] font-mono whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#ffffff] text-[#000000] border-[#ffffff] font-semibold'
@@ -251,6 +252,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
             <button
               type="button"
               onClick={() => setBrowserOpen(true)}
+              title="Browse and preview all available visual styles."
               className={`inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono font-semibold whitespace-nowrap cursor-pointer border-x border-[#ff0000] max-w-[200px] ${
                 !activeMeta.isCore
                   ? 'bg-[#ff0000] text-[#ffffff]'
@@ -349,6 +351,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   type="button"
                   onClick={() => onExportConfigChange({ resolution: r.id })}
                   aria-pressed={patch.exportConfig.resolution === r.id}
+                  title={r.id === '1080p' ? 'Full HD output. Smaller files and faster rendering.' : r.id === '2k' ? '2K output. More detail and a larger file.' : '4K output. Highest detail and the largest file.'}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors ${
                     patch.exportConfig.resolution === r.id
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -367,6 +370,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   type="button"
                   onClick={() => onExportConfigChange({ aspectRatio: a.id })}
                   aria-pressed={patch.exportConfig.aspectRatio === a.id}
+                  title={`Set the exported video's shape to ${a.label}. This changes the canvas frame.`}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors ${
                     patch.exportConfig.aspectRatio === a.id
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -385,6 +389,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   type="button"
                   onClick={() => onExportConfigChange({ fps })}
                   aria-pressed={patch.exportConfig.fps === fps}
+                  title={fps === 60 ? 'Export 60 frames every second for smoother motion and larger files.' : 'Export 30 frames every second for smaller files and faster rendering.'}
                   className={`px-2 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors ${
                     patch.exportConfig.fps === fps
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -403,6 +408,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   type="button"
                   onClick={() => onExportConfigChange({ durationSec: d.sec })}
                   aria-pressed={patch.exportConfig.durationSec === d.sec}
+                  title={d.sec === 0 ? 'Keep recording until you press Stop.' : `Record and export ${d.sec} seconds of animation.`}
                   className={`px-2 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors ${
                     patch.exportConfig.durationSec === d.sec
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -438,6 +444,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
           <button
             type="button"
             onClick={onToggleExport}
+            title={isExportingVideo ? 'Stop recording the preview and render the video file.' : 'Record the animation and render an MP4 using the selected size, frame rate and duration.'}
             className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-mono font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               isExportingVideo
                 ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'

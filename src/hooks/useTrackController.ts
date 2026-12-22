@@ -36,6 +36,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
   );
 
   const [trackAnalysis, setTrackAnalysis] = useState<TrackAnalysis | null>(null);
+  const [trackFile, setTrackFile] = useState<File | null>(null);
   const [trackSettings, setTrackSettings] = useState<TrackReactiveSettings>({
     ...DEFAULT_TRACK_SETTINGS,
   });
@@ -91,6 +92,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
         );
         if (gen !== uploadGenRef.current || controller.signal.aborted) return;
         setTrackAnalysis(result);
+        setTrackFile(file);
         transport.handleTrackLoaded();
         const detectedBpms = result.tempoMap.map((point) => point.bpm);
         const hasVariableTempo = detectedBpms.length > 1 &&
@@ -131,6 +133,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     setAnalysisStage('');
     trackPlayerRef.current?.clear();
     setTrackAnalysis(null);
+    setTrackFile(null);
     setTrackError(null);
     transport.handleTrackCleared();
   }, [transport]);
@@ -148,6 +151,37 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     setTrackAnalysis({ ...current, tempoMap: next });
   }, []);
 
+  const handleRestoreTrack = useCallback(async (file: File, analysis: TrackAnalysis) => {
+    uploadAbortRef.current?.abort();
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    const gen = ++uploadGenRef.current;
+    setTrackError(null);
+    setIsAnalyzing(true);
+    setAnalysisProgress(90);
+    setAnalysisStage('Restoring saved audio and analysis');
+    try {
+      await trackPlayerRef.current!.restoreFile(file, analysis, controller.signal);
+      if (gen !== uploadGenRef.current || controller.signal.aborted) return;
+      setTrackAnalysis(analysis);
+      setTrackFile(file);
+      transport.handleTrackLoaded();
+      setAnalysisProgress(100);
+      setAnalysisStage('Project audio restored');
+    } catch (err) {
+      if (gen !== uploadGenRef.current || controller.signal.aborted ||
+        (err instanceof Error && err.name === 'AbortError')) return;
+      const message = err instanceof Error ? err.message : String(err);
+      setTrackError(`Could not restore embedded project audio: ${message}`);
+      throw err;
+    } finally {
+      if (gen === uploadGenRef.current) {
+        uploadAbortRef.current = null;
+        setIsAnalyzing(false);
+      }
+    }
+  }, [transport]);
+
   const handleSeekTrack = useCallback((sec: number) => {
     trackPlayerRef.current?.seek(sec);
   }, []);
@@ -156,6 +190,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     trackPlayerRef,
     ...transportState,
     trackAnalysis,
+    trackFile,
     trackSettings,
     isAnalyzing,
     analysisProgress,
@@ -166,6 +201,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     startSynthForStudy: transport.startSynthForStudy,
     handleSourceModeChange: transport.setSourceMode,
     handleUploadFile,
+    handleRestoreTrack,
     handleCancelAnalysis,
     handleClearTrack,
     handleToggleTrackPlay: transport.toggleTrackPlayback,

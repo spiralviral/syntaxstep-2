@@ -11,7 +11,6 @@ import {
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import { StageExportBar } from './StageExportBar';
 import { StageViewport } from './StageViewport';
-
 interface CanvasStageProps {
   audioEngine: SyntaxstepAudioEngine;
   trackPlayer?: SyntaxstepTrackPlayer;
@@ -28,8 +27,9 @@ interface CanvasStageProps {
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   onExportConfigChange: (updates: Partial<ExportSettings>) => void;
   onMeterFrame?: (levels: { rms: number; peak: number }) => void;
+  meterRms?: number;
+  meterPeak?: number;
 }
-
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   audioEngine,
   trackPlayer,
@@ -46,12 +46,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onVisualChange,
   onExportConfigChange,
   onMeterFrame,
+  meterRms = 0,
+  meterPeak = 0,
 }) => {
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const visualEngineRef = useRef<SyntaxstepVisualEngine | null>(null);
-
   const patchRef = useRef(patch);
   const stepRef = useRef(currentStep);
   const playingRef = useRef(isPlaying);
@@ -64,7 +65,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   sourceModeRef.current = sourceMode;
   const meterFrameCallbackRef = useRef(onMeterFrame);
   meterFrameCallbackRef.current = onMeterFrame;
-
   const resetPreviewTimerRef = useRef(false);
   const exporter = useExportJob({
     audioEngine,
@@ -75,7 +75,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       visualEngineRef.current?.resetLoop(startPatch.seed, startPatch.visual.automataRule);
     },
   });
-
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [snapshotStatus, setSnapshotStatus] = useState('');
   const [pointer, setPointer] = useState<{ x: number; y: number; inside: boolean }>({
@@ -83,14 +82,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     y: 0.5,
     inside: false,
   });
-
   const dims = getExportDimensions(
     patch.exportConfig.resolution,
     patch.exportConfig.aspectRatio
   );
   const aspectNumeric = getAspectNumeric(patch.exportConfig.aspectRatio);
   const targetMbps = (getBitrate(dims.width, dims.height, patch.exportConfig.fps, 'avc') / 1_000_000).toFixed(1);
-
   // Main preview & single-pass export animation loop
   useEffect(() => {
     if (!visualEngineRef.current) {
@@ -99,18 +96,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         patchRef.current.visual.automataRule
       );
     }
-
     const canvas = canvasRef.current;
     const frameEl = frameRef.current;
     if (!canvas || !frameEl) return;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
-
     let width = 800;
     let height = 450;
-
     let resizeRafId = 0;
-
     const resize = () => {
       const rect = frameEl.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -126,7 +119,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-
     resize();
     const ro = new ResizeObserver(() => {
       if (resizeRafId) cancelAnimationFrame(resizeRafId);
@@ -136,7 +128,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       });
     });
     ro.observe(frameEl);
-
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rafId = 0;
     let lastSampleNow = 0;
@@ -156,7 +147,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       rightTime: source.rightTime.slice(),
       spectrum: source.spectrum.slice(),
     });
-
     const loop = (now: number) => {
       const p = patchRef.current;
       const tp = trackPlayerRef.current;
@@ -164,12 +154,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       const edims = getExportDimensions(p.exportConfig.resolution, p.exportConfig.aspectRatio);
       const overlayLabel = `${edims.label} · ${p.exportConfig.aspectRatio}`;
       const reduced = motionQuery.matches;
-
       if (visualEngineRef.current) {
         const dtMs = lastSampleNow > 0 ? now - lastSampleNow : 1000 / 60;
         lastSampleNow = now;
         const dtScale = Math.max(0.2, Math.min(3.0, dtMs / (1000 / 60)));
-
         const beatState = tp?.syncReactivePulses(now) ?? null;
         const frame = audioEngine.sampleFrame(dtScale);
         if (now - lastMeterUiUpdate >= 80) {
@@ -183,7 +171,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             ? beatState.beatIndex % p.stepCount
             : -1;
         const activeStep = trackStep >= 0 ? trackStep : liveStep >= 0 ? liveStep : stepRef.current;
-
         if (exporter.exportActiveRef.current) {
           if (resetPreviewTimerRef.current) {
             lastPreviewDrawNow = 0;
@@ -228,7 +215,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             pendingStepEvents.push({ ...event, frame: snapshotAudioFrame(frame) });
             if (pendingStepEvents.length > 10_000) pendingStepEvents.shift();
           }
-
           // Synth steps enter the capture log only when the audio scheduler actually drains them.
           // This avoids advancing the exported visual step at t=0 before the synth's scheduled start.
           const exportVisualStep = trackStep >= 0 ? activeStep : lastQueuedStep;
@@ -239,7 +225,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             patch: p,
             stepEvents: exportStepEvents,
           });
-
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
           if (lowResCtx && now - lastPreviewDrawNow >= 1000 / 15) {
             lastPreviewDrawNow = now;
@@ -317,7 +302,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           ctx.lineJoin = 'miter';
           ctx.textAlign = 'start';
           ctx.textBaseline = 'alphabetic';
-
           visualEngineRef.current.render(
             ctx,
             baseDims.width,
@@ -337,10 +321,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           );
         }
       }
-
       rafId = requestAnimationFrame(loop);
     };
-
     rafId = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(rafId);
@@ -349,13 +331,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioEngine]);
-
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
-
   const handleSnapshot = async () => {
     const p = patchRef.current;
     const { width, height, label } = getExportDimensions(
@@ -367,7 +347,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     offscreen.height = height;
     const octx = offscreen.getContext('2d', { alpha: false });
     if (!octx) return;
-
     const baseDims = getExportDimensions('1080p', p.exportConfig.aspectRatio);
     const engine = visualEngineRef.current ?? new SyntaxstepVisualEngine(p.seed, p.visual.automataRule);
     const frame = audioEngine.sampleFrame(0);
@@ -388,7 +367,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         freezeTime: true,
       }
     );
-
     const fileName = `syntaxstep-${p.id}-${p.seed}-${width}x${height}.png`;
     const blob = await new Promise<Blob | null>((resolve) => offscreen.toBlob(resolve, 'image/png'));
     if (!blob) {
@@ -403,7 +381,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
     window.setTimeout(() => setSnapshotStatus(''), 3200);
   };
-
   const handleSaveExport = async () => {
     const exported = exporter.exportedVideo;
     if (!exported) return;
@@ -417,14 +394,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
     await onSaveFile(blob, exported.fileName);
   };
-
   const handleToggleFullscreen = async () => {
     const el = stageWrapperRef.current;
     if (!el) return;
     if (!document.fullscreenElement) await el.requestFullscreen?.();
     else await document.exitFullscreen?.();
   };
-
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -432,16 +407,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     setPointer({ x, y, inside: true });
     if (patch.visual.pointerMod) audioEngine.setPointerMod(true, x, y);
   };
-
   const handlePointerLeave = () => {
     setPointer((prev) => ({ ...prev, inside: false }));
     audioEngine.setPointerMod(false, 0.5, 0.5);
   };
-
   const inverted = patch.visual.inverted;
   const maxStageHeight = compact ? 300 : isFullscreen ? window.innerHeight - 24 : 540;
   const targetDuration = patch.exportConfig.durationSec;
-
   return (
     <div className={`flex flex-col w-full ${fillHeight ? 'flex-1 min-h-0' : ''}`}>
       <StageViewport
@@ -465,8 +437,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         onSnapshot={handleSnapshot}
         snapshotStatus={snapshotStatus}
         onToggleFullscreen={handleToggleFullscreen}
+        meterRms={meterRms}
+        meterPeak={meterPeak}
       />
-
       <StageExportBar
         patch={patch}
         compact={compact}
