@@ -63,17 +63,17 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, Math.floor(h * 0.5), w, 1);
 
-      // Beat grid ticks (#FF0000 for authoritative downbeats, #FFFFFF ticks on top/bottom rail)
+      // Beat grid ticks (#FFFFFF ticks on top/bottom rail, #FF0000 lines at authoritative downbeats)
       const beatPath = new Path2D();
       const downPath = new Path2D();
       for (let i = 0; i < timeline.beats.length; i++) {
         const bx = Math.round((timeline.beats[i] / dur) * w);
-        if (timeline.isDownbeatAt(i)) {
-          downPath.rect(bx, 0, 1, h);
-        } else {
-          beatPath.rect(bx, 0, 1, 5);
-          beatPath.rect(bx, h - 5, 1, 5);
-        }
+        beatPath.rect(bx, 0, 1, 5);
+        beatPath.rect(bx, h - 5, 1, 5);
+      }
+      for (let i = 0; i < timeline.downbeats.length; i++) {
+        const dx = Math.round((timeline.downbeats[i] / dur) * w);
+        downPath.rect(dx, 0, 1, h);
       }
       ctx.fillStyle = '#ffffff';
       ctx.fill(beatPath);

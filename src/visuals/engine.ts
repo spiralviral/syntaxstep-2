@@ -143,7 +143,16 @@ export class SyntaxstepVisualEngine {
   private synthBeats = 0;
   private stepAtMs = 0;
   private lastBeatIndex = -1;
+  private lastBeatInfo: BeatInfo | null = null;
   private prevHits: [number, number, number] = [0, 0, 0];
+
+  public getLastBeatInfo(): BeatInfo | null {
+    return this.lastBeatInfo;
+  }
+
+  public getPhase(): number {
+    return this.phase;
+  }
 
   public syncSeed(seed: string, rule: number): void {
     if (seed === this.lastSeed && rule === this.caRule && this.slices.length > 0) return;
@@ -464,7 +473,7 @@ export class SyntaxstepVisualEngine {
       const nowMs = options?.nowMs ?? performance.now();
       const rawDt = this.lastRenderTimeMs > 0 ? nowMs - this.lastRenderTimeMs : 1000 / 60;
       this.lastRenderTimeMs = nowMs;
-      dtScale = Math.max(0.2, Math.min(3.0, rawDt / (1000 / 60)));
+      dtScale = Math.max(0.2, Math.min(8.0, rawDt / (1000 / 60)));
 
       const subDelta = Math.max(0, frame.subEnergy - this.prevSubEnergy);
       this.prevSubEnergy = frame.subEnergy;
@@ -477,7 +486,7 @@ export class SyntaxstepVisualEngine {
 
     const isNewStep = !freezeTime && currentStep !== this.lastStep && currentStep >= 0;
     if (!reducedMotion && !freezeTime) {
-      this.tickAcc = Math.min(this.tickAcc + dtScale, 6);
+      this.tickAcc = Math.min(this.tickAcc + dtScale, Math.max(8, Math.ceil(dtScale) + 2));
       let firstTick = true;
       while (this.tickAcc >= 1) {
         this.tickAcc -= 1;
@@ -554,15 +563,16 @@ export class SyntaxstepVisualEngine {
     }
     const beat: BeatInfo = {
       phase: tr ? tr.beatPhase : (Math.max(0, currentStep % 4) + stepFrac) / 4,
-      beatInBar: beatIndex % 4,
-      bar: Math.floor(beatIndex / 4),
+      beatInBar: tr ? Math.max(0, tr.beatInBar - 1) : beatIndex % 4,
+      bar: tr ? Math.max(0, tr.barNumber - 1) : Math.floor(beatIndex / 4),
       isDrop: tr?.isDropActive ?? false,
       newBeat,
-      newBar: newBeat && beatIndex % 4 === 0,
+      newBar: newBeat && (tr ? tr.isDownbeat : beatIndex % 4 === 0),
       kick,
       snare,
       hat,
     };
+    this.lastBeatInfo = beat;
     const memory = <T,>(init: () => T): T => (this.styleMemory ??= init()) as T;
 
     // Solid background clear — strictly #000000 or #FFFFFF (zero grey persistence haze)

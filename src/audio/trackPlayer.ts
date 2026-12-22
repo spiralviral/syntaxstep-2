@@ -339,6 +339,7 @@ export class SyntaxstepTrackPlayer {
       barNumber: Math.max(1, pos.barNumber),
       beatInBar: pos.beatInBar,
       beatPhase: pos.beatPhase,
+      isDownbeat: pos.isDownbeat,
       isDropActive: this.dropFlashTimer > 0.1,
       effectiveBpm: timeline.effectiveBpm,
     };

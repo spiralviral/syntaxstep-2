@@ -137,9 +137,8 @@ export function useVideoExporter({
     const { width, height, label } = getExportDimensions(p.exportConfig.resolution, p.exportConfig.aspectRatio);
     const base = getExportDimensions('1080p', p.exportConfig.aspectRatio);
     const fps = p.exportConfig.fps;
-    onStartAudioForExport();
 
-    // Pass 1 records sound and compact quantized control data; pictures render deterministically afterwards
+    // Pass 1 starts the recorder first; audio & capture clock begin together in onstart
     const stream = audioEngine.getAudioStream();
     const recorder = new MediaRecorder(new MediaStream(stream?.getAudioTracks() ?? []));
     const chunks: Blob[] = [];
@@ -231,6 +230,7 @@ export function useVideoExporter({
         seed: startPatch.seed,
         automataRule: startPatch.visual.automataRule,
       };
+      onStartAudioForExport();
       onCaptureStartRef.current?.(startPatch);
       const startNow = performance.now();
       exportStartTimeRef.current = exportLastTickUiRef.current = startNow;

@@ -58,11 +58,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   trackPlayerRef.current = trackPlayer;
   sourceModeRef.current = sourceMode;
 
+  const resetPreviewTimerRef = useRef(false);
   const exporter = useVideoExporter({
     audioEngine,
     patchRef,
     onStartAudioForExport,
     onCaptureStart: (startPatch) => {
+      resetPreviewTimerRef.current = true;
       visualEngineRef.current?.resetLoop(startPatch.seed, startPatch.visual.automataRule);
     },
   });
@@ -145,6 +147,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         exporter.logFrame(now, { frame, step: activeStep, track: trackStep >= 0 ? beatState : null, patch: p });
 
         if (exporter.exportActiveRef.current) {
+          if (resetPreviewTimerRef.current) {
+            lastPreviewDrawNow = 0;
+            resetPreviewTimerRef.current = false;
+          }
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
           if (lowResCtx && now - lastPreviewDrawNow >= 1000 / 15) {
             lastPreviewDrawNow = now;

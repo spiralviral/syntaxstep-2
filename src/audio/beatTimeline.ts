@@ -4,10 +4,12 @@ export interface EffectiveBeatGrid {
   multiplier: TrackReactiveSettings['bpmMultiplier'];
   effectiveBpm: number;
   beatPeriod: number;
+  beatsPerBar: number;
   firstDownbeatSec: number;
   downbeatPhase: number;
   beats: number[];
   downbeats: number[];
+  downbeatBeatIndices: number[];
   isDownbeatAt: (beatIdx: number) => boolean;
 }
 
@@ -20,7 +22,7 @@ export interface TrackBeatPosition {
 }
 
 /**
- * Resolve which beat index modulo 4 corresponds to the analyzer's detected downbeats.
+ * Resolve which original beat index modulo 4 corresponds to the analyzer's detected downbeats.
  */
 export function resolveDownbeatPhase(analysis: TrackAnalysis): number {
   const { beats, downbeats } = analysis;
@@ -39,9 +41,29 @@ export function resolveDownbeatPhase(analysis: TrackAnalysis): number {
   return bestIdx % 4;
 }
 
+function findNearestBeatIndex(beats: number[], targetSec: number): number {
+  if (!beats.length) return -1;
+  let lo = 0;
+  let hi = beats.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (beats[mid] < targetSec) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(beats[lo - 1] - targetSec) <= Math.abs(beats[lo] - targetSec)) {
+    return lo - 1;
+  }
+  return lo;
+}
+
 /**
  * Single authoritative beat & downbeat timeline shared by TrackPlayer,
- * TrackWaveform, and TrackDeck for 0.5x, 1x, and 2x multipliers.
+ * TrackWaveform, TrackDeck, and the visual engine for 0.5x, 1x, and 2x multipliers.
+ *
+ * Preserves analysis.downbeats timestamps identically across all multipliers:
+ * - 0.5x: 2 effective beats per bar (half-time pulse, original bars intact)
+ * - 1.0x: 4 effective beats per bar
+ * - 2.0x: 8 effective beats per bar (double-time pulse, original bars intact)
  */
 export function buildEffectiveBeatGrid(
   analysis: TrackAnalysis,
@@ -52,42 +74,19 @@ export function buildEffectiveBeatGrid(
   const duration = Math.max(0, analysis.durationSec);
   const baseBeats = analysis.beats;
   const baseDownPhase = resolveDownbeatPhase(analysis);
+  const beatsPerBar = multiplier === 0.5 ? 2 : multiplier === 2 ? 8 : 4;
 
   let beats: number[] = [];
-  let downbeatPhase = 0;
-  let downbeats: number[] = [];
-
   if (multiplier === 1) {
     beats = baseBeats.slice();
-    downbeatPhase = baseDownPhase;
-    if (analysis.downbeats.length > 0) {
-      downbeats = analysis.downbeats.slice();
-    } else {
-      for (let i = downbeatPhase; i < beats.length; i += 4) downbeats.push(beats[i]);
-    }
   } else if (multiplier === 0.5) {
-    // Half-time: keep every 2nd beat aligned so detected downbeats stay on the grid
+    // Keep every 2nd beat aligned to the detected downbeat parity so every detected downbeat stays on grid
     const startParity = baseDownPhase % 2;
-    const anchorTime = analysis.downbeats[0] ?? baseBeats[baseDownPhase] ?? analysis.beatOffsetSec;
     for (let i = startParity; i < baseBeats.length; i += 2) {
       beats.push(baseBeats[i]);
     }
-    if (beats.length > 0) {
-      let anchorIdx = 0;
-      let bestDist = Infinity;
-      for (let i = 0; i < Math.min(beats.length, 16); i++) {
-        const d = Math.abs(beats[i] - anchorTime);
-        if (d < bestDist) {
-          bestDist = d;
-          anchorIdx = i;
-        }
-      }
-      downbeatPhase = anchorIdx % 4;
-    }
-    for (let i = downbeatPhase; i < beats.length; i += 4) downbeats.push(beats[i]);
   } else {
-    // Double-time: subdivide each beat interval in half, anchored to the detected downbeat
-    const anchorTime = analysis.downbeats[0] ?? baseBeats[baseDownPhase] ?? analysis.beatOffsetSec;
+    // Subdivide every original beat interval in half; original beats (including downbeats) remain exact
     for (let i = 0; i < baseBeats.length; i++) {
       const t0 = baseBeats[i];
       beats.push(t0);
@@ -95,71 +94,70 @@ export function buildEffectiveBeatGrid(
       const mid = (t0 + tNext) * 0.5;
       if (mid < duration) beats.push(Number(mid.toFixed(4)));
     }
-    if (beats.length > 0) {
-      let anchorIdx = 0;
-      let bestDist = Infinity;
-      for (let i = 0; i < Math.min(beats.length, 24); i++) {
-        const d = Math.abs(beats[i] - anchorTime);
-        if (d < bestDist) {
-          bestDist = d;
-          anchorIdx = i;
-        }
-      }
-      downbeatPhase = anchorIdx % 4;
-    }
-    for (let i = downbeatPhase; i < beats.length; i += 4) downbeats.push(beats[i]);
   }
 
-  const downbeatSet = new Set<number>();
-  if (multiplier === 1 && analysis.downbeats.length > 0 && beats.length > 0) {
-    // Match authoritative downbeats against beat indices
-    let bi = 0;
-    for (let di = 0; di < downbeats.length; di++) {
-      const dt = downbeats[di];
-      while (bi + 1 < beats.length && Math.abs(beats[bi + 1] - dt) <= Math.abs(beats[bi] - dt)) {
-        bi++;
-      }
-      downbeatSet.add(bi);
-    }
+  // Authoritative downbeats: ALWAYS preserve analysis.downbeats timestamps when present
+  let downbeats: number[] = [];
+  if (analysis.downbeats.length > 0) {
+    downbeats = analysis.downbeats.slice();
   } else {
-    for (let i = downbeatPhase; i < beats.length; i += 4) downbeatSet.add(i);
+    const startIdx = baseDownPhase;
+    for (let i = startIdx; i < baseBeats.length; i += 4) {
+      downbeats.push(baseBeats[i]);
+    }
   }
 
+  // Map every authoritative downbeat timestamp onto the effective beat grid
+  const downbeatSet = new Set<number>();
+  const downbeatBeatIndices: number[] = [];
+  for (let di = 0; di < downbeats.length; di++) {
+    const bi = findNearestBeatIndex(beats, downbeats[di]);
+    if (bi >= 0 && !downbeatSet.has(bi)) {
+      downbeatSet.add(bi);
+      downbeatBeatIndices.push(bi);
+    }
+  }
+  downbeatBeatIndices.sort((a, b) => a - b);
+
+  const downbeatPhase = downbeatBeatIndices.length > 0 ? downbeatBeatIndices[0] % beatsPerBar : 0;
   const firstDownbeatSec = downbeats[0] ?? beats[0] ?? analysis.beatOffsetSec;
 
   return {
     multiplier,
     effectiveBpm,
     beatPeriod,
+    beatsPerBar,
     firstDownbeatSec,
     downbeatPhase,
     beats,
     downbeats,
+    downbeatBeatIndices,
     isDownbeatAt: (beatIdx: number) => downbeatSet.has(beatIdx),
   };
 }
 
 /**
- * Compute continuous bar/beat readout strictly from the effective beat grid.
+ * Compute continuous bar/beat readout strictly from the effective beat grid
+ * and authoritative mapped downbeats (works accurately before the first downbeat too).
  */
 export function getTrackBeatPosition(
   timeline: EffectiveBeatGrid,
   nowSec: number
 ): TrackBeatPosition {
-  const { beats, downbeatPhase, beatPeriod } = timeline;
+  const { beats, downbeatBeatIndices, beatsPerBar, beatPeriod } = timeline;
   if (!beats.length) {
     const rel = Math.max(0, nowSec - timeline.firstDownbeatSec);
     const idx = Math.floor(rel / beatPeriod);
     return {
       beatIndex: idx,
-      barNumber: Math.floor(idx / 4) + 1,
-      beatInBar: (idx % 4) + 1,
+      barNumber: Math.floor(idx / beatsPerBar) + 1,
+      beatInBar: (idx % beatsPerBar) + 1,
       beatPhase: (rel % beatPeriod) / beatPeriod,
-      isDownbeat: idx % 4 === 0,
+      isDownbeat: idx % beatsPerBar === 0,
     };
   }
 
-  // Binary search for largest beat <= nowSec
+  // Binary search for largest effective beat <= nowSec
   let lo = 0;
   let hi = beats.length - 1;
   let idx = -1;
@@ -179,7 +177,7 @@ export function getTrackBeatPosition(
     return {
       beatIndex: 0,
       barNumber: 1,
-      beatInBar: 1,
+      beatInBar: 0,
       beatPhase: phase,
       isDownbeat: false,
     };
@@ -190,16 +188,42 @@ export function getTrackBeatPosition(
   const span = Math.max(0.01, t1 - t0);
   const beatPhase = Math.max(0, Math.min(0.9999, (nowSec - t0) / span));
 
-  // Align bar numbers so the detected downbeat starts bar 1, beat 1
-  const shifted = idx - downbeatPhase;
-  const beatInBar = (((shifted % 4) + 4) % 4) + 1;
-  const barNumber = shifted >= 0 ? Math.floor(shifted / 4) + 1 : 1;
+  // Binary search authoritative downbeat index <= idx
+  let dLo = 0;
+  let dHi = downbeatBeatIndices.length - 1;
+  let dPos = -1;
+  while (dLo <= dHi) {
+    const dMid = (dLo + dHi) >> 1;
+    if (downbeatBeatIndices[dMid] <= idx) {
+      dPos = dMid;
+      dLo = dMid + 1;
+    } else {
+      dHi = dMid - 1;
+    }
+  }
+
+  if (dPos < 0) {
+    // Pickup beats strictly before the first detected downbeat never report beatInBar=1 or isDownbeat=true
+    const firstDbIdx = downbeatBeatIndices[0] ?? 0;
+    const pickupBeat = Math.max(2, beatsPerBar - (firstDbIdx - idx) + 1);
+    return {
+      beatIndex: idx,
+      barNumber: 1,
+      beatInBar: pickupBeat,
+      beatPhase,
+      isDownbeat: false,
+    };
+  }
+
+  const barStartBeatIdx = downbeatBeatIndices[dPos];
+  const barNumber = dPos + 1;
+  const beatInBar = idx - barStartBeatIdx + 1;
 
   return {
     beatIndex: idx,
     barNumber,
     beatInBar,
     beatPhase,
-    isDownbeat: timeline.isDownbeatAt(idx),
+    isDownbeat: idx === barStartBeatIdx,
   };
 }
