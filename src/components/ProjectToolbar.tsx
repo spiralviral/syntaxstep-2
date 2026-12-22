@@ -89,7 +89,7 @@ export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
         className="inline-flex items-center gap-1 px-2 py-1.5 border border-[#ff0000] bg-[#ff0000] text-[#ffffff] hover:bg-[#000000] disabled:opacity-40 cursor-pointer font-mono text-[10px] uppercase"
       >
         {busy ? <span className="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-        <span>Save</span>
+        <span>Save .schemata</span>
       </button>
       <button
         type="button"
@@ -104,7 +104,7 @@ export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
       {(status || error) && (
         <span
           role={error ? 'alert' : 'status'}
-          className={`hidden 2xl:inline max-w-52 truncate font-mono text-[9px] ${error ? 'text-[#ff0000]' : 'text-[#ffffff]'}`}
+          className={`hidden xl:inline max-w-52 truncate font-mono text-[9px] ${error ? 'text-[#ff0000]' : 'text-[#ffffff]'}`}
         >
           {error ? `ERROR · ${error}` : status}
         </span>
