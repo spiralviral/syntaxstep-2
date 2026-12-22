@@ -67,7 +67,7 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
           );
         })}
         <text x="110" y="74" fill="#000000" fontSize="15" textAnchor="middle" fontWeight="700">VU</text>
-        <text x="183" y="95" fill="#a53c2d" fontSize="8" textAnchor="middle">+3</text>
+        <text x="183" y="95" fill="#ff0000" fontSize="8" textAnchor="middle">+3</text>
         <g transform={`rotate(${peakAngle} 110 83)`} opacity="0.35">
           <line x1="110" y1="83" x2="110" y2="18" stroke="#ff0000" strokeWidth="3" />
         </g>
