@@ -106,9 +106,12 @@ export const StylePreview: React.FC<StylePreviewProps> = ({ mode, className = ''
     <div className={`relative aspect-video w-full overflow-hidden border border-[#ffffff] bg-[#000000] ${className}`}>
       <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />
       {!ready && (
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-[9px] tracking-[0.18em] text-[#ff0000]">
-          {failed ? 'PREVIEW UNAVAILABLE' : 'STYLE PREVIEW'}
-        </span>
+        <>
+          <span className="preview-scanline pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#ffffff]/10 to-transparent" />
+          <span className="preview-loading-mark absolute inset-0 flex items-center justify-center font-mono text-[9px] tracking-[0.18em] text-[#ff0000]">
+            {failed ? 'PREVIEW UNAVAILABLE' : 'RENDERING STYLE'}
+          </span>
+        </>
       )}
     </div>
   );
