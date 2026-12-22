@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Film, Grid3x3, Square, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Film, Grid3x3, Save, Square, Star } from 'lucide-react';
 import {
   AspectRatioId,
   ExportFps,
@@ -89,7 +89,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   onToggleExport,
   onDismissExported,
 }) => {
-  const [browserOpen, setBrowserOpen] = useState(false);
+  const [browserOpen, setBrowserOpen] = useState(false);\n  const [savingExport, setSavingExport] = useState(false);\n  const [saveError, setSaveError] = useState('');
   const [favourites, toggleFavourite] = useFavourites();
   const targetDuration = patch.exportConfig.durationSec;
   const progressPct =
@@ -99,6 +99,19 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
     const idx = VISUAL_STYLES.findIndex((s) => s.id === patch.visual.mode);
     const nextIdx = (idx + delta + VISUAL_STYLES.length) % VISUAL_STYLES.length;
     onVisualChange({ mode: VISUAL_STYLES[nextIdx].id });
+  };
+
+  const handleSaveExport = async () => {
+    if (!onSaveExport) return;
+    setSavingExport(true);
+    setSaveError('');
+    try {
+      await onSaveExport();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save MP4.');
+    } finally {
+      setSavingExport(false);
+    }
   };
 
   return (
@@ -121,6 +134,18 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                 : ''}
             </span>
             <div className="flex items-center gap-2">
+              {outputFolderName && onSaveExport && (
+                <button
+                  type="button"
+                  onClick={() => void handleSaveExport()}
+                  disabled={savingExport}
+                  className="inline-flex items-center gap-1 px-2 py-1 border border-[#ff0000] bg-[#000000] text-[#ff0000] hover:bg-[#ff0000] hover:text-[#ffffff] disabled:opacity-40 font-mono text-[10px] cursor-pointer"
+                  title={`Save MP4 to ${outputFolderName}`}
+                >
+                  {savingExport ? <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" /> : <Save className="w-3 h-3" />}
+                  <span>Save to folder</span>
+                </button>
+              )}
               <a
                 href={exportedVideo.url}
                 download={exportedVideo.fileName}
@@ -138,7 +163,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
               </button>
             </div>
           </div>
-          {exportedVideo.warnings && exportedVideo.warnings.length > 0 && (
+          {saveError && <div role="alert" className="px-3 py-1 font-mono text-[10px] text-[#ff0000]">SAVE ERROR · {saveError}</div>}\n          {exportedVideo.warnings && exportedVideo.warnings.length > 0 && (
             <div className="px-3 py-1 bg-[#ff0000] text-[#ffffff] font-mono text-[11px] font-medium">
               {exportedVideo.warnings.join(' · ')}
             </div>
