@@ -64,6 +64,8 @@ interface StageExportBarProps {
   exportElapsed: number;
   exportError: string | null;
   exportedVideo: ExportedVideoInfo | null;
+  outputFolderName?: string | null;
+  onSaveExport?: () => Promise<void>;
   trackDurationSec?: number;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   onExportConfigChange: (updates: Partial<ExportSettings>) => void;
@@ -82,6 +84,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   exportElapsed,
   exportError,
   exportedVideo,
+  outputFolderName,
+  onSaveExport,
   trackDurationSec,
   onVisualChange,
   onExportConfigChange,
@@ -89,7 +93,9 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   onToggleExport,
   onDismissExported,
 }) => {
-  const [browserOpen, setBrowserOpen] = useState(false);\n  const [savingExport, setSavingExport] = useState(false);\n  const [saveError, setSaveError] = useState('');
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const [savingExport, setSavingExport] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [favourites, toggleFavourite] = useFavourites();
   const targetDuration = patch.exportConfig.durationSec;
   const progressPct =
@@ -163,7 +169,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
               </button>
             </div>
           </div>
-          {saveError && <div role="alert" className="px-3 py-1 font-mono text-[10px] text-[#ff0000]">SAVE ERROR · {saveError}</div>}\n          {exportedVideo.warnings && exportedVideo.warnings.length > 0 && (
+          {saveError && <div role="alert" className="px-3 py-1 font-mono text-[10px] text-[#ff0000]">SAVE ERROR · {saveError}</div>}
+          {exportedVideo.warnings && exportedVideo.warnings.length > 0 && (
             <div className="px-3 py-1 bg-[#ff0000] text-[#ffffff] font-mono text-[11px] font-medium">
               {exportedVideo.warnings.join(' · ')}
             </div>
