@@ -306,27 +306,29 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
                   type="button"
                   onClick={onToggleTrackPlay}
                   aria-label={isTrackPlaying ? 'Pause track' : 'Play track'}
-                  title={isTrackPlaying ? 'Pause the uploaded song. Its current position is kept.' : 'Play the uploaded song from its current position.'}
-                  className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-mono font-semibold cursor-pointer ${
+                  title={isTrackPlaying ? 'Pause the uploaded song. Play resumes from the same position.' : 'Play the uploaded song from its current position.'}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[9px] font-mono font-bold cursor-pointer ${
                     isTrackPlaying
                       ? 'bg-[#ff0000] text-[#ffffff]'
                       : 'bg-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:text-[#ffffff]'
                   }`}
                 >
                   {isTrackPlaying ? (
-                    <Pause className="w-3 h-3 fill-current" />
+                    <Pause className="w-3.5 h-3.5 fill-current" />
                   ) : (
-                    <Play className="w-3 h-3 fill-current" />
+                    <Play className="w-3.5 h-3.5 fill-current" />
                   )}
+                  <span>{isTrackPlaying ? 'PAUSE' : 'PLAY'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onStopTrack}
                   aria-label="Stop track"
                   title="Stop the uploaded song and return its playhead to the beginning."
-                  className="px-1.5 py-1 border-l border-[#ffffff] bg-[#000000] text-[#ffffff] hover:text-[#ff0000] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border-l border-[#ffffff] bg-[#000000] text-[#ffffff] hover:text-[#ff0000] cursor-pointer font-mono text-[9px] font-bold"
                 >
-                  <Square className="w-2.5 h-2.5 fill-current" />
+                  <Square className="w-3 h-3 fill-current" />
+                  <span>STOP</span>
                 </button>
               </div>
               <div className="min-w-0">
