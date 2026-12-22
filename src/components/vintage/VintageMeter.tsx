@@ -23,7 +23,7 @@ const LEDColumn: React.FC<{ value: number; peak: number; label: string; width: n
       {Array.from({ length: count }, (_, index) => {
         const level = count - index;
         const lit = level <= activeCount;
-        const tone = level >= 12 ? 'red' : level >= 9 ? 'amber' : 'green';
+        const tone = level >= 12 ? 'red' : 'white';
         return (
           <span
             key={index}
@@ -44,12 +44,12 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
       <svg viewBox="0 0 220 112" className="vintage-vu__face" aria-hidden="true">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f5e9c9" />
-            <stop offset="1" stopColor="#d8c79f" />
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="1" stopColor="#d0d0d0" />
           </linearGradient>
         </defs>
         <rect x="2" y="2" width="216" height="108" rx="5" fill={`url(#${gradientId})`} />
-        <path d="M24 82 A86 68 0 0 1 196 82" fill="none" stroke="#35302a" strokeWidth="2" />
+        <path d="M24 82 A86 68 0 0 1 196 82" fill="none" stroke="#000000" strokeWidth="2" />
         {marks.map((mark, index) => {
           const t = index / (marks.length - 1);
           const angle = Math.PI + t * Math.PI;
@@ -61,19 +61,19 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
           const ty = 83 + Math.sin(angle) * 49;
           return (
             <g key={mark}>
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#302b24" strokeWidth={index % 3 === 0 ? 2 : 1} />
-              <text x={tx} y={ty} fill="#302b24" fontSize="9" textAnchor="middle">{mark}</text>
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#000000" strokeWidth={index % 3 === 0 ? 2 : 1} />
+              <text x={tx} y={ty} fill="#000000" fontSize="9" textAnchor="middle">{mark}</text>
             </g>
           );
         })}
-        <text x="110" y="74" fill="#4a3424" fontSize="15" textAnchor="middle" fontWeight="700">VU</text>
+        <text x="110" y="74" fill="#000000" fontSize="15" textAnchor="middle" fontWeight="700">VU</text>
         <text x="183" y="95" fill="#a53c2d" fontSize="8" textAnchor="middle">+3</text>
         <g transform={`rotate(${peakAngle} 110 83)`} opacity="0.35">
-          <line x1="110" y1="83" x2="110" y2="18" stroke="#b13c2e" strokeWidth="3" />
+          <line x1="110" y1="83" x2="110" y2="18" stroke="#ff0000" strokeWidth="3" />
         </g>
         <g transform={`rotate(${needleAngle} 110 83)`}>
-          <line x1="110" y1="83" x2="110" y2="15" stroke="#24201d" strokeWidth="2.3" />
-          <circle cx="110" cy="83" r="4" fill="#292522" />
+          <line x1="110" y1="83" x2="110" y2="15" stroke="#000000" strokeWidth="2.3" />
+          <circle cx="110" cy="83" r="4" fill="#000000" />
         </g>
       </svg>
     </div>
