@@ -9,11 +9,16 @@ class FakeEngine implements TransportEnginePort {
   playing = false;
   starts: boolean[] = [];
   stops = 0;
+  pauses = 0;
 
   getIsPlaying() { return this.playing; }
   start(resetToStart = false) {
     this.starts.push(resetToStart);
     this.playing = true;
+  }
+  pause() {
+    this.pauses += 1;
+    this.playing = false;
   }
   stop() {
     this.stops += 1;
@@ -161,6 +166,50 @@ function setup() {
   transport.handleTrackCleared();
   assert.equal(transport.getSnapshot().sourceMode, 'synth');
   assert.equal(transport.getSnapshot().isPlaying, true);
+}
+
+
+{
+  const { engine, track, transport } = setup();
+  transport.playPlayback();
+  assert.equal(engine.playing, true, 'Play starts the synth.');
+  transport.pausePlayback();
+  assert.equal(engine.playing, false, 'Pause suspends synth scheduling without invoking Stop.');
+  assert.equal(engine.pauses, 1);
+  transport.playPlayback();
+  assert.equal(engine.playing, true, 'Play resumes after Pause.');
+  transport.stopPlayback();
+  assert.equal(engine.playing, false);
+  assert.equal(engine.stops, 1);
+  assert.equal(track.stops, 1, 'Stop resets the track player too.');
+}
+
+{
+  const { track, transport } = setup();
+  track.loaded = true;
+  transport.setSourceMode('track');
+  transport.playPlayback();
+  transport.pausePlayback();
+  assert.equal(track.playing, false);
+  assert.equal(track.pauses, 1);
+  track.position = 18;
+  transport.playPlayback();
+  assert.equal(track.playing, true);
+  assert.equal(track.position, 18, 'Resume preserves the uploaded track position.');
+  transport.stopPlayback();
+  assert.equal(track.position, 0, 'Stop resets the uploaded track position.');
+}
+
+{
+  const { engine, track, transport } = setup();
+  track.loaded = true;
+  transport.setSourceMode('hybrid');
+  transport.playPlayback();
+  transport.pausePlayback();
+  assert.equal(engine.playing, false);
+  assert.equal(track.playing, false);
+  assert.equal(engine.pauses, 1);
+  assert.equal(track.pauses, 1);
 }
 
 process.stdout.write('Transport controller transition tests passed.\\n');
