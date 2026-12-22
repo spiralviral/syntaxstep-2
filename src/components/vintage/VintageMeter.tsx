@@ -14,12 +14,12 @@ export interface VintageMeterProps {
 
 const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
-const LEDColumn: React.FC<{ value: number; peak: number; label: string }> = ({ value, peak, label }) => {
+const LEDColumn: React.FC<{ value: number; peak: number; label: string; width: number; height: number }> = ({ value, peak, label, width, height }) => {
   const count = 14;
   const activeCount = Math.round(clamp(value) * count);
   const peakIndex = Math.min(count - 1, Math.floor(clamp(peak) * count));
   return (
-    <div className="vintage-led-meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamp(value) * 100)}>
+    <div className="vintage-led-meter" style={{ width, height, minHeight: height }} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamp(value) * 100)}>
       {Array.from({ length: count }, (_, index) => {
         const level = count - index;
         const lit = level <= activeCount;
@@ -81,8 +81,10 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
 };
 
 export const VintageMeter: React.FC<VintageMeterProps> = ({
-  value, peak = value, type = 'vu', label = 'OUTPUT LEVEL', width = 184, height = 100, showReadout = true,
+  value, peak = value, type = 'vu', label = 'OUTPUT LEVEL', width, height, showReadout = true,
 }) => {
+  const meterWidth = width ?? (type === 'vu' ? 184 : 18);
+  const meterHeight = height ?? (type === 'vu' ? 100 : 98);
   const gradientId = `vintage-vu-paper-${useId().replace(/:/g, '')}`;
   const safeValue = clamp(value);
   const safePeak = Math.max(safeValue, clamp(peak));
@@ -90,11 +92,11 @@ export const VintageMeter: React.FC<VintageMeterProps> = ({
     <div className="vintage-meter">
       <div className="vintage-meter__instrument">
         {type === 'vu' ? (
-          <VUMeter value={safeValue} peak={safePeak} width={width} height={height} gradientId={gradientId} />
+          <VUMeter value={safeValue} peak={safePeak} width={meterWidth} height={meterHeight} gradientId={gradientId} />
         ) : (
           <div className={type === 'stereo' ? 'vintage-meter__stereo' : 'vintage-meter__led-wrap'}>
-            <LEDColumn value={safeValue} peak={safePeak} label={label} />
-            {type === 'stereo' && <LEDColumn value={safeValue * 0.96} peak={safePeak * 0.96} label="Right channel level" />}
+            <LEDColumn value={safeValue} peak={safePeak} label={label} width={meterWidth} height={meterHeight} />
+            {type === 'stereo' && <LEDColumn value={safeValue * 0.96} peak={safePeak * 0.96} label="Right channel level" width={meterWidth} height={meterHeight} />}
           </div>
         )}
       </div>
