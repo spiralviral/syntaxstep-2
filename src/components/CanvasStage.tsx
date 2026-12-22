@@ -221,7 +221,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 if (pendingStepEvents.length > 16) pendingStepEvents.shift();
               }
             }
-          } else if (activeStep >= 0 && activeStep !== lastQueuedStep) {
+          } else if (trackStep >= 0 && activeStep >= 0 && activeStep !== lastQueuedStep) {
             lastQueuedStep = activeStep;
             const event = { step: activeStep, timeMs: relNowMs };
             exportStepEvents.push(event);
@@ -229,10 +229,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             if (pendingStepEvents.length > 16) pendingStepEvents.shift();
           }
 
-          // Persist audio samples and their step events together; the exporter compacts the sample immediately.
+          // Synth steps enter the capture log only when the audio scheduler actually drains them.
+          // This avoids advancing the exported visual step at t=0 before the synth's scheduled start.
+          const exportVisualStep = trackStep >= 0 ? activeStep : lastQueuedStep;
           exporter.logFrame(now, {
             frame,
-            step: activeStep,
+            step: exportVisualStep,
             track: trackStep >= 0 ? beatState : null,
             patch: p,
             stepEvents: exportStepEvents,
@@ -264,7 +266,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               baseDims.height,
               frame,
               p,
-              activeStep,
+              exportVisualStep,
               true,
               reduced,
               {
