@@ -107,12 +107,13 @@ async function run(): Promise<void> {
       (pct, stage) => progress.push({ pct, stage })
     );
     const successWorker = FakeWorker.instances.at(-1)!;
-    assert.ok(successWorker.request, 'Worker receives the analysis payload');
-    assert.notEqual(successWorker.request.ch0.buffer, sourceLeft.buffer, 'Worker input must not detach AudioBuffer channel memory');
-    assert.notEqual(successWorker.request.ch1.buffer, sourceRight.buffer, 'Worker input must be copied before transfer');
+    const successRequest = successWorker.request;
+    assert.ok(successRequest, 'Worker receives the analysis payload');
+    assert.notEqual(successRequest.ch0.buffer, sourceLeft.buffer, 'Worker input must not detach AudioBuffer channel memory');
+    assert.notEqual(successRequest.ch1.buffer, sourceRight.buffer, 'Worker input must be copied before transfer');
     assert.deepEqual(successWorker.transfer, [
-      successWorker.request.ch0.buffer,
-      successWorker.request.ch1.buffer,
+      successRequest.ch0.buffer,
+      successRequest.ch1.buffer,
     ], 'Copied PCM buffers are transferred rather than cloned');
     assert.notEqual(successWorker.transfer[0], successWorker.transfer[1], 'Stereo channels must own separate buffers');
 
