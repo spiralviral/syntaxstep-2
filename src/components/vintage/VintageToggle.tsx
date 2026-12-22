@@ -53,6 +53,7 @@ export const VintageToggle: React.FC<VintageToggleProps> = ({
             </span>
           </>
         )}
+        <span className="vintage-toggle__status-lamp" aria-hidden="true" />
       </span>
       <span className="vintage-control__label">{displayLabel}</span>
     </button>
