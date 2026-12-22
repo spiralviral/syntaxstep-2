@@ -249,3 +249,11 @@ input[type="range"].vintage-fader::-moz-range-thumb {
 .preview-loading-mark {
   animation: preview-breathe 1.4s ease-in-out infinite;
 }
+
+@keyframes export-indeterminate {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(330%); }
+}
+.export-indeterminate {
+  animation: export-indeterminate 1.15s ease-in-out infinite;
+}
