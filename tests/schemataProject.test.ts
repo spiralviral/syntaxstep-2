@@ -43,4 +43,40 @@ assert.throws(
   /missing required studio data/
 );
 
+// Reject structurally complete files whose nested values would poison audio/render state.
+const invalidVolume = structuredClone(project);
+invalidVolume.project.patch.masterVolume = 2;
+assert.throws(
+  () => parseSchemataProject(JSON.stringify(invalidVolume)),
+  /masterVolume/
+);
+
+const invalidPattern = structuredClone(project);
+invalidPattern.project.patch.patterns.sub[0].ratioIndex = 99;
+assert.throws(
+  () => parseSchemataProject(JSON.stringify(invalidPattern)),
+  /ratioIndex/
+);
+
+const invalidVisual = structuredClone(project);
+invalidVisual.project.patch.visual.mode = 'missing_renderer' as typeof invalidVisual.project.patch.visual.mode;
+assert.throws(
+  () => parseSchemataProject(JSON.stringify(invalidVisual)),
+  /registered visual style/
+);
+
+const invalidCustomPreset = structuredClone(project);
+invalidCustomPreset.project.customPresets[0].bpm = 500;
+assert.throws(
+  () => parseSchemataProject(JSON.stringify(invalidCustomPreset)),
+  /customPresets\[0\].bpm/
+);
+
+const invalidTrackSettings = structuredClone(project);
+invalidTrackSettings.project.trackSettings.gain = 3;
+assert.throws(
+  () => parseSchemataProject(JSON.stringify(invalidTrackSettings)),
+  /invalid track-reactive settings/
+);
+
 process.stdout.write('Schemata project round-trip and validation tests passed.\n');
