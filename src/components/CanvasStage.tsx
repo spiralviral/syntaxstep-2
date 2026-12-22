@@ -11,6 +11,7 @@ import {
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import { StageExportBar } from './StageExportBar';
 import { StageViewport } from './StageViewport';
+import { VintageIndicator, VintageMeter } from './vintage';
 interface CanvasStageProps {
   audioEngine: SyntaxstepAudioEngine;
   trackPlayer?: SyntaxstepTrackPlayer;
@@ -416,6 +417,22 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const targetDuration = patch.exportConfig.durationSec;
   return (
     <div className={`flex flex-col w-full ${fillHeight ? 'flex-1 min-h-0' : ''}`}>
+      {fillHeight && (
+        <div className="shrink-0 flex items-center justify-between gap-3 px-3 py-1.5 border-b border-[#ffffff] bg-[#000000]">
+          <span className="font-mono text-[9px] font-bold tracking-[0.18em] text-[#ff0000]">MASTER OUTPUT</span>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[8px] tracking-wider text-white">VU</span>
+              <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="OUT" width={88} height={24} showReadout={false} />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[8px] tracking-wider text-white">SIG</span>
+              <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIGNAL" width={9} height={24} showReadout={false} />
+            </div>
+            <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
+          </div>
+        </div>
+      )}
       <StageViewport
         stageWrapperRef={stageWrapperRef}
         frameRef={frameRef}
@@ -437,8 +454,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         onSnapshot={handleSnapshot}
         snapshotStatus={snapshotStatus}
         onToggleFullscreen={handleToggleFullscreen}
-        meterRms={meterRms}
-        meterPeak={meterPeak}
       />
       <StageExportBar
         patch={patch}
