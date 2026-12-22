@@ -58,10 +58,11 @@ export function validateStudioPatch(value: unknown, path = 'patch'): asserts val
     throw new Error(`${path}.stepCount must be 16 or 32.`);
   }
   number(patch.masterVolume, `${path}.masterVolume`, 0, 1);
-  if (!Array.isArray(patch.intervalRatios) || patch.intervalRatios.length < 1 || patch.intervalRatios.length > 32) {
+  const intervalRatios = patch.intervalRatios;
+  if (!Array.isArray(intervalRatios) || intervalRatios.length < 1 || intervalRatios.length > 32) {
     throw new Error(`${path}.intervalRatios must contain between 1 and 32 ratios.`);
   }
-  patch.intervalRatios.forEach((ratio, index) => number(ratio, `${path}.intervalRatios[${index}]`, 0.05, 32));
+  intervalRatios.forEach((ratio, index) => number(ratio, `${path}.intervalRatios[${index}]`, 0.05, 32));
 
   const patterns = record(patch.patterns, `${path}.patterns`);
   for (const channel of CHANNELS) {
@@ -74,7 +75,7 @@ export function validateStudioPatch(value: unknown, path = 'patch'): asserts val
       bool(item.active, `${path}.patterns.${channel}[${index}].active`);
       number(item.velocity, `${path}.patterns.${channel}[${index}].velocity`, 0, 1);
       integer(item.ratchet, `${path}.patterns.${channel}[${index}].ratchet`, 1, 4);
-      integer(item.ratioIndex, `${path}.patterns.${channel}[${index}].ratioIndex`, 0, patch.intervalRatios.length - 1);
+      integer(item.ratioIndex, `${path}.patterns.${channel}[${index}].ratioIndex`, 0, intervalRatios.length - 1);
     });
   }
 
