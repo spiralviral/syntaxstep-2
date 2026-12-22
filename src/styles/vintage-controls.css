@@ -152,6 +152,8 @@
   color: #1c2020; box-shadow: 0 3px 0 #050708,0 5px 7px #0009,inset 0 1px 2px #fff8;
   transition: transform 90ms ease,box-shadow 90ms ease,filter 90ms ease;
 }
+.vintage-push__cap { font: 700 8px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
+.vintage-push--xs .vintage-push__cap { font-size: 7px; }
 .vintage-push:hover { filter: brightness(1.12); }
 .vintage-push:active,.vintage-push.is-active { transform: translateY(2px); box-shadow: 0 1px 0 #050708,0 2px 3px #0009,inset 0 2px 4px #0003; }
 .vintage-push--xs { min-width: 28px; min-height: 26px; padding: 3px; gap: 2px; font-size: 7px; }
