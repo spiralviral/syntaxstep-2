@@ -1,4 +1,5 @@
 import type { StudioPatch, TrackReactiveSettings } from '../types';
+import { validateStudioPatch } from './validateStudioPatch';
 
 export const SCHEMATA_FORMAT = 'schemata-project';
 export const SCHEMATA_VERSION = 1;
@@ -13,6 +14,10 @@ export interface SchemataProject {
     bpmLocked: boolean;
     trackSettings: TrackReactiveSettings;
   };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function createSchemataProject(project: SchemataProject['project']): SchemataProject {
@@ -35,35 +40,47 @@ export function parseSchemataProject(source: string): SchemataProject {
   } catch {
     throw new Error('This .schemata file is not valid JSON.');
   }
-  if (!parsed || typeof parsed !== 'object') {
+  if (!isRecord(parsed)) {
     throw new Error('This file does not contain a Schemata project.');
   }
-
-  const document = parsed as Partial<SchemataProject>;
-  if (document.format !== SCHEMATA_FORMAT) {
+  if (parsed.format !== SCHEMATA_FORMAT) {
     throw new Error('This file is not a Schemata project (.schemata).');
   }
-  if (document.version !== SCHEMATA_VERSION) {
-    throw new Error(`Unsupported Schemata project version: ${String(document.version)}.`);
+  if (parsed.version !== SCHEMATA_VERSION) {
+    throw new Error(`Unsupported Schemata project version: ${String(parsed.version)}.`);
   }
 
-  const project = document.project;
+  const project = parsed.project;
   if (
-    !project ||
+    !isRecord(project) ||
     !project.patch ||
-    !project.patch.patterns ||
-    !project.patch.synth ||
-    !project.patch.visual ||
     !Array.isArray(project.customPresets) ||
     typeof project.bpmLocked !== 'boolean' ||
-    !project.trackSettings ||
-    typeof project.trackSettings.gain !== 'number' ||
-    typeof project.trackSettings.sensitivity !== 'number' ||
-    typeof project.trackSettings.loopEnabled !== 'boolean' ||
-    ![0.5, 1, 2].includes(project.trackSettings.bpmMultiplier)
+    !isRecord(project.trackSettings)
   ) {
     throw new Error('The Schemata project is missing required studio data.');
   }
 
-  return document as SchemataProject;
+  if (typeof parsed.savedAt !== 'string' || Number.isNaN(Date.parse(parsed.savedAt))) {
+    throw new Error('The Schemata project has an invalid savedAt timestamp.');
+  }
+
+  validateStudioPatch(project.patch, 'project.patch');
+  project.customPresets.forEach((preset, index) => {
+    validateStudioPatch(preset, `project.customPresets[${index}]`);
+  });
+
+  const settings = project.trackSettings;
+  const inRange = (value: unknown, min: number, max: number) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+  if (
+    !inRange(settings.gain, 0, 1.5) ||
+    !inRange(settings.sensitivity, 0.4, 2.2) ||
+    typeof settings.loopEnabled !== 'boolean' ||
+    ![0.5, 1, 2].includes(settings.bpmMultiplier as number)
+  ) {
+    throw new Error('The Schemata project has invalid track-reactive settings.');
+  }
+
+  return parsed as unknown as SchemataProject;
 }
