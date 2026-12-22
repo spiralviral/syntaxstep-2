@@ -52,18 +52,15 @@ function estimateWindowBpm(
   return Number((Math.round(bpm * 2) / 2).toFixed(1));
 }
 
+/** Tempo points are breakpoints: their BPM remains active until the next point. */
 export function interpolateTempoMap(map: TempoPoint[], timeSec: number, fallbackBpm: number): number {
   if (!map.length) return fallbackBpm;
-  if (timeSec <= map[0].timeSec) return map[0].bpm;
+  let active = map[0].bpm;
   for (let i = 1; i < map.length; i++) {
-    const next = map[i];
-    if (timeSec <= next.timeSec) {
-      const previous = map[i - 1];
-      const fraction = Math.max(0, Math.min(1, (timeSec - previous.timeSec) / Math.max(0.001, next.timeSec - previous.timeSec)));
-      return previous.bpm + (next.bpm - previous.bpm) * fraction;
-    }
+    if (timeSec < map[i].timeSec) break;
+    active = map[i].bpm;
   }
-  return map[map.length - 1].bpm;
+  return active;
 }
 
 /** Overlapping eight-second windows capture sustained tempo changes; a median filter rejects isolated errors. */
@@ -92,12 +89,24 @@ export function detectTempoMap(
     return values[Math.floor(values.length / 2)];
   });
   if (Math.max(...smoothed) - Math.min(...smoothed) < 4.5) return [{ timeSec: 0, bpm: fallbackBpm }];
+  // Keep only sustained changes (two adjacent windows agree) rather than emitting
+  // a noisy tempo point every four seconds. Window centres lag a true change by ~4s.
   const map: TempoPoint[] = [{ timeSec: 0, bpm: smoothed[0] }];
-  estimates.forEach((point, index) => {
-    if (point.timeSec > map[map.length - 1].timeSec && point.timeSec < durationSec) {
-      map.push({ timeSec: Number(point.timeSec.toFixed(3)), bpm: smoothed[index] });
+  let activeBpm = smoothed[0];
+  for (let index = 1; index < smoothed.length - 1; index++) {
+    const candidate = smoothed[index];
+    const confirmation = smoothed[index + 1];
+    const sustained =
+      Math.abs(candidate - activeBpm) >= 3.5 &&
+      Math.abs(confirmation - candidate) <= 2.5 &&
+      Math.abs(confirmation - activeBpm) >= 3.5;
+    if (!sustained) continue;
+    const changeSec = Math.max(map[map.length - 1].timeSec + 0.25, estimates[index].timeSec - 4);
+    if (changeSec < durationSec) {
+      map.push({ timeSec: Number(changeSec.toFixed(3)), bpm: candidate });
+      activeBpm = candidate;
+      index++;
     }
-  });
-  map.push({ timeSec: durationSec, bpm: smoothed[smoothed.length - 1] });
+  }
   return map;
 }

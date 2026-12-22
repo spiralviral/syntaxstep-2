@@ -326,6 +326,7 @@ export function analyzePcmSamples(
     hopSec,
     durationSec
   );
+  onProgress?.(68, 'Detecting tempo changes');
   const tempoMap = detectTempoMap(frameFlux, frameLow, hopSec, durationSec, bpm);
   const { beats, downbeats } = buildBeatGrid(
     durationSec, bpm, beatOffsetSec, frameLow, hopSec, tempoMap

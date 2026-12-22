@@ -10,13 +10,9 @@ import {
 
 export interface UseTrackControllerArgs {
   engineRef: MutableRefObject<SyntaxstepAudioEngine | null>;
-  onSyncPatchBpm: (bpm: number) => void;
 }
 
-export function useTrackController({
-  engineRef,
-  onSyncPatchBpm,
-}: UseTrackControllerArgs) {
+export function useTrackController({ engineRef }: UseTrackControllerArgs) {
   const trackPlayerRef = useRef<SyntaxstepTrackPlayer | null>(null);
   if (!trackPlayerRef.current && engineRef.current) {
     trackPlayerRef.current = new SyntaxstepTrackPlayer(engineRef.current);
@@ -96,7 +92,15 @@ export function useTrackController({
         if (gen !== uploadGenRef.current || controller.signal.aborted) return;
         setTrackAnalysis(result);
         transport.handleTrackLoaded();
-        onSyncPatchBpm(result.bpm);
+        const detectedBpms = result.tempoMap.map((point) => point.bpm);
+        const hasVariableTempo = detectedBpms.length > 1 &&
+          Math.max(...detectedBpms) - Math.min(...detectedBpms) >= 3.5;
+        const nextTempoSettings = {
+          tempoMode: hasVariableTempo ? 'pending' as const : 'flat' as const,
+          flatBpm: result.tempoMap[0]?.bpm ?? result.bpm,
+        };
+        trackPlayerRef.current?.updateSettings(nextTempoSettings);
+        setTrackSettings((prev) => ({ ...prev, ...nextTempoSettings }));
       } catch (err) {
         if (
           gen !== uploadGenRef.current ||
@@ -115,7 +119,7 @@ export function useTrackController({
         }
       }
     },
-    [onSyncPatchBpm, transport]
+    [transport]
   );
 
   const handleClearTrack = useCallback(() => {
@@ -134,6 +138,14 @@ export function useTrackController({
   const handleUpdateTrackSettings = useCallback((next: Partial<TrackReactiveSettings>) => {
     trackPlayerRef.current?.updateSettings(next);
     setTrackSettings((prev) => ({ ...prev, ...next }));
+  }, []);
+
+  const handleUpdateTempoMap = useCallback((tempoMap: TrackAnalysis['tempoMap']) => {
+    const current = trackPlayerRef.current?.getAnalysis();
+    if (!current) return;
+    const next = tempoMap.map((point) => ({ ...point }));
+    trackPlayerRef.current?.updateTempoMap(next);
+    setTrackAnalysis({ ...current, tempoMap: next });
   }, []);
 
   const handleSeekTrack = useCallback((sec: number) => {
@@ -159,6 +171,7 @@ export function useTrackController({
     handleToggleTrackPlay: transport.toggleTrackPlayback,
     handleStopTrack: transport.stopTrack,
     handleUpdateTrackSettings,
+    handleUpdateTempoMap,
     handleSeekTrack,
   };
 }

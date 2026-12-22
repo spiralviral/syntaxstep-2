@@ -180,6 +180,7 @@ export interface TempoPoint {
 }
 
 export type BeatsPerBar = 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type TrackTempoMode = 'pending' | 'flat' | 'dynamic';
 
 export interface TrackAnalysis {
   fileName: string;
@@ -217,6 +218,10 @@ export interface TrackReactiveSettings {
   sensitivity: number; // 0.4..2.2
   loopEnabled: boolean;
   bpmMultiplier: 0.5 | 1 | 2;
+  /** Pending requires review of a detected variable-tempo map before it is applied. */
+  tempoMode?: TrackTempoMode;
+  /** User-selected constant tempo; defaults to the track's detected opening BPM. */
+  flatBpm?: number;
   /** Undefined keeps automatic 2/4/8-beat mapping for the selected multiplier. */
   beatsPerBar?: BeatsPerBar;
 }
