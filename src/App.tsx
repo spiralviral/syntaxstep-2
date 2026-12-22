@@ -243,7 +243,8 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+      const interactive = el?.closest('input, textarea, select, button, a, [role="button"], [role="switch"], [role="slider"], [role="checkbox"], [role="radio"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
+      if (interactive || el?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (e.code === 'Space') {
         if (tag === 'BUTTON' || tag === 'A' || el?.getAttribute('role') === 'button') return;
@@ -282,11 +283,11 @@ export default function App() {
   return (
     <div
       className={`bg-[#000000] text-[#ffffff] flex flex-col ${
-        isStage ? 'min-h-screen lg:h-screen lg:overflow-hidden' : 'min-h-screen'
+        isStage ? 'min-h-screen 2xl:h-screen 2xl:overflow-hidden' : 'min-h-screen'
       }`}
     >
       {/* Strict 3-Zone Top Bar — pure black, white, red */}
-      <header className="sticky top-0 z-30 h-11 shrink-0 px-4 lg:px-5 border-b border-[#ffffff] bg-[#000000] flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 min-h-11 shrink-0 px-3 sm:px-4 lg:px-5 py-2 border-b border-[#ffffff] bg-[#000000] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <a
           href="#stage"
           onClick={(e) => {
@@ -305,6 +306,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setView(item.id)}
                 className={`text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 border-b transition-colors cursor-pointer ${
                   active
@@ -349,9 +351,9 @@ export default function App() {
         }`}
       >
         {isStage && (
-          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_348px] xl:grid-cols-[minmax(0,1fr)_384px]">
+          <div className="flex-1 min-h-0 grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(320px,384px)]">
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
-            <div className="min-w-0 min-h-0 flex flex-col border-b lg:border-b-0 lg:border-r border-[#ffffff]">
+            <div className="min-w-0 min-h-0 flex flex-col border-b 2xl:border-b-0 2xl:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -375,7 +377,7 @@ export default function App() {
             </div>
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
-            <aside className="min-w-0 min-h-0 flex flex-col overflow-hidden">
+            <aside className="min-w-0 min-h-0 flex flex-col overflow-y-auto 2xl:overflow-hidden">
               <TrackDeck
                 sourceMode={track.sourceMode}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -455,7 +457,7 @@ export default function App() {
 
       <footer
         className={`border-t border-[#ffffff] px-6 lg:px-8 py-4 text-xs text-[#ffffff] flex-wrap items-center justify-between gap-4 ${
-          isStage ? 'flex lg:hidden' : 'flex'
+          isStage ? 'flex 2xl:hidden' : 'flex'
         }`}
       >
         <span>SYNTAXSTEP · 6-voice audiovisual synthesizer, track BPM analyzer &amp; 4K 60fps studio</span>
