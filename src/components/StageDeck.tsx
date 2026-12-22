@@ -29,12 +29,18 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch].solo);
   const mutedCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].muted).length;
   const soloCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].solo).length;
+  const [matrixExpanded, setMatrixExpanded] = React.useState(false);
 
   return (
     <section className="vintage-rack-section vintage-rack-section--matrix shrink-0 px-3 py-2">
       <div className="flex items-center justify-between gap-3">
-        <details className="vintage-matrix-details min-w-0 flex-1">
-          <summary className="vintage-matrix-summary flex items-center gap-2 min-w-0 cursor-pointer select-none">
+        <button
+          type="button"
+          className="vintage-matrix-summary flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none text-left"
+          aria-expanded={matrixExpanded}
+          aria-controls="stage-live-matrix"
+          onClick={() => setMatrixExpanded((expanded) => !expanded)}
+        >
             <span className="vintage-matrix-summary__icon" aria-hidden="true">›</span>
             <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-white whitespace-nowrap">
               Live 6-Channel Matrix
@@ -43,9 +49,10 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
             <span className="hidden md:inline font-mono text-[9px] text-[#ff0000] whitespace-nowrap">
               {mutedCount} MUTED · {soloCount} SOLO
             </span>
-            <span className="vintage-matrix-summary__hint hidden lg:inline">EXPAND / COLLAPSE</span>
-          </summary>
+            <span className="vintage-matrix-summary__hint hidden lg:inline">{matrixExpanded ? "COLLAPSE" : "EXPAND"}</span>
+        </button>
 
+        <div id="stage-live-matrix" className="vintage-matrix-content pt-2" hidden={!matrixExpanded}>
           <div className="pt-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 font-mono text-[8px] text-[#ff0000]">
               <span>SPACE: PLAY</span><span>1–6: MODES</span><span>[ / ]: STYLE</span><span>R: ROLL</span><span>I: POLARITY</span>
@@ -173,7 +180,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
               );
             })}
           </div>
-        </details>
+        </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER" width={88} height={40} showReadout={false} />
