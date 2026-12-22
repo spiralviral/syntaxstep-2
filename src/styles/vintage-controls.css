@@ -293,7 +293,7 @@
 .vintage-rack-section label {
   color: #e9e1d1;
 }
-.vintage-rack-section input:not([type="file"]),
+.vintage-rack-section input:not([type="file"]):not([type="range"]),
 .vintage-rack-section select {
   background: linear-gradient(180deg,#0c1112,#1c2425) !important;
   border-color: #7b8781 !important;
