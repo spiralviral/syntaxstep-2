@@ -233,8 +233,7 @@ export class SyntaxstepAudioEngine {
     }
 
     this.isPlaying = true;
-    this.currentStep = 0;
-    this.activeVisualStep = 0;
+    this.activeVisualStep = this.currentStep % this.patch.stepCount;
     this.drainedStepEvents.length = 0;
     this.nextNoteTime = ctx.currentTime + 0.04;
     this.syncMasterFx();
@@ -244,8 +243,11 @@ export class SyntaxstepAudioEngine {
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
 
+  public pause(): void { const step = this.currentStep; this.stop(); this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
+
   public stop(): void {
     this.isPlaying = false;
+    this.currentStep = 0;
     if (this.timerId !== null) {
       clearInterval(this.timerId);
       this.timerId = null;
