@@ -45,6 +45,7 @@ const DURATIONS: { sec: number; label: string }[] = [
 
 export interface ExportedVideoInfo {
   url: string;
+  blob?: Blob;
   ext: string;
   label: string;
   sizeMb: string;
