@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import { useVideoExporter } from '../hooks/useVideoExporter';
+import { useExportJob } from '../hooks/useExportJob';
 import { AudioFrameData, AudioSourceMode, ExportSettings, StudioPatch } from '../types';
 import {
   getAspectNumeric,
@@ -66,7 +66,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   meterFrameCallbackRef.current = onMeterFrame;
 
   const resetPreviewTimerRef = useRef(false);
-  const exporter = useVideoExporter({
+  const exporter = useExportJob({
     audioEngine,
     patchRef,
     onStartAudioForExport,
