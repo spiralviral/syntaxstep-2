@@ -96,8 +96,10 @@ export class SyntaxstepTrackPlayer {
   public updateSettings(next: Partial<TrackReactiveSettings>): void {
     const multiplierChanged = next.bpmMultiplier !== undefined && next.bpmMultiplier !== this.settings.bpmMultiplier;
     const meterChanged = Object.prototype.hasOwnProperty.call(next, 'beatsPerBar') && next.beatsPerBar !== this.settings.beatsPerBar;
+    const tempoModeChanged = next.tempoMode !== undefined && next.tempoMode !== this.settings.tempoMode;
+    const flatBpmChanged = next.flatBpm !== undefined && next.flatBpm !== this.settings.flatBpm;
     this.settings = { ...this.settings, ...next };
-    if ((multiplierChanged || meterChanged) && this.analysis) {
+    if ((multiplierChanged || meterChanged || tempoModeChanged || flatBpmChanged) && this.analysis) {
       this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
       this.resetEventCursors(this.getCurrentTime());
     }
