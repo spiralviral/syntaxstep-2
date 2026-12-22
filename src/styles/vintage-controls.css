@@ -84,6 +84,7 @@
   border-radius: 4px; border: 1px solid #424b4b;
   background: linear-gradient(90deg,#303738,#eff1e9 38%,#8c9591 68%,#252b2b);
   box-shadow: 1px 1px 2px #000b;
+  transform-origin: 50% 90%;
   transition: transform 140ms cubic-bezier(.2,.8,.2,1);
 }
 .vintage-toggle.is-on .vintage-toggle__lever { transform: translate(-50%,-88%) rotate(18deg); }
