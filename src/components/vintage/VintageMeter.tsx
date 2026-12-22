@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 
-export type VintageMeterType = 'vu' | 'led' | 'stereo';
+export type VintageMeterType = 'vu' | 'led';
 
 export interface VintageMeterProps {
   value: number;
@@ -27,7 +27,7 @@ const LEDColumn: React.FC<{ value: number; peak: number; label: string; width: n
         return (
           <span
             key={index}
-            className={['vintage-led-meter__segment', `is-${tone}`, lit ? 'is-lit' : '', index === count - 1 - peakIndex ? 'is-peak' : ''].join(' ')}
+            className={['vintage-led-meter__segment', `is-${tone}`, lit ? 'is-lit' : '', peak > 0.02 && index === count - 1 - peakIndex ? 'is-peak' : ''].join(' ')}
           />
         );
       })}
@@ -94,9 +94,8 @@ export const VintageMeter: React.FC<VintageMeterProps> = ({
         {type === 'vu' ? (
           <VUMeter value={safeValue} peak={safePeak} width={meterWidth} height={meterHeight} gradientId={gradientId} />
         ) : (
-          <div className={type === 'stereo' ? 'vintage-meter__stereo' : 'vintage-meter__led-wrap'}>
+          <div className="vintage-meter__led-wrap">
             <LEDColumn value={safeValue} peak={safePeak} label={label} width={meterWidth} height={meterHeight} />
-            {type === 'stereo' && <LEDColumn value={safeValue * 0.96} peak={safePeak * 0.96} label="Right channel level" width={meterWidth} height={meterHeight} />}
           </div>
         )}
       </div>
