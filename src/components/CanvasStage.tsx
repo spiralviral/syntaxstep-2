@@ -10,7 +10,7 @@ import {
   getExportDimensions,
   getBitrate,
 } from '../utils/exporter';
-import { SyntaxstepVisualEngine } from '../visuals/engine';
+import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import { StageExportBar } from './StageExportBar';
 
 interface CanvasStageProps {
@@ -119,6 +119,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     let rafId = 0;
     let lastSampleNow = 0;
     let lastPreviewDrawNow = 0;
+    let previewPrevHits: [number, number, number] = [0, 0, 0];
+    let pendingKick = false;
+    let pendingSnare = false;
+    let pendingHat = false;
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
 
@@ -149,11 +153,26 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         if (exporter.exportActiveRef.current) {
           if (resetPreviewTimerRef.current) {
             lastPreviewDrawNow = 0;
+            previewPrevHits = [0, 0, 0];
+            pendingKick = false;
+            pendingSnare = false;
+            pendingHat = false;
             resetPreviewTimerRef.current = false;
           }
+          // Accumulate rising drum hit edges across every 60 Hz sample between 15 fps preview draws
+          const det = detectDrumHits(frame, previewPrevHits);
+          previewPrevHits = det.nextPrev;
+          if (det.hits.kick) pendingKick = true;
+          if (det.hits.snare) pendingSnare = true;
+          if (det.hits.hat) pendingHat = true;
+
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
           if (lowResCtx && now - lastPreviewDrawNow >= 1000 / 15) {
             lastPreviewDrawNow = now;
+            const previewHits = { kick: pendingKick, snare: pendingSnare, hat: pendingHat };
+            pendingKick = false;
+            pendingSnare = false;
+            pendingHat = false;
             const previewW = Math.max(160, Math.min(480, Math.round(width * 0.5)));
             const previewH = Math.max(90, Math.round((previewW * baseDims.height) / baseDims.width));
             if (lowResCanvas.width !== previewW || lowResCanvas.height !== previewH) {
@@ -180,6 +199,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 exportLabel: overlayLabel,
                 nowMs: Math.max(0, now - exporter.exportStartTimeRef.current),
                 track: trackStep >= 0 ? beatState : null,
+                hits: previewHits,
               }
             );
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -190,6 +210,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           }
         } else {
           lastPreviewDrawNow = 0;
+          previewPrevHits = [0, 0, 0];
+          pendingKick = false;
+          pendingSnare = false;
+          pendingHat = false;
           ctx.setTransform(
             canvas.width / baseDims.width,
             0,

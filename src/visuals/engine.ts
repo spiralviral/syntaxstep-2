@@ -564,6 +564,7 @@ export class SyntaxstepVisualEngine {
     const beat: BeatInfo = {
       phase: tr ? tr.beatPhase : (Math.max(0, currentStep % 4) + stepFrac) / 4,
       beatInBar: tr ? Math.max(0, tr.beatInBar - 1) : beatIndex % 4,
+      beatsPerBar: tr ? Math.max(1, tr.beatsPerBar) : 4,
       bar: tr ? Math.max(0, tr.barNumber - 1) : Math.floor(beatIndex / 4),
       isDrop: tr?.isDropActive ?? false,
       newBeat,

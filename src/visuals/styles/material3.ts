@@ -56,7 +56,7 @@ export function drawTornCollage(rc: StyleRenderCtx): void {
 // ---------- 294 One-Beat Alignment ----------
 export function drawAlignment(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, beat, vectorScale } = rc;
-  const t = Math.min(1, (beat.beatInBar + beat.phase) / 4);
+  const t = Math.min(1, (beat.beatInBar + beat.phase) / Math.max(1, beat.beatsPerBar));
   const fig = (beat.bar + (t > 0.5 ? 1 : 0)) % 4;
   const turn = (beat.bar % 2 ? -1 : 1) * 1.5 * Math.sin(Math.PI * t) ** 1.6;
   const cos = Math.cos(turn), sin = Math.sin(turn);

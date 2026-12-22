@@ -203,6 +203,9 @@ const makeMockCanvas = () => ({
     clearRect() {},
     fillText() {},
     drawImage() {},
+    setTransform() {},
+    quadraticCurveTo() {},
+    bezierCurveTo() {},
     getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
   }),
 });
@@ -225,42 +228,92 @@ try {
   const grid = buildEffectiveBeatGrid(baseAnalysis, 1);
   const ctx = makeMockCanvas().getContext() as unknown as CanvasRenderingContext2D;
 
-  // Step through beats 0, 1, 2 (detected downbeat!), 3, 4, 5, 6 (detected downbeat!)
-  // Capture what beat info the engine receives via a spy on dtScale/beat logic
-  const times = [0.05, 0.55, 1.05, 1.55, 2.05, 2.55, 3.05];
-  for (let i = 0; i < times.length; i++) {
-    const pos = getTrackBeatPosition(grid, times[i]);
-    const trackState = {
-      currentTime: times[i],
-      durationSec: baseAnalysis.durationSec,
-      beatIndex: pos.beatIndex,
-      barNumber: pos.barNumber,
-      beatInBar: pos.beatInBar,
-      beatPhase: pos.beatPhase,
-      isDownbeat: pos.isDownbeat,
-      isDropActive: false,
-      effectiveBpm: grid.effectiveBpm,
-    };
-    engine.render(ctx, 640, 360, rawFrame, patch, i % 16, true, false, {
-      nowMs: times[i] * 1000,
-      track: trackState,
-    });
-    const actual = engine.getLastBeatInfo()!;
-    capturedBeatInfos.push({
-      bar: actual.bar,
-      beatInBar: actual.beatInBar,
-      newBar: actual.newBar,
-      newBeat: actual.newBeat,
-    });
+  // Step through a full detected bar cycle at 0.5x, 1x, and 2x (downbeats at 1.0s and 3.0s)
+  for (const mult of [0.5, 1, 2] as const) {
+    const grid = buildEffectiveBeatGrid(baseAnalysis, mult);
+    const expectedBpb = mult === 0.5 ? 2 : mult === 2 ? 8 : 4;
+    const eng = new SyntaxstepVisualEngine('TEST-SEED', 110);
+    const seen: Array<{ bar: number; beatInBar: number; beatsPerBar: number; newBar: boolean }> = [];
+    for (let bi = 0; bi < grid.beats.length && grid.beats[bi] <= 3.1; bi++) {
+      const t = grid.beats[bi] + 0.02;
+      const pos = getTrackBeatPosition(grid, t);
+      const trackState = {
+        currentTime: t,
+        durationSec: baseAnalysis.durationSec,
+        beatIndex: pos.beatIndex,
+        barNumber: pos.barNumber,
+        beatInBar: pos.beatInBar,
+        beatsPerBar: pos.beatsPerBar,
+        beatPhase: pos.beatPhase,
+        isDownbeat: pos.isDownbeat,
+        isDropActive: false,
+        effectiveBpm: grid.effectiveBpm,
+      };
+      eng.render(ctx, 640, 360, rawFrame, patch, bi % 16, true, false, {
+        nowMs: t * 1000,
+        track: trackState,
+      });
+      const actual = eng.getLastBeatInfo()!;
+      seen.push({
+        bar: actual.bar,
+        beatInBar: actual.beatInBar,
+        beatsPerBar: actual.beatsPerBar,
+        newBar: actual.newBar,
+      });
+      assert.equal(actual.beatsPerBar, expectedBpb, `Engine BeatInfo.beatsPerBar mismatch at ${mult}x`);
+      assert.ok(actual.beatInBar >= 0 && actual.beatInBar < expectedBpb, `beatInBar out of range at ${mult}x: ${actual.beatInBar}`);
+      if (mult === 1) capturedBeatInfos.push({ ...actual });
+    }
+    const newBarTimes = seen
+      .map((s, idx) => (s.newBar ? grid.beats[idx] : null))
+      .filter((t): t is number => t !== null);
+    assert.deepEqual(
+      newBarTimes,
+      [1.0, 3.0],
+      `engine.render newBar must fire strictly at [1.0, 3.0] for ${mult}x, got ${JSON.stringify(newBarTimes)}`
+    );
   }
-  assert.deepEqual(
-    capturedBeatInfos.map((b) => b.newBar),
-    [false, false, true, false, false, false, true],
-    'engine.render newBar must fire strictly on beats 2 (1.0s) and 6 (3.0s), never on beat 0 or 4'
-  );
   assert.equal(capturedBeatInfos[2].bar, 0, 'Detected downbeat 1.0s must be bar 0 (UI B01)');
   assert.equal(capturedBeatInfos[2].beatInBar, 0, 'Detected downbeat 1.0s must be beatInBar 0 (UI :1)');
   assert.equal(capturedBeatInfos[6].bar, 1, 'Detected downbeat 3.0s must be bar 1 (UI B02)');
+
+  // 5b. Render every variable-bar visual style across 0.5x, 1x, and 2x without errors
+  const variableBarModes = [
+    'dp_contour_relief',
+    'tx_ledger',
+    'painted_bar',
+    'one_beat_alignment',
+    'domino_run',
+    'growth_rings',
+    'pin_fur',
+  ] as const;
+  for (const mode of variableBarModes) {
+    const modePatch = structuredClone(patch);
+    modePatch.visual.mode = mode;
+    for (const mult of [0.5, 1, 2] as const) {
+      const grid = buildEffectiveBeatGrid(baseAnalysis, mult);
+      const eng = new SyntaxstepVisualEngine('STYLE-SEED', 110);
+      for (const frac of [0, 0.25, 0.5, 0.75, 0.99]) {
+        const t = 1.0 + frac * 2.0; // full bar from downbeat 1.0s to 3.0s
+        const pos = getTrackBeatPosition(grid, t);
+        eng.render(ctx, 640, 360, rawFrame, modePatch, 0, true, false, {
+          nowMs: t * 1000,
+          track: {
+            currentTime: t,
+            durationSec: baseAnalysis.durationSec,
+            beatIndex: pos.beatIndex,
+            barNumber: pos.barNumber,
+            beatInBar: pos.beatInBar,
+            beatsPerBar: pos.beatsPerBar,
+            beatPhase: pos.beatPhase,
+            isDownbeat: pos.isDownbeat,
+            isDropActive: false,
+            effectiveBpm: grid.effectiveBpm,
+          },
+        });
+      }
+    }
+  }
 
   // 6. Verify 15 fps live preview and 60 fps offline export advance visual phase equally over 5 seconds
   const runPhaseAt = (fps: number) => {
@@ -285,4 +338,4 @@ try {
   (globalThis as { Path2D?: unknown }).Path2D = prevPath2D;
 }
 
-console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, pickup beats, PCM analysis, compact frames, engine BeatInfo & 15/60fps parity)');
+console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames & 15/60fps parity)');

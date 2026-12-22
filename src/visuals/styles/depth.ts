@@ -240,7 +240,7 @@ const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
     t,
     rc,
     st,
-    beats: beat.bar * 4 + beat.beatInBar + step * step * (3 - 2 * step),
+    beats: beat.bar * beat.beatsPerBar + beat.beatInBar + step * step * (3 - 2 * step),
     ink: rc.pal.fgHigh,
     red: rc.pal.accent,
     bg: rc.pal.bg,

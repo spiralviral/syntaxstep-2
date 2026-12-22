@@ -176,7 +176,7 @@ const plumage = live((g, w, h, t, pulse, rc, c) => {
 const dominoes = live((g, w, h, t, _p, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
-  const s = h / 22, front = ((rc.beat.bar % 4) * 4 + rc.beat.beatInBar + rc.beat.phase) / 16;
+  const s = h / 22, bpb = Math.max(1, rc.beat.beatsPerBar), front = ((rc.beat.bar % 4) * bpb + rc.beat.beatInBar + rc.beat.phase) / (bpb * 4);
   for (let j = 0; j < 23; j++)
     for (let i = 0; i * s * 0.55 < w; i++) {
       const x = i * s * 0.55, y = (j + 0.5) * s;
@@ -208,7 +208,7 @@ const louvres = live((g, w, h, t, pulse, _rc, c) => {
 const rings = live((g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
-  const max = Math.hypot(w, h) * 0.6, gap = h / 34, drift = ((rc.beat.bar * 4 + rc.beat.beatInBar + rc.beat.phase) * gap) / 2;
+  const max = Math.hypot(w, h) * 0.6, gap = h / 34, drift = ((rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar + rc.beat.phase) * gap) / 2;
   for (let k = 0; k * gap < max; k++) {
     const id = k - Math.floor(drift / gap), r = k * gap + (drift % gap), pts: number[] = [];
     for (let i = 0; i <= 120; i++) {

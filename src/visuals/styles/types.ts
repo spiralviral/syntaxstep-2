@@ -3,7 +3,8 @@ import { VisualPalette } from '../types';
 
 export interface BeatInfo {
   phase: number; // 0..1 within the beat
-  beatInBar: number; // 0..3, 0 is the downbeat
+  beatInBar: number; // 0..beatsPerBar-1, 0 is the downbeat
+  beatsPerBar: number; // 2 at 0.5x, 4 at 1x, 8 at 2x
   bar: number;
   isDrop: boolean; // track analysis only
   newBeat: boolean;

@@ -17,6 +17,7 @@ export interface TrackBeatPosition {
   beatIndex: number;
   barNumber: number;
   beatInBar: number;
+  beatsPerBar: number;
   beatPhase: number;
   isDownbeat: boolean;
 }
@@ -152,6 +153,7 @@ export function getTrackBeatPosition(
       beatIndex: idx,
       barNumber: Math.floor(idx / beatsPerBar) + 1,
       beatInBar: (idx % beatsPerBar) + 1,
+      beatsPerBar,
       beatPhase: (rel % beatPeriod) / beatPeriod,
       isDownbeat: idx % beatsPerBar === 0,
     };
@@ -178,6 +180,7 @@ export function getTrackBeatPosition(
       beatIndex: 0,
       barNumber: 1,
       beatInBar: 0,
+      beatsPerBar,
       beatPhase: phase,
       isDownbeat: false,
     };
@@ -210,6 +213,7 @@ export function getTrackBeatPosition(
       beatIndex: idx,
       barNumber: 1,
       beatInBar: pickupBeat,
+      beatsPerBar,
       beatPhase,
       isDownbeat: false,
     };
@@ -223,6 +227,7 @@ export function getTrackBeatPosition(
     beatIndex: idx,
     barNumber,
     beatInBar,
+    beatsPerBar,
     beatPhase,
     isDownbeat: idx === barStartBeatIdx,
   };

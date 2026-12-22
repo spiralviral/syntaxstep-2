@@ -6,7 +6,7 @@ const TAU = Math.PI * 2;
 export function drawPinExodus(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, beat, pal, phase } = rc;
   const u = Math.min(w, h);
-  const t = Math.min(1, (beat.beatInBar + beat.phase) / 4);
+  const t = Math.min(1, (beat.beatInBar + beat.phase) / Math.max(1, beat.beatsPerBar));
   // 0 = locked into the figure, 1 = fully airborne
   const free = Math.sin(Math.PI * t) ** 1.4;
   const fig = (beat.bar + (t > 0.5 ? 1 : 0)) % 3;

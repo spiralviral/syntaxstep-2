@@ -71,7 +71,7 @@ export function drawPaintedBar(rc: StyleRenderCtx): void {
       m.n++;
       m.t = 0;
     }
-    const target = Math.min(1, (beat.beatInBar + beat.phase) / 3.8);
+    const target = Math.min(1, (beat.beatInBar + beat.phase) / Math.max(0.5, beat.beatsPerBar * 0.95));
     if (target > m.t) {
       stroke(m.n, m.t, target, frame.subEnergy);
       m.t = target;

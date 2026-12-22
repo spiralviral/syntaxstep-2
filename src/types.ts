@@ -217,6 +217,7 @@ export interface TrackBeatState {
   beatIndex: number;
   barNumber: number;
   beatInBar: number;
+  beatsPerBar: number;
   beatPhase: number;
   isDownbeat: boolean;
   isDropActive: boolean;

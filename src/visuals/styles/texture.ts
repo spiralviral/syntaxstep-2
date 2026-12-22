@@ -51,7 +51,7 @@ const style = (draw: (e: Env) => void): Fn => (rc) => {
     kick: m.kick,
     snare: m.snare,
     hat: m.hat,
-    beats: beat.bar * 4 + beat.beatInBar + step * step * (3 - 2 * step),
+    beats: beat.bar * beat.beatsPerBar + beat.beatInBar + step * step * (3 - 2 * step),
     ink: rc.pal.fgHigh,
     red: rc.pal.accent,
     bg: rc.pal.bg,
@@ -314,7 +314,7 @@ const ledger = style(({ g, w, h, u, t, rc, seed, snare, ink, red, bg, cache }) =
   blocks.forEach(([x, y, bw, bh], n) => {
     const level = specAt(rc.frame, (n % 17) / 20);
     const kind = Math.floor(hash2(n, era + 3, seed) * 6);
-    const flip = snare > 0.25 && hash2(n, rc.beat.bar * 4 + rc.beat.beatInBar, seed) > 0.8;
+    const flip = snare > 0.25 && hash2(n, rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar, seed) > 0.8;
     const color = flip ? bg : hash2(n, 9, seed) > 0.82 ? red : ink;
     const gap = u * (12 + 14 * hash2(n, 4, seed));
     const slide = t * u * (40 + 80 * hash2(n, 5, seed)) * (n % 2 ? 1 : -1);
