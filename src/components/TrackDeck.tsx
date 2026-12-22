@@ -320,6 +320,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
                 defaultValue={100}
                 displayValue={`${Math.round(trackSettings.gain * 100)}%`}
                 size={40}
+                variant="chrome"
                 onChange={(v) => onUpdateTrackSettings({ gain: v / 100 })}
               />
               <VintageKnob
@@ -331,6 +332,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
                 defaultValue={1}
                 displayValue={`${trackSettings.sensitivity.toFixed(1)}×`}
                 size={40}
+                variant="bakelite"
                 onChange={(v) => onUpdateTrackSettings({ sensitivity: v })}
               />
             </div>
