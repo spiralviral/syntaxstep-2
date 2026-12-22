@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export type VintageMeterType = 'vu' | 'led' | 'stereo';
 
@@ -35,7 +35,7 @@ const LEDColumn: React.FC<{ value: number; peak: number; label: string }> = ({ v
   );
 };
 
-const VUMeter: React.FC<{ value: number; peak: number; width: number; height: number }> = ({ value, peak, width, height }) => {
+const VUMeter: React.FC<{ value: number; peak: number; width: number; height: number; gradientId: string }> = ({ value, peak, width, height, gradientId }) => {
   const needleAngle = -54 + clamp(value) * 108;
   const peakAngle = -54 + clamp(peak) * 108;
   const marks = [-20, -10, -7, -5, -3, -1, 0, 1, 2, 3];
@@ -43,12 +43,12 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
     <div className="vintage-vu" style={{ width, height }} role="meter" aria-label="Output level VU meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamp(value) * 100)}>
       <svg viewBox="0 0 220 112" className="vintage-vu__face" aria-hidden="true">
         <defs>
-          <linearGradient id="vintage-vu-paper" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#f5e9c9" />
             <stop offset="1" stopColor="#d8c79f" />
           </linearGradient>
         </defs>
-        <rect x="2" y="2" width="216" height="108" rx="5" fill="url(#vintage-vu-paper)" />
+        <rect x="2" y="2" width="216" height="108" rx="5" fill={`url(#${gradientId})`} />
         <path d="M24 82 A86 68 0 0 1 196 82" fill="none" stroke="#35302a" strokeWidth="2" />
         {marks.map((mark, index) => {
           const t = index / (marks.length - 1);
@@ -83,13 +83,14 @@ const VUMeter: React.FC<{ value: number; peak: number; width: number; height: nu
 export const VintageMeter: React.FC<VintageMeterProps> = ({
   value, peak = value, type = 'vu', label = 'OUTPUT LEVEL', width = 184, height = 100, showReadout = true,
 }) => {
+  const gradientId = `vintage-vu-paper-${useId().replace(/:/g, '')}`;
   const safeValue = clamp(value);
   const safePeak = Math.max(safeValue, clamp(peak));
   return (
     <div className="vintage-meter">
       <div className="vintage-meter__instrument">
         {type === 'vu' ? (
-          <VUMeter value={safeValue} peak={safePeak} width={width} height={height} />
+          <VUMeter value={safeValue} peak={safePeak} width={width} height={height} gradientId={gradientId} />
         ) : (
           <div className={type === 'stereo' ? 'vintage-meter__stereo' : 'vintage-meter__led-wrap'}>
             <LEDColumn value={safeValue} peak={safePeak} label={label} />
