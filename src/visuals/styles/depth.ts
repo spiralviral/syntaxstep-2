@@ -1,5 +1,7 @@
 import { DepthState, Env, Fn, G, Pt, Ripple, TAU, clamp01, depthPrimitive, flushSegments, makeStyle, smoothstep } from './depthShared';
 
+import { hash2, specAt } from './types';
+
 // ---------- 352 Contour Relief ----------
 // Crisp marching-squares topographic iso-depth lines with red ridge crests & shock rings.
 const contourRelief = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, zAt }) => {
