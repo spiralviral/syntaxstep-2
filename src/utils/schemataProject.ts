@@ -53,7 +53,10 @@ export function parseSchemataProject(source: string): SchemataProject {
   const project = parsed.project;
   if (
     !isRecord(project) ||
-    !project.patch ||
+    !isRecord(project.patch) ||
+    !isRecord(project.patch.patterns) ||
+    !isRecord(project.patch.synth) ||
+    !isRecord(project.patch.visual) ||
     !Array.isArray(project.customPresets) ||
     typeof project.bpmLocked !== 'boolean' ||
     !isRecord(project.trackSettings)
