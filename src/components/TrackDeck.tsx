@@ -161,32 +161,49 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
 
       {/* Analysis progress bar */}
       {isAnalyzing && (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-            <span className="text-[#ffffff] truncate">{analysisStage}</span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[#ff0000] tabular-nums">{analysisProgress}%</span>
-              {onCancelAnalysis && (
-                <button
-                  type="button"
-                  onClick={onCancelAnalysis}
-                  aria-label="Cancel analysis"
-                  title="Cancel analysis"
-                  className="p-0.5 border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000] cursor-pointer"
-                >
-                  <X className="w-2.5 h-2.5" />
-                </button>
-              )}
-            </div>
+        <div className="relative overflow-hidden border border-[#ffffff] bg-[#000000] px-2.5 py-2 space-y-2">
+          <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em]">
+            <span className="flex items-center gap-2 text-[#ffffff] min-w-0">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping bg-[#ff0000] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 bg-[#ff0000]" />
+              </span>
+              <span className="truncate">Signal analysis</span>
+            </span>
+            <span className="text-[#ff0000] tabular-nums">{analysisProgress}%</span>
           </div>
-          <div className="w-full h-1.5 border border-[#ffffff] bg-[#000000]" role="progressbar" aria-label={analysisStage || "Track analysis"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={analysisProgress}>
-            <div className="h-full bg-[#ff0000]" style={{ width: `${analysisProgress}%` }} />
+          <div className="grid grid-cols-24 gap-[2px] h-7 items-end overflow-hidden" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, index) => (
+              <span
+                key={index}
+                className="signal-meter-bar block min-w-0 bg-[#ffffff]"
+                style={{ height: `${18 + ((index * 17) % 74)}%`, animationDelay: `${(index % 12) * 42}ms` }}
+              />
+            ))}
           </div>
+          <div className="h-1.5 w-full bg-[#1b1b1b] border border-[#ffffff]" role="progressbar" aria-label={analysisStage || 'Track analysis'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={analysisProgress}>
+            <div className="h-full bg-[#ff0000] transition-[width] duration-300" style={{ width: `${analysisProgress}%` }} />
+          </div>
+          <div className="flex items-center justify-between gap-2 font-mono text-[9px] text-[#ffffff]">
+            <span className="truncate text-[#ff0000]">{analysisStage || 'Reading signal buffer'}</span>
+            {onCancelAnalysis && (
+              <button
+                type="button"
+                onClick={onCancelAnalysis}
+                aria-label="Cancel analysis"
+                title="Cancel analysis"
+                className="shrink-0 px-1.5 py-0.5 border border-[#ffffff] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000] cursor-pointer"
+              >
+                CANCEL
+              </button>
+            )}
+          </div>
+          <div className="signal-scanline pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#ff0000]/10 to-transparent" />
         </div>
       )}
 
       {trackError && (
-        <div className="px-2 py-1 bg-[#ff0000] text-[#ffffff] text-[10px] font-medium">
+        <div role="alert" className="px-2 py-1 bg-[#ff0000] text-[#ffffff] text-[10px] font-medium">
           {trackError}
         </div>
       )}
