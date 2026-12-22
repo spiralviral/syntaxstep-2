@@ -27,170 +27,161 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   meterPeak,
 }) => {
   const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch].solo);
+  const mutedCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].muted).length;
+  const soloCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].solo).length;
 
   return (
-    <section className="vintage-rack-section vintage-rack-section--matrix shrink-0 px-3 py-2 flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#ffffff]">
-        <div className="flex items-center gap-4 min-w-0">
-          <h2 className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ffffff] whitespace-nowrap">
-            Live 6-Channel Matrix
-          </h2>
-          <div className="hidden xl:flex items-center gap-3 text-[9px] font-mono text-[#ff0000] whitespace-nowrap">
-            <span>Space: Play</span>
-            <span>1–6: Modes</span>
-            <span>[ / ]: Style</span>
-            <span>R: Roll</span>
-            <span>I: Polarity</span>
+    <section className="vintage-rack-section vintage-rack-section--matrix shrink-0 px-3 py-2">
+      <div className="flex items-center justify-between gap-3">
+        <details className="vintage-matrix-details min-w-0 flex-1">
+          <summary className="vintage-matrix-summary flex items-center gap-2 min-w-0 cursor-pointer select-none">
+            <span className="vintage-matrix-summary__icon" aria-hidden="true">›</span>
+            <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-white whitespace-nowrap">
+              Live 6-Channel Matrix
+            </span>
+            <span className="vintage-matrix-summary__count">{patch.stepCount} STEPS</span>
+            <span className="hidden md:inline font-mono text-[9px] text-[#ff0000] whitespace-nowrap">
+              {mutedCount} MUTED · {soloCount} SOLO
+            </span>
+            <span className="vintage-matrix-summary__hint hidden lg:inline">EXPAND / COLLAPSE</span>
+          </summary>
+
+          <div className="divide-y divide-white pt-2">
+            {ALL_CHANNELS.map((ch) => {
+              const meta = CHANNEL_META[ch];
+              const voice = patch.synth[ch];
+              const audible = anySolo ? voice.solo : !voice.muted;
+              const steps = patch.patterns[ch].slice(0, patch.stepCount);
+
+              return (
+                <div
+                  key={ch}
+                  className="vintage-channel-row py-1 grid grid-cols-1 sm:grid-cols-[180px_minmax(0,1fr)_96px] gap-2 items-center"
+                >
+                  <div className="flex items-center justify-between gap-1.5 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <VintagePushButton
+                        label="TRIG"
+                        mode="momentary"
+                        variant="red"
+                        size="xs"
+                        indicator={false}
+                        onClick={() => onAudition(ch)}
+                        ariaLabel={"Trigger " + meta.name}
+                      />
+                      <div className="min-w-0">
+                        <div className={"text-[11px] font-semibold leading-none truncate " + (audible ? "text-white" : "text-[#ff0000] line-through")}>
+                          {meta.shortName}
+                          <span className="font-mono font-normal text-[9px] text-[#ff0000] ml-1">
+                            {voice.probability}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <VintageToggle
+                        size="xs"
+                        inlineLabel
+                        checked={voice.muted}
+                        onChange={(next) =>
+                          onPatchChange((p) => ({
+                            ...p,
+                            synth: { ...p.synth, [ch]: { ...p.synth[ch], muted: next } },
+                          }))
+                        }
+                        label="M"
+                        title={voice.muted ? "Unmute " + meta.name : "Mute " + meta.name}
+                        ariaLabel={"Mute " + meta.name}
+                      />
+                      <VintageToggle
+                        size="xs"
+                        inlineLabel
+                        checked={voice.solo}
+                        onChange={(next) =>
+                          onPatchChange((p) => ({
+                            ...p,
+                            synth: { ...p.synth, [ch]: { ...p.synth[ch], solo: next } },
+                          }))
+                        }
+                        label="S"
+                        title={voice.solo ? "Unsolo " + meta.name : "Solo " + meta.name}
+                        ariaLabel={"Solo " + meta.name}
+                      />
+                    </div>
+                  </div>
+
+                  <div
+                    className="grid gap-[2px] h-6 items-center"
+                    style={{ gridTemplateColumns: "repeat(" + patch.stepCount + ", minmax(0, 1fr))" }}
+                  >
+                    {steps.map((s, idx) => {
+                      const isNow = idx === currentStep;
+                      let cellState = "bg-black border-white hover:bg-[#ff0000]";
+                      if (s.active) cellState = isNow
+                        ? "bg-[#ff0000] border-[#ff0000]"
+                        : audible ? "bg-white border-white" : "bg-black border-[#ff0000]";
+                      else if (isNow) cellState = "bg-black border-[#ff0000]";
+                      else if (idx % 4 !== 0) cellState = "bg-black border-black border-b-white hover:border-[#ff0000]";
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() =>
+                            onPatchChange((prev) => {
+                              const next = prev.patterns[ch].map((c) => ({ ...c }));
+                              next[idx].active = !next[idx].active;
+                              return { ...prev, patterns: { ...prev.patterns, [ch]: next } };
+                            })
+                          }
+                          aria-label={meta.name + " step " + (idx + 1)}
+                          aria-pressed={s.active}
+                          className={"vintage-step-cell h-full border transition-colors cursor-pointer " + (isNow ? "is-current " : "") + cellState}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <VintageFader
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={Math.round(voice.level * 100)}
+                      ariaLabel={meta.name + " level"}
+                      onChange={(val) =>
+                        onPatchChange((prev) => ({
+                          ...prev,
+                          synth: {
+                            ...prev.synth,
+                            [ch]: { ...prev.synth[ch], level: val / 100 },
+                          },
+                        }))
+                      }
+                    />
+                    <span className="font-mono text-[9px] tabular-nums text-white w-7 text-right shrink-0">
+                      {Math.round(voice.level * 100)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </details>
+
         <div className="flex items-center gap-2 shrink-0">
-          <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER OUT" width={104} height={48} showReadout={false} />
-          <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={14} height={48} showReadout={false} />
-          <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
+          <VintageMeter value={meterRms} peak={meterPeak} type="vu" label="MASTER" width={88} height={40} showReadout={false} />
+          <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIG" width={12} height={40} showReadout={false} />
+          <VintageIndicator color="red" state={meterPeak > 0.96 ? "on" : "off"} label="PEAK" size="sm" />
           <button
             type="button"
-            onClick={() => onNavigate('sequencer')}
-            className="font-mono text-[10px] text-[#e8b66e] hover:text-[#ffffff] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
+            onClick={() => onNavigate("sequencer")}
+            className="font-mono text-[10px] text-white hover:text-[#ff0000] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
           >
             Full Sequencer
           </button>
         </div>
-      </div>
-
-      <div className="divide-y divide-[#ffffff]">
-        {ALL_CHANNELS.map((ch) => {
-          const meta = CHANNEL_META[ch];
-          const voice = patch.synth[ch];
-          const audible = anySolo ? voice.solo : !voice.muted;
-          const steps = patch.patterns[ch].slice(0, patch.stepCount);
-
-          return (
-            <div
-              key={ch}
-              className="vintage-channel-row py-1.5 grid grid-cols-1 sm:grid-cols-[204px_minmax(0,1fr)_116px] gap-2.5 items-center"
-            >
-              {/* Name + Trigger + Vintage M/S Toggles */}
-              <div className="flex items-center justify-between gap-1.5 min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <VintagePushButton
-                    label="TRIG"
-                    mode="momentary"
-                    variant="amber"
-                    size="xs"
-                    indicator={false}
-                    onClick={() => onAudition(ch)}
-                    ariaLabel={`Trigger ${meta.name}`}
-                  />
-                  <div className="min-w-0">
-                    <div
-                      className={`text-[11px] font-semibold leading-none truncate ${
-                        audible ? 'text-[#ffffff]' : 'text-[#ff0000] line-through'
-                      }`}
-                    >
-                      {meta.shortName}
-                      <span className="font-mono font-normal text-[9px] text-[#ff0000] ml-1">
-                        {voice.probability}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <VintageToggle
-                    size="xs"
-                    inlineLabel
-                    checked={voice.muted}
-                    onChange={(next) =>
-                      onPatchChange((p) => ({
-                        ...p,
-                        synth: { ...p.synth, [ch]: { ...p.synth[ch], muted: next } },
-                      }))
-                    }
-                    label="M"
-                    title={voice.muted ? `Unmute ${meta.name}` : `Mute ${meta.name}`}
-                    ariaLabel={`Mute ${meta.name}`}
-                  />
-                  <VintageToggle
-                    size="xs"
-                    inlineLabel
-                    accentOn={false}
-                    checked={voice.solo}
-                    onChange={(next) =>
-                      onPatchChange((p) => ({
-                        ...p,
-                        synth: { ...p.synth, [ch]: { ...p.synth[ch], solo: next } },
-                      }))
-                    }
-                    label="S"
-                    title={voice.solo ? `Unsolo ${meta.name}` : `Solo ${meta.name}`}
-                    ariaLabel={`Solo ${meta.name}`}
-                  />
-                </div>
-              </div>
-
-              {/* Interactive Step Strip */}
-              <div
-                className="grid gap-[2px] h-7 items-center"
-                style={{ gridTemplateColumns: `repeat(${patch.stepCount}, minmax(0, 1fr))` }}
-              >
-                {steps.map((s, idx) => {
-                  const isNow = idx === currentStep;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() =>
-                        onPatchChange((prev) => {
-                          const next = prev.patterns[ch].map((c) => ({ ...c }));
-                          next[idx].active = !next[idx].active;
-                          return { ...prev, patterns: { ...prev.patterns, [ch]: next } };
-                        })
-                      }
-                      aria-label={`${meta.name} step ${idx + 1}`}
-                      aria-pressed={s.active}
-                      className={`vintage-step-cell h-full border transition-colors cursor-pointer ${isNow ? 'is-current' : ''} ${
-                        s.active
-                          ? isNow
-                            ? 'bg-[#ff0000] border-[#ff0000]'
-                            : audible
-                            ? 'bg-[#ffffff] border-[#ffffff]'
-                            : 'bg-[#000000] border-[#ff0000]'
-                          : isNow
-                          ? 'bg-[#000000] border-[#ff0000]'
-                          : idx % 4 === 0
-                          ? 'bg-[#000000] border-[#ffffff] hover:bg-[#ff0000]'
-                          : 'bg-[#000000] border-[#000000] border-b-[#ffffff] hover:border-[#ff0000]'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* Machined Vintage Fader Slider */}
-              <div className="flex items-center gap-1.5">
-                <VintageFader
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={Math.round(voice.level * 100)}
-                  ariaLabel={`${meta.name} level`}
-                  onChange={(val) =>
-                    onPatchChange((prev) => ({
-                      ...prev,
-                      synth: {
-                        ...prev.synth,
-                        [ch]: { ...prev.synth[ch], level: val / 100 },
-                      },
-                    }))
-                  }
-                />
-                <span className="font-mono text-[9px] tabular-nums text-[#ffffff] w-7 text-right shrink-0">
-                  {Math.round(voice.level * 100)}
-                </span>
-              </div>
-            </div>
-          );
-        })}
       </div>
     </section>
   );
