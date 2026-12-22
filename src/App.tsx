@@ -206,6 +206,8 @@ export default function App() {
   }, []);
 
   const handleLoadStudy = useCallback((presetId: string, visualMode: VisualMode) => {
+    // A study is a synth preset. Do not leave a track playing behind the synth.
+    track.handleSourceModeChange('synth');
     const found = BUILTIN_PRESETS.find((p) => p.id === presetId) ?? BUILTIN_PRESETS[0];
     const next = clonePatch(found);
     next.visual.mode = visualMode;
@@ -213,9 +215,9 @@ export default function App() {
     setView('stage');
     if (!engineRef.current?.getIsPlaying()) {
       engineRef.current?.start();
-      setIsPlaying(true);
     }
-  }, []);
+    setIsPlaying(true);
+  }, [track.handleSourceModeChange]);
 
   const handleSavePreset = useCallback(
     (name: string) => {
