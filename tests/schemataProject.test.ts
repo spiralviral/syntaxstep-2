@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
+import { BUILTIN_PRESETS } from '../src/data/presets';
+import { validateStudioPatch } from '../src/utils/validateStudioPatch';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import {
   createSchemataProject,
   parseSchemataProject,
   serializeSchemataProject,
 } from '../src/utils/schemataProject';
+
+for (const preset of BUILTIN_PRESETS) {
+  validateStudioPatch(preset, `built-in preset ${preset.id}`);
+}
 
 const patch = clonePatch(BUILTIN_PRESETS[0]);
 const project = createSchemataProject({
