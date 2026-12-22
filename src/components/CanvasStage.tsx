@@ -218,7 +218,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     : relNowMs;
                 exportStepEvents.push({ step: st, timeMs: eventTimeMs });
                 pendingStepEvents.push({ step: st, timeMs: eventTimeMs, frame: snap });
-                if (pendingStepEvents.length > 16) pendingStepEvents.shift();
+                if (pendingStepEvents.length > 10_000) pendingStepEvents.shift();
               }
             }
           } else if (trackStep >= 0 && activeStep >= 0 && activeStep !== lastQueuedStep) {
@@ -226,7 +226,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             const event = { step: activeStep, timeMs: relNowMs };
             exportStepEvents.push(event);
             pendingStepEvents.push({ ...event, frame: snapshotAudioFrame(frame) });
-            if (pendingStepEvents.length > 16) pendingStepEvents.shift();
+            if (pendingStepEvents.length > 10_000) pendingStepEvents.shift();
           }
 
           // Synth steps enter the capture log only when the audio scheduler actually drains them.
