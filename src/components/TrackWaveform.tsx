@@ -127,6 +127,19 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [analysis, compact, onPlayheadTick, timeline, trackPlayer]);
 
+  const currentTime = Math.max(0, Math.min(analysis.durationSec, trackPlayer.getCurrentTime()));
+  const seekByKeyboard = (key: string) => {
+    const duration = Math.max(0, analysis.durationSec);
+    const delta = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : key === 'PageUp' ? 10 : key === 'PageDown' ? -10 : 0;
+    if (key === 'Home') { onPlayheadTick(0); onSeek(0); return true; }
+    if (key === 'End') { onPlayheadTick(duration); onSeek(duration); return true; }
+    if (delta !== 0) {
+      const next = Math.max(0, Math.min(duration, currentTime + delta));
+      onPlayheadTick(next); onSeek(next); return true;
+    }
+    return false;
+  };
+
   const seekFromPointer = (clientX: number) => {
     const canvas = waveCanvasRef.current;
     if (!canvas) return;
@@ -141,6 +154,14 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
     <div className="border border-[#ffffff] bg-[#000000] relative">
       <canvas
         ref={waveCanvasRef}
+        role="slider"
+        tabIndex={0}
+        aria-label="Track position"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(0, analysis.durationSec)}
+        aria-valuenow={currentTime}
+        aria-valuetext={`${Math.floor(currentTime / 60)}:${String(Math.floor(currentTime % 60)).padStart(2, '0')} of ${Math.floor(analysis.durationSec / 60)}:${String(Math.floor(analysis.durationSec % 60)).padStart(2, '0')}`}
+        onKeyDown={(e) => { if (seekByKeyboard(e.key)) e.preventDefault(); }}
         onPointerDown={(e) => {
           scrubbingRef.current = true;
           e.currentTarget.setPointerCapture(e.pointerId);
