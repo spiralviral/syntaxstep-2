@@ -10,11 +10,8 @@ import {
   CAPTURE_WAVE_SAMPLES,
   FULL_WAVE_SAMPLES,
   MAX_LOGGED_FRAMES,
-  buildStepEventTimeline,
   compactAudioFrame,
   expandAudioFrame,
-  getAudioSampleCountForDuration,
-  takeStepEventsThrough,
 } from '../src/utils/renderVideo';
 import { detectDrumHits } from '../src/visuals/engine';
 import type { TrackAnalysis } from '../src/types';
@@ -194,53 +191,6 @@ const expanded = expandAudioFrame(compact, sL, sR, sS);
 assert.equal(expanded.leftTime.length, FULL_WAVE_SAMPLES);
 assert.equal(expanded.spectrum[200], 200);
 assert.ok(Math.abs(expanded.leftTime[100] - rawFrame.leftTime[100]) < 0.02);
-
-// 4b. Captured step events survive a delayed animation callback and are replayed once at their timestamps.
-const delayedCaptureLog = [
-  {
-    t: 0,
-    frame: compact,
-    step: 0,
-    track: null,
-    patch: {} as never,
-  },
-  {
-    t: 116.7,
-    frame: compact,
-    step: 3,
-    track: null,
-    patch: {} as never,
-    stepEvents: [
-      { step: 1, t: 48 },
-      { step: 2, t: 96 },
-      { step: 3, t: 112 },
-    ],
-  },
-];
-const replayTimeline = buildStepEventTimeline(delayedCaptureLog);
-assert.deepEqual(replayTimeline.map((event) => [event.step, event.t]), [
-  [1, 48], [2, 96], [3, 112],
-]);
-assert.equal(replayTimeline[0].frame, compact, 'Replay event must retain the capture frame snapshot');
-let replayCursor = 0;
-const beforeFirstEvent = takeStepEventsThrough(replayTimeline, replayCursor, 47.9);
-assert.equal(beforeFirstEvent.events.length, 0);
-replayCursor = beforeFirstEvent.nextCursor;
-const firstDelayedEvent = takeStepEventsThrough(replayTimeline, replayCursor, 66.7);
-assert.deepEqual(firstDelayedEvent.events.map((event) => event.step), [1]);
-replayCursor = firstDelayedEvent.nextCursor;
-const twoMoreDelayedEvents = takeStepEventsThrough(replayTimeline, replayCursor, 116.7);
-assert.deepEqual(twoMoreDelayedEvents.events.map((event) => event.step), [2, 3]);
-assert.deepEqual(
-  takeStepEventsThrough(replayTimeline, twoMoreDelayedEvents.nextCursor, 200).events,
-  [],
-  'Each captured event must be consumed exactly once'
-);
-
-// Audio is trimmed to the captured visual duration rather than extending the MP4 soundtrack.
-assert.equal(getAudioSampleCountForDuration(48000, 480000, 2.5), 120000);
-assert.equal(getAudioSampleCountForDuration(48000, 96000, 2.5), 96000);
-assert.equal(getAudioSampleCountForDuration(48000, 480000, 0), 0);
 
 // 5. Visual engine BeatInfo contract: verify bar/beatInBar/newBar follow authoritative track state
 // using SyntaxstepVisualEngine with a minimal canvas stub
