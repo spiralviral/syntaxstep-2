@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx tests/beatSyncAndExport.test.ts && tsx tests/schemataProject.test.ts",
+    "test": "tsx tests/beatSyncAndExport.test.ts && tsx tests/schemataProject.test.ts && tsx tests/transportController.test.ts",
     "check:lines": "node scripts/check-line-count.mjs",
     "check:vintage-build": "node scripts/check-vintage-build.mjs",
     "dev:vintage": "vite --port=3010 --strictPort --host=0.0.0.0"
