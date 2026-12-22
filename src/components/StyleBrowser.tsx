@@ -13,6 +13,7 @@ import { VisualMode } from '../types';
 import { VISUAL_CATEGORIES, VISUAL_STYLES, VisualCategory } from '../visuals/catalog';
 
 import { useFavourites } from './useFavourites';
+import { StylePreview } from './StylePreview';
 
 interface StyleBrowserProps {
   activeMode: VisualMode;
@@ -30,6 +31,7 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
   onSelect,
   onClose,
 }) => {
+  const activeStyle = VISUAL_STYLES.find((style) => style.id === activeMode) ?? VISUAL_STYLES[0];
   const [category, setCategory] = useState<'All' | 'Favourites' | VisualCategory>('All');
   const [favourites, toggleFavourite] = useFavourites();
   const [query, setQuery] = useState('');
@@ -243,12 +245,22 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
           })}
         </div>
 
+        <div className="shrink-0 grid grid-cols-[minmax(112px,220px)_minmax(0,1fr)] gap-4 items-center px-5 py-3 border-b border-[#ffffff]">
+          <StylePreview mode={activeMode} />
+          <div className="min-w-0">
+            <div className="font-mono text-[9px] tracking-[0.18em] text-[#ff0000] uppercase mb-1">Selected style · live catalogue preview</div>
+            <div className="text-sm font-semibold text-[#ffffff]">{activeStyle.index} · {activeStyle.label}</div>
+            <div className="font-mono text-[10px] text-[#ffffff] mb-1">{activeStyle.category}</div>
+            <p className="text-xs leading-relaxed text-[#ffffff]">{activeStyle.description}</p>
+          </div>
+        </div>
+
         {/* Main Scroll Area + Big Accessible Right-Edge Arrow & Drag Scroll Rail */}
         <div className="flex-1 min-h-0 flex">
           <div
             ref={scrollRef}
             onScroll={syncScrollMetrics}
-            className="flex-1 min-w-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 content-start"
+            className="flex-1 min-w-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start"
           >
             {filtered.map((st) => {
               const active = st.id === activeMode;
@@ -267,6 +279,7 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
                       : 'bg-[#000000] border-[#ffffff] text-[#ffffff] hover:border-[#ff0000]'
                   }`}
                 >
+                  <StylePreview mode={st.id} />
                   <div className="flex items-center justify-between gap-2 w-full pr-7">
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
