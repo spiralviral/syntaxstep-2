@@ -1,5 +1,7 @@
 import { DepthState, Env, Fn, G, Pt, Ripple, TAU, clamp01, depthPrimitive, flushSegments, makeStyle, smoothstep } from './depthShared';
 
+import { hash2, specAt } from './types';
+
 const anaglyphShift = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, zAt }) => {
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
