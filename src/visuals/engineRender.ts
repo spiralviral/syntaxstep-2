@@ -11,9 +11,10 @@ import {
   BarcodeSlice, DustParticle, ExclusionBlock, FractureRay, XYHistoryFrame, makePalette,
 } from './types';
 import { drawCalibrationGrid, drawParticles, drawPhaseBar, drawVectorscope } from './vectorscope';
+import { detectDrumHits } from './engineTypes';
 import type { DrumHits, VisualRenderOptions } from './engineTypes';
 
-interface VisualEngineRenderState {
+export interface VisualEngineRenderState {
   slices: BarcodeSlice[];
   noiseLut: Float32Array;
   exclusionBlocks: ExclusionBlock[];
