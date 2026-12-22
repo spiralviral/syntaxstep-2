@@ -7,7 +7,7 @@ export interface VintagePushButtonProps {
   onPressChange?: (pressed: boolean) => void;
   mode?: 'latching' | 'momentary';
   variant?: 'ivory' | 'red' | 'teal' | 'graphite' | 'amber';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   indicator?: boolean;
   ariaLabel?: string;
 }
