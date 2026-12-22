@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Maximize2, Minimize2 } from 'lucide-react';
 import { formatDuration } from '../utils/exporter';
 import { VintageIndicator, VintageMeter } from './vintage';
+
+interface FrameSize {
+  width: number;
+  height: number;
+}
 
 interface StageViewportProps {
   stageWrapperRef: React.RefObject<HTMLDivElement | null>;
@@ -33,15 +38,47 @@ export const StageViewport: React.FC<StageViewportProps> = ({
   aspectNumeric, aspectRatio, maxStageHeight, pointer, isExportingVideo, exportElapsed,
   targetDuration, dimsLabel, onPointerMove, onPointerLeave, onSnapshot, snapshotStatus, onToggleFullscreen,
   meterRms = 0, meterPeak = 0,
-}) => (
+}) => {
+  const measureRef = useRef<HTMLDivElement | null>(null);
+  const [frameSize, setFrameSize] = useState<FrameSize>({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const viewport = measureRef.current;
+    if (!fillHeight || isFullscreen || !viewport) return;
+
+    const measure = () => {
+      const availableWidth = Math.max(0, viewport.clientWidth - 24);
+      const availableHeight = Math.max(0, viewport.clientHeight - 24);
+      if (availableWidth < 1 || availableHeight < 1) return;
+
+      // Fit the largest possible frame inside the real space left by the controls.
+      const width = Math.min(availableWidth, availableHeight * aspectNumeric);
+      const height = width / aspectNumeric;
+      setFrameSize((previous) =>
+        Math.abs(previous.width - width) < 1 && Math.abs(previous.height - height) < 1
+          ? previous
+          : { width, height }
+      );
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    measure();
+    return () => observer.disconnect();
+  }, [aspectNumeric, fillHeight, isFullscreen]);
+
+  return (
 <div
-  ref={stageWrapperRef}
+  ref={(node) => {
+    measureRef.current = node;
+    stageWrapperRef.current = node;
+  }}
   className={`w-full flex items-center justify-center bg-[#000000] relative ${
     fillHeight
-      ? 'flex-1 min-h-0 border-b border-[#ffffff] p-2'
+      ? 'flex-1 min-h-[min(58vh,560px)] border-b border-[#ffffff] p-2'
       : 'border border-[#ffffff] p-3 md:p-5'
   } ${isFullscreen ? 'h-screen border-0' : ''}`}
-  style={fillHeight ? { minHeight: 0, height: '100%' } : { minHeight: compact ? '260px' : '360px' }}
+  style={fillHeight ? { minHeight: 'min(58vh,560px)' } : { minHeight: compact ? '260px' : '360px' }}
 >
   <div
     ref={frameRef}
@@ -54,8 +91,8 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       fillHeight && !isFullscreen
         ? {
             aspectRatio: `${aspectNumeric}`,
-            height: 'min(68vh, 820px, 100%)',
-            width: 'auto',
+            width: frameSize.width > 0 ? `${frameSize.width}px` : '100%',
+            height: frameSize.height > 0 ? `${frameSize.height}px` : 'auto',
             maxWidth: '100%',
             maxHeight: '100%',
           }
@@ -159,4 +196,5 @@ export const StageViewport: React.FC<StageViewportProps> = ({
     </div>
   </div>
 </div>
-);
+  );
+};
