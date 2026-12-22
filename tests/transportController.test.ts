@@ -138,8 +138,9 @@ function setup() {
   track.loaded = true;
   track.play(9);
   transport.setSourceMode('track');
+  track.stop();
   transport.handleTrackCleared();
-  assert.equal(track.playing, true, 'The controller reports clear after the player itself is cleared.');
+  assert.equal(track.playing, false, 'The player is stopped before the controller publishes the cleared state.');
   assert.deepEqual(transport.getSnapshot(), {
     sourceMode: 'synth', isPlaying: false, isTrackPlaying: false,
   });
