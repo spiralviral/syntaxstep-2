@@ -38,7 +38,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
           title="Open or close the six sound channels and their step patterns."
           onClick={() => setMatrixExpanded((expanded) => !expanded)}
         >
-            <span className="vintage-matrix-summary__icon" aria-hidden="true">›</span>
+            <span className="vintage-matrix-summary__icon" aria-hidden="true">{matrixExpanded ? "⌄" : "›"}</span>
             <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-white whitespace-nowrap">
               Live 6-Channel Matrix
             </span>
@@ -46,7 +46,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
             <span className="hidden md:inline font-mono text-[9px] text-[#ff0000] whitespace-nowrap">
               {mutedCount} MUTED · {soloCount} SOLO
             </span>
-            <span className="vintage-matrix-summary__hint hidden lg:inline">{matrixExpanded ? "COLLAPSE" : "EXPAND"}</span>
+            <span className="vintage-matrix-summary__hint hidden lg:inline">{matrixExpanded ? "HIDE CHANNEL CONTROLS" : "SHOW CHANNEL CONTROLS"}</span>
         </button>
 
         <div className="flex items-center gap-2 shrink-0 border border-[#ffffff] px-2 py-1">
