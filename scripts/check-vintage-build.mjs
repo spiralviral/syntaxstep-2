@@ -18,6 +18,8 @@ const required = [
   '.vintage-fader__input',
   '.vintage-vu',
   '.vintage-led-meter',
+  '.vintage-toggle__status-lamp',
+  '.vintage-matrix-summary',
 ];
 const missing = required.filter((selector) => !css.includes(selector));
 if (missing.length > 0) {
