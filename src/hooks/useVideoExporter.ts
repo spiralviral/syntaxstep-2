@@ -101,7 +101,11 @@ export function useVideoExporter({
   }, [clearStopTimer]);
 
   useEffect(() => {
-    return () => stopVideoExport();
+    return () => {
+      // Unmounting must abort both an active capture and any offline render.
+      cancelRef.current = true;
+      stopVideoExport();
+    };
   }, [stopVideoExport]);
 
   const startVideoExport = useCallback(() => {
@@ -228,6 +232,7 @@ export function useVideoExporter({
 
       try {
         if (recordingErrorRef.current) throw new Error(recordingErrorRef.current);
+        if (cancelRef.current) throw new Error('Export was cancelled.');
         if (captured.length === 0 || captureDurationSec <= 0) {
           throw new Error('No video frames were captured. Start playback and try again.');
         }
