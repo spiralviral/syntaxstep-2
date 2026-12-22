@@ -221,3 +221,31 @@ input[type="range"].vintage-fader::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Schemata signal-state motion: analogue meters, scan sweep and restrained status pulses. */
+@keyframes signal-meter {
+  0%, 100% { transform: scaleY(0.22); opacity: 0.48; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes signal-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(330%); }
+}
+@keyframes preview-breathe {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+.signal-meter-bar {
+  transform-origin: bottom;
+  animation: signal-meter 820ms ease-in-out infinite;
+}
+.signal-scanline {
+  animation: signal-sweep 1.8s linear infinite;
+}
+.preview-scanline {
+  animation: signal-sweep 2.3s linear infinite;
+}
+.preview-loading-mark {
+  animation: preview-breathe 1.4s ease-in-out infinite;
+}
