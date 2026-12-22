@@ -172,7 +172,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             </span>
             <span className="text-[#ff0000] tabular-nums">{analysisProgress}%</span>
           </div>
-          <div className="grid grid-cols-24 gap-[2px] h-7 items-end overflow-hidden" aria-hidden="true">
+          <div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[2px] h-7 items-end overflow-hidden" aria-hidden="true">
             {Array.from({ length: 24 }, (_, index) => (
               <span
                 key={index}
