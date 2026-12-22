@@ -200,6 +200,7 @@ export function useVideoExporter({
           const { resolution, aspectRatio } = p.exportConfig;
           return {
             url,
+            blob: file,
             ext: 'mp4',
             label: `${label} · ${fps}fps · ${seconds.toFixed(1)}s · ${mbps.toFixed(1)} Mbps`,
             sizeMb: (file.size / (1024 * 1024)).toFixed(1),
