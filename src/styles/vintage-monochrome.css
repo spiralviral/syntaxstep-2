@@ -258,3 +258,35 @@
 }
 .vintage-rack-section--matrix > div:first-child button { color: #ffffff !important; }
 .vintage-rack-section--matrix > div:first-child button:hover { color: #ff0000 !important; }
+
+
+/* Export controls: preserve contrast for white selected states against the
+   broad export-panel button rule above. */
+.vintage-export-panel button[aria-pressed="true"]:not(.vintage-knob__value):not(.vintage-toggle):not(.vintage-push) {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+.vintage-export-panel button[aria-pressed="true"]:hover:not(.vintage-knob__value):not(.vintage-toggle):not(.vintage-push) {
+  color: #ffffff !important;
+  background-color: #ff0000 !important;
+  border-color: #ff0000 !important;
+}
+.vintage-export-panel button[aria-pressed="true"][class*="bg-\\[\\#ff0000\\]"] {
+  color: #ffffff !important;
+  background-color: #ff0000 !important;
+  border-color: #ff0000 !important;
+}
+.vintage-export-panel button[aria-pressed="false"] {
+  color: #ffffff !important;
+  background-color: #000000 !important;
+}
+.vintage-export-panel button[aria-pressed="false"]:hover {
+  color: #ff0000 !important;
+  background-color: #000000 !important;
+}
+.vintage-export-panel > div > button:not([aria-pressed]) {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+}
