@@ -100,6 +100,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   const [browserOpen, setBrowserOpen] = useState(false);
   const [savingExport, setSavingExport] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [saveStatus, setSaveStatus] = useState('');
   const [favourites, toggleFavourite] = useFavourites();
   const targetDuration = patch.exportConfig.durationSec;
   const captureProgressPct = targetDuration > 0
@@ -118,8 +119,10 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
     if (!onSaveExport) return;
     setSavingExport(true);
     setSaveError('');
+    setSaveStatus('');
     try {
       await onSaveExport();
+      setSaveStatus(`SAVED TO ${outputFolderName ?? 'OUTPUT FOLDER'}`);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Could not save MP4.');
     } finally {
@@ -193,6 +196,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
             </div>
           </div>
           {saveError && <div role="alert" className="px-3 py-1 font-mono text-[10px] text-[#ff0000]">SAVE ERROR · {saveError}</div>}
+          {saveStatus && <div role="status" className="px-3 py-1 font-mono text-[10px] text-[#ffffff]">{saveStatus}</div>}
           {exportedVideo.warnings && exportedVideo.warnings.length > 0 && (
             <div className="px-3 py-1 bg-[#ff0000] text-[#ffffff] font-mono text-[11px] font-medium">
               {exportedVideo.warnings.join(' · ')}
