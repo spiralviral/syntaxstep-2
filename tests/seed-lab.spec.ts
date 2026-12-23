@@ -6,17 +6,20 @@ test('Seed Lab plays, pauses, resumes and automatically ends a real eight-bar pr
 
   await page.goto('/seed-lab.html');
   await expect(page.getByRole('heading', { name: 'Eight-bar groove preview' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'PLAY 8 BARS' })).toBeEnabled();
+  const preview = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Eight-bar groove preview' }),
+  });
+  await expect(preview.getByRole('button', { name: 'PLAY 8 BARS' })).toBeEnabled();
 
-  await page.getByRole('button', { name: 'PLAY 8 BARS' }).click();
-  await expect(page.getByText('PLAYING', { exact: true })).toBeVisible();
+  await preview.getByRole('button', { name: 'PLAY 8 BARS' }).click();
+  await expect(preview.getByText('PLAYING', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'PAUSE' }).click();
-  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
+  await preview.getByRole('button', { name: 'PAUSE' }).click();
+  await expect(preview.getByText('PAUSED', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'RESUME' }).click();
-  await expect(page.getByText('PREVIEW COMPLETE', { exact: true })).toBeVisible({ timeout: 25_000 });
-  await expect(page.getByRole('progressbar', { name: 'Eight-bar preview progress' })).toHaveAttribute('aria-valuenow', '100');
+  await preview.getByRole('button', { name: 'RESUME' }).click();
+  await expect(preview.getByText('PREVIEW COMPLETE', { exact: true })).toBeVisible({ timeout: 25_000 });
+  await expect(preview.getByRole('progressbar', { name: 'Eight-bar preview progress' })).toHaveAttribute('aria-valuenow', '100');
   expect(errors).toEqual([]);
 });
 
@@ -45,7 +48,7 @@ test('Seed Lab compares two real patch snapshots through one audio engine', asyn
   await expect(candidateA.getByText('PLAYING', { exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'PAUSE ACTIVE' }).click();
-  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
+  await expect(candidateB.getByText('PAUSED', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'STOP', exact: true }).last().click();
   await expect(candidateB.getByText('PREVIEW COMPLETE', { exact: true })).toHaveCount(0);
