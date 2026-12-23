@@ -9,12 +9,13 @@ import {
 import { applyBand, applyRecipe } from './genreRecipes';
 import { GENRES_A } from './genresA';
 import { GENRES_B } from './genresB';
+import { GENRES_C } from './genresC';
 import type { GenreProfile } from './genreTypes';
 import { createGenreSeedStreams, GENRE_GENERATOR_VERSION } from './seedStreams';
 import { applyGrooveGrammar } from './grooveGrammar';
 import { applyHarmonyToPatch } from './harmonyEngine';
 
-export const GENRE_PROFILES: GenreProfile[] = [...GENRES_A, ...GENRES_B];
+export const GENRE_PROFILES: GenreProfile[] = [...GENRES_A, ...GENRES_B, ...GENRES_C];
 
 const PROFILE_MAP = new Map<string, GenreProfile>(
   GENRE_PROFILES.map((profile) => [profile.id, profile])
