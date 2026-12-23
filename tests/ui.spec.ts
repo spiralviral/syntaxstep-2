@@ -22,7 +22,7 @@ for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/');
 
-    const navLabel = vp.width < 768 ? 'Studio views mobile' : 'Studio views';
+    const navLabel = 'Studio views';
     await expect(page.getByText('SYNTAXSTEP', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play Audio' })).toBeVisible();
     await expect(page.locator('canvas').first()).toBeVisible();
@@ -46,7 +46,7 @@ for (const vp of VIEWPORTS) {
     }
 
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Sequencer' }).click();
-    await expect(page.getByRole('heading', { name: '6-Channel Algorithmic Matrix' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '10-Channel Drum Kit & Synth Matrix' })).toBeVisible();
     await checkNoHorizontalOverflow('Sequencer');
 
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Synthesis' }).click();

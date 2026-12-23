@@ -13,28 +13,27 @@ import { getArrangement, sectionAt } from './arrangement';
 import { dispatchChannelVoice } from './voiceDispatch';
 import { VoiceContext, triggerMicroDust } from './voices';
 import { ALL_CHANNELS } from '../data/constants';
+import { EngineEventBridge } from './engineEvents';
 
 export class SyntaxstepAudioEngine {
   private ctx: AudioContext | null = null;
   private graph: MasterAudioGraph | null = null;
   private mediaRecorder: MediaRecorder | null = null;
   private recordedChunks: Blob[] = [];
-
   private whiteBuffer: AudioBuffer | null = null;
   private pinkBuffer: AudioBuffer | null = null;
   private impulseBuffer: AudioBuffer | null = null;
   private bytebeatCache = new Map<string, AudioBuffer>();
-
   private patch: StudioPatch;
   private rng: SeededRNG;
   private lastSeed: string;
-
   private isPlaying = false;
   private trackPlaying = false;
   private currentStep = 0;
   /** 16th steps since the song began, across pattern repeats */
   private songStep = 0;
-  private jumpListener: ((e: Event) => void) | null = null;
+  private eventBridge: EngineEventBridge;
+  private previousBassFrequency = 0;
   private activeVisualStep = -1;
   private nextNoteTime = 0;
   private timerId: number | null = null;
@@ -46,18 +45,15 @@ export class SyntaxstepAudioEngine {
   private cachedExtCtx: ExtendedVoiceContext | null = null;
   private lastLeadFreq = 0;
   private arpStepCounter = 0;
-
   private modX = 0.5;
   private modY = 0.5;
   private modActive = false;
-
   private analysisBuffers: AnalysisBuffers;
   private pulses: PulseState = {
     sub: 0, click: 0, tone: 0, noise: 0, grain: 0, byte: 0, lastRatio: 1,
   };
   private tonePanToggle = 1;
   private lastBitcrush = 16;
-
   private onStepChange?: (step: number) => void;
   private onRecordingComplete?: (url: string, mimeType: string) => void;
   private onTuringMutate?: (channel: ChannelId, step: number) => void;
@@ -66,13 +62,31 @@ export class SyntaxstepAudioEngine {
     this.patch = initialPatch;
     this.lastSeed = initialPatch.seed;
     this.rng = new SeededRNG(initialPatch.seed).fork('audio');
+    this.eventBridge = new EngineEventBridge({
+      onJump: (step) => {
+        this.songStep = step;
+        this.currentStep = step % this.patch.stepCount;
+        this.activeVisualStep = this.currentStep;
+        this.pendingSteps.length = 0;
+        this.drainedStepEvents.length = 0;
+        if (this.ctx && this.isPlaying) this.nextNoteTime = this.ctx.currentTime + 0.03;
+        this.onStepChange?.(this.activeVisualStep);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('syntaxstep-song', { detail: step }));
+        }
+      },
+      onSongStep: (step) => {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('syntaxstep-song', { detail: step }));
+        }
+      },
+    });
     this.analysisBuffers = {
       leftTime: new Float32Array(new ArrayBuffer(1024 * 4)),
       rightTime: new Float32Array(new ArrayBuffer(1024 * 4)),
       spectrum: new Uint8Array(new ArrayBuffer(256)),
     };
   }
-
   public setCallbacks(opts: {
     onStepChange?: (step: number) => void;
     onRecordingComplete?: (url: string, mimeType: string) => void;
@@ -82,7 +96,6 @@ export class SyntaxstepAudioEngine {
     this.onRecordingComplete = opts.onRecordingComplete;
     this.onTuringMutate = opts.onTuringMutate;
   }
-
   public getCurrentStep(): number {
     return this.activeVisualStep;
   }
@@ -94,20 +107,16 @@ export class SyntaxstepAudioEngine {
     this.drainedStepEvents = [];
     return out;
   }
-
   public getAudioTime(): number {
     return this.ctx?.currentTime ?? 0;
   }
-
   public setTrackPlaying(active: boolean): void {
     this.trackPlaying = active;
   }
-
   public getTrackRouting(): { ctx: AudioContext; dest: AudioNode } {
     const ctx = this.ensureContext();
     return { ctx, dest: this.graph!.limiter };
   }
-
   public injectPulse(ch: ChannelId, amount: number): void {
     const v = Math.min(1, Math.max(0, amount));
     const slot =
@@ -118,9 +127,9 @@ export class SyntaxstepAudioEngine {
               : ch;
     if (v > this.pulses[slot]) this.pulses[slot] = v;
   }
-
   public resetSeed(seed: string): void {
     this.lastSeed = seed;
+    this.previousBassFrequency = 0;
     this.rng = new SeededRNG(seed).fork('audio');
     if (this.ctx) {
       const nb = buildNoiseBuffers(this.ctx, seed);
@@ -133,7 +142,6 @@ export class SyntaxstepAudioEngine {
       this.bytebeatCache.clear();
     }
   }
-
   public updatePatch(patch: StudioPatch): void {
     const seedChanged = patch.seed !== this.lastSeed;
     this.patch = patch;
@@ -141,18 +149,15 @@ export class SyntaxstepAudioEngine {
     this.syncMasterFx();
     this.syncDrone();
   }
-
   public setPointerMod(active: boolean, x: number, y: number): void {
     this.modActive = active;
     this.modX = Math.max(0, Math.min(1, x));
     this.modY = Math.max(0, Math.min(1, y));
   }
-
   public getAudioStream(): MediaStream | null {
     this.ensureContext();
     return this.graph?.recordDest.stream ?? null;
   }
-
   private ensureContext(): AudioContext {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -177,11 +182,9 @@ export class SyntaxstepAudioEngine {
 
     return ctx;
   }
-
   private getBytebeatBuffer(formula: number, clockHz: number, bits: number): AudioBuffer | null {
     return getCachedBytebeatBuffer(this.ctx, this.patch.seed, formula, clockHz, bits, this.bytebeatCache);
   }
-
   private syncMasterFx(): void {
     if (!this.ctx || !this.graph) return;
     const now = this.ctx.currentTime;
@@ -201,7 +204,6 @@ export class SyntaxstepAudioEngine {
     g.delayWet.gain.setTargetAtTime(fx.delayMix, now, 0.03);
     g.reverbWet.gain.setTargetAtTime(fx.reverbMix, now, 0.03);
   }
-
   private syncDrone(): void {
     if (!this.ctx || !this.graph) return;
     const now = this.ctx.currentTime;
@@ -211,17 +213,11 @@ export class SyntaxstepAudioEngine {
     this.graph.droneOscL.frequency.setTargetAtTime(Math.max(24, freqHz), now, 0.04);
     this.graph.droneOscR.frequency.setTargetAtTime(Math.max(24, freqHz + detuneHz), now, 0.04);
   }
-
   public start(resetToStart = false): void {
     const ctx = this.ensureContext();
-    if (!this.jumpListener && typeof window !== 'undefined') {
-      this.jumpListener = (e) => {
-        this.songStep = (e as CustomEvent<number>).detail;
-        this.currentStep = this.songStep % this.patch.stepCount;
-      };
-      window.addEventListener('syntaxstep-jump', this.jumpListener);
-    }
     if (resetToStart) {
+      this.eventBridge.invalidate();
+      this.previousBassFrequency = 0;
       this.songStep = 0; this.currentStep = 0; this.activeVisualStep = 0;
       this.rng = new SeededRNG(this.patch.seed).fork('audio');
       this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
@@ -244,21 +240,18 @@ export class SyntaxstepAudioEngine {
     this.timerId = window.setInterval(() => this.scheduler(), 25);
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
-
   public pause(): void { const step = this.currentStep; const song = this.songStep; this.stop(); this.songStep = song; this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
-
   public stop(): void {
+    this.eventBridge.invalidate();
     this.isPlaying = false; this.songStep = 0; this.currentStep = 0;
     if (this.timerId !== null) { clearInterval(this.timerId); this.timerId = null; }
     if (this.dustTimerId !== null) { clearInterval(this.dustTimerId); this.dustTimerId = null; }
     this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
     this.activeVisualStep = -1; this.syncDrone(); this.onStepChange?.(-1);
   }
-
   public getIsPlaying(): boolean {
     return this.isPlaying;
   }
-
   public toggleRecording(): boolean {
     if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
       this.mediaRecorder.stop();
@@ -294,7 +287,6 @@ export class SyntaxstepAudioEngine {
       return false;
     }
   }
-
   private makeVoiceContext(): VoiceContext | null {
     if (!this.ctx || !this.graph) return null;
     const g = this.graph;
@@ -317,7 +309,6 @@ export class SyntaxstepAudioEngine {
     }
     return this.cachedVoiceCtx;
   }
-
   private makeExtendedContext(): ExtendedVoiceContext | null {
     if (!this.ctx || !this.graph) return null;
     if (!this.cachedExtCtx) {
@@ -327,6 +318,8 @@ export class SyntaxstepAudioEngine {
         modActive: this.modActive, modX: this.modX, modY: this.modY,
         lastLeadFreq: this.lastLeadFreq,
         setLastLeadFreq: (f) => { this.lastLeadFreq = f; },
+        getPreviousBassFrequency: () => this.previousBassFrequency,
+        setPreviousBassFrequency: (f) => { this.previousBassFrequency = f; },
         arpStepCounter: this.arpStepCounter,
         nextArpStep: () => this.arpStepCounter++,
         onPulse: (ch, time, amount, ratio = 1) => {
@@ -348,7 +341,6 @@ export class SyntaxstepAudioEngine {
     }
     return this.cachedExtCtx;
   }
-
   public audition(channel: ChannelId, ratioIndex = 0): void {
     const ctx = this.ensureContext();
     const vc = this.makeVoiceContext();
@@ -356,7 +348,6 @@ export class SyntaxstepAudioEngine {
     if (!vc || !evc) return;
     dispatchChannelVoice(vc, evc, channel, ctx.currentTime + 0.005, 0.9, ratioIndex);
   }
-
   private scheduleDustGrain(): void {
     if (!this.isPlaying || !this.ctx || !this.patch.synth.drone.enabled) return;
     if (!this.rng.chance(this.patch.synth.drone.dustRate)) return;
@@ -364,14 +355,12 @@ export class SyntaxstepAudioEngine {
     if (!vc) return;
     triggerMicroDust(vc, this.ctx.currentTime + this.rng.next() * 0.09, 0.14 + this.rng.next() * 0.18);
   }
-
   private isChannelAudible(channel: ChannelId): boolean {
     const synth = this.patch.synth;
     const anySolo = ALL_CHANNELS.some((ch) => synth[ch]?.solo);
     const voice = synth[channel];
     return voice ? (anySolo ? voice.solo : !voice.muted) : false;
   }
-
   private scheduler(): void {
     if (!this.ctx || !this.isPlaying) return;
     const lookahead = 0.1;
@@ -391,10 +380,11 @@ export class SyntaxstepAudioEngine {
       }
 
       this.scheduleStep(step, playTime, secondsPer16th);
-      if (typeof window !== 'undefined') {
-        const at = this.songStep;
-        setTimeout(() => this.isPlaying && window.dispatchEvent(new CustomEvent('syntaxstep-song', { detail: at })), Math.max(0, (playTime - this.ctx.currentTime) * 1000));
-      }
+      this.eventBridge.scheduleSongStep(
+        this.songStep,
+        Math.max(0, (playTime - this.ctx.currentTime) * 1000),
+        () => this.isPlaying
+      );
       this.songStep++;
       if (this.pendingSteps.length < 10_000) this.pendingSteps.push({ time: playTime, step });
 
@@ -402,7 +392,6 @@ export class SyntaxstepAudioEngine {
       this.currentStep = (this.currentStep + 1) % stepCount;
     }
   }
-
   private scheduleStep(step: number, time: number, stepDur: number): void {
     const vc = this.makeVoiceContext();
     const evc = this.makeExtendedContext();
@@ -427,7 +416,6 @@ export class SyntaxstepAudioEngine {
       }
     }
   }
-
   private drainScheduledEvents(): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -462,7 +450,6 @@ export class SyntaxstepAudioEngine {
     }
     this.pendingPulses.length = writeIdx;
   }
-
   public sampleFrame(dtScale = 1): AudioFrameData {
     this.drainScheduledEvents();
     return computeAudioFrame(
@@ -475,13 +462,9 @@ export class SyntaxstepAudioEngine {
       dtScale
     );
   }
-
   public dispose(): void {
     this.stop();
-    if (this.jumpListener && typeof window !== 'undefined') {
-      window.removeEventListener('syntaxstep-jump', this.jumpListener);
-      this.jumpListener = null;
-    }
+    this.eventBridge.dispose();
     this.cachedVoiceCtx = null;
     this.cachedExtCtx = null;
     try {
