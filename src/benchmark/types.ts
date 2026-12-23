@@ -2,18 +2,20 @@ import type { AudioMeteringReport } from '../audio/processing/metering';
 
 export type ScoreDimension =
   | 'groove'
+  | 'arrangement'
   | 'harmony'
   | 'melody'
-  | 'arrangement'
+  | 'transitions'
   | 'genreIdentity'
   | 'soundDesign'
   | 'production';
 
 export const SCORE_DIMENSIONS: ScoreDimension[] = [
   'groove',
+  'arrangement',
   'harmony',
   'melody',
-  'arrangement',
+  'transitions',
   'genreIdentity',
   'soundDesign',
   'production',
@@ -144,6 +146,7 @@ export interface BlindAbVerdict {
 export interface GenreScoreSummary {
   genreId: string;
   count: number;
+  uniqueSeedCount: number;
   seedsAtOrAbove3_5: number;
   medians: Record<ScoreDimension, number>;
 }

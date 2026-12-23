@@ -19,22 +19,24 @@ for (const spec of seeds) {
   const song = JSON.parse(readFileSync(planPath, 'utf8')) as FullSongBundle;
   musicalReports.push(analyzeMusicalDiagnostics(song));
 
-  const barSec = (60 / song.timeline.bpm) * song.timeline.meter.beatsPerBar;
+  const secondsPerBar = (60 / song.timeline.bpm) * song.timeline.meter.beatsPerBar;
   const rendered = renderTimelineOffline(song.timeline, {
-    sampleRate: 24000,
-    maxDurationSec: barSec * 4,
-    tailSec: 0.6,
+    sampleRate: corpus.conditions.sampleRate,
+    maxDurationSec: secondsPerBar * corpus.conditions.excerptBars,
+    tailSec: 1.0,
     seed: spec.seed,
   });
   audioReports.push({
     genreId: spec.genreId,
     seed: spec.seed,
-    report: evaluateAudioQuality(rendered.left, rendered.right, rendered.sampleRate),
+    report: evaluateAudioQuality(rendered.left, rendered.right, rendered.sampleRate, {
+      maxTruePeakDbtp: corpus.conditions.truePeakCeilingDbtp,
+    }),
   });
 }
 
 const gates = evaluateReleaseGates({
-  audioReports: audioReports.map((a) => a.report),
+  audioReports: audioReports.map((entry) => entry.report),
 });
 
 const outPath = join(runDir, 'analysis.json');

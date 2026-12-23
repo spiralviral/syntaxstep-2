@@ -15,6 +15,7 @@ const DIMENSION_LABELS: Record<ScoreDimension, string> = {
   harmony: 'Harmony',
   melody: 'Melody',
   arrangement: 'Arrangement',
+  transitions: 'Transitions',
   genreIdentity: 'Genre identity',
   soundDesign: 'Sound design',
   production: 'Production',
@@ -78,7 +79,7 @@ export const ComparisonAssessment: React.FC<ComparisonAssessmentProps> = ({
         </span>
       </div>
 
-      {/* 7-dimension Phase 6 rubric */}
+      {/* 8-dimension listening rubric */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse font-mono text-xs text-[#ffffff]">
           <thead>

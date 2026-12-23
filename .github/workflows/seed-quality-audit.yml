@@ -1,0 +1,52 @@
+name: Seed quality audit
+
+on:
+  push:
+    branches:
+      - audit/seed-quality-run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seed-quality-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate-and-analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BENCHMARK_RUN_ID: syntaxstep-current-${{ github.sha }}
+      GIT_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run benchmark:generate
+      - run: npm run benchmark:render -- "${BENCHMARK_RUN_ID}"
+      - run: npm run benchmark:analyze -- "${BENCHMARK_RUN_ID}"
+      - run: npm run benchmark:scorecard -- "${BENCHMARK_RUN_ID}"
+      - run: npm run benchmark:report -- "${BENCHMARK_RUN_ID}"
+      - run: npx tsx scripts/seed-quality/summarize.ts "${BENCHMARK_RUN_ID}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syntaxstep-seed-quality-${{ github.sha }}
+          path: benchmark-output/${{ env.BENCHMARK_RUN_ID }}
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syntaxstep-seed-quality-summary-${{ github.sha }}
+          path: |
+            benchmark-output/${{ env.BENCHMARK_RUN_ID }}/summary.json
+            benchmark-output/${{ env.BENCHMARK_RUN_ID }}/summary.md
+            benchmark-output/${{ env.BENCHMARK_RUN_ID }}/analysis.json
+            benchmark-output/${{ env.BENCHMARK_RUN_ID }}/manifest.json
+            benchmark-output/${{ env.BENCHMARK_RUN_ID }}/scorecard.csv
+            benchmark-output/${{ env.BENCHMARK_RUN_ID }}/report.html
+          if-no-files-found: error
+          retention-days: 14
