@@ -293,5 +293,4 @@ class FakeComposition implements TransportCompositionPort {
   assert.equal(transport.getSnapshot().sourceMode, 'synth');
 }
 
-process.stdout.write('Transport controller transition tests passed.\
-');
+process.stdout.write('Transport controller transition tests passed.\\n');
