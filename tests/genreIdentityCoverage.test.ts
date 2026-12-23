@@ -11,7 +11,7 @@ import { SeededRNG } from '../src/utils/prng';
 
 const genreIds = listCompositionGenreIds();
 assert.equal(genreIds.length, 35, 'The catalogue must contain 35 musical identities.');
-assert.equal(new Set(genreIds).size, 34, 'Genre IDs must be unique.');
+assert.equal(new Set(genreIds).size, 35, 'Genre IDs must be unique.');
 assert.equal(GENRE_PROFILES.length, 35);
 assert.equal(GENRE_PRESETS.length, 350);
 
