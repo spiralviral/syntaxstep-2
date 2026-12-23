@@ -6,17 +6,20 @@
     "maxDcOffset": 0.01,
     "minIntegratedLufs": -42,
     "minStereoCorrelation": 0.05,
-    "maxMonoLossDb": 6.0,
+    "maxMonoLossDb": 6,
     "maxNonFiniteSamples": 0
   },
   "humanReleaseTargets": {
     "minSeedsAtOrAbove3_5PerGenre": 16,
-    "minMedianGroove": 4.0,
-    "minMedianHarmony": 4.0,
-    "minMedianMelody": 4.0,
-    "minMedianGenreIdentity": 4.0,
+    "minMedianGroove": 4,
+    "minMedianHarmony": 4,
+    "minMedianMelody": 4,
+    "minMedianGenreIdentity": 4,
     "minDistinctSeedIdeasPerGenre": 16,
     "minFullArrangementsDevelopedPerGenre": 2,
-    "minBlindAbWinRate": 0.6
+    "minBlindAbWinRate": 0.6,
+    "minMedianArrangement": 4,
+    "minMedianTransitions": 4,
+    "minMedianSoundDesign": 4
   }
-}
+}\n
