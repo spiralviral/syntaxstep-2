@@ -68,9 +68,25 @@ export default function App() {
   }, []);
 
   const composition = useGeneratedComposition({ audioEngine: engineRef.current!, patch, bpmLocked });
-  const track = useTrackController({\n    engineRef,\n    compositionPlayerRef: composition.playerRef,\n    initialSourceMode: 'composition',\n  });
+  const track = useTrackController({
+    engineRef,
+    compositionPlayerRef: composition.playerRef,
+    initialSourceMode: 'composition',
+  });
 
-  useEffect(() => {\n    const generated = composition.state.info;\n    if (composition.state.status !== 'ready' || !generated || bpmLocked) return;\n    if (patch.bpm !== generated.bpm) {\n      setPatch((previous) => ({ ...previous, bpm: generated.bpm }));\n    }\n  }, [composition.state.status, composition.state.info?.bpm, bpmLocked, patch.bpm, setPatch]);\n\n  const visualAudioPlayer = track.sourceMode === 'composition'\n    ? composition.playerRef.current!\n    : track.trackPlayerRef.current!;\n\n  const allPresets = useMemo(
+  useEffect(() => {
+    const generated = composition.state.info;
+    if (composition.state.status !== 'ready' || !generated || bpmLocked) return;
+    if (patch.bpm !== generated.bpm) {
+      setPatch((previous) => ({ ...previous, bpm: generated.bpm }));
+    }
+  }, [composition.state.status, composition.state.info?.bpm, bpmLocked, patch.bpm, setPatch]);
+
+  const visualAudioPlayer = track.sourceMode === 'composition'
+    ? composition.playerRef.current!
+    : track.trackPlayerRef.current!;
+
+  const allPresets = useMemo(
     () => [...BUILTIN_PRESETS, ...customPresets],
     [customPresets]
   );
@@ -246,7 +262,7 @@ export default function App() {
           })}
         </nav>
 
-                <ProjectToolbar
+        <ProjectToolbar
           folderName={outputFolder.folderName}
           supportsFolderPicker={outputFolder.supportsFolderPicker}
           onChooseFolder={outputFolder.chooseFolder}
@@ -365,6 +381,10 @@ export default function App() {
                 onPatchChange={handlePatchChange}
                 onVisualChange={handleVisualChange}
                 isTrackPlaying={track.isTrackPlaying}
+                isCompositionPlaying={track.isCompositionPlaying}
+                compositionPositionSec={track.compositionPositionSec}
+                composition={composition.state}
+                onSeekComposition={track.handleSeekComposition}
                 isAnalyzing={track.isAnalyzing}
                 analysisProgress={track.analysisProgress}
                 analysisStage={track.analysisStage}
@@ -412,9 +432,9 @@ export default function App() {
           <div className="pt-5 space-y-6">
             <CanvasStage
               audioEngine={engineRef.current!}
-              trackPlayer={track.trackPlayerRef.current!}
+              trackPlayer={visualAudioPlayer}
               sourceMode={track.sourceMode}
-              trackDurationSec={track.trackAnalysis?.durationSec}
+              trackDurationSec={track.sourceMode === 'composition' ? composition.state.info?.durationSec : track.trackAnalysis?.durationSec}
               patch={patch}
               currentStep={currentStep}
               isPlaying={track.isPlaying || track.isTrackPlaying}
