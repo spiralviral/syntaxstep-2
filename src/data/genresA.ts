@@ -138,13 +138,13 @@ export const GENRES_A: GenreProfile[] = [
     titles: ['Reese Reactor', 'Biomech Roller', 'Razor Snare', 'Viper Neuro', 'Cyber Vault', 'Phase Shred', 'Iron Sine', 'Titanium Break', 'Acid Neuron', 'Apex Pressure'],
   },
   {
-    id: 'glitchcore', label: 'Glitchcore', family: 'Fast Break & IDM', note: 'Hyper-ratchet bytebeat chaos',
-    bpmRange: [152, 192], swingRange: [0, 12], stepCount: 32,
-    kits: ['404', 'synth', '808'], ratios: SYNTAX,
+    id: 'breakcore', label: 'Breakcore', family: 'Fast Break & IDM', note: 'Chopped breakbeats, frantic edits & rave pressure',
+    bpmRange: [160, 190], swingRange: [0, 8], stepCount: 32,
+    kits: ['break', '404', 'hard'], ratios: SYNTAX,
     percModes: ['cowbell', 'stab', 'tom'], leadWaves: ['sawtooth', 'triangle'], arpWaves: ['square', 'sawtooth'], arpDirs: ['random', 'up'], sfxModes: ['laser', 'siren', 'down'],
     visuals: ['barcode', 'automata', 'sandpile', 'living_network'],
     skeleton: { kick: [0, 3, 8, 11, 14], snare: [4, 7, 12, 15], hat: [0, 1, 2, 4, 5, 8, 9, 10, 12, 13, 14, 15], noise: [2, 6, 10, 14], perc: [1, 5, 9, 13], lead: [0, 3, 7, 11, 14], arp: [0, 2, 5, 7, 10, 12, 15], sfx: [3, 9, 15], grain: [0, 4, 8, 12], byte: [2, 6, 9, 13, 15] },
     voice: { subHz: [42, 60], subDecay: [80, 220], subDrop: [68, 130], subDrive: [0.55, 0.9], hatRate: 0.85, percHz: [480, 1600], leadHz: [523, 1320], leadGlide: [10, 50], leadCut: [3200, 9000], leadLevel: 0.3, arpHz: [330, 880], arpRate: 4, arpCut: [2800, 8200], arpLevel: 0.3, sfxLevel: 0.36, grainLevel: 0.38, byteLevel: 0.42, droneLevel: 0.08, bitcrush: [4, 9], delayMix: 0.24, reverbMix: 0.14, mutation: 18, hatRatchetProb: 0.65 },
-    titles: ['Buffer Panic', 'Hyperpop Crush', 'Data Mosh 178', 'Pixel Bleed', 'Bitrate Melt', 'Corrupt File', 'Overclock Toy', 'Glass Shards', '404 Error Beat', 'Stutter Nova'],
+    titles: ['Amen Collapse', 'Rave Autopsy', 'Break Surgery', 'Tape Shrapnel', 'Jungle Fever Dream', 'Velocity Error', 'Cut Rate', 'Drum Debris', 'Subsonic Panic', 'Fracture Loop'],
   },
 ];
