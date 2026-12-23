@@ -107,7 +107,11 @@ export function generatePitchedComposition(
 
   const compProfile = getCompositionProfile(genreId);
   const harmProfile = getHarmonicProfile(genreId);
-  const ctx = createMusicalContext(compProfile, seed, {\n    meter,\n    bpmLocked: opts?.bpm !== undefined,\n    lockedBpm: opts?.bpm,\n  });
+  const ctx = createMusicalContext(compProfile, seed, {
+    meter,
+    bpmLocked: opts?.bpm !== undefined,
+    lockedBpm: opts?.bpm,
+  });
   const streams = createSeedStreams(seed);
 
   const groove = generateGrooveBlueprint(genreId, seed, { barsPerPhrase: totalBars, meter });
