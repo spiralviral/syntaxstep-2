@@ -2,7 +2,7 @@ import type { TrackAnalysis, TrackReactiveSettings, StudioPatch } from '../types
 import { validateStudioPatch } from './validateStudioPatch';
 
 export const SCHEMATA_FORMAT = 'schemata-project';
-export const SCHEMATA_VERSION = 2;
+export const SCHEMATA_VERSION = 3;
 
 const FLOAT_FIELDS = [
   'waveformPeaks',
@@ -35,7 +35,7 @@ export interface RestoredTrackAsset {
 
 export interface SchemataProject {
   format: typeof SCHEMATA_FORMAT;
-  version: 1 | typeof SCHEMATA_VERSION;
+  version: 1 | 2 | typeof SCHEMATA_VERSION;
   savedAt: string;
   project: {
     patch: StudioPatch;
@@ -207,8 +207,8 @@ export function parseSchemataProject(source: string): SchemataProject {
   if (parsed.format !== SCHEMATA_FORMAT) {
     throw new Error('This file is not a Schemata project (.schemata).');
   }
-  // Version 1 projects remain readable; version 2 adds portable audio and analysis.
-  if (parsed.version !== 1 && parsed.version !== SCHEMATA_VERSION) {
+  // Versions 1 and 2 remain readable; version 3 supports optional canonical CompositionPlan.
+  if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== SCHEMATA_VERSION) {
     throw new Error(`Unsupported Schemata project version: ${String(parsed.version)}.`);
   }
 

@@ -1,6 +1,7 @@
 import type { ChannelId, StudioPatch } from '../types';
 import { VISUAL_STYLES } from '../visuals/catalog';
 import { INSTRUMENTS } from '../audio/instruments';
+import { validateCompositionPlan } from '../composer/validate';
 
 const CORE_CHANNELS: ChannelId[] = ['sub', 'click', 'tone', 'noise', 'grain', 'byte'];
 const EXTENDED_CHANNELS: ChannelId[] = ['perc', 'lead', 'arp', 'sfx'];
@@ -255,6 +256,12 @@ export function validateStudioPatch(value: unknown, path = 'patch'): asserts val
 
   if (patch.arrangement !== undefined) validateArrangement(patch.arrangement, `${path}.arrangement`);
   if (patch.channelFx !== undefined) validateChannelFx(patch.channelFx, `${path}.channelFx`);
+  if (patch.compositionPlan !== undefined) {
+    const report = validateCompositionPlan(patch.compositionPlan);
+    if (!report.valid) {
+      throw new Error(`${path}.compositionPlan is invalid: ${report.errors[0]?.message ?? 'unknown error'}`);
+    }
+  }
 
   const exportConfig = record(patch.exportConfig, `${path}.exportConfig`);
   if (!['1080p', '2k', '4k'].includes(String(exportConfig.resolution))) {

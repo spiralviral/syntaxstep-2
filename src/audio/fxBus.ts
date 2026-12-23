@@ -1,5 +1,6 @@
 import { makeDriveCurve } from './dsp';
 import type { ChannelId, StudioPatch } from '../types';
+import { SeededRNG } from '../utils/prng';
 
 export interface ChannelFx {
   tune: number; attack: number; decay: number; // instrument lanes only
@@ -21,17 +22,42 @@ export const getFx = (patch: StudioPatch, ch: ChannelId): ChannelFx =>
 type Bus = { input: GainNode; filter: BiquadFilterNode; shaper: WaveShaperNode; chorus: GainNode; send: GainNode; wet: GainNode; pan: StereoPannerNode; echo: DelayNode; drive: number };
 const buses = new WeakMap<AudioNode, Map<ChannelId, Bus>>();
 const reverbs = new WeakMap<AudioNode, ConvolverNode>();
-const rooms = new WeakMap<BaseAudioContext, AudioBuffer>();
+const rooms = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
 
-function room(ctx: BaseAudioContext) {
-  let ir = rooms.get(ctx);
+/** Deterministic stereo room impulse keyed by seed so identical compositions render identically. */
+export function generateDeterministicRoomImpulse(
+  sampleRate: number,
+  seed: string,
+  durationSec = 2.0,
+  decayPower = 3.0
+): { left: Float32Array; right: Float32Array } {
+  const length = Math.max(1, Math.round(sampleRate * durationSec));
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  const rngL = new SeededRNG(`${seed}:reverb:L`);
+  const rngR = new SeededRNG(`${seed}:reverb:R`);
+  for (let i = 0; i < length; i++) {
+    const env = Math.pow(1 - i / length, decayPower);
+    left[i] = (rngL.next() * 2 - 1) * env;
+    right[i] = (rngR.next() * 2 - 1) * env;
+  }
+  return { left, right };
+}
+
+function room(ctx: BaseAudioContext, seed: string): AudioBuffer {
+  let bySeed = rooms.get(ctx);
+  if (!bySeed) {
+    bySeed = new Map();
+    rooms.set(ctx, bySeed);
+  }
+  const key = seed.trim() || 'syntaxstep';
+  let ir = bySeed.get(key);
   if (!ir) {
-    ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = ir.getChannelData(c);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
-    }
-    rooms.set(ctx, ir);
+    const data = generateDeterministicRoomImpulse(ctx.sampleRate, key, 2.0, 3.0);
+    ir = ctx.createBuffer(2, data.left.length, ctx.sampleRate);
+    ir.getChannelData(0).set(data.left);
+    ir.getChannelData(1).set(data.right);
+    bySeed.set(key, ir);
   }
   return ir;
 }
@@ -56,11 +82,11 @@ export function channelInput(ctx: AudioContext, dest: AudioNode, patch: StudioPa
     pan.connect(send).connect(echo).connect(dest);
     feedback.gain.value = 0.35;
     echo.connect(feedback).connect(echo);
-    // One shared reverb per output keeps CPU low across ten channels
+    // One shared deterministic reverb per output keeps CPU low across ten channels
     let verb = reverbs.get(dest);
     if (!verb) {
       verb = ctx.createConvolver();
-      verb.buffer = room(ctx);
+      verb.buffer = room(ctx, patch.seed || 'syntaxstep');
       verb.connect(dest);
       reverbs.set(dest, verb);
     }

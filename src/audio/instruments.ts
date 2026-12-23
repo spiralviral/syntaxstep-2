@@ -34,17 +34,48 @@ export const INSTRUMENTS: Record<string, Inst> = {
 };
 
 export function playInstrument(vc: ExtendedVoiceContext, inst: Inst, channel: ChannelId, baseHz: number, level: number, time: number, velocity: number, degree: number): void {
-  const { ctx, dest, patch, whiteBuffer, rng } = vc;
-  const ratios = patch.intervalRatios;
+  const ratios = vc.patch.intervalRatios;
   const n = ratios.length - 1;
-  // Chords stack scale thirds, so they follow the preset's key
-  const notes = inst.chord ? [0, 2, 4].map((k) => ratios[(degree + k) % n] * (degree + k >= n ? 2 : 1)) : [ratios[degree % ratios.length] || 1];
+  // Legacy ratio-based chords stack scale thirds so older presets keep exact behavior
+  const notes = inst.chord
+    ? [0, 2, 4].map((k) => ratios[(degree + k) % n] * (degree + k >= n ? 2 : 1))
+    : [ratios[degree % ratios.length] || 1];
+  const freqsHz = notes.map((ratio) => Math.min(9000, baseHz * ratio));
+  renderInstrumentFreqs(vc, inst, channel, freqsHz, level, time, velocity);
+}
+
+/** Explicit-frequency instrument playback supporting true polyphonic chord voicings. */
+export function playInstrumentPitches(
+  vc: ExtendedVoiceContext,
+  inst: Inst,
+  channel: ChannelId,
+  freqsHz: number[],
+  level: number,
+  time: number,
+  velocity: number,
+  durationSec?: number
+): void {
+  const safeFreqs = freqsHz.length > 0 ? freqsHz.map((f) => Math.max(20, Math.min(9000, f))) : [440];
+  const shaped = durationSec !== undefined ? { ...inst, d: Math.max(0.04, durationSec) } : inst;
+  renderInstrumentFreqs(vc, shaped, channel, safeFreqs, level, time, velocity);
+}
+
+function renderInstrumentFreqs(
+  vc: ExtendedVoiceContext,
+  inst: Inst,
+  channel: ChannelId,
+  freqsHz: number[],
+  level: number,
+  time: number,
+  velocity: number
+): void {
+  const { ctx, dest, whiteBuffer, rng } = vc;
   const a = inst.a ?? 0.004;
   const end = time + a + inst.d;
 
   const amp = ctx.createGain();
   amp.gain.setValueAtTime(0.0001, time);
-  amp.gain.linearRampToValueAtTime((velocity * level * inst.gain * 2.4) / Math.sqrt(notes.length), time + a);
+  amp.gain.linearRampToValueAtTime((velocity * level * inst.gain * 2.4) / Math.sqrt(freqsHz.length), time + a);
   amp.gain.exponentialRampToValueAtTime(0.0001, end);
   let input: AudioNode = amp;
   if (inst.cut) {
@@ -64,9 +95,9 @@ export function playInstrument(vc: ExtendedVoiceContext, inst: Inst, channel: Ch
   }
   amp.connect(dest);
   const start = (node: OscillatorNode) => { node.start(time); node.stop(end + 0.02); };
-  for (const ratio of notes)
+  for (const baseFreq of freqsHz)
     for (const [type, mult, detune = 0] of inst.osc ?? []) {
-      const freq = Math.min(9000, baseHz * ratio * mult);
+      const freq = Math.min(9000, baseFreq * mult);
       const o = ctx.createOscillator();
       o.type = type;
       o.detune.value = detune + (rng.next() - 0.5) * 5;

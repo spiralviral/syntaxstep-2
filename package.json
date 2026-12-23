@@ -19,14 +19,19 @@
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
     "typecheck:strict": "tsc -p tsconfig.strict.json --noEmit",
-    "test": "tsx tests/tempoMapMode.test.ts && tsx tests/beatSyncAndExport.test.ts && tsx tests/exportReplay.test.ts && tsx tests/schemataProject.test.ts && tsx tests/genrePresets.test.ts && tsx tests/transportController.test.ts && tsx tests/bassGlideState.test.ts && tsx tests/engineEvents.test.ts && tsx tests/patchValidation.test.ts && tsx tests/trackAnalyzer.test.ts",
+    "test": "tsx tests/tempoMapMode.test.ts && tsx tests/beatSyncAndExport.test.ts && tsx tests/exportReplay.test.ts && tsx tests/schemataProject.test.ts && tsx tests/composerArchitecture.test.ts && tsx tests/grooveEngine.test.ts && tsx tests/harmonyMelodyEngine.test.ts && tsx tests/arrangementEngine.test.ts && tsx tests/productionEngine.test.ts && tsx tests/seedQualityLab.test.ts && tsx tests/seedPreviewPlayback.test.ts && tsx tests/comparisonTransport.test.ts && tsx tests/audioAssetStore.test.ts && tsx tests/waveformAnalyzer.test.ts && tsx tests/blindAssignment.test.ts && tsx tests/listeningHistory.test.ts && tsx tests/comparisonScoring.test.ts && tsx tests/genrePresets.test.ts && tsx tests/transportController.test.ts && tsx tests/bassGlideState.test.ts && tsx tests/engineEvents.test.ts && tsx tests/patchValidation.test.ts && tsx tests/trackAnalyzer.test.ts",
     "check:lines": "node scripts/check-line-count.mjs",
     "check:vintage-build": "node scripts/check-vintage-build.mjs",
     "check:offline-build": "node scripts/check-offline-build.mjs",
     "dev:vintage": "vite --port=3010 --strictPort --host=127.0.0.1",
     "test:e2e": "playwright test",
     "prebuild": "node scripts/ensure-native-bundler.mjs",
-    "smoke:desktop": "node scripts/smoke-desktop.mjs"
+    "smoke:desktop": "node scripts/smoke-desktop.mjs",
+    "benchmark:generate": "tsx scripts/seed-quality/generate.ts",
+    "benchmark:render": "tsx scripts/seed-quality/render.ts",
+    "benchmark:analyze": "tsx scripts/seed-quality/analyze.ts",
+    "benchmark:report": "tsx scripts/seed-quality/report.ts",
+    "benchmark:compare": "tsx scripts/seed-quality/compare.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

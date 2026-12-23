@@ -11,9 +11,11 @@ import { ReferencesView } from './components/ReferencesView';
 import { SequencerView } from './components/SequencerView';
 import { StageMatrixRack, StageSideRack } from './components/StageDeck';
 import { SynthesisView } from './components/SynthesisView';
+import { SeedComparisonView } from './components/SeedComparisonView';
 import { ProjectToolbar } from './components/ProjectToolbar';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
+import { audioOwnership } from './benchmark/playback/AudioOwnership';
 import {
   BUILTIN_PRESETS,
   applySeedToPatch,
@@ -34,6 +36,7 @@ const NAV_ITEMS: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
   { id: 'sequencer', label: 'Sequencer' },
   { id: 'synthesis', label: 'Synthesis' },
+  { id: 'compare', label: 'Compare' },
   { id: 'references', label: 'References' },
 ];
 
@@ -113,6 +116,20 @@ export default function App() {
   useEffect(() => {
     return () => engineRef.current?.dispose();
   }, []);
+
+  useEffect(() => {
+    return audioOwnership.register('studio', () => {
+      track.pausePlayback();
+    });
+  }, [track.pausePlayback]);
+
+  useEffect(() => {
+    if (track.isPlaying || track.isTrackPlaying) {
+      audioOwnership.claim('studio');
+    } else if (audioOwnership.getOwner() === 'studio') {
+      audioOwnership.release('studio');
+    }
+  }, [track.isPlaying, track.isTrackPlaying]);
 
   const handlePatchChange = useCallback(
     (updater: (prev: StudioPatch) => StudioPatch) => setPatch((prev) => updater(prev)),
@@ -421,6 +438,8 @@ export default function App() {
             />
           </div>
         )}
+
+        {view === 'compare' && <SeedComparisonView />}
 
         {view === 'references' && <ReferencesView onLoadStudy={handleLoadStudy} />}
       </main>

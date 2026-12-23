@@ -13,11 +13,40 @@ export interface BassSpec {
 }
 
 export function triggerBass(vc: ExtendedVoiceContext, spec: BassSpec, time: number, velocity: number, ratioIndex: number): void {
-  const { ctx, dest, patch } = vc;
+  const { patch } = vc;
   const step = 15 / Math.max(40, Math.min(240, patch.bpm));
   const dur = step * spec.gate;
   const ratios = patch.intervalRatios;
   const freq = spec.rootHz * (ratios[ratioIndex % ratios.length] || 1);
+  renderBassFreq(vc, spec, time, velocity, freq, dur, ratioIndex);
+}
+
+/** Explicit-frequency bass trigger for Phase 3 harmony-aware compositions. */
+export function triggerBassPitch(
+  vc: ExtendedVoiceContext,
+  spec: BassSpec,
+  time: number,
+  velocity: number,
+  freqHz: number,
+  durationSec?: number
+): void {
+  const step = 15 / Math.max(40, Math.min(240, vc.patch.bpm));
+  const dur = Math.max(0.04, durationSec ?? step * spec.gate);
+  const freq = Math.max(24, Math.min(600, freqHz));
+  renderBassFreq(vc, spec, time, velocity, freq, dur, 0);
+}
+
+function renderBassFreq(
+  vc: ExtendedVoiceContext,
+  spec: BassSpec,
+  time: number,
+  velocity: number,
+  freq: number,
+  dur: number,
+  ratioIndex: number
+): void {
+  const { ctx, dest, patch } = vc;
+  const step = 15 / Math.max(40, Math.min(240, patch.bpm));
   const previous = vc.getPreviousBassFrequency();
   const from = spec.slide && previous ? previous : freq;
   vc.setPreviousBassFrequency(freq);

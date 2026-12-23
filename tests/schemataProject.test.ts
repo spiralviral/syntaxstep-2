@@ -30,7 +30,7 @@ const project = createSchemataProject({
 const source = serializeSchemataProject(project);
 const restored = parseSchemataProject(source);
 assert.equal(restored.format, 'schemata-project');
-assert.equal(restored.version, 2);
+assert.equal(restored.version, 3);
 assert.equal(restored.project.patch.id, patch.id);
 assert.equal(restored.project.patch.seed, patch.seed);
 assert.deepEqual(restored.project.patch.patterns, patch.patterns);
@@ -88,9 +88,13 @@ assert.throws(
 );
 
 
-const legacyProject = structuredClone(project);
-legacyProject.version = 1;
-assert.equal(parseSchemataProject(JSON.stringify(legacyProject)).version, 2, 'Version 1 projects remain readable.');
+const legacyV1Project = structuredClone(project);
+legacyV1Project.version = 1;
+assert.equal(parseSchemataProject(JSON.stringify(legacyV1Project)).version, 3, 'Version 1 projects remain readable and migrate to v3.');
+
+const legacyV2Project = structuredClone(project);
+legacyV2Project.version = 2;
+assert.equal(parseSchemataProject(JSON.stringify(legacyV2Project)).version, 3, 'Version 2 projects remain readable and migrate to v3.');
 
 const sampleAnalysis = {
   fileName: 'sample.wav',

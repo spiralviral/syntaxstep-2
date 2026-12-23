@@ -11,14 +11,9 @@
     ]
   },
   "include": [
-    "src/audio/beatTimeline.ts",
-    "src/audio/trackAnalysisCore.ts",
-    "src/audio/trackAnalyzer.ts",
-    "src/audio/trackKey.ts",
-    "src/audio/transportController.ts",
-    "src/audio/trackAnalysis.worker.ts",
-    "tests/trackAnalyzer.test.ts",
-    "tests/transportController.test.ts"
+    "src",
+    "tests",
+    "playwright.config.ts"
   ],
   "exclude": [
     "dist",

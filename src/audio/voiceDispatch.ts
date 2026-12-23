@@ -1,7 +1,9 @@
 import { ChannelId } from '../types';
 import { channelInput, getFx } from './fxBus';
-import { triggerBass } from './bass';
-import { INSTRUMENTS, playInstrument, triggerAltKit } from './instruments';
+import { triggerBass, triggerBassPitch } from './bass';
+import { INSTRUMENTS, playInstrument, playInstrumentPitches, triggerAltKit } from './instruments';
+import { triggerArpPitch, triggerLeadPitch } from './pitchedVoices';
+import { midiToHz } from '../composer/pitch';
 import {
   ExtendedVoiceContext,
   triggerArp,
@@ -96,3 +98,70 @@ export function dispatchChannelVoice(
       break;
   }
 }
+
+/**
+ * Pitch-aware playback entrypoint for Phase 3 compositions. Accepts one or more
+ * explicit MIDI pitches (preserving full chord voicings and note durations) and
+ * routes through the existing per-channel effects bus without discarding legacy
+ * ratio-based playback.
+ */
+export function dispatchPitchedEvent(
+  vc: VoiceContext,
+  evc: ExtendedVoiceContext,
+  channel: ChannelId,
+  time: number,
+  velocity: number,
+  pitchesMidi: number[],
+  durationSec: number,
+  instrumentOverride?: string,
+  cents = 0
+): void {
+  if (pitchesMidi.length === 0) return;
+  const input = channelInput(vc.ctx, vc.dest, vc.patch, channel);
+  const routedEvc = Object.assign(Object.create(evc), { dest: input }) as ExtendedVoiceContext;
+  const freqsHz = pitchesMidi.map((midi) => midiToHz(midi, cents));
+
+  if (channel === 'byte') {
+    const spec = vc.patch.synth.byte.bass ?? {
+      type: 'sub' as const,
+      rootHz: freqsHz[0],
+      gate: 2,
+      slide: false,
+      cutoff: 420,
+    };
+    triggerBassPitch(routedEvc, spec, time, velocity, freqsHz[0], durationSec);
+    return;
+  }
+
+  if (channel === 'perc' || channel === 'lead' || channel === 'arp' || channel === 'grain') {
+    const instKey = instrumentOverride ?? vc.patch.synth[channel].instrument;
+    const inst = instKey ? INSTRUMENTS[instKey] : undefined;
+    if (inst) {
+      const fx = getFx(vc.patch, channel);
+      const shaped = { ...inst, a: (inst.a ?? 0.004) * fx.attack, d: Math.max(0.05, durationSec * fx.decay) };
+      playInstrumentPitches(
+        routedEvc,
+        shaped,
+        channel,
+        freqsHz,
+        vc.patch.synth[channel].level,
+        time,
+        velocity,
+        durationSec
+      );
+      return;
+    }
+  }
+
+  if (channel === 'lead') {
+    triggerLeadPitch(routedEvc, time, velocity, freqsHz[0], durationSec);
+    return;
+  }
+  if (channel === 'arp') {
+    triggerArpPitch(routedEvc, time, velocity, freqsHz[0], durationSec);
+    return;
+  }
+
+  dispatchChannelVoice(vc, evc, channel, time, velocity, 0);
+}
+

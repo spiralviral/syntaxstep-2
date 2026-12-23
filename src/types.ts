@@ -21,7 +21,7 @@ export type ArpWave = 'sawtooth' | 'square' | 'triangle';
 export type ArpDirection = 'up' | 'down' | 'updown' | 'random';
 export type SfxMode = 'laser' | 'riser' | 'down' | 'siren' | 'subdrop';
 
-export type AppView = 'stage' | 'sequencer' | 'synthesis' | 'references';
+export type AppView = 'stage' | 'sequencer' | 'synthesis' | 'compare' | 'references';
 
 export type ResolutionTier = '1080p' | '2k' | '4k';
 
@@ -195,6 +195,8 @@ export interface StudioPatch {
   /** Song sections; undefined uses the genre's shape, [] loops the pattern */
   arrangement?: import('./audio/arrangement').Section[];
   channelFx?: Partial<Record<ChannelId, Partial<import('./audio/fxBus').ChannelFx>>>;
+  /** Optional versioned canonical composition plan (schemaVersion: 1, 96 PPQ). */
+  compositionPlan?: import('./composer/types').CompositionPlan;
   masterVolume: number;
   intervalRatios: number[];
   patterns: Record<ChannelId, StepCell[]>;

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "technicalGates": {
+    "maxClippingSamples": 0,
+    "maxTruePeakDbtp": -0.5,
+    "maxDcOffset": 0.01,
+    "minIntegratedLufs": -42,
+    "minStereoCorrelation": 0.05,
+    "maxMonoLossDb": 6.0,
+    "maxNonFiniteSamples": 0
+  },
+  "humanReleaseTargets": {
+    "minSeedsAtOrAbove3_5PerGenre": 16,
+    "minMedianGroove": 4.0,
+    "minMedianHarmony": 4.0,
+    "minMedianMelody": 4.0,
+    "minMedianGenreIdentity": 4.0,
+    "minDistinctSeedIdeasPerGenre": 16,
+    "minFullArrangementsDevelopedPerGenre": 2,
+    "minBlindAbWinRate": 0.6
+  }
+}

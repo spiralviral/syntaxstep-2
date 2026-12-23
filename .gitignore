@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+benchmark-output/*
+!benchmark-output/.gitkeep
+
