@@ -79,7 +79,7 @@ export interface NoiseBuffers {
   impulse: AudioBuffer;
 }
 
-export function buildNoiseBuffers(ctx: AudioContext, seed: string): NoiseBuffers {
+export function buildNoiseBuffers(ctx: BaseAudioContext, seed: string): NoiseBuffers {
   const rng = new SeededRNG(seed).fork('noise-buffers');
   const length = ctx.sampleRate * 2;
 
@@ -123,7 +123,7 @@ export function buildNoiseBuffers(ctx: AudioContext, seed: string): NoiseBuffers
   return { white, pink, impulse };
 }
 
-export function buildReverbImpulseBuffer(ctx: AudioContext, seed: string): AudioBuffer {
+export function buildReverbImpulseBuffer(ctx: BaseAudioContext, seed: string): AudioBuffer {
   const rng = new SeededRNG(seed).fork('reverb-ir');
   const durSec = 1.15;
   const len = Math.floor(ctx.sampleRate * durSec);
@@ -139,7 +139,7 @@ export function buildReverbImpulseBuffer(ctx: AudioContext, seed: string): Audio
 }
 
 export function buildBytebeatBuffer(
-  ctx: AudioContext,
+  ctx: BaseAudioContext,
   seed: string,
   formula: number,
   clockHz: number,

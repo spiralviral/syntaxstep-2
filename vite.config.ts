@@ -38,6 +38,14 @@ export default defineConfig(() => {
         '@': path.resolve(ROOT_DIR, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        input: {
+          studio: path.resolve(ROOT_DIR, 'index.html'),
+          seedLab: path.resolve(ROOT_DIR, 'seed-lab.html'),
+        },
+      },
+    },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
       watch: process.env.DISABLE_HMR === 'true' ? null : {},

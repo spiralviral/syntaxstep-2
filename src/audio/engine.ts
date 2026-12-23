@@ -1,5 +1,6 @@
 import { AudioFrameData, ChannelId, StudioPatch } from '../types';
 import { SeededRNG } from '../utils/prng';
+import { createChannelRandomStreams } from './channelRandom';
 import { AnalysisBuffers, PulseState, computeAudioFrame } from './analysis';
 import {
   buildNoiseBuffers,
@@ -15,26 +16,29 @@ import { VoiceContext, triggerMicroDust } from './voices';
 import { ALL_CHANNELS } from '../data/constants';
 import { EngineEventBridge } from './engineEvents';
 import { BassGlideState } from './bassGlideState';
+import { AudioRecordingController } from './recording';
 
 export class SyntaxstepAudioEngine {
   private ctx: AudioContext | null = null;
   private graph: MasterAudioGraph | null = null;
-  private mediaRecorder: MediaRecorder | null = null;
-  private recordedChunks: Blob[] = [];
   private whiteBuffer: AudioBuffer | null = null;
   private pinkBuffer: AudioBuffer | null = null;
   private impulseBuffer: AudioBuffer | null = null;
   private bytebeatCache = new Map<string, AudioBuffer>();
   private patch: StudioPatch;
   private rng: SeededRNG;
+  private channelRngs: Record<ChannelId, SeededRNG>;
   private lastSeed: string;
   private isPlaying = false;
   private trackPlaying = false;
   private currentStep = 0;
   /** 16th steps since the song began, across pattern repeats */
   private songStep = 0;
+  /** Exclusive 16th-step boundary for a bounded seed preview; null means normal looping playback. */
+  private previewEndSongStep: number | null = null;
   private eventBridge: EngineEventBridge;
   private bassGlideState = new BassGlideState();
+  private recording = new AudioRecordingController();
   private activeVisualStep = -1;
   private nextNoteTime = 0;
   private timerId: number | null = null;
@@ -56,13 +60,14 @@ export class SyntaxstepAudioEngine {
   private tonePanToggle = 1;
   private lastBitcrush = 16;
   private onStepChange?: (step: number) => void;
-  private onRecordingComplete?: (url: string, mimeType: string) => void;
   private onTuringMutate?: (channel: ChannelId, step: number) => void;
+  private onPreviewComplete?: () => void;
 
   constructor(initialPatch: StudioPatch) {
     this.patch = initialPatch;
     this.lastSeed = initialPatch.seed;
     this.rng = new SeededRNG(initialPatch.seed).fork('audio');
+    this.channelRngs = createChannelRandomStreams(initialPatch.seed);
     this.eventBridge = new EngineEventBridge({
       onJump: (step) => {
         this.songStep = step;
@@ -92,13 +97,18 @@ export class SyntaxstepAudioEngine {
     onStepChange?: (step: number) => void;
     onRecordingComplete?: (url: string, mimeType: string) => void;
     onTuringMutate?: (channel: ChannelId, step: number) => void;
+    onPreviewComplete?: () => void;
   }): void {
     this.onStepChange = opts.onStepChange;
-    this.onRecordingComplete = opts.onRecordingComplete;
+    this.recording.setOnComplete(opts.onRecordingComplete);
     this.onTuringMutate = opts.onTuringMutate;
+    this.onPreviewComplete = opts.onPreviewComplete;
   }
   public getCurrentStep(): number {
     return this.activeVisualStep;
+  }
+  public getSongStep(): number {
+    return this.songStep;
   }
 
   /** Returns and clears all step events (with AudioContext timestamps) drained since the last call */
@@ -132,6 +142,7 @@ export class SyntaxstepAudioEngine {
     this.lastSeed = seed;
     this.bassGlideState.reset();
     this.rng = new SeededRNG(seed).fork('audio');
+    this.channelRngs = createChannelRandomStreams(seed);
     if (this.ctx) {
       const nb = buildNoiseBuffers(this.ctx, seed);
       this.whiteBuffer = nb.white;
@@ -157,7 +168,7 @@ export class SyntaxstepAudioEngine {
   }
   public getAudioStream(): MediaStream | null {
     this.ensureContext();
-    return this.graph?.recordDest.stream ?? null;
+    return this.graph?.recordDest?.stream ?? null;
   }
   private ensureContext(): AudioContext {
     if (this.ctx) {
@@ -217,10 +228,12 @@ export class SyntaxstepAudioEngine {
   public start(resetToStart = false): void {
     const ctx = this.ensureContext();
     if (resetToStart) {
+      this.previewEndSongStep = null;
       this.eventBridge.invalidate();
       this.bassGlideState.reset();
       this.songStep = 0; this.currentStep = 0; this.activeVisualStep = 0;
       this.rng = new SeededRNG(this.patch.seed).fork('audio');
+      this.channelRngs = createChannelRandomStreams(this.patch.seed);
       this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
       this.pulses.sub = 0; this.pulses.click = 0; this.pulses.tone = 0;
       this.pulses.noise = 0; this.pulses.grain = 0; this.pulses.byte = 0;
@@ -241,11 +254,19 @@ export class SyntaxstepAudioEngine {
     this.timerId = window.setInterval(() => this.scheduler(), 25);
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
+  /** Play a finite 4/4 preview. Eight bars equals 128 sixteenth-note steps. */
+  public startPreview(bars = 8): void {
+    const safeBars = Math.max(1, Math.min(128, Math.floor(bars)));
+    this.start(true);
+    this.previewEndSongStep = safeBars * 16;
+  }
   public pause(): void {
     const step = this.currentStep;
     const song = this.songStep;
     const bassFrequency = this.bassGlideState.getPreviousFrequency();
+    const previewEndSongStep = this.previewEndSongStep;
     this.stop();
+    this.previewEndSongStep = previewEndSongStep;
     this.bassGlideState.setPreviousFrequency(bassFrequency);
     this.songStep = song;
     this.currentStep = step;
@@ -256,6 +277,7 @@ export class SyntaxstepAudioEngine {
   public stop(): void {
     this.eventBridge.invalidate();
     this.bassGlideState.reset();
+    this.previewEndSongStep = null;
     this.isPlaying = false; this.songStep = 0; this.currentStep = 0;
     if (this.timerId !== null) { clearInterval(this.timerId); this.timerId = null; }
     if (this.dustTimerId !== null) { clearInterval(this.dustTimerId); this.dustTimerId = null; }
@@ -266,39 +288,8 @@ export class SyntaxstepAudioEngine {
     return this.isPlaying;
   }
   public toggleRecording(): boolean {
-    if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
-      this.mediaRecorder.stop();
-      return false;
-    }
     const ctx = this.ensureContext();
-    if (!this.graph || typeof MediaRecorder === 'undefined') return false;
-    void ctx.resume();
-    this.recordedChunks = [];
-    const preferredTypes = [
-      'audio/webm;codecs=opus',
-      'audio/webm',
-      'audio/ogg;codecs=opus',
-      'audio/mp4',
-    ];
-    const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || '';
-    try {
-      const recorder = mimeType
-        ? new MediaRecorder(this.graph.recordDest.stream, { mimeType })
-        : new MediaRecorder(this.graph.recordDest.stream);
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) this.recordedChunks.push(ev.data);
-      };
-      recorder.onstop = () => {
-        const finalType = recorder.mimeType || 'audio/webm';
-        const blob = new Blob(this.recordedChunks, { type: finalType });
-        this.onRecordingComplete?.(URL.createObjectURL(blob), finalType);
-      };
-      recorder.start();
-      this.mediaRecorder = recorder;
-      return true;
-    } catch {
-      return false;
-    }
+    return this.recording.toggle(ctx, this.graph);
   }
   private makeVoiceContext(): VoiceContext | null {
     if (!this.ctx || !this.graph) return null;
@@ -359,6 +350,7 @@ export class SyntaxstepAudioEngine {
     const vc = this.makeVoiceContext();
     const evc = this.makeExtendedContext();
     if (!vc || !evc) return;
+    vc.rng = evc.rng = this.rng;
     dispatchChannelVoice(vc, evc, channel, ctx.currentTime + 0.005, 0.9, ratioIndex);
   }
   private scheduleDustGrain(): void {
@@ -366,6 +358,7 @@ export class SyntaxstepAudioEngine {
     if (!this.rng.chance(this.patch.synth.drone.dustRate)) return;
     const vc = this.makeVoiceContext();
     if (!vc) return;
+    vc.rng = this.rng;
     triggerMicroDust(vc, this.ctx.currentTime + this.rng.next() * 0.09, 0.14 + this.rng.next() * 0.18);
   }
   private isChannelAudible(channel: ChannelId): boolean {
@@ -381,6 +374,12 @@ export class SyntaxstepAudioEngine {
     const secondsPer16th = 60.0 / Math.max(40, Math.min(240, this.patch.bpm)) / 4;
 
     while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+      if (this.previewEndSongStep !== null && this.songStep >= this.previewEndSongStep) {
+        const onPreviewComplete = this.onPreviewComplete;
+        this.stop();
+        onPreviewComplete?.();
+        return;
+      }
       const step = this.currentStep % stepCount;
       const swingOffset = step % 2 === 1 ? secondsPer16th * (this.patch.swing / 100) * 0.6 : 0;
       const playTime = this.nextNoteTime + swingOffset;
@@ -413,6 +412,7 @@ export class SyntaxstepAudioEngine {
     // Snare roll into the next section
     if (here?.lastBar && /Intro|Build|Break|Bridge/.test(here.section.name) && this.songStep % 16 >= 8) {
       const late = this.songStep % 16 >= 12;
+      vc.rng = evc.rng = this.channelRngs.click;
       for (let r = 0; r < (late ? 2 : 1); r++) dispatchChannelVoice(vc, evc, 'click', time + (stepDur / 2) * r, 0.3 + (this.songStep % 16) / 24, 0);
     }
     for (const ch of ALL_CHANNELS) {
@@ -420,7 +420,9 @@ export class SyntaxstepAudioEngine {
       const cell = this.patch.patterns[ch]?.[step];
       const voice = this.patch.synth[ch];
       if (!cell || !cell.active || !voice || !this.isChannelAudible(ch)) continue;
-      if (this.rng.next() * 100 > voice.probability) continue;
+      const channelRng = this.channelRngs[ch];
+      vc.rng = evc.rng = channelRng;
+      if (channelRng.next() * 100 > voice.probability) continue;
       const ratchet = cell.ratchet || 1;
       for (let r = 0; r < ratchet; r++) {
         const subTime = time + (stepDur / ratchet) * r;
