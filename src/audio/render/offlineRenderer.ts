@@ -43,18 +43,25 @@ const FALLBACK_INSTRUMENTS: Record<string, string> = {
   texture: 'texture-grain-air',
 };
 
-function logicalPartForEvent(event: CompiledTimelineEvent): string {
+export function resolveOfflinePartRole(event: Pick<CompiledTimelineEvent, 'partId' | 'channel'>): string {
+  // Logical part IDs are authoritative. Chords share the legacy "perc" channel.
   if (event.partId === 'drums') {
     if (event.channel === 'sub') return 'kick';
     if (event.channel === 'click') return 'snare';
     if (event.channel === 'tone') return 'hats';
     return 'perc';
   }
-  if (event.partId === 'perc' || event.channel === 'perc') return 'perc';
-  if (event.partId === 'bass' || event.channel === 'byte') return 'bass';
+  if (event.partId === 'perc') return 'perc';
+  if (event.partId === 'bass') return 'bass';
   if (event.partId === 'chords' || event.partId === 'lead' || event.partId === 'arp' || event.partId === 'texture') {
     return event.partId;
   }
+  // Channel fallbacks are reserved for legacy/unknown event shapes.
+  if (event.channel === 'byte') return 'bass';
+  if (event.channel === 'perc') return 'perc';
+  if (event.channel === 'lead') return 'lead';
+  if (event.channel === 'arp') return 'arp';
+  if (event.channel === 'grain') return 'texture';
   return 'texture';
 }
 
@@ -170,7 +177,7 @@ export function renderTimelineOffline(
       continue;
     }
 
-    const logicalPart = logicalPartForEvent(event);
+    const logicalPart = resolveOfflinePartRole(event);
     const instrument = selectedInstrument(event, logicalPart, orchestration);
     const instrumentPitches = eventPitches(event, logicalPart, instrument.id);
     const strip = mixPlan.channels[logicalPart] ?? mixPlan.channels.perc;
