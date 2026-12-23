@@ -114,16 +114,24 @@ export function renderCatalogInstrument(
     const cutoff = Math.max(30, Math.min(sampleRate * 0.45, cutoffBase * cutoffMotion * envelopeMotion));
     const alpha = 1 - Math.exp((-Math.PI * 2 * cutoff) / sampleRate);
 
-    lowState += alpha * (mixed - lowState);
-    const high = mixed - lowState;
-    let filtered = lowState;
+    let filtered = mixed;
     if (filter.type === 'highpass') {
+      lowState += alpha * (mixed - lowState);
       highState = alpha * (highState + mixed - highInput);
       highInput = mixed;
       filtered = highState;
     } else if (filter.type === 'bandpass') {
-      bandState += alpha * (high - bandState);
+      const highpassCutoff = Math.max(30, cutoff * 0.5);
+      const lowpassCutoff = Math.min(sampleRate * 0.45, cutoff * 1.8);
+      const highpassAlpha = 1 - Math.exp((-Math.PI * 2 * highpassCutoff) / sampleRate);
+      const lowpassAlpha = 1 - Math.exp((-Math.PI * 2 * lowpassCutoff) / sampleRate);
+      highState = highpassAlpha * (highState + mixed - highInput);
+      highInput = mixed;
+      bandState += lowpassAlpha * (highState - bandState);
       filtered = bandState;
+    } else {
+      lowState += alpha * (mixed - lowState);
+      filtered = lowState;
     }
 
     if (instrument.drive && instrument.drive > 0) {
