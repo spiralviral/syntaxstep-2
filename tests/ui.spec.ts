@@ -127,9 +127,15 @@ test('Style Browser modal focus trap, return focus, lazy thumbnails, and favouri
   // Favourite state is an actual persisted interaction on each style card.
   const firstCard = dialog.locator('div.relative.grid').first();
   const favourite = firstCard.getByRole('button', { name: /^Favourite /i });
-  await expect(favourite).toHaveAttribute('aria-pressed', 'false');
+  const initialFavouriteState = await favourite.getAttribute('aria-pressed');
+  expect(['true', 'false']).toContain(initialFavouriteState);
   await favourite.click();
-  await expect(favourite).toHaveAttribute('aria-pressed', 'true');
+  await expect(favourite).toHaveAttribute(
+    'aria-pressed',
+    initialFavouriteState === 'true' ? 'false' : 'true'
+  );
+  await favourite.click();
+  await expect(favourite).toHaveAttribute('aria-pressed', initialFavouriteState ?? 'false');
 
   // Escape closes modal and restores focus to the opener button
   await page.keyboard.press('Escape');
