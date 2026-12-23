@@ -118,15 +118,12 @@ test('Style Browser modal focus trap, return focus, lazy thumbnails, and favouri
   await searchInput.fill('contour');
   await expect(dialog).toBeVisible();
 
-  // Lazy thumbnails load real engine PNGs
-  const cardImg = dialog.locator('img').first();
-  await expect(cardImg).toBeVisible({ timeout: 12_000 });
-  const imgInfo = await cardImg.evaluate((img: HTMLImageElement) => ({
-    naturalWidth: img.naturalWidth,
-    naturalHeight: img.naturalHeight,
-  }));
-  expect(imgInfo.naturalWidth).toBeGreaterThan(0);
-  expect(imgInfo.naturalHeight).toBeGreaterThan(0);
+  // Style cards use live canvas previews, not image thumbnails.
+  const cardPreview = dialog.locator('canvas').first();
+  await expect(cardPreview).toBeVisible({ timeout: 12_000 });
+  const previewSize = await cardPreview.boundingBox();
+  expect(previewSize?.width ?? 0).toBeGreaterThan(0);
+  expect(previewSize?.height ?? 0).toBeGreaterThan(0);
 
   // Favourite state is an actual persisted interaction on each style card.
   const firstCard = dialog.locator('div.relative.grid').first();
