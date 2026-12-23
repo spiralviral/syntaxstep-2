@@ -11,6 +11,7 @@ import { GENRES_A } from './genresA';
 import { GENRES_B } from './genresB';
 import type { GenreProfile } from './genreTypes';
 import { createGenreSeedStreams, GENRE_GENERATOR_VERSION } from './seedStreams';
+import { applyGrooveGrammar } from './grooveGrammar';
 
 export const GENRE_PROFILES: GenreProfile[] = [...GENRES_A, ...GENRES_B];
 
@@ -131,7 +132,8 @@ export function generateGenrePatch(
     },
     exportConfig: { ...DEFAULT_EXPORT_SETTINGS },
   };
-  const grooved = applyBand(applyRecipe(patch, profile.id, meta.index), profile.id, meta.index);
+  const arranged = applyBand(applyRecipe(patch, profile.id, meta.index), profile.id, meta.index);
+  const grooved = applyGrooveGrammar(arranged, profile, streams);
   const [low, high] = profile.bpmRange;
   return { ...grooved, bpm: meta.lockBpm ?? Math.max(low, Math.min(high, grooved.bpm)) };
 }

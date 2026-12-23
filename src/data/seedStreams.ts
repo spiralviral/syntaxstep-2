@@ -2,7 +2,7 @@ import type { ChannelId } from '../types';
 import { SeededRNG } from '../utils/prng';
 
 /** Bump when the seeded composition algorithm changes in a way that changes output. */
-export const GENRE_GENERATOR_VERSION = 2;
+export const GENRE_GENERATOR_VERSION = 3;
 
 const CHANNELS: ChannelId[] = [
   'sub', 'click', 'tone', 'noise', 'grain', 'byte', 'perc', 'lead', 'arp', 'sfx',
