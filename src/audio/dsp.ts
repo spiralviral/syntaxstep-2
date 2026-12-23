@@ -139,7 +139,7 @@ export function buildReverbImpulseBuffer(ctx: BaseAudioContext, seed: string): A
 }
 
 export function buildBytebeatBuffer(
-  ctx: AudioContext,
+  ctx: BaseAudioContext,
   seed: string,
   formula: number,
   clockHz: number,
