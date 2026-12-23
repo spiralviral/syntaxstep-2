@@ -145,6 +145,6 @@ export const GENRES_B: GenreProfile[] = [
     visuals: ['mo_liquid', 'pin_vortex', 'tx_spiral', 'vector'],
     skeleton: { kick: [0, 4, 8, 12], snare: [4, 12], hat: [2, 6, 10, 14], noise: [4, 12], perc: [3, 11, 14], lead: [0, 3, 6, 9, 12, 15], arp: [0, 1, 3, 4, 6, 8, 9, 11, 12, 14, 15], sfx: [14], grain: [], byte: [] },
     voice: { subHz: [46, 56], subDecay: [180, 290], subDrop: [58, 92], subDrive: [0.24, 0.44], hatRate: 0.25, percHz: [420, 620], leadHz: [147, 293], leadGlide: [35, 95], leadCut: [1200, 4800], leadLevel: 0.28, arpHz: [110, 220], arpRate: 1, arpCut: [900, 3800], arpLevel: 0.4, sfxLevel: 0.2, grainLevel: 0.1, byteLevel: 0.04, droneLevel: 0.12, bitcrush: [14, 16], delayMix: 0.26, reverbMix: 0.2, mutation: 4, hatRatchetProb: 0.16 },
-    titles: ['Silver Box 303', 'Smiley Warehouse', 'Resonance Peak', 'Phuture Groove', 'Squiggly Bass', 'Acid Rain 128', 'Chicago Acid', '707 Jacker', 'Yellow Filter', 'Midnight Squelch'],
+    titles: ['Silver Box 303', 'Smiley Warehouse', 'Resonance Peak', 'Resonant Groove', 'Squiggly Bass', 'Acid Rain 128', 'Chicago Acid', '707 Jacker', 'Yellow Filter', 'Midnight Squelch'],
   },
 ];
