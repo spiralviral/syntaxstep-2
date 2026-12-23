@@ -34,6 +34,7 @@ jobs:
       - run: npm run typecheck:strict
       - run: npm test
       - run: npm run build
+      - run: npm run check:offline-build
       - run: npm run check:vintage-build
       - name: Install Playwright Chromium
         if: matrix.node-version == 22
@@ -41,3 +42,32 @@ jobs:
       - name: Run browser tests
         if: matrix.node-version == 22
         run: npm run test:e2e
+
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run package:win
+      - name: Install app for smoke test
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path release -Filter 'SYNTAXSTEP-Setup-*.exe' | Select-Object -First 1
+          if ($null -eq $installer) { throw 'The Windows installer was not generated.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'SYNTAXSTEP-Installed'
+          Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait
+          $installedExe = Join-Path $installDir 'SYNTAXSTEP.exe'
+          if (!(Test-Path $installedExe)) { throw "Installed executable not found at $installedExe" }
+          "SYNTAXSTEP_EXE=$installedExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - run: npm run smoke:desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNTAXSTEP-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 14

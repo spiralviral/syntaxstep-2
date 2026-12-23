@@ -56,6 +56,12 @@ export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  const storageLabel = folderName ?? (
+    typeof window !== 'undefined' && window.syntaxstepDesktop?.isDesktop
+      ? 'LOCAL DESKTOP'
+      : 'BROWSER DOWNLOADS'
+  );
+
   return (
     <div className="flex items-center gap-1.5 min-w-0" aria-label="Project files">
       <input
@@ -67,7 +73,7 @@ export const ProjectToolbar: React.FC<ProjectToolbarProps> = ({
       />
       <div className="hidden xl:flex items-center gap-1.5 min-w-0 px-2 py-1 border border-[#ffffff] font-mono text-[9px] uppercase tracking-wider">
         <HardDrive className={folderName ? 'w-3 h-3 text-[#ff0000]' : 'w-3 h-3 text-[#ffffff]'} />
-        <span className="max-w-24 truncate">{folderName ?? 'BROWSER DOWNLOADS'}</span>
+        <span className="max-w-24 truncate">{storageLabel}</span>
         <span className="w-1.5 h-1.5 bg-[#ff0000] animate-pulse" />
       </div>
       {supportsFolderPicker && (
