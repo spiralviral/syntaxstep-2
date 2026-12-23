@@ -93,7 +93,7 @@ const NUMERIC_LIMITS: Record<ChannelId, Record<string, [number, number]>> = {
 function validateChannelVoice(channel: ChannelId, synth: DataRecord, path: string): void {
   const voice = record(synth[channel], `${path}.synth.${channel}`);
   validateVoiceBase(voice, `${path}.synth.${channel}`);
-  if (voice.instrument !== undefined) {
+  if (voice.instrument !== undefined && voice.instrument !== '') {
     if (!['perc', 'lead', 'arp', 'grain'].includes(channel) ||
       typeof voice.instrument !== 'string' || !Object.hasOwn(INSTRUMENTS, voice.instrument)) {
       throw new Error(`${path}.synth.${channel}.instrument is not a supported instrument for this lane.`);
