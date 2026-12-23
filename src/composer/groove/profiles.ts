@@ -1,4 +1,4 @@
-import { getCompositionProfile } from '../profiles';
+import { buildIdentityGrooveGrammar, getGenreIdentitySpec } from '../genreIdentities';
 import type { GrooveGrammar } from './types';
 
 export const BENCHMARK_GROOVE_GRAMMARS: Record<string, GrooveGrammar> = {
@@ -276,17 +276,7 @@ export const BENCHMARK_GROOVE_GRAMMARS: Record<string, GrooveGrammar> = {
 export function getGrooveGrammar(genreId: string): GrooveGrammar {
   const direct = BENCHMARK_GROOVE_GRAMMARS[genreId];
   if (direct) return direct;
-
-  const comp = getCompositionProfile(genreId);
-  if (comp.rhythm.backbeat === 'four-on-floor') {
-    const base = comp.bpmRange[0] >= 136 ? BENCHMARK_GROOVE_GRAMMARS.psytrance : BENCHMARK_GROOVE_GRAMMARS.house;
-    return { ...base, profileId: genreId, label: comp.label, bpmRange: [...comp.bpmRange] };
-  }
-  if (comp.rhythm.backbeat === 'broken' || comp.bpmRange[0] >= 155) {
-    return { ...BENCHMARK_GROOVE_GRAMMARS.dnb, profileId: genreId, label: comp.label, bpmRange: [...comp.bpmRange] };
-  }
-  if (comp.rhythm.backbeat === 'syncopated') {
-    return { ...BENCHMARK_GROOVE_GRAMMARS.ukg, profileId: genreId, label: comp.label, bpmRange: [...comp.bpmRange] };
-  }
-  return { ...BENCHMARK_GROOVE_GRAMMARS['hip-hop'], profileId: genreId, label: comp.label, bpmRange: [...comp.bpmRange] };
+  const identity = getGenreIdentitySpec(genreId);
+  if (!identity) throw new Error(`No explicit groove grammar is registered for genre "${genreId}".`);
+  return buildIdentityGrooveGrammar(identity);
 }

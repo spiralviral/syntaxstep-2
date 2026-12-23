@@ -91,10 +91,55 @@ export function generateBassline(
       else if (rng.chance(0.18)) {
         pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.pick([2, -1]), register);
       }
-    } else if (genreId === 'dnb') {
-      if (rng.chance(0.16)) {
+    } else if (genreId === 'dnb' || genreId === 'neurofunk') {
+      if (rng.chance(0.2)) {
         pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.pick([-1, 1, 2]), register);
       }
+    } else if (genreId === 'g-funk') {
+      const octave = chordRootBass + 12;
+      if (octave <= register[1] && rng.chance(0.2)) pitchMidi = octave;
+      else if (rng.chance(0.36)) pitchMidi = fifthBass;
+      else if (rng.chance(0.18)) pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, 2, register);
+    } else if (['trap', 'drill', 'phonk', 'hyperpop'].includes(genreId)) {
+      const octave = chordRootBass + 12;
+      if (pulse.articulation === 'slide' && rng.chance(0.7)) {
+        pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.pick([-2, -1, 1]), register);
+      } else if (octave <= register[1] && rng.chance(0.16)) {
+        pitchMidi = octave;
+      } else if (rng.chance(0.24)) {
+        pitchMidi = fifthBass;
+      }
+    } else if (genreId === 'synthpop') {
+      const third = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, 2, register);
+      pitchMidi = rng.chance(0.28) ? fifthBass : rng.chance(0.22) ? third : chordRootBass;
+    } else if (['left-field-house', 'lofi', 'breakbeat', 'vaporwave'].includes(genreId)) {
+      pitchMidi = rng.chance(0.22) ? fifthBass : chordRootBass;
+      if (!isPhraseBoundary && rng.chance(0.12)) {
+        pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.chance(0.5) ? 1 : -1, register);
+      }
+    } else if (genreId === 'acid-electro') {
+      // Keep the acid sequence in the lead/arp; anchor the low end to harmony.
+      pitchMidi = rng.chance(0.14) ? fifthBass : chordRootBass;
+    } else if (genreId === 'acid-house') {
+      const acidSteps = [1, 3, 5, 6, 8, 10, 11];
+      const degreeMove = rng.pick(acidSteps) % 7;
+      pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, degreeMove, register);
+    } else if (genreId === 'breakcore') {
+      // Let the break edits carry the instability; keep bass harmony anchored
+      // so rapid drum variation does not turn the low end into random pitches.
+      if (pulse.articulation === 'slide' && rng.chance(0.08)) {
+        pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.pick([-1, 1]), register);
+      } else if (rng.chance(0.12)) {
+        pitchMidi = fifthBass;
+      }
+    } else if (['experimental-hip-hop', 'industrial-hip-hop', 'noise', 'braindance'].includes(genreId)) {
+      if (pulse.articulation === 'slide' || rng.chance(comp.bass.passingNotes * 0.6)) {
+        pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.pick([-2, -1, 1, 2]), register);
+      } else if (rng.chance(0.34)) {
+        pitchMidi = fifthBass;
+      }
+    } else if (comp.bass.style === 'wobble') {
+      pitchMidi = rng.chance(0.3) ? fifthBass : chordRootBass;
     } else if (rng.chance(comp.bass.passingNotes * 0.7)) {
       pitchMidi = rng.chance(0.5) ? fifthBass : stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, 1, register);
     }

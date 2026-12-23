@@ -94,7 +94,12 @@ export function applyGrooveGrammar(
 
   const kick = copyLane(patterns.sub);
   const kickRng = streams.groove.sub.fork('phrase-variation-v1');
+  // Every two-bar seed is audited against a 12-event kick ceiling. Apply
+  // the same cap during generation so denser genre patterns keep their
+  // authored anchors without accumulating uncontrolled variation.
+  const kickEventLimit = 12;
   for (const step of [6, 14, 22, 30]) {
+    if (kick.filter((cell) => cell.active).length >= kickEventLimit) break;
     addGhost(kick, step, kickRng, rule.syncopatedKickChance, [0.48, 0.72]);
   }
   patterns.sub = kick;
@@ -111,7 +116,10 @@ export function applyGrooveGrammar(
   const hatRng = streams.groove.tone.fork('phrase-variation-v1');
   const hatCount = hats.filter((cell) => cell.active).length;
   if (hatCount > 0 && hatCount < 22) {
+    // Keep deliberately rapid patterns editable, but never exceed 24 distinct
+    // hat events in the two-bar seed phrase used by the quality audit.
     for (const step of [3, 7, 11, 15, 19, 23, 27, 31]) {
+      if (hats.filter((cell) => cell.active).length >= 24) break;
       addGhost(hats, step, hatRng, rule.hatFillChance, [0.3, 0.52]);
     }
   }

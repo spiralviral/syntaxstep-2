@@ -63,13 +63,13 @@ const songB = generateFullSong('ukg', 'SS-P4-DETERM');
 assert.deepEqual(songA.arrangement, songB.arrangement);
 assert.deepEqual(songA.timeline, songB.timeline);
 
-// 4. All 28 genres produce valid ArrangementPlans
+// 4. All 35 genres produce valid ArrangementPlans
 const allGenres = listCompositionGenreIds();
-assert.equal(allGenres.length, 28);
+assert.equal(allGenres.length, 35);
 for (const genreId of allGenres) {
-  const plan = generateArrangementPlan(genreId, 'SS-P4-ALL28');
+  const plan = generateArrangementPlan(genreId, 'SS-P4-ALL35');
   const report = validateArrangementPlan(plan);
-  assert.equal(report.valid, true, `Derived arrangement failed for ${genreId}: ${JSON.stringify(report.errors)}`);
+  assert.equal(report.valid, true, `Explicit genre arrangement failed for ${genreId}: ${JSON.stringify(report.errors)}`);
 }
 
 // 5. Transport & playback cursor tests: start, pause, resume, seek, loop, preview, one-shot ending

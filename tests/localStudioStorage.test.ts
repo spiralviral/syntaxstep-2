@@ -15,7 +15,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 
 try {
   const genrePresets = BUILTIN_PRESETS.filter((preset) => Boolean(preset.genre));
-  assert.equal(genrePresets.length, 280, 'All 280 stored genre presets must be covered by the migration.');
+  assert.equal(genrePresets.length, 350, 'All 350 stored genre presets must be covered by the migration.');
 
   for (const preset of genrePresets) {
     const legacy = clonePatch(preset);

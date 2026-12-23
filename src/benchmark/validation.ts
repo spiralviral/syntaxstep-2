@@ -1,6 +1,7 @@
 import type { AudioQualityReport, ComparisonReport, GenreScoreSummary, ReleaseGateReport } from './types';
+import { listCompositionGenreIds } from '../composer/profiles';
 
-const DEFAULT_EXPECTED_GENRES = ['hip-hop', 'ukg', 'house', 'dnb', 'psytrance'];
+const DEFAULT_EXPECTED_GENRES = listCompositionGenreIds();
 
 /**
  * Keeps technical rendering checks separate from subjective listening gates.

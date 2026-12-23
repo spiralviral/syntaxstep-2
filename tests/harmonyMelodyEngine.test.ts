@@ -93,11 +93,11 @@ for (const genreId of BENCHMARKS) {
   assert.deepEqual(a, b, `Deterministic output mismatch for ${genreId}`);
 }
 
-// 5. All 28 genres generate valid pitched compositions via derived harmonic profiles
+// 5. All 35 genres generate valid pitched compositions via explicit harmonic identities
 const allGenres = listCompositionGenreIds();
-assert.equal(allGenres.length, 28);
+assert.equal(allGenres.length, 35);
 for (const genreId of allGenres) {
-  const bundle = generatePitchedComposition(genreId, 'SS-P3-ALL28', { totalBars: 4 });
+  const bundle = generatePitchedComposition(genreId, 'SS-P3-ALL35', { totalBars: 4 });
   const compProfile = getCompositionProfile(genreId);
   const report = validatePitchedComposition({
     harmony: bundle.harmony,

@@ -7,7 +7,7 @@ import { buildPattern } from './constants';
  * Drums: x hit, o open hat, g ghost, r double, R triple.  Notes: 0-7 = scale degree.
  */
 type Recipe = {
-  bpm: [number, number]; swing: number; scale: keyof typeof SCALES; kit: '707' | '808' | '909' | '404';
+  bpm: [number, number]; swing: number; scale: keyof typeof SCALES; kit: '707' | '808' | '909' | '404' | 'break' | 'hard';
   k: string; s: string; h: string; c?: string; p?: string;
   bass: [BassType, number, number, number]; // type, root Hz, gate steps, cutoff
   b: string; lead?: string; arp?: string; fx?: string; slide?: boolean;
@@ -29,7 +29,7 @@ const OFF = '..o...o...o...o.';
 
 const R: Record<string, Recipe> = {
   'two-step': { bpm: [130, 134], swing: 38, scale: 'minor', kit: '909', k: 'x.........x.....|x......x..x.....|x.........x....x', s: BACK, h: 'x.o.x.x.x.o.x.xx|..x..xx...x..x.x', c: BACK, bass: ['sub', 49, 3, 500], b: '0......0..3.....0.....0...5...4.|0..0......3...2.0........5..3...', perc: ['stab', 440], p: '..x.......x.....', lead: '....7.....5.......4.....', space: [0.18, 0.22] },
-  juke: { bpm: [159, 161], swing: 0, scale: 'minor', kit: '808', k: 'x..x..x.x..x..x.|x..x..x...x..x..|xx.x..x.xx.x..x.', s: '....x.......x...|............x.x.', h: '..x...x...x...x.|x.x.x.x.x.x.RRRR', c: '....x.......x...|..x..x..x..x....', bass: ['808', 46, 3, 900], b: '0..0..0.3..3..3.|0..0..0...5..3..', perc: ['tom', 180], p: '......xxx.......|.............xxx', arp: '4..4..4.........', space: [0.08, 0.1] },
+  juke: { bpm: [159, 161], swing: 0, scale: 'minor', kit: '808', k: 'x..x..x.x..x..x.|x..x..x...x..x..|xx.x..x...x..x..', s: '....x.......x...|............x.x.', h: '..x...x...x...x.|x.x.x.x.x.x.RRRR', c: '....x.......x...|..x..x..x..x....', bass: ['808', 46, 3, 900], b: '0..0..0.3..3..3.|0..0..0...5..3..', perc: ['tom', 180], p: '......xxx.......|.............xxx', arp: '4..4..4.........', space: [0.08, 0.1] },
   ukg: { bpm: [132, 136], swing: 45, scale: 'dorian', kit: '909', k: 'x..x......x.....|x......x..x.....|x.........x..x..', s: BACK, h: '..x..x.x..x..x.x|..o...xx..o..xx.', c: BACK, bass: ['organ', 55, 2, 700], b: '0..0..3...4...2.|0.....7...4..3..', perc: ['stab', 523], p: '..x..x.....x....|.......x.....x..', space: [0.16, 0.24] },
   'bass-music': { bpm: [138, 142], swing: 8, scale: 'phryg', kit: '808', k: 'x.........x.....|x......x........|x..x......x.....', s: HALF, h: 'x..xx.x...xx.x..|..x...x...x..xxx', c: HALF, bass: ['wobble', 43, 6, 420], b: '0.......0.....1.0.....3.....1...|0.....0.......0.0...1.......4...', perc: ['tom', 120], p: '.......x......x.', fx: 'x...............................', space: [0.15, 0.3] },
   breaks: { bpm: [132, 136], swing: 14, scale: 'phryg', kit: '909', k: 'x.....x...x..x..|x..x......x..x..|x.x.......xx....', s: '....x..g.g..x..g|....x..x....x.g.', h: 'x.x.x.x.x.x.x.x.|x.xxx.x.x.xxx.o.', bass: ['wobble', 49, 3, 700], b: '0..0..1...0..3..|0.....7.0..5..1.', perc: ['cowbell', 620], p: '...........x..x.|.x......x.......', arp: '......7.....4...', fx: '..............x.', space: [0.12, 0.14] },
@@ -41,7 +41,7 @@ const R: Record<string, Recipe> = {
   dnb: { bpm: [172, 175], swing: 0, scale: 'minor', kit: '909', k: 'x.........x.....|x.x.......xx....|x.........x..x..', s: '....x.......x...|....x..g.g..x..g', h: 'x.x.x.x.x.x.x.x.|..x...x...x...x.', bass: ['reese', 46, 7, 520], b: '0.........0.....3.........1.....', arp: '7...............................', space: [0.14, 0.28] },
   braindance: { bpm: [146, 156], swing: 6, scale: 'major', kit: '808', k: 'x..x..x...x.....|x.....xx..x..x..', s: '....x.......x.g.|....x..x.g..x..R', h: 'x.xxr.x.x.xRx.x.|xxx.x.rrx.x.xxRR', bass: ['acid', 65, 1.5, 500], b: '0.7.3.0.5.2.7.4.|0..4.7.2.0.6.3..', arp: '0247024702470247', lead: '4.......6.......5.......2.......', space: [0.24, 0.2] },
   neurofunk: { bpm: [172, 176], swing: 0, scale: 'phryg', kit: '909', k: 'x.........x.....', s: BACK, h: 'x.x.x.x.x.x.x.x.|..x...x.x.x...xx', bass: ['reese', 43, 3, 1100], b: '0..0..1...0.1...0.0...3...1..6..', perc: ['tom', 210], p: '.......g.......g', fx: '............................x...', space: [0.05, 0.1] },
-  glitchcore: { bpm: [170, 190], swing: 0, scale: 'major', kit: '808', k: 'x..x....x.x..x..|x.RRx...x..x....', s: '....x.......x...|....x..R....x.RR', h: 'xRxrx.RRxrx.RRRR', bass: ['808', 55, 3, 2500], slide: true, b: '0..7....3.5..2..', arp: '0.7.4.7.2.7.5.7.', lead: '7.7...4.7.......', space: [0.22, 0.2], bits: 8 },
+  breakcore: { bpm: [160, 188], swing: 0, scale: 'minor', kit: 'break', k: 'x..x..x...x..x..|x.x...x..x...x..|xx..x...x.x..x..', s: '....x.......x...|...x..x.....x..x', h: 'x.x.x.x.x.x.x.x.|x..xx.x.x..xx.x.', c: '....x.......x...|....x..g....x..g', bass: ['reese', 48, 3, 980], b: '0...0...3..0..5.|0..0...3...5...6.', perc: ['tom', 260], p: '...x.....x...x...', arp: '0..3..5..7..5..3.', lead: '...7.....5...4...', fx: 'x..............x.', space: [0.12, 0.18], bits: 11 },
   techno: { bpm: [130, 136], swing: 0, scale: 'phryg', kit: '909', k: FOUR, s: '................', h: OFF + '|x.ox..ox..ox..ox', c: BACK, bass: ['sub', 46, 1.5, 300], b: '.00..00..00..00.|..0...0...0...0.|.000.000.000.000', perc: ['tom', 150], p: '...x......x.....|......x.......x.', space: [0.12, 0.2] },
   psytrance: { bpm: [140, 145], swing: 0, scale: 'phryg', kit: '909', k: FOUR, s: '................', h: OFF, c: BACK, bass: ['roll', 46, 1, 420], b: '.000.000.000.000|.000.000.000.001', arp: '....4.7.....1.4.', fx: 'x...............................', space: [0.14, 0.16] },
   darkpsy: { bpm: [150, 156], swing: 0, scale: 'dark', kit: '909', k: FOUR, s: '................', h: '..x...x...x...xr|..x...xr..x...x.|.xx..xx..xx..xx.', bass: ['roll', 43, 1, 650], b: '.000.000.000.000|.001.000.004.010|.000.000.000.111|.004.000.001.070', arp: '1..4..1.4..1.4..', perc: ['tom', 320], p: '......x..x......', fx: '..............x.', space: [0.2, 0.26] },
@@ -136,7 +136,7 @@ const BANDS: Record<string, Band> = {
   dnb: ['break', 'vox', 'pluck', 'ride', 'x...x...x...x...', 'pad', '0...............5...............'],
   braindance: ['808', 'bell', 'chip', 'zap', '......x....x.x..', 'pad', '0...............2...............'],
   neurofunk: ['hard', 'dist', 'zap', 'ride', '..x...x...x...x.', 'pad', '0...............................'],
-  glitchcore: ['hard', 'chip', 'chip', 'zap', 'x..x..xx..x.x...', 'vox', '..7.....4.7.....'],
+  breakcore: ['break', 'hoover', 'zap', 'cowbell', '...x....x...x...', 'crackle', '..x..x..x..x..x.'],
   techno: ['909', 'squelch', 'pluck', 'ride', '..x...x...x...x.', 'rim', '...x......x.....'],
   psytrance: ['909', 'squelch', 'squelch', 'zap', '..............x.', 'shaker', 'x.x.x.x.x.x.x.x.'],
   darkpsy: ['hard', 'zap', 'squelch', 'zap', '......x..x....x.', 'pad', '0...............1...............'],

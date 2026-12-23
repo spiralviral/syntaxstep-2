@@ -4,10 +4,10 @@ This directory defines the frozen seed corpus used to compare SYNTAXSTEP generat
 
 ## Current state
 
-- Corpus: 100 seeds across five genres.
+- Corpus: 700 seeds across 35 genres.
 - Groove excerpt: eight bars per seed.
-- Full arrangements: two seeds per genre (001 and 011).
-- Current-main reference audio: not yet captured.
+- Full arrangements: two seeds per genre (001 and 011), for 70 full arrangements total.
+- Current-main 35-genre reference audio: not yet captured.
 - Human listening scores: not yet recorded.
 - The historical `baselineCommit` field in the corpus is provenance metadata only; no WAV baseline exists for that commit. The first auditable reference run is captured from the exact commit that runs the benchmark workflow.
 
@@ -15,7 +15,7 @@ A corpus manifest is not evidence that audio was generated, checked, or listened
 
 ## Frozen generation conditions
 
-For each genre, start from the first built-in preset (`<genre>-01`), enable genre lock, disable BPM lock, preserve the base preset's kit and export settings, and apply the exact seed ID as written in `corpus.v1.json`.
+For each genre, start from the first built-in preset (`<genre>-01`), enable genre lock, disable BPM lock, preserve the base preset's kit and export settings, and apply the exact seed ID as written in `corpus.v1.json (35-genre expansion)`.
 
 Keep candidate runs on the same seed IDs, excerpt boundaries, sample rate, bit depth, render configuration, and starting presets. The workflow records the exact source commit, BPM, kit, duration, and checksum in `manifest.json`. Review the BPM distribution in the manifest to verify tempo coverage rather than assuming the seed list guarantees it.
 

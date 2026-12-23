@@ -41,7 +41,7 @@ assert.equal(a.fills.next(), b.fills.next(), 'Consuming melody stream must not a
 
 // 2. Benchmark & derived genre grammar profiles
 const allGenres = listCompositionGenreIds();
-assert.equal(allGenres.length, 28, 'All 28 genre identities must remain accessible.');
+assert.equal(allGenres.length, 35, 'All 35 genre identities must remain accessible.');
 for (const benchmarkId of ['hip-hop', 'ukg', 'house', 'dnb', 'psytrance']) {
   assert.ok(BENCHMARK_PROFILES[benchmarkId], `Benchmark profile ${benchmarkId} must exist.`);
 }

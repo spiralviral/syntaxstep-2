@@ -103,6 +103,136 @@ function buildModeDrafts(
       }
       break;
     }
+    case 'footwork-bounce': {
+      // Juke: clipped, uneven bass answers with fast skips around the kick.
+      for (const s of [0, 3, 6, 9, 10, 13, 15]) {
+        if (!kickSteps.has(s) && rng.chance(s % 3 === 0 ? 0.72 : 0.48)) {
+          drafts.push({ step: s, lengthSteps: s === 0 ? 2 : 1, articulation: s === 13 || s === 15 ? 'slide' : 'normal', vel: s === 0 ? 0.9 : 0.78 });
+        }
+      }
+      break;
+    }
+    case 'trap-808-slide': {
+      // Trap/drill: long sub anchors interrupted by short pickups and glide notes.
+      const anchors = [0, 7, 10, 14];
+      for (const s of anchors) {
+        if (grammar.suppressBassOnKick && kickSteps.has(s)) continue;
+        if (rng.chance(s === 0 ? 0.9 : 0.58)) {
+          drafts.push({ step: s, lengthSteps: s === 0 ? 4 : s === 14 ? 1 : 2, articulation: s === 7 || s === 14 ? 'slide' : 'accent', vel: s === 0 ? 0.96 : 0.82 });
+        }
+      }
+      break;
+    }
+    case 'breakcore-chop': {
+      // Breakcore: unstable bass fragments that shadow the chopped break rather than a smooth EDM roll.
+      for (const s of [0, 2, 3, 5, 6, 9, 10, 13, 14, 15]) {
+        if (grammar.suppressBassOnKick && kickSteps.has(s)) continue;
+        if (rng.chance(0.52)) {
+          drafts.push({ step: s, lengthSteps: rng.chance(0.35) ? 2 : 1, articulation: rng.chance(0.36) ? 'slide' : 'normal', vel: rng.range(0.68, 0.9) });
+        }
+      }
+      break;
+    }
+    case 'electro-sequence': {
+      // Electro/braindance: repeating syncopated sequence with octave-like accents.
+      for (const s of [0, 3, 6, 8, 11, 14]) {
+        if (!grammar.suppressBassOnKick || !kickSteps.has(s)) {
+          if (rng.chance(s === 0 || s === 8 ? 0.92 : 0.72)) {
+            drafts.push({ step: s, lengthSteps: s % 2 === 0 ? 2 : 1, articulation: s === 6 || s === 14 ? 'accent' : 'normal', vel: s === 0 || s === 8 ? 0.9 : 0.76 });
+          }
+        }
+      }
+      break;
+    }
+    case 'synthpop-rooted': {
+      // Synthpop: stable roots on the phrase, with fifth/approach movement between chord changes.
+      for (const s of [0, 4, 8, 12]) {
+        if (!grammar.suppressBassOnKick || !kickSteps.has(s)) {
+          drafts.push({ step: s, lengthSteps: 2, articulation: s === 0 || s === 8 ? 'accent' : 'normal', vel: s === 0 || s === 8 ? 0.88 : 0.72 });
+        }
+      }
+      break;
+    }
+    case 'industrial-pulse': {
+      // Industrial hip-hop: short repeated pulses with spaces left as part of the groove.
+      for (const s of [0, 5, 8, 13]) {
+        if (!grammar.suppressBassOnKick || !kickSteps.has(s)) {
+          if (rng.chance(0.78)) drafts.push({ step: s, lengthSteps: s === 0 || s === 8 ? 2 : 1, articulation: s === 5 || s === 13 ? 'slide' : 'accent', vel: 0.84 });
+        }
+      }
+      break;
+    }
+    case 'wobble-sustain': {
+      // Dubstep/bass music: sparse sustained notes positioned between kick anchors.
+      for (const s of [2, 6, 10, 14]) {
+        if (!kickSteps.has(s) && rng.chance(0.75)) {
+          drafts.push({ step: s, lengthSteps: rng.int(2, 4), articulation: 'sidechained', vel: 0.88 });
+        }
+      }
+      break;
+    }
+    case 'acid-16th': {
+      // Acid line: a motoric 16th-note sequence with deliberate gaps under kick.
+      for (const s of [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]) {
+        if (grammar.suppressBassOnKick && kickSteps.has(s)) continue;
+        if (rng.chance(s % 4 === 2 ? 0.88 : 0.68)) {
+          drafts.push({ step: s, lengthSteps: 1, articulation: s % 4 === 2 ? 'accent' : 'normal', vel: s % 4 === 2 ? 0.9 : 0.76 });
+        }
+      }
+      break;
+    }
+    case 'lofi-root-fifth': {
+      // Lo-fi house: mellow root/fifth movement, mostly sustained offbeat notes.
+      for (const s of [0, 6, 8, 14]) {
+        if (!kickSteps.has(s) || s === 0 || s === 8) {
+          if (rng.chance(s === 0 || s === 8 ? 0.92 : 0.62)) {
+            drafts.push({ step: s, lengthSteps: 2, articulation: s === 0 || s === 8 ? 'accent' : 'normal', vel: 0.74 });
+          }
+        }
+      }
+      break;
+    }
+    case 'microsound-pulse': {
+      // Isolated low-frequency impulses rather than a conventional bass riff.
+      for (const s of [0, 5, 8, 13]) {
+        if ((!grammar.suppressBassOnKick || !kickSteps.has(s)) && rng.chance(s === 0 || s === 8 ? 0.72 : 0.34)) {
+          drafts.push({
+            step: s,
+            lengthSteps: 1,
+            articulation: s === 0 || s === 8 ? 'accent' : 'normal',
+            vel: s === 0 || s === 8 ? 0.68 : 0.48,
+          });
+        }
+      }
+      break;
+    }
+    case 'funk-glide': {
+      // G-funk: rounded bass phrase with occasional connected slides into the next bar.
+      for (const s of [0, 3, 6, 10, 14]) {
+        if (!kickSteps.has(s) || s === 0) {
+          if (rng.chance(s === 0 ? 0.95 : 0.48)) {
+            drafts.push({ step: s, lengthSteps: s === 0 ? 3 : 1, articulation: s === 6 || s === 14 ? 'slide' : 'normal', vel: s === 0 ? 0.86 : 0.72 });
+          }
+        }
+      }
+      break;
+    }
+    case 'vaporwave-sustain': {
+      // Vaporwave: long low notes with almost no rhythmic busyness.
+      for (const s of [0, 8]) {
+        drafts.push({ step: s, lengthSteps: 4, articulation: 'normal', vel: 0.72 });
+      }
+      break;
+    }
+    case 'phonk-cowbell': {
+      // Phonk: Memphis-style low-end bounce synchronized to a repetitive cowbell pocket.
+      for (const s of [0, 6, 10, 14]) {
+        if (rng.chance(s === 0 ? 0.96 : 0.6)) {
+          drafts.push({ step: s, lengthSteps: s === 0 ? 3 : 1, articulation: s === 14 ? 'slide' : 'accent', vel: s === 0 ? 0.92 : 0.8 });
+        }
+      }
+      break;
+    }
   }
 
   return drafts;

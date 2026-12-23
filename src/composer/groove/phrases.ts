@@ -152,7 +152,7 @@ function applyBarVariation(
         microOffset: 0,
         probability: 0.92,
         articulation: 'closed',
-        ratchet: spec.label === 'Develop' && extraHatStep === 15 ? 2 : 1,
+        ratchet: spec.label === 'Develop' && extraHatStep === 15 ? (['breakcore-chopped','trap-ratchet','industrial-stutter'].includes(grammar.hatStyle) ? 3 : 2) : 1,
         durationTicks: Math.round(stepTicks * 0.65),
       });
     }
@@ -200,7 +200,7 @@ function applyBarVariation(
         microOffset: 0,
         probability: 1,
         articulation: 'closed',
-        ratchet: grammar.hatStyle === 'rolling-dnb' || grammar.hatStyle === 'rolling-psy' ? 3 : 2,
+        ratchet: ['rolling-dnb','rolling-psy','breakcore-chopped','trap-ratchet','industrial-stutter'].includes(grammar.hatStyle) ? 3 : 2,
         durationTicks: Math.round(stepTicks * 0.6),
       });
     }

@@ -102,9 +102,9 @@ const isoA = generateGrooveBlueprint('ukg', streamsA.masterSeed);
 const isoB = generateGrooveBlueprint('ukg', streamsB.masterSeed);
 assert.deepEqual(isoA, isoB);
 
-// 5. All 28 genres produce valid blueprints via derived grammars
+// 5. All 35 genres produce valid blueprints via explicit genre identities
 const allGenres = listCompositionGenreIds();
-assert.equal(allGenres.length, 28);
+assert.equal(allGenres.length, 35);
 for (const genreId of allGenres) {
   const bp = generateGrooveBlueprint(genreId, 'SS-ALL28-CHECK', { barsPerPhrase: 4 });
   const report = validateGrooveBlueprint(bp, getGrooveGrammar(genreId));
