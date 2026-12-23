@@ -14,6 +14,7 @@ import { dispatchChannelVoice } from './voiceDispatch';
 import { VoiceContext, triggerMicroDust } from './voices';
 import { ALL_CHANNELS } from '../data/constants';
 import { EngineEventBridge } from './engineEvents';
+import { BassGlideState } from './bassGlideState';
 
 export class SyntaxstepAudioEngine {
   private ctx: AudioContext | null = null;
@@ -33,7 +34,7 @@ export class SyntaxstepAudioEngine {
   /** 16th steps since the song began, across pattern repeats */
   private songStep = 0;
   private eventBridge: EngineEventBridge;
-  private previousBassFrequency = 0;
+  private bassGlideState = new BassGlideState();
   private activeVisualStep = -1;
   private nextNoteTime = 0;
   private timerId: number | null = null;
@@ -129,7 +130,7 @@ export class SyntaxstepAudioEngine {
   }
   public resetSeed(seed: string): void {
     this.lastSeed = seed;
-    this.previousBassFrequency = 0;
+    this.bassGlideState.reset();
     this.rng = new SeededRNG(seed).fork('audio');
     if (this.ctx) {
       const nb = buildNoiseBuffers(this.ctx, seed);
@@ -217,7 +218,7 @@ export class SyntaxstepAudioEngine {
     const ctx = this.ensureContext();
     if (resetToStart) {
       this.eventBridge.invalidate();
-      this.previousBassFrequency = 0;
+      this.bassGlideState.reset();
       this.songStep = 0; this.currentStep = 0; this.activeVisualStep = 0;
       this.rng = new SeededRNG(this.patch.seed).fork('audio');
       this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
@@ -240,9 +241,21 @@ export class SyntaxstepAudioEngine {
     this.timerId = window.setInterval(() => this.scheduler(), 25);
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
-  public pause(): void { const step = this.currentStep; const song = this.songStep; this.stop(); this.songStep = song; this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
+  public pause(): void {
+    const step = this.currentStep;
+    const song = this.songStep;
+    const bassFrequency = this.bassGlideState.getPreviousFrequency();
+    this.stop();
+    this.bassGlideState.setPreviousFrequency(bassFrequency);
+    this.songStep = song;
+    this.currentStep = step;
+    this.activeVisualStep = step % this.patch.stepCount;
+    this.onStepChange?.(this.activeVisualStep);
+  }
+
   public stop(): void {
     this.eventBridge.invalidate();
+    this.bassGlideState.reset();
     this.isPlaying = false; this.songStep = 0; this.currentStep = 0;
     if (this.timerId !== null) { clearInterval(this.timerId); this.timerId = null; }
     if (this.dustTimerId !== null) { clearInterval(this.dustTimerId); this.dustTimerId = null; }
@@ -318,8 +331,8 @@ export class SyntaxstepAudioEngine {
         modActive: this.modActive, modX: this.modX, modY: this.modY,
         lastLeadFreq: this.lastLeadFreq,
         setLastLeadFreq: (f) => { this.lastLeadFreq = f; },
-        getPreviousBassFrequency: () => this.previousBassFrequency,
-        setPreviousBassFrequency: (f) => { this.previousBassFrequency = f; },
+        getPreviousBassFrequency: () => this.bassGlideState.getPreviousFrequency(),
+        setPreviousBassFrequency: (frequency) => this.bassGlideState.setPreviousFrequency(frequency),
         arpStepCounter: this.arpStepCounter,
         nextArpStep: () => this.arpStepCounter++,
         onPulse: (ch, time, amount, ratio = 1) => {
