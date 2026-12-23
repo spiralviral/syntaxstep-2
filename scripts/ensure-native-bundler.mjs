@@ -5,30 +5,54 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const bindingName = '@rolldown/binding-win32-x64-msvc';
 
 if (process.platform !== 'win32' || process.arch !== 'x64') {
-  console.log('Native bundler check: no Windows x64 repair is needed on this platform.');
+  console.log('Native toolchain check: no Windows x64 repair is needed on this platform.');
   process.exit(0);
 }
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const rolldownPackagePath = path.join(root, 'node_modules', 'rolldown', 'package.json');
-const rolldownPackage = JSON.parse(await readFile(rolldownPackagePath, 'utf8'));
-const bindingVersion = rolldownPackage.optionalDependencies?.[bindingName];
 
-if (!bindingVersion) {
-  console.log('Native bundler check: this Rolldown version does not declare the Windows x64 binding.');
+async function readPackage(name) {
+  const packagePath = path.join(root, 'node_modules', name, 'package.json');
+  return JSON.parse(await readFile(packagePath, 'utf8'));
+}
+
+const requirements = [
+  {
+    name: '@rolldown/binding-win32-x64-msvc',
+    parent: await readPackage('rolldown'),
+    label: 'Rolldown',
+  },
+  {
+    name: '@typescript/typescript-win32-x64',
+    parent: await readPackage('typescript'),
+    label: 'TypeScript',
+  },
+];
+
+const missing = requirements.filter(({ name }) => {
+  try {
+    require.resolve(name);
+    return false;
+  } catch {
+    return true;
+  }
+});
+
+if (missing.length === 0) {
+  console.log('Native toolchain check: Windows x64 Rolldown and TypeScript bindings are installed.');
   process.exit(0);
 }
 
-try {
-  require.resolve(bindingName);
-  console.log('Native bundler check: Windows x64 binding is already installed.');
-  process.exit(0);
-} catch {
-  console.warn('Windows x64 Rolldown binding is missing after npm install; repairing the optional dependency.');
-}
+const installSpecs = missing.map(({ name, parent, label }) => {
+  const version = parent.optionalDependencies?.[name];
+  if (!version) {
+    throw new Error(`${label} does not declare its expected Windows x64 optional binding (${name}).`);
+  }
+  console.warn(`${label} Windows x64 native binding is missing; repairing ${name}@${version}.`);
+  return `${name}@${version}`;
+});
 
 const result = spawnSync(
   'npm.cmd',
@@ -40,7 +64,7 @@ const result = spawnSync(
     '--ignore-scripts',
     '--no-audit',
     '--no-fund',
-    bindingName + '@' + bindingVersion,
+    ...installSpecs,
   ],
   {
     cwd: root,
@@ -51,8 +75,15 @@ const result = spawnSync(
 
 if (result.error) throw result.error;
 if (result.status !== 0) {
-  throw new Error('Could not restore the Windows Rolldown native binding. npm exited with status ' + result.status + '.');
+  throw new Error('Could not restore the Windows x64 native toolchain. npm exited with status ' + result.status + '.');
 }
 
-require.resolve(bindingName);
-console.log('Native bundler check: Windows x64 binding installed and resolved.');
+for (const { name, label } of missing) {
+  try {
+    require.resolve(name);
+  } catch {
+    throw new Error(`${label} native binding is still missing after npm repair: ${name}.`);
+  }
+}
+
+console.log('Native toolchain check: all required Windows x64 bindings are installed and resolvable.');
