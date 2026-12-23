@@ -60,6 +60,12 @@ test('accessibility, shortcut guard, step hit targets, and preset thumbnails', a
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
+  // The compact stage matrix is collapsed by default; expand it before testing its cells.
+  const matrixToggle = page.getByRole('button', { name: /Live 10-Channel Matrix/i });
+  await expect(matrixToggle).toHaveAttribute('aria-expanded', 'false');
+  await matrixToggle.click();
+  await expect(matrixToggle).toHaveAttribute('aria-expanded', 'true');
+
   // Stage matrix step cells should be ≥24px high and expose aria-pressed
   const firstStep = page.getByRole('button', { name: /step 1$/i }).first();
   await expect(firstStep).toBeVisible();
