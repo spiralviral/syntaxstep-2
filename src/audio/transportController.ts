@@ -123,7 +123,7 @@ export class AudioTransportController {
       if (wasCompositionPlaying) this.composition?.pause();
       if (this.track.hasTrack() && wasAnyPlaying) {
         if (!wasTrackPlaying) this.track.play(trackPosition);
-        this.publish({ sourceMode: 'track', isPlaying: false, isTrackPlaying: true });
+        this.publish({ sourceMode: 'track', isPlaying: true, isTrackPlaying: true });
       } else {
         this.publish({ sourceMode: 'track', isPlaying: false, isTrackPlaying: false });
       }
@@ -161,7 +161,7 @@ export class AudioTransportController {
     if (sourceMode === 'track') {
       if (!this.track.hasTrack()) return;
       if (!this.track.getIsPlaying()) this.track.play();
-      this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: true });
+      this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: true });
       return;
     }
     if (!this.engine.getIsPlaying()) this.engine.start();
@@ -219,7 +219,7 @@ export class AudioTransportController {
       if (this.engine.getIsPlaying()) this.engine.stop();
       this.composition?.pause();
       if (!this.track.getIsPlaying()) this.track.play(0);
-      this.publish({ ...this.snapshot, isPlaying: false, isTrackPlaying: true });
+      this.publish({ ...this.snapshot, isPlaying: true, isTrackPlaying: true });
       return;
     }
 
@@ -248,7 +248,7 @@ export class AudioTransportController {
     this.engine.stop();
     this.composition?.pause();
     this.track.play(0);
-    this.publish({ sourceMode: 'track', isPlaying: false, isTrackPlaying: true });
+    this.publish({ sourceMode: 'track', isPlaying: true, isTrackPlaying: true });
   };
 
   toggleTrackPlayback = (): void => {
@@ -271,7 +271,7 @@ export class AudioTransportController {
     this.track.play();
     this.publish({
       ...this.snapshot,
-      isPlaying: this.snapshot.sourceMode === 'hybrid' ? this.engine.getIsPlaying() : this.snapshot.isPlaying,
+      isPlaying: this.snapshot.sourceMode === 'track' ? true : this.snapshot.sourceMode === 'hybrid' ? this.engine.getIsPlaying() : this.snapshot.isPlaying,
       isTrackPlaying: true,
     });
   };
