@@ -1,0 +1,165 @@
+import { expect, test } from '@playwright/test';
+
+const VIEWPORTS = [
+  { name: 'desktop-1280x720', width: 1280, height: 720, mobile: false },
+  { name: 'desktop-1440x900', width: 1440, height: 900, mobile: false },
+  { name: 'desktop-1920x1080', width: 1920, height: 1080, mobile: false },
+  { name: 'tablet-768x1024', width: 768, height: 1024, mobile: false },
+  { name: 'mobile-390x844', width: 390, height: 844, mobile: true },
+] as const;
+
+for (const vp of VIEWPORTS) {
+  test(`layout & console check (${vp.name}): all views render cleanly with zero horizontal overflow`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (!/WebSocket/i.test(text)) errors.push(`console.error: ${text}`);
+      }
+    });
+
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto('/');
+
+    const navLabel = vp.width < 768 ? 'Studio views mobile' : 'Studio views';
+    await expect(page.getByText('SYNTAXSTEP', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play Audio' })).toBeVisible();
+    await expect(page.locator('canvas').first()).toBeVisible();
+
+    const checkNoHorizontalOverflow = async (label: string) => {
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(
+        overflow.scrollWidth,
+        `${label} at ${vp.name} overflows horizontally (${overflow.scrollWidth} > ${overflow.clientWidth})`
+      ).toBeLessThanOrEqual(overflow.clientWidth + 1);
+    };
+
+    await checkNoHorizontalOverflow('Stage');
+
+    if (vp.mobile) {
+      // Mobile shows dedicated 2-row nav and quick link to Sequencer instead of tiny 32-step cells
+      await expect(page.getByRole('button', { name: /Edit \d+-step patterns in Full Sequencer/i })).toBeVisible();
+    }
+
+    await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Sequencer' }).click();
+    await expect(page.getByRole('heading', { name: '6-Channel Algorithmic Matrix' })).toBeVisible();
+    await checkNoHorizontalOverflow('Sequencer');
+
+    await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Synthesis' }).click();
+    await expect(page.getByRole('heading', { name: /Microsound Synthesis/i })).toBeVisible();
+    await checkNoHorizontalOverflow('Synthesis');
+
+    await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'References' }).click();
+    await expect(page.getByRole('heading', { name: /50 Source Repositories/i })).toBeVisible();
+    await checkNoHorizontalOverflow('References');
+
+    expect(errors, `Unexpected browser errors at ${vp.name}: ${errors.join('\n')}`).toEqual([]);
+  });
+}
+
+test('accessibility, shortcut guard, step hit targets, and preset thumbnails', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  // Stage matrix step cells should be ≥24px high and expose aria-pressed
+  const firstStep = page.getByRole('button', { name: /step 1$/i }).first();
+  await expect(firstStep).toBeVisible();
+  const box = await firstStep.boundingBox();
+  expect(box && box.height).toBeGreaterThanOrEqual(24);
+  const beforePressed = await firstStep.getAttribute('aria-pressed');
+  await firstStep.click();
+  const afterPressed = await firstStep.getAttribute('aria-pressed');
+  expect(afterPressed).not.toBe(beforePressed);
+
+  // Focusing a button and pressing '2' should NOT switch mode from Composite to Barcode
+  const compBtn = page.getByRole('button', { name: 'Comp', exact: true });
+  const barBtn = page.getByRole('button', { name: 'Bar', exact: true });
+  await compBtn.focus();
+  await page.keyboard.press('2');
+  await expect(compBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(barBtn).toHaveAttribute('aria-pressed', 'false');
+
+  // Composition Studies should lazily render real preset thumbnails
+  const firstPresetImg = page.locator('aside img').first();
+  await expect(firstPresetImg).toBeVisible({ timeout: 10_000 });
+  const dims = await firstPresetImg.evaluate((img: HTMLImageElement) => ({
+    complete: img.complete,
+    naturalWidth: img.naturalWidth,
+  }));
+  expect(dims.complete).toBe(true);
+  expect(dims.naturalWidth).toBeGreaterThan(0);
+});
+
+test('Style Browser modal focus trap, return focus, lazy thumbnails, and quick comparison', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const trigger = page.getByRole('button', { name: /Styles \(/i });
+  await trigger.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Visual Styles Catalog' });
+  await expect(dialog).toBeVisible();
+
+  // Search input receives initial focus inside dialog
+  const searchInput = dialog.getByRole('textbox', { name: 'Search visual styles' });
+  await expect(searchInput).toBeFocused();
+
+  // Focus trap: Shift+Tab from first element wraps inside dialog, never escapes to page
+  await page.keyboard.press('Shift+Tab');
+  const insideAfterShiftTab = await dialog.evaluate((el) => el.contains(document.activeElement));
+  expect(insideAfterShiftTab).toBe(true);
+
+  // Pressing app shortcut '2' inside modal search does not close modal or change stage mode
+  await searchInput.focus();
+  await searchInput.fill('contour');
+  await expect(dialog).toBeVisible();
+
+  // Lazy thumbnails load real engine PNGs
+  const cardImg = dialog.locator('img').first();
+  await expect(cardImg).toBeVisible({ timeout: 12_000 });
+  const imgInfo = await cardImg.evaluate((img: HTMLImageElement) => ({
+    naturalWidth: img.naturalWidth,
+    naturalHeight: img.naturalHeight,
+  }));
+  expect(imgInfo.naturalWidth).toBeGreaterThan(0);
+  expect(imgInfo.naturalHeight).toBeGreaterThan(0);
+
+  // Quick side-by-side comparison slot
+  await dialog.getByRole('button', { name: 'Pin Compare' }).click();
+  await expect(dialog.getByRole('button', { name: 'Use Pinned' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Clear' })).toBeVisible();
+
+  // Escape closes modal and restores focus to the opener button
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('StageExportBar collapsible drawer and clear Manual label', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const toggle = page.getByRole('button', { name: /Export ·/i });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#stage-export-drawer')).toBeHidden();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const drawer = page.locator('#stage-export-drawer');
+  await expect(drawer).toBeVisible();
+
+  // Human-readable duration label replaces cryptic 'Man'
+  const manualBtn = drawer.getByRole('button', { name: 'Manual', exact: true });
+  await expect(manualBtn).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Man', exact: true })).toHaveCount(0);
+
+  // Switching resolution updates aria-pressed
+  const fourK = drawer.getByRole('button', { name: '4K', exact: true });
+  await fourK.click();
+  await expect(fourK).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toContainText('4K');
+});

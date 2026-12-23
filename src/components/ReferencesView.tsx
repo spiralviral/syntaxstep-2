@@ -33,7 +33,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({ onLoadStudy }) =
 
   return (
     <div className="space-y-6 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#ffffff] pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/30 pb-6">
         <div className="max-w-3xl">
           <h2 className="text-2xl font-semibold tracking-tight text-[#ffffff]">
             50 Source Repositories &amp; Studies
@@ -56,11 +56,12 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({ onLoadStudy }) =
               <button
                 key={cat}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 text-xs border whitespace-nowrap cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#ff0000] text-[#ffffff] border-[#ff0000] font-semibold'
-                    : 'border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ffffff] hover:text-[#000000]'
+                    ? 'bg-[#ff0000] text-[#000000] border-[#ff0000] font-semibold'
+                    : 'border-white/35 bg-[#000000] text-white/90 hover:bg-[#ffffff] hover:text-[#000000]'
                 }`}
               >
                 {cat}
@@ -82,7 +83,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({ onLoadStudy }) =
         </label>
       </div>
 
-      <div className="divide-y divide-[#ffffff] border-t border-b border-[#ffffff]">
+      <div className="divide-y divide-white/20 border-t border-b border-white/30">
         {filtered.map((ref) => (
           <article
             key={ref.id}
@@ -111,7 +112,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({ onLoadStudy }) =
               <button
                 type="button"
                 onClick={() => onLoadStudy(ref.linkedPresetId, ref.linkedVisualMode)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#ffffff] text-[#000000] border border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#ffffff] text-[#000000] border border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#000000] cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3 h-3" />
                 <span>Load</span>

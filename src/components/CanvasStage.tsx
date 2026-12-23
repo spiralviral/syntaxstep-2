@@ -30,6 +30,14 @@ interface CanvasStageProps {
   onMeterFrame?: (levels: { rms: number; peak: number }) => void;
   meterRms?: number;
   meterPeak?: number;
+  stageLayout?: {
+    height: number | null;
+    scale: number;
+    onHeightChange: (next: number) => void;
+    onHeightReset: () => void;
+    onScaleChange: (next: number) => void;
+    onScaleReset: () => void;
+  };
 }
 export const CanvasStage: React.FC<CanvasStageProps> = ({
   audioEngine,
@@ -49,6 +57,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onMeterFrame,
   meterRms = 0,
   meterPeak = 0,
+  stageLayout,
 }) => {
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -108,8 +117,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const resize = () => {
       const rect = frameEl.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const nextWidth = Math.max(160, Math.floor(rect.width));
-      const nextHeight = Math.max(160, Math.floor(rect.height));
+      const nextWidth = Math.max(96, Math.floor(rect.width));
+      const nextHeight = Math.max(96, Math.floor(rect.height));
       const backingW = Math.floor(nextWidth * dpr);
       const backingH = Math.floor(nextHeight * dpr);
       width = nextWidth;
@@ -444,6 +453,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         aspectNumeric={aspectNumeric}
         aspectRatio={patch.exportConfig.aspectRatio}
         maxStageHeight={maxStageHeight}
+        customHeight={stageLayout?.height}
+        frameScale={stageLayout?.scale}
         pointer={pointer}
         isExportingVideo={exporter.isExportingVideo}
         exportElapsed={exporter.exportElapsed}
@@ -454,6 +465,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         onSnapshot={handleSnapshot}
         snapshotStatus={snapshotStatus}
         onToggleFullscreen={handleToggleFullscreen}
+        onHeightChange={stageLayout?.onHeightChange}
+        onHeightReset={stageLayout?.onHeightReset}
+        onFrameScaleChange={stageLayout?.onScaleChange}
+        onFrameScaleReset={stageLayout?.onScaleReset}
       />
       <StageExportBar
         patch={patch}

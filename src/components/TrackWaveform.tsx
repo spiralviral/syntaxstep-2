@@ -6,6 +6,7 @@ import { TrackAnalysis, TrackReactiveSettings } from '../types';
 interface TrackWaveformProps {
   analysis: TrackAnalysis;
   trackPlayer: SyntaxstepTrackPlayer;
+  currentTimeSec?: number;
   bpmMultiplier?: TrackReactiveSettings['bpmMultiplier'];
   beatsPerBar?: TrackReactiveSettings['beatsPerBar'];
   tempoMode?: TrackReactiveSettings['tempoMode'];
@@ -17,11 +18,13 @@ interface TrackWaveformProps {
 
 /**
  * Pure black/white/red interactive peak waveform timeline with
- * authoritative red downbeat grid lines, bold drop flags, and click/drag scrubbing.
+ * authoritative red downbeat grid lines, bold drop flags, pointer scrubbing,
+ * and full keyboard slider accessibility.
  */
 export const TrackWaveform: React.FC<TrackWaveformProps> = ({
   analysis,
   trackPlayer,
+  currentTimeSec = 0,
   bpmMultiplier = 1,
   beatsPerBar,
   tempoMode = 'flat',
@@ -156,8 +159,52 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
     onSeek(sec);
   };
 
+  const seekToTime = (rawSec: number) => {
+    const dur = Math.max(0.01, analysis.durationSec);
+    const sec = Math.max(0, Math.min(dur, rawSec));
+    onPlayheadTick(sec);
+    onSeek(sec);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const dur = Math.max(0.01, analysis.durationSec);
+    const cur = trackPlayer.getCurrentTime() || currentTimeSec;
+    const step = e.shiftKey ? 10 : 2;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      seekToTime(cur + step);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      seekToTime(cur - step);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      seekToTime(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      seekToTime(dur);
+    }
+  };
+
+  const durRounded = Math.max(0.01, analysis.durationSec);
+  const clampedCur = Math.max(0, Math.min(durRounded, currentTimeSec));
+  const formatVal = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
+
   return (
-    <div className="border border-[#ffffff] bg-[#000000] relative">
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label="Track playback position"
+      aria-valuemin={0}
+      aria-valuemax={Number(durRounded.toFixed(1))}
+      aria-valuenow={Number(clampedCur.toFixed(1))}
+      aria-valuetext={`${formatVal(clampedCur)} of ${formatVal(durRounded)}`}
+      onKeyDown={handleKeyDown}
+      className="border border-white/45 bg-[#000000] relative focus-visible:outline-2 focus-visible:outline-[#ff0000] focus-visible:outline-offset-1"
+    >
       <canvas
         ref={waveCanvasRef}
         role="slider"
@@ -185,7 +232,7 @@ export const TrackWaveform: React.FC<TrackWaveformProps> = ({
             // noop
           }
         }}
-        className={`block w-full cursor-ew-resize select-none ${compact ? 'h-11' : 'h-20'}`}
+        className={`block w-full cursor-ew-resize select-none ${compact ? 'h-12' : 'h-20'}`}
       />
     </div>
   );

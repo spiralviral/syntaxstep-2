@@ -101,7 +101,7 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
 
   return (
     <div className="space-y-8 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#ffffff] pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/30 pb-6">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-[#ffffff]">
             6-Channel Algorithmic Matrix
@@ -112,7 +112,7 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center border border-[#ffffff]">
+          <div className="flex items-center border border-white/45">
             {(
               [
                 { id: 'trigger', label: 'Trigger' },
@@ -123,11 +123,12 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
               <button
                 key={mode.id}
                 type="button"
+                aria-pressed={editMode === mode.id}
                 onClick={() => setEditMode(mode.id)}
                 className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                   editMode === mode.id
                     ? 'bg-[#ffffff] text-[#000000] font-semibold'
-                    : 'bg-[#000000] text-[#ffffff] hover:text-[#ff0000]'
+                    : 'bg-[#000000] text-white/85 hover:text-[#ff0000]'
                 }`}
               >
                 {mode.label}
@@ -135,16 +136,17 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center border border-[#ffffff]">
+          <div className="flex items-center border border-white/45">
             {([16, 32] as const).map((len) => (
               <button
                 key={len}
                 type="button"
+                aria-pressed={patch.stepCount === len}
                 onClick={() => onPatchChange((p) => ({ ...p, stepCount: len }))}
                 className={`px-3 py-1.5 text-xs font-mono tabular-nums cursor-pointer transition-colors ${
                   patch.stepCount === len
                     ? 'bg-[#ffffff] text-[#000000] font-semibold'
-                    : 'bg-[#000000] text-[#ffffff] hover:text-[#ff0000]'
+                    : 'bg-[#000000] text-white/85 hover:text-[#ff0000]'
                 }`}
               >
                 {len}
@@ -180,7 +182,7 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
             type="button"
             onClick={() => onApplySeed(generateSeedCode())}
             title={bpmLocked ? 'Shuffle full patch seed (BPM frozen)' : 'Shuffle full patch seed'}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#ff0000] bg-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000] cursor-pointer whitespace-nowrap font-semibold"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#ff0000] bg-[#ff0000] text-[#000000] hover:bg-[#000000] hover:text-[#ff0000] cursor-pointer whitespace-nowrap font-semibold"
           >
             <Dices className="w-3.5 h-3.5" />
             <span>Seed Full Patch</span>
@@ -248,7 +250,7 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
             return (
               <div
                 key={ch}
-                className="grid grid-cols-[210px_1fr_92px] gap-4 items-center py-2 border-t border-[#ffffff]"
+                className="grid grid-cols-[210px_1fr_92px] gap-4 items-center py-2.5 border-t border-white/20"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
@@ -310,18 +312,20 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
                       <button
                         key={idx}
                         type="button"
+                        aria-pressed={cell.active}
+                        aria-label={`${meta.name} step ${idx + 1}`}
                         onClick={(e) => handleStepClick(ch, idx, e.shiftKey)}
                         title={`Step ${idx + 1} · ${cell.ratchet}× · Ratio ${patch.intervalRatios[cell.ratioIndex] ?? 1}`}
-                        className={`relative h-9 border transition-colors cursor-pointer flex items-center justify-center font-mono text-[10px] tabular-nums ${
+                        className={`relative h-9 border transition-colors cursor-pointer flex items-center justify-center font-mono text-[10px] tabular-nums focus-visible:outline-2 focus-visible:outline-[#ff0000] focus-visible:outline-offset-[-1px] ${
                           cell.active
                             ? isNow
-                              ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] font-bold'
+                              ? 'bg-[#ff0000] border-[#ff0000] text-[#000000] font-bold'
                               : 'bg-[#ffffff] border-[#ffffff] text-[#000000] font-semibold'
                             : isNow
                             ? 'bg-[#000000] border-[#ff0000] text-[#ff0000]'
                             : isBeat
-                            ? 'bg-[#000000] border-[#ffffff] hover:border-[#ff0000] text-transparent'
-                            : 'bg-[#000000] border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] text-transparent'
+                            ? 'bg-[#000000] border-white/55 hover:border-[#ff0000] text-transparent'
+                            : 'bg-[#000000] border-white/20 hover:bg-[#ff0000] hover:border-[#ff0000] text-transparent'
                         }`}
                       >
                         {cell.active && editMode === 'ratio' ? (

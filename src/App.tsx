@@ -12,6 +12,7 @@ import { SequencerView } from './components/SequencerView';
 import { StageMatrixRack, StageSideRack } from './components/StageDeck';
 import { SynthesisView } from './components/SynthesisView';
 import { ProjectToolbar } from './components/ProjectToolbar';
+import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
 import {
   BUILTIN_PRESETS,
@@ -32,6 +33,7 @@ import {
 import type { SchemataProject } from './utils/schemataProject';
 import { normalizePatch } from './utils/normalizePatch';
 import { useStudioSession } from './hooks/useStudioSession';
+import { SIDE_WIDTH_MAX, SIDE_WIDTH_MIN, useLayoutSizes } from './hooks/useLayoutSizes';
 import { VISUAL_STYLES } from './visuals/catalog';
 
 const NAV_ITEMS: { id: AppView; label: string }[] = [
@@ -56,6 +58,7 @@ export default function App() {
   const [seedInput, setSeedInput] = useState(patch.seed);
   const [currentStep, setCurrentStep] = useState(-1);
   const outputMeter = useAudioMeter();
+  const layout = useLayoutSizes();
 
   const engineRef = useRef<SyntaxstepAudioEngine | null>(null);
   if (!engineRef.current) engineRef.current = new SyntaxstepAudioEngine(patch);
@@ -331,9 +334,12 @@ export default function App() {
         }`}
       >
         {isStage && (
-          <div className="flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
+          <div
+            className="flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_10px_var(--side-rack-width)]"
+            style={{ ['--side-rack-width' as string]: `${layout.sizes.sideWidth}px` }}
+          >
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
-            <div className="vintage-console__left min-w-0 min-h-0 lg:h-full flex flex-col overflow-hidden border-b lg:border-b-0 lg:border-r border-[#ffffff]">
+            <div className="vintage-console__left min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto border-b lg:border-b-0 lg:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -351,6 +357,14 @@ export default function App() {
                 onMeterFrame={outputMeter.publish}
                 meterRms={outputMeter.levels.rms}
                 meterPeak={outputMeter.levels.peak}
+                stageLayout={{
+                  height: layout.sizes.stageHeight,
+                  scale: layout.sizes.stageScale,
+                  onHeightChange: layout.setStageHeight,
+                  onHeightReset: layout.resetStageHeight,
+                  onScaleChange: layout.setStageScale,
+                  onScaleReset: layout.resetStageScale,
+                }}
               />
               <StageMatrixRack
                 patch={patch}
@@ -360,6 +374,19 @@ export default function App() {
                 onNavigate={setView}
               />
             </div>
+
+            <ResizeHandle
+              orientation="vertical"
+              invert
+              label="Resize right control rack width"
+              value={layout.sizes.sideWidth}
+              min={SIDE_WIDTH_MIN}
+              max={SIDE_WIDTH_MAX}
+              readout={`${layout.sizes.sideWidth}PX`}
+              onResize={layout.setSideWidth}
+              onReset={layout.resetSideWidth}
+              className="hidden lg:flex"
+            />
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
             <aside className="vintage-console__side min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto lg:overflow-y-auto">
@@ -433,6 +460,14 @@ export default function App() {
               outputFolderName={outputFolder.folderName}
               onVisualChange={handleVisualChange}
               onExportConfigChange={handleExportConfigChange}
+              stageLayout={{
+                height: layout.sizes.compactStageHeight,
+                scale: layout.sizes.stageScale,
+                onHeightChange: layout.setCompactStageHeight,
+                onHeightReset: layout.resetCompactStageHeight,
+                onScaleChange: layout.setStageScale,
+                onScaleReset: layout.resetStageScale,
+              }}
             />
             <SynthesisView
               patch={patch}

@@ -55,7 +55,7 @@ export const SequencerTools: React.FC<SequencerToolsProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-6 border-t border-[#ffffff]">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-6 border-t border-white/30">
       {/* Euclidean Pulse Generator */}
       <div className="space-y-4">
         <h3 className="text-sm font-semibold text-[#ffffff]">Euclidean Generator</h3>
@@ -64,11 +64,12 @@ export const SequencerTools: React.FC<SequencerToolsProps> = ({
             <button
               key={ch}
               type="button"
+              aria-pressed={eucChannel === ch}
               onClick={() => setEucChannel(ch)}
-              className={`px-2 py-1 text-xs font-mono border cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 text-xs font-mono border cursor-pointer transition-colors ${
                 eucChannel === ch
-                  ? 'bg-[#ff0000] text-[#ffffff] border-[#ff0000] font-semibold'
-                  : 'border-[#ffffff] bg-[#000000] text-[#ffffff] hover:border-[#ff0000]'
+                  ? 'bg-[#ff0000] text-[#000000] border-[#ff0000] font-semibold'
+                  : 'border-white/35 bg-[#000000] text-white/85 hover:border-[#ff0000]'
               }`}
             >
               {CHANNEL_META[ch].shortName}
@@ -113,7 +114,7 @@ export const SequencerTools: React.FC<SequencerToolsProps> = ({
         <button
           type="button"
           onClick={applyEuclidean}
-          className="px-4 py-2 text-xs font-semibold bg-[#ffffff] text-[#000000] border border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] cursor-pointer transition-colors"
+          className="px-4 py-2 text-xs font-semibold bg-[#ffffff] text-[#000000] border border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#000000] cursor-pointer transition-colors"
         >
           Apply to {CHANNEL_META[eucChannel].name}
         </button>
@@ -143,7 +144,7 @@ export const SequencerTools: React.FC<SequencerToolsProps> = ({
           {patch.intervalRatios.map((r, i) => (
             <div
               key={i}
-              className="flex items-center justify-between px-2 py-1.5 border border-[#ffffff] bg-[#000000]"
+              className="flex items-center justify-between px-2 py-1.5 border border-white/25 bg-[#000000]"
             >
               <span className="text-[#ff0000]">{i + 1}</span>
               <span className="text-[#ffffff]">{r.toFixed(3)}</span>
@@ -169,7 +170,7 @@ export const SequencerTools: React.FC<SequencerToolsProps> = ({
           <button
             type="submit"
             disabled={!presetName.trim()}
-            className="px-4 py-2 text-xs font-semibold bg-[#ffffff] text-[#000000] border border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] disabled:bg-[#000000] disabled:text-[#ff0000] disabled:border-[#ff0000] cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 text-xs font-semibold bg-[#ffffff] text-[#000000] border border-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#000000] disabled:bg-[#000000] disabled:text-[#ff0000] disabled:border-white/30 cursor-pointer whitespace-nowrap"
           >
             Save
           </button>
