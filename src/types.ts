@@ -189,6 +189,8 @@ export interface StudioPatch {
   genre?: string;
   kit?: DrumKitId;
   seed: string;
+  /** Generator implementation used to create this patch; absent on legacy projects. */
+  generatorVersion?: number;
   bpm: number;
   swing: number;
   stepCount: 16 | 32;
