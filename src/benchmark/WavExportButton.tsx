@@ -22,7 +22,7 @@ export function WavExportButton({ patch }: { patch: StudioPatch }) {
       const url = URL.createObjectURL(result.blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `${safeFilePart(patch.genre)}-${safeFilePart(patch.seed)}-8bar.wav`;
+      anchor.download = `${safeFilePart(patch.genre ?? 'unknown')}-${safeFilePart(patch.seed)}-8bar.wav`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
