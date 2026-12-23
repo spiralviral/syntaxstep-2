@@ -52,7 +52,7 @@ export function playInstrument(vc: ExtendedVoiceContext, inst: Inst, channel: Ch
     f.type = 'lowpass';
     f.Q.value = inst.q ?? 1;
     f.frequency.setValueAtTime(inst.cut * (inst.env ?? 1), time);
-    f.frequency.exponentialRampToValueAtTime(inst.cut, time + Math.min(inst.d, 0.18));
+    f.frequency.exponentialRampToValueAtTime(inst.cut * (0.7 + velocity * 0.4), time + Math.min(inst.d, 0.18));
     f.connect(amp);
     input = f;
   }
@@ -69,7 +69,7 @@ export function playInstrument(vc: ExtendedVoiceContext, inst: Inst, channel: Ch
       const freq = Math.min(9000, baseHz * ratio * mult);
       const o = ctx.createOscillator();
       o.type = type;
-      o.detune.value = detune;
+      o.detune.value = detune + (rng.next() - 0.5) * 5;
       o.frequency.setValueAtTime(freq * (inst.bend ?? 1), time);
       if (inst.bend) o.frequency.exponentialRampToValueAtTime(freq, time + Math.min(0.08, inst.d));
       for (const [mod, depth] of [inst.fm, inst.vib ? [0, 0.015] : undefined].filter(Boolean) as [number, number][]) {
@@ -82,7 +82,11 @@ export function playInstrument(vc: ExtendedVoiceContext, inst: Inst, channel: Ch
         g.connect(o.frequency);
         start(m);
       }
-      o.connect(input);
+      if (detune) {
+        const side = ctx.createStereoPanner();
+        side.pan.value = Math.max(-0.7, Math.min(0.7, detune / 25));
+        o.connect(side).connect(input);
+      } else o.connect(input);
       start(o);
     }
   if (inst.noise && whiteBuffer) {

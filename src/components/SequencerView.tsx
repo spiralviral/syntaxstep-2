@@ -21,6 +21,8 @@ import { generateSeedCode } from '../utils/prng';
 import { KitSelector } from './KitSelector';
 import { SequencerTools } from './SequencerTools';
 
+import { ArrangementPanel } from './ArrangementPanel';
+
 interface SequencerViewProps {
   patch: StudioPatch;
   currentStep: number;
@@ -395,6 +397,8 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
           })}
         </div>
       </div>
+
+      <ArrangementPanel patch={patch} onPatchChange={onPatchChange} />
 
       <SequencerTools
         patch={patch}

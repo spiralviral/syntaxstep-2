@@ -192,6 +192,9 @@ export interface StudioPatch {
   bpm: number;
   swing: number;
   stepCount: 16 | 32;
+  /** Song sections; undefined uses the genre's shape, [] loops the pattern */
+  arrangement?: import('./audio/arrangement').Section[];
+  channelFx?: Partial<Record<ChannelId, Partial<import('./audio/fxBus').ChannelFx>>>;
   masterVolume: number;
   intervalRatios: number[];
   patterns: Record<ChannelId, StepCell[]>;

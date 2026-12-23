@@ -9,6 +9,7 @@ import {
 import { MasterAudioGraph, createMasterAudioGraph } from './graph';
 import { getCachedBytebeatBuffer } from './bytebeatCache';
 import { ExtendedVoiceContext } from './extendedVoices';
+import { getArrangement, sectionAt } from './arrangement';
 import { dispatchChannelVoice } from './voiceDispatch';
 import { VoiceContext, triggerMicroDust } from './voices';
 import { ALL_CHANNELS } from '../data/constants';
@@ -31,6 +32,9 @@ export class SyntaxstepAudioEngine {
   private isPlaying = false;
   private trackPlaying = false;
   private currentStep = 0;
+  /** 16th steps since the song began, across pattern repeats */
+  private songStep = 0;
+  private jumpListening = false;
   private activeVisualStep = -1;
   private nextNoteTime = 0;
   private timerId: number | null = null;
@@ -210,6 +214,14 @@ export class SyntaxstepAudioEngine {
 
   public start(resetToStart = false): void {
     const ctx = this.ensureContext();
+    if (!this.jumpListening && typeof window !== 'undefined') {
+      this.jumpListening = true;
+      window.addEventListener('syntaxstep-jump', (e) => {
+        this.songStep = (e as CustomEvent<number>).detail;
+        this.currentStep = this.songStep % this.patch.stepCount;
+      });
+    }
+    if (resetToStart) this.songStep = 0;
     if (resetToStart) {
       this.rng = new SeededRNG(this.patch.seed).fork('audio');
       this.currentStep = 0;
@@ -238,10 +250,11 @@ export class SyntaxstepAudioEngine {
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
 
-  public pause(): void { const step = this.currentStep; this.stop(); this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
+  public pause(): void { const step = this.currentStep; const song = this.songStep; this.stop(); this.songStep = song; this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
 
   public stop(): void {
     this.isPlaying = false;
+    this.songStep = 0;
     this.currentStep = 0;
     if (this.timerId !== null) {
       clearInterval(this.timerId);
@@ -395,6 +408,11 @@ export class SyntaxstepAudioEngine {
       }
 
       this.scheduleStep(step, playTime, secondsPer16th);
+      if (typeof window !== 'undefined') {
+        const at = this.songStep;
+        setTimeout(() => this.isPlaying && window.dispatchEvent(new CustomEvent('syntaxstep-song', { detail: at })), Math.max(0, (playTime - this.ctx.currentTime) * 1000));
+      }
+      this.songStep++;
       if (this.pendingSteps.length < 10_000) this.pendingSteps.push({ time: playTime, step });
 
       this.nextNoteTime += secondsPer16th;
@@ -406,7 +424,14 @@ export class SyntaxstepAudioEngine {
     const vc = this.makeVoiceContext();
     const evc = this.makeExtendedContext();
     if (!vc || !evc) return;
+    const here = sectionAt(getArrangement(this.patch), this.songStep);
+    // Snare roll into the next section
+    if (here?.lastBar && /Intro|Build|Break|Bridge/.test(here.section.name) && this.songStep % 16 >= 8) {
+      const late = this.songStep % 16 >= 12;
+      for (let r = 0; r < (late ? 2 : 1); r++) dispatchChannelVoice(vc, evc, 'click', time + (stepDur / 2) * r, 0.3 + (this.songStep % 16) / 24, 0);
+    }
     for (const ch of ALL_CHANNELS) {
+      if (here?.section.off.includes(ch)) continue;
       const cell = this.patch.patterns[ch]?.[step];
       const voice = this.patch.synth[ch];
       if (!cell || !cell.active || !voice || !this.isChannelAudible(ch)) continue;

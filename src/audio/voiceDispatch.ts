@@ -1,4 +1,5 @@
 import { ChannelId } from '../types';
+import { channelInput, getFx } from './fxBus';
 import { triggerBass } from './bass';
 import { INSTRUMENTS, playInstrument, triggerAltKit } from './instruments';
 import {
@@ -27,6 +28,10 @@ export function dispatchChannelVoice(
   velocity: number,
   ratioIndex = 0
 ): void {
+  // Route this hit through its channel's effects chain
+  const input = channelInput(vc.ctx, vc.dest, vc.patch, channel);
+  vc = { ...vc, dest: input };
+  evc = Object.assign(Object.create(evc), { dest: input }) as ExtendedVoiceContext;
   const kit = vc.patch.kit ?? 'synth';
   if (channel === 'perc' || channel === 'lead' || channel === 'arp' || channel === 'grain') {
     const lane = vc.patch.synth[channel];
@@ -34,7 +39,9 @@ export function dispatchChannelVoice(
     if (inst) {
       const voice = vc.patch.synth;
       const hz = channel === 'perc' ? voice.perc.freqHz : channel === 'grain' ? voice.grain.baseFreqHz : voice[channel].baseFreqHz;
-      playInstrument(evc, inst, channel, hz, lane.level, time, velocity, ratioIndex);
+      const fx = getFx(vc.patch, channel);
+      const shaped = { ...inst, a: (inst.a ?? 0.004) * fx.attack, d: inst.d * fx.decay };
+      playInstrument(evc, shaped, channel, hz * 2 ** (fx.tune / 12), lane.level, time, velocity, ratioIndex);
       return;
     }
   }
