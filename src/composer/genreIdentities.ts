@@ -176,17 +176,6 @@ const S: Record<string, IdentitySpec> = {
     sections:[['introduction','Cold Open',4],['verse','Verse 1',8],['hook','Hook',8],['verse','Verse 2',8],['breakdown','Drum Dropout',4],['climax','Last Hook',8],['outro','Outro',4]],
     transitions:['cut','silence','fill','snare-roll'],energy:[0.22,0.72,1,0.7,0.25,1,0.12],parts:{essential:['drums','bass'],optional:['lead','texture','fx'],max:5},production:[0.18,0.86,0.78,0.66],
   },
-  dnb: {
-    id:'dnb',label:'Drum & Bass',family:'Fast Break & IDM',bpm:[170,176],swing:[0,8],kit:'break',kits:['break','909','hard'],scales:['minor','phrygian','harmonic-minor'],
-    rhythm:{backbeat:'broken',syncopation:0.86,subdivision:32,hatFeel:'rolling',ghost:0.72},
-    bass:{style:'reese',root:0.72,passing:0.28,sync:0.64,register:[29,48]},
-    harmony:{behaviour:'dark-modal',tonic:[48,55],cycles:[4,8],rates:[0.25,0.5],weights:[3.8,1.0,1.1,1.8,1.4,2.4,1.6],extensions:['min7','sus2','power','maj7'],pedal:0.3,register:[48,72],articulation:'pad'},
-    melody:{bars:4,contour:'descending',repetition:0.62,register:[60,84],density:0.28},
-    groove:{kick:[0,10],kickExtra:[2,6,14],kickCount:[2,4],snare:[4,12],snareExtra:[],hat:'rolling-dnb',open:[2,6,10,14],openMax:2,ghost:[1,3,5,7,9,11,13,15],ghostDensity:0.66,perc:[1,3,6,7,9,11,14,15],percMax:4,bass:'reese-space',suppressBass:true,timing:{subdivision:'straight',amount:0.08,max:5,snareBias:0,hatBias:-1,ghostBias:2},density:[14,52],velocity:[0.86,0.52]},
-    sound:{kick:['kick-tight'],snare:['snare-layered'],hat:['hat-crisp'],bass:['bass-reese-layered','sub-clean'],chord:['pad','brass'],lead:['supersaw','hoover','dist'],arp:['pluck','chip'],texture:['texture-grain-air','pad'],sidechain:[true,-7.5,0.003,0.09],reverb:0.75,width:1,loudness:-10.5},
-    sections:[['introduction','Intro',8],['lift','Build',4],['hook','Drop 1',8],['breakdown','Switch Break',4],['climax','Drop 2',8],['variation','Bass Variation',8],['outro','Outro',4]],
-    transitions:['snare-roll','riser','drop','silence'],energy:[0.32,0.7,1,0.55,1,0.78,0.18],parts:{essential:['drums','bass'],optional:['texture','arp','perc','lead','fx'],max:7},production:[0.42,0.82,0.55,0.85],
-  },
   braindance: {
     id:'braindance',label:'Braindance',family:'Fast Break & IDM',bpm:[124,162],swing:[0,22],kit:'synth',kits:['synth','707','404'],scales:['dorian','phrygian','minor','lydian'],
     rhythm:{backbeat:'broken',syncopation:0.92,subdivision:32,hatFeel:'rolling',ghost:0.58},
@@ -419,8 +408,6 @@ const S: Record<string, IdentitySpec> = {
     transitions:['filter-sweep','cut','fill','silence'],energy:[0.18,0.55,0.72,0.92,0.32,1,0.12],parts:{essential:['drums','bass','chords'],optional:['lead','arp','texture','perc'],max:7},production:[0.76,0.66,0.24,0.9],
   },
 };
-
-const grooveRoles: GrooveRole[] = ['kick','snare','closedHat','openHat','ghost','percussion','bassPulse'];
 
 export function getGenreIdentitySpec(genreId: string): IdentitySpec | undefined {
   return S[genreId];
