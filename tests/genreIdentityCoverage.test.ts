@@ -6,7 +6,7 @@ import { getGrooveGrammar, validateGrooveBlueprint } from '../src/composer/groov
 import { getHarmonicProfile } from '../src/composer/harmony';
 import { getGenreSoundProfile } from '../src/composer/orchestration';
 import { selectArrangementForm } from '../src/composer/arrangement';
-import { listExplicitGenreIdentityIds } from '../src/composer/genreIdentities';
+import { getGenreIdentitySpec, listExplicitGenreIdentityIds } from '../src/composer/genreIdentities';
 import { SeededRNG } from '../src/utils/prng';
 
 const genreIds = listCompositionGenreIds();
@@ -22,6 +22,17 @@ assert.deepEqual(listExplicitGenreIdentityIds().sort(), expectedExplicit,
 const grooveSignatures = new Set<string>();
 const soundSignatures = new Set<string>();
 const harmonicSignatures = new Set<string>();
+
+for (const genreId of listExplicitGenreIdentityIds()) {
+  const spec = getGenreIdentitySpec(genreId);
+  assert.ok(spec, `${genreId} must resolve to its explicit identity specification.`);
+  const form = selectArrangementForm(genreId, new SeededRNG(`role-check:${genreId}`), 'standard');
+  assert.deepEqual(
+    form.map(({ role, name, bars }) => [role, name, bars]),
+    spec.sections,
+    `${genreId} arrangement must preserve every declared section role; names must not override them.`,
+  );
+}
 
 for (const genreId of genreIds) {
   const composition = getCompositionProfile(genreId);
