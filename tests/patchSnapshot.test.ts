@@ -22,7 +22,11 @@ const invalidHarmony = JSON.parse(serialized) as {
 invalidHarmony.patch.harmony = {
   version: 1,
   rootFrequencyHz: 110,
-  progression: [{ bar: 0, rootRatioIndex: 0, chordToneRatioIndices: [0, 0, 2] }],
+  progression: Array.from({ length: sourcePatch.stepCount / 16 }, (_, bar) => ({
+    bar,
+    rootRatioIndex: 0,
+    chordToneRatioIndices: [0, 0, 2],
+  })),
 };
 assert.throws(
   () => parsePatchSnapshot(JSON.stringify(invalidHarmony)),

@@ -26,7 +26,6 @@ function findScaleTone(
   targetSemitones: number,
   excluded: Set<number>
 ): number {
-  const rootPitch = pitchClass(ratios[rootIndex]);
   let best = rootIndex;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (let index = 0; index < scaleLength; index++) {
