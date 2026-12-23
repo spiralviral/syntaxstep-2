@@ -1,5 +1,5 @@
 import type { SeededRNG } from '../../utils/prng';
-import { getCompositionProfile } from '../profiles';
+import { buildIdentityArrangementForm, getGenreIdentitySpec } from '../genreIdentities';
 import type { CompositionLengthMode, SectionRole } from './types';
 
 export interface FormSlot {
@@ -148,19 +148,9 @@ export function selectArrangementForm(
     return scaleBarsForMode(rng.pick(direct), lengthMode);
   }
 
-  const comp = getCompositionProfile(genreId);
-  const familyKey =
-    comp.rhythm.backbeat === 'four-on-floor'
-      ? comp.bpmRange[0] >= 136
-        ? 'psytrance'
-        : 'house'
-      : comp.rhythm.backbeat === 'broken' || comp.bpmRange[0] >= 155
-      ? 'dnb'
-      : comp.rhythm.backbeat === 'syncopated'
-      ? 'ukg'
-      : 'hip-hop';
-
-  return scaleBarsForMode(rng.pick(BENCHMARK_FORMS[familyKey]), lengthMode);
+  const identity = getGenreIdentitySpec(genreId);
+  if (!identity) throw new Error(`No explicit arrangement form is registered for genre "${genreId}".`);
+  return scaleBarsForMode(buildIdentityArrangementForm(identity), lengthMode);
 }
 
 /** Returns acceptable total-bar bounds for a given length mode. */
