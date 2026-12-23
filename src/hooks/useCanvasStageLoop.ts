@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { SyntaxstepAudioEngine } from '../audio/engine';
-import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import { AudioFrameData, AudioSourceMode, StudioPatch } from '../types';
+import type { SyntaxstepAudioEngine } from '../audio/engine';
+import type { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
+import type { AudioFrameData, AudioSourceMode, StudioPatch } from '../types';
 import { getExportDimensions } from '../utils/exporter';
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import type { useExportJob } from './useExportJob';

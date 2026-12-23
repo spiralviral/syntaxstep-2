@@ -17,6 +17,7 @@ import { ALL_CHANNELS } from '../data/constants';
 import { EngineEventBridge } from './engineEvents';
 import { BassGlideState } from './bassGlideState';
 import { AudioRecordingController } from './recording';
+import { refreshExtendedVoiceContext, refreshVoiceContext } from './engineVoiceContexts';
 
 export class SyntaxstepAudioEngine {
   private ctx: AudioContext | null = null;
@@ -291,58 +292,49 @@ export class SyntaxstepAudioEngine {
     const ctx = this.ensureContext();
     return this.recording.toggle(ctx, this.graph);
   }
+  private queuePulse(ch: ChannelId, time: number, amount: number, ratio = 1): void {
+    if (this.pendingPulses.length < 256) this.pendingPulses.push({ time, ch, amount, ratio });
+  }
   private makeVoiceContext(): VoiceContext | null {
     if (!this.ctx || !this.graph) return null;
-    const g = this.graph;
-    if (!this.cachedVoiceCtx) {
-      this.cachedVoiceCtx = {
-        ctx: this.ctx, dest: g.busInput, limiter: g.limiter, patch: this.patch, rng: this.rng,
-        impulseBuffer: this.impulseBuffer, whiteBuffer: this.whiteBuffer, pinkBuffer: this.pinkBuffer,
-        modActive: this.modActive, modX: this.modX, modY: this.modY,
-        nextTonePan: () => (this.tonePanToggle *= -1),
-        getBytebeatBuffer: (f, c, b) => this.getBytebeatBuffer(f, c, b),
-        onPulse: (ch, time, amount, ratio = 1) => {
-          if (this.pendingPulses.length < 256) this.pendingPulses.push({ time, ch, amount, ratio });
-        },
-      };
-    } else {
-      const vc = this.cachedVoiceCtx;
-      vc.dest = g.busInput; vc.patch = this.patch; vc.rng = this.rng;
-      vc.impulseBuffer = this.impulseBuffer; vc.whiteBuffer = this.whiteBuffer; vc.pinkBuffer = this.pinkBuffer;
-      vc.modActive = this.modActive; vc.modX = this.modX; vc.modY = this.modY;
-    }
+    this.cachedVoiceCtx = refreshVoiceContext(this.cachedVoiceCtx, {
+      ctx: this.ctx,
+      dest: this.graph.busInput,
+      limiter: this.graph.limiter,
+      patch: this.patch,
+      rng: this.rng,
+      impulseBuffer: this.impulseBuffer,
+      whiteBuffer: this.whiteBuffer,
+      pinkBuffer: this.pinkBuffer,
+      modActive: this.modActive,
+      modX: this.modX,
+      modY: this.modY,
+      nextTonePan: () => (this.tonePanToggle *= -1),
+      getBytebeatBuffer: (formula, clockHz, bits) => this.getBytebeatBuffer(formula, clockHz, bits),
+      onPulse: (ch, time, amount, ratio = 1) => this.queuePulse(ch, time, amount, ratio),
+    });
     return this.cachedVoiceCtx;
   }
   private makeExtendedContext(): ExtendedVoiceContext | null {
     if (!this.ctx || !this.graph) return null;
-    if (!this.cachedExtCtx) {
-      this.cachedExtCtx = {
-        ctx: this.ctx, dest: this.graph.busInput, patch: this.patch, rng: this.rng,
-        whiteBuffer: this.whiteBuffer, pinkBuffer: this.pinkBuffer,
-        modActive: this.modActive, modX: this.modX, modY: this.modY,
-        lastLeadFreq: this.lastLeadFreq,
-        setLastLeadFreq: (f) => { this.lastLeadFreq = f; },
-        getPreviousBassFrequency: () => this.bassGlideState.getPreviousFrequency(),
-        setPreviousBassFrequency: (frequency) => this.bassGlideState.setPreviousFrequency(frequency),
-        arpStepCounter: this.arpStepCounter,
-        nextArpStep: () => this.arpStepCounter++,
-        onPulse: (ch, time, amount, ratio = 1) => {
-          if (this.pendingPulses.length < 256) this.pendingPulses.push({ time, ch, amount, ratio });
-        },
-      };
-    } else {
-      const ec = this.cachedExtCtx;
-      ec.dest = this.graph.busInput;
-      ec.patch = this.patch;
-      ec.rng = this.rng;
-      ec.whiteBuffer = this.whiteBuffer;
-      ec.pinkBuffer = this.pinkBuffer;
-      ec.modActive = this.modActive;
-      ec.modX = this.modX;
-      ec.modY = this.modY;
-      ec.lastLeadFreq = this.lastLeadFreq;
-      ec.arpStepCounter = this.arpStepCounter;
-    }
+    this.cachedExtCtx = refreshExtendedVoiceContext(this.cachedExtCtx, {
+      ctx: this.ctx,
+      dest: this.graph.busInput,
+      patch: this.patch,
+      rng: this.rng,
+      whiteBuffer: this.whiteBuffer,
+      pinkBuffer: this.pinkBuffer,
+      modActive: this.modActive,
+      modX: this.modX,
+      modY: this.modY,
+      lastLeadFreq: this.lastLeadFreq,
+      setLastLeadFreq: (frequency) => { this.lastLeadFreq = frequency; },
+      getPreviousBassFrequency: () => this.bassGlideState.getPreviousFrequency(),
+      setPreviousBassFrequency: (frequency) => this.bassGlideState.setPreviousFrequency(frequency),
+      arpStepCounter: this.arpStepCounter,
+      nextArpStep: () => this.arpStepCounter++,
+      onPulse: (ch, time, amount, ratio = 1) => this.queuePulse(ch, time, amount, ratio),
+    });
     return this.cachedExtCtx;
   }
   public audition(channel: ChannelId, ratioIndex = 0): void {

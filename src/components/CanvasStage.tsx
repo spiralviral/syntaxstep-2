@@ -3,13 +3,14 @@ import { SyntaxstepAudioEngine } from '../audio/engine';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
 import { useExportJob } from '../hooks/useExportJob';
 import { useCanvasStageLoop } from '../hooks/useCanvasStageLoop';
+import { renderStageSnapshot } from '../utils/stageSnapshot';
 import { AudioSourceMode, ExportSettings, StudioPatch } from '../types';
 import {
   getAspectNumeric,
   getExportDimensions,
   getBitrate,
 } from '../utils/exporter';
-import { SyntaxstepVisualEngine } from '../visuals/engine';
+import type { SyntaxstepVisualEngine } from '../visuals/engine';
 import { StageExportBar } from './StageExportBar';
 import { StageViewport } from './StageViewport';
 import { VintageIndicator, VintageMeter } from './vintage';
@@ -119,44 +120,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
   const handleSnapshot = async () => {
-    const p = patchRef.current;
-    const { width, height, label } = getExportDimensions(
-      p.exportConfig.resolution,
-      p.exportConfig.aspectRatio
-    );
-    const offscreen = document.createElement('canvas');
-    offscreen.width = width;
-    offscreen.height = height;
-    const octx = offscreen.getContext('2d', { alpha: false });
-    if (!octx) return;
-    const baseDims = getExportDimensions('1080p', p.exportConfig.aspectRatio);
-    const engine = visualEngineRef.current ?? new SyntaxstepVisualEngine(p.seed, p.visual.automataRule);
-    const frame = audioEngine.sampleFrame(0);
-    const activeStep = audioEngine.getCurrentStep();
-    octx.setTransform(width / baseDims.width, 0, 0, height / baseDims.height, 0, 0);
-    engine.render(
-      octx,
-      baseDims.width,
-      baseDims.height,
-      frame,
-      p,
-      activeStep >= 0 ? activeStep : stepRef.current,
-      playingRef.current,
-      false,
-      {
-        showFrameOverlay: p.exportConfig.showFrameOverlay,
-        exportLabel: `${label} · ${p.exportConfig.aspectRatio}`,
-        freezeTime: true,
-      }
-    );
-    const fileName = `syntaxstep-${p.id}-${p.seed}-${width}x${height}.png`;
-    const blob = await new Promise<Blob | null>((resolve) => offscreen.toBlob(resolve, 'image/png'));
-    if (!blob) {
+    const snapshot = await renderStageSnapshot({
+      patch: patchRef.current,
+      audioEngine,
+      visualEngine: visualEngineRef.current,
+      fallbackStep: stepRef.current,
+      isPlaying: playingRef.current,
+    });
+    if (!snapshot) return;
+    if (!snapshot.blob) {
       setSnapshotStatus('PNG SNAPSHOT FAILED');
       return;
     }
     try {
-      const destination = await onSaveFile(blob, fileName);
+      const destination = await onSaveFile(snapshot.blob, snapshot.fileName);
       setSnapshotStatus(destination === 'folder' ? `SAVED TO ${outputFolderName ?? 'FOLDER'}` : 'SENT TO DOWNLOADS');
     } catch (error) {
       setSnapshotStatus(error instanceof Error ? error.message : 'PNG SAVE FAILED');
