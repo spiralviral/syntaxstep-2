@@ -54,6 +54,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run package:win
+      - name: Install app for smoke test
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path release -Filter 'SYNTAXSTEP-Setup-*.exe' | Select-Object -First 1
+          if ($null -eq $installer) { throw 'The Windows installer was not generated.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'SYNTAXSTEP-Installed'
+          Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait
+          $installedExe = Join-Path $installDir 'SYNTAXSTEP.exe'
+          if (!(Test-Path $installedExe)) { throw "Installed executable not found at $installedExe" }
+          "SYNTAXSTEP_EXE=$installedExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - run: npm run smoke:desktop
       - uses: actions/upload-artifact@v4
         with:
