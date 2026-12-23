@@ -24,6 +24,8 @@ protocol.registerSchemesAsPrivileged([
 app.setName('SYNTAXSTEP');
 app.setPath('userData', path.join(app.getPath('appData'), 'SYNTAXSTEP'));
 
+const useProductionRenderer = app.isPackaged || process.env.SYNTAXSTEP_SMOKE_TEST === '1';
+
 let mainWindow = null;
 
 function isLoopbackDevelopmentUrl(value) {
@@ -102,7 +104,7 @@ function createMainWindow() {
   mainWindow.webContents.session.webRequest.onBeforeRequest(
     { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
     (details, callback) => {
-      const allowLocalDev = !app.isPackaged && isLoopbackDevelopmentUrl(details.url);
+      const allowLocalDev = !useProductionRenderer && isLoopbackDevelopmentUrl(details.url);
       callback({ cancel: !allowLocalDev });
     }
   );
@@ -113,13 +115,13 @@ function createMainWindow() {
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const allowed = app.isPackaged ? isAppUrl(url) : isLoopbackDevelopmentUrl(url);
+    const allowed = useProductionRenderer ? isAppUrl(url) : isLoopbackDevelopmentUrl(url);
     if (allowed) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
   });
 
-  if (app.isPackaged) {
+  if (useProductionRenderer) {
     void mainWindow.loadURL(`${APP_SCHEME}://${APP_HOST}/index.html`);
   } else {
     void mainWindow.loadURL(DEV_SERVER_URL);
@@ -127,7 +129,7 @@ function createMainWindow() {
 }
 
 app.whenReady().then(() => {
-  if (app.isPackaged) {
+  if (useProductionRenderer) {
     protocol.handle(APP_SCHEME, handleAppRequest);
   }
 
