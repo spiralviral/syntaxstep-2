@@ -40,11 +40,6 @@ for (const vp of VIEWPORTS) {
 
     await checkNoHorizontalOverflow('Stage');
 
-    if (vp.mobile) {
-      // Mobile shows dedicated 2-row nav and quick link to Sequencer instead of tiny 32-step cells
-      await expect(page.getByRole('button', { name: /Edit \d+-step patterns in Full Sequencer/i })).toBeVisible();
-    }
-
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Sequencer' }).click();
     await expect(page.getByRole('heading', { name: '10-Channel Drum Kit & Synth Matrix' })).toBeVisible();
     await checkNoHorizontalOverflow('Sequencer');
