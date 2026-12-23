@@ -2,11 +2,13 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 const LIMIT = 500;
+const REVIEW_THRESHOLD = 400;
+const REPORT_LIMIT = 10;
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.html', '.json', '.yml', '.yaml']);
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage', '.vite', 'build']);
 const IGNORED_FILES = new Set(['package-lock.json']);
 const root = process.cwd();
-const oversized = [];
+const inspected = [];
 
 async function inspect(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -22,14 +24,37 @@ async function inspect(directory) {
     const content = await readFile(file, 'utf8');
     const lines = content.split(/\r?\n/);
     if (lines.at(-1) === '') lines.pop();
-    if (lines.length > LIMIT) oversized.push({ file: relative(root, file), lines: lines.length });
+    inspected.push({ file: relative(root, file), lines: lines.length });
+  }
+}
+
+function printLargestFiles() {
+  const largest = [...inspected]
+    .sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file))
+    .slice(0, REPORT_LIMIT);
+  const review = largest.filter((item) => item.lines >= REVIEW_THRESHOLD);
+
+  if (review.length === 0) return;
+  process.stdout.write('Largest files to keep an eye on:\n');
+  for (const item of review) {
+    process.stdout.write(`  ${item.lines}/${LIMIT}  ${item.file}\n`);
   }
 }
 
 await inspect(root);
+inspected.sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file));
+
+const oversized = inspected.filter((item) => item.lines > LIMIT);
 if (oversized.length > 0) {
-  for (const item of oversized) process.stderr.write(`FAIL ${item.file}: ${item.lines} lines (limit ${LIMIT})\n`);
+  for (const item of oversized) {
+    process.stderr.write(`FAIL ${item.file}: ${item.lines} lines (limit ${LIMIT})\n`);
+  }
+  process.stderr.write(`Inspected ${inspected.length} source/config files.\n`);
+  printLargestFiles();
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Line-count check passed: every source/config file is at or below ${LIMIT} lines.\n`);
+  const largest = inspected[0];
+  const maximum = largest ? `${largest.lines} lines in ${largest.file}` : 'no eligible files';
+  process.stdout.write(`Line-count check passed: ${inspected.length} source/config files; largest is ${maximum} (limit ${LIMIT}).\n`);
+  printLargestFiles();
 }
