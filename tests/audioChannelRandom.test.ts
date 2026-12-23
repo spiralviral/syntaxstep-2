@@ -10,15 +10,19 @@ assert.deepEqual(
   'Noise events must not perturb the kick channel random sequence.'
 );
 
-const same = createChannelRandomStreams('AUDIO-RNG-LOCK');
-const otherSeed = createChannelRandomStreams('AUDIO-RNG-OTHER');
+const sameA = createChannelRandomStreams('AUDIO-RNG-LOCK').arp;
+const sameB = createChannelRandomStreams('AUDIO-RNG-LOCK').arp;
 assert.deepEqual(
-  Array.from({ length: 16 }, () => same.arp.next()),
-  Array.from({ length: 16 }, () => createChannelRandomStreams('AUDIO-RNG-LOCK').arp.next())
+  Array.from({ length: 16 }, () => sameA.next()),
+  Array.from({ length: 16 }, () => sameB.next()),
+  'The same seed must reproduce the same channel sequence.'
 );
+const other = createChannelRandomStreams('AUDIO-RNG-OTHER').arp;
+const reference = createChannelRandomStreams('AUDIO-RNG-LOCK').arp;
 assert.notDeepEqual(
-  Array.from({ length: 16 }, () => otherSeed.arp.next()),
-  Array.from({ length: 16 }, () => createChannelRandomStreams('AUDIO-RNG-LOCK').arp.next())
+  Array.from({ length: 16 }, () => other.next()),
+  Array.from({ length: 16 }, () => reference.next()),
+  'A different seed must change the channel sequence.'
 );
 
 process.stdout.write('Per-channel audio random stream isolation tests passed.\n');
