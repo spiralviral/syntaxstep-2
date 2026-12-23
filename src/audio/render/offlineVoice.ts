@@ -1,5 +1,7 @@
 import type { SeededRNG } from '../../utils/prng';
 import type { InstrumentDefinition } from '../instruments/catalog';
+import { LOCAL_SAMPLE_BANK, selectSampleAsset } from '../samples/bank';
+import type { DecodedPcmSample, DecodedSampleBank } from '../samples/codec';
 
 export interface OfflineVoiceOptions {
   sampleRate: number;
@@ -9,9 +11,20 @@ export interface OfflineVoiceOptions {
   velocity: number;
   gain: number;
   rng: SeededRNG;
+  sampleBank?: DecodedSampleBank;
 }
 
 export type OfflineVoiceWriter = (sampleOffset: number, sample: number) => void;
+
+function readSampleMono(sample: DecodedPcmSample, position: number): number {
+  if (position < 0 || position >= sample.frameCount) return 0;
+  const index = Math.floor(position);
+  const next = Math.min(sample.frameCount - 1, index + 1);
+  const fraction = position - index;
+  let value = 0;
+  for (const channel of sample.channels) value += channel[index] + (channel[next] - channel[index]) * fraction;
+  return value / Math.max(1, sample.channels.length);
+}
 
 function waveformValue(type: OscillatorType | undefined, phase: number): number {
   const p = phase - Math.floor(phase);
@@ -64,6 +77,21 @@ export function renderCatalogInstrument(
   const cutoffMod = instrument.modulation.find((mod) => mod.target === 'cutoff');
   const filter = instrument.filter;
   const cutoffBase = Math.max(30, Math.min(sampleRate * 0.45, filter.cutoffHz));
+  const sampleLayers = new Map<string, { pcm: DecodedPcmSample; gain: number; rate: number } | undefined>();
+  for (const layer of instrument.layers) {
+    if (layer.sourceType !== 'sample') continue;
+    const asset = layer.sampleId
+      ? LOCAL_SAMPLE_BANK.find((sample) => sample.id === layer.sampleId)
+      : layer.sampleFamily
+        ? selectSampleAsset(layer.sampleFamily, options.velocity, options.rng)
+        : undefined;
+    const pcm = asset ? options.sampleBank?.[asset.id] : undefined;
+    sampleLayers.set(layer.id, pcm && asset ? {
+      pcm,
+      gain: Math.pow(10, asset.gainDb / 20),
+      rate: Math.pow(2, (asset.tuneSemitones + layer.tuneSemitones) / 12),
+    } : undefined);
+  }
 
   let lowState = 0;
   let highInput = 0;
@@ -85,8 +113,13 @@ export function renderCatalogInstrument(
         const tunedHz = baseHz * Math.pow(2, layer.tuneSemitones / 12) *
           Math.pow(2, (layer.detuneCents ?? 0) / 1200);
         let source = 0;
-        if (layer.sourceType === 'noise' || layer.sourceType === 'sample') {
+        if (layer.sourceType === 'noise') {
           source = options.rng.next() * 2 - 1;
+        } else if (layer.sourceType === 'sample') {
+          const sampleLayer = sampleLayers.get(layer.id);
+          source = sampleLayer
+            ? readSampleMono(sampleLayer.pcm, time * sampleLayer.pcm.sampleRate * sampleLayer.rate) * sampleLayer.gain
+            : 0;
         } else {
           let phaseCycles = tunedHz * time;
           if (pitchMod && pitchMod.rateHz > 0) {
@@ -99,7 +132,7 @@ export function renderCatalogInstrument(
           source = waveformValue(layer.waveform, phaseCycles);
         }
 
-        const transient = sustain <= 0.015 && layer.decaySec > 0
+        const transient = layer.sourceType !== 'sample' && sustain <= 0.015 && layer.decaySec > 0
           ? Math.exp(-time / Math.max(0.008, layer.decaySec))
           : 1;
         mixed += source * layer.gain * transient;

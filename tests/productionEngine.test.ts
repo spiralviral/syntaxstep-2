@@ -9,9 +9,10 @@ import { generateDeterministicRoomImpulse } from '../src/audio/fxBus';
 import { INSTRUMENT_CATALOG, getInstrumentDefinition, listInstrumentsByFamily } from '../src/audio/instruments/catalog';
 import { buildLayeredBass, buildLayeredKick, buildLayeredSnare, normalizeLayerGains } from '../src/audio/instruments/layers';
 import { LOCAL_SAMPLE_BANK, selectSampleAsset } from '../src/audio/samples/bank';
+import { loadSampleBankFromDisk } from '../scripts/seed-quality/sampleBank';
 import { SampleChokeTracker } from '../src/audio/samples/voice';
 import { computeAutoMixPlan } from '../src/audio/processing/buses';
-import { applyTransparentLimiter, getMasterProfileForGenre } from '../src/audio/processing/master';
+import { applyGenreMasterProcessing, applyTransparentLimiter, getMasterProfileForGenre } from '../src/audio/processing/master';
 import { analyzeAudioBuffer } from '../src/audio/processing/metering';
 import { buildSidechainGainCurve } from '../src/audio/processing/sidechain';
 import { renderTimelineOffline, resolveOfflinePartRole } from '../src/audio/render/offlineRenderer';
@@ -46,6 +47,11 @@ assert.equal(bassLayers.length, 3);
 // 3. Curated offline sample bank: licensing metadata, velocity layers, round-robin, choke groups.
 assert.ok(LOCAL_SAMPLE_BANK.every((s) => s.license.length > 0 && s.attribution.length > 0));
 const rrRng = createSeedStreams('SS-RR').sound;
+const decodedSamples = loadSampleBankFromDisk();
+for (const asset of LOCAL_SAMPLE_BANK) {
+  assert.ok(decodedSamples[asset.id], 'Missing decoded sample ' + asset.id);
+  assert.ok(decodedSamples[asset.id].frameCount > 100, 'Sample is unexpectedly short: ' + asset.id);
+}
 const loudSnare = selectSampleAsset('snare', 0.9, rrRng);
 const ghostSnare = selectSampleAsset('snare', 0.25, rrRng);
 assert.equal(loudSnare?.id, 'snare-tight-01');
@@ -64,6 +70,18 @@ assert.ok(stoppedAt > 1.0 && stoppedAt < 1.52, 'Choke group should stop prior vo
 // 4. Orchestration selection is valid and centered for all 35 registered genres.
 for (const genreId of BENCHMARKS) assert.ok(BENCHMARK_SOUND_PROFILES[genreId]);
 for (const genreId of listCompositionGenreIds()) {
+  const masterProfile = getMasterProfileForGenre(genreId);
+  assert.equal(masterProfile.genreId, genreId, genreId + ' must resolve its own master-processing profile.');
+  assert.ok(masterProfile.busRatio >= 1.4 && masterProfile.busRatio <= 3.2);
+  if (!['hip-hop', 'ukg', 'house', 'dnb', 'psytrance'].includes(genreId)) {
+    const house = getMasterProfileForGenre('house');
+    const current = [masterProfile.inputHeadroomDb, masterProfile.lowShelfDb, masterProfile.highShelfDb,
+      masterProfile.busThresholdDb, masterProfile.busRatio, masterProfile.busAttackSec,
+      masterProfile.busReleaseSec, masterProfile.monoBelowHz];
+    const houseValues = [house.inputHeadroomDb, house.lowShelfDb, house.highShelfDb,
+      house.busThresholdDb, house.busRatio, house.busAttackSec, house.busReleaseSec, house.monoBelowHz];
+    assert.ok(current.some((value, index) => value !== houseValues[index]), genreId + ' must not reuse the House processing values.');
+  }
   const orch = selectOrchestration(genreId, 'SS-ORCH-35');
   const mix = computeAutoMixPlan(orch);
   assert.equal(mix.channels.kick.pan, 0, genreId + ' kick must stay centered.');
@@ -130,6 +148,14 @@ const cowbellRender = renderTimelineOffline({
 assert.notDeepEqual(shakerRender.left, cowbellRender.left);
 assert.ok(shakerRender.metering.rmsDbfs > -55);
 assert.ok(cowbellRender.metering.rmsDbfs > -55);
+const kickSampleTimeline: CompiledArrangementTimeline = {
+  ...percussionTimeline,
+  events: [{ ...percussionTimeline.events[0], partId: 'drums', channel: 'sub', instrument: 'kick-tight', pitchesMidi: [36] }],
+};
+const kickWithoutSamples = renderTimelineOffline(kickSampleTimeline, { sampleRate: 12000, tailSec: 0.1, seed: 'SAMPLE-PCM' });
+const kickWithSamples = renderTimelineOffline(kickSampleTimeline, { sampleRate: 12000, tailSec: 0.1, seed: 'SAMPLE-PCM', sampleBank: decodedSamples });
+assert.notDeepEqual(kickWithSamples.left, kickWithoutSamples.left, 'Decoded sample-bank PCM must affect the render.');
+assert.ok(kickWithSamples.metering.rmsDbfs > -55);
 
 // 8. Offline rendering, metering, determinism, cancellation and WAV encoding.
 for (const genreId of BENCHMARKS) {
@@ -184,5 +210,36 @@ assert.equal(wav.length, 44 + 480 * 2 * 3);
 const wavView = new DataView(wav.buffer);
 assert.equal(wavView.getUint32(24, true), 48000);
 assert.equal(wavView.getUint16(34, true), 24);
+
+// Genre-specific master stages must produce different PCM, not only different labels.
+const profileProbeL = new Float32Array(512).map((_, i) => Math.sin(i * 0.19) * 0.4);
+const profileProbeR = new Float32Array(512).map((_, i) => Math.sin(i * 0.23) * 0.4);
+const houseProbeL = profileProbeL.slice(), houseProbeR = profileProbeR.slice();
+const genreProbeL = profileProbeL.slice(), genreProbeR = profileProbeR.slice();
+applyGenreMasterProcessing(houseProbeL, houseProbeR, 48000, getMasterProfileForGenre('house'));
+applyGenreMasterProcessing(genreProbeL, genreProbeR, 48000, getMasterProfileForGenre('two-step'));
+assert.notDeepEqual(genreProbeL, houseProbeL, 'Genre master profiles must change the PCM master stage.');
+
+// Complete standard-length renders for all 35 genres (not clipped short excerpts).
+const completeGenreIds = listCompositionGenreIds();
+assert.equal(completeGenreIds.length, 35);
+for (const genreId of completeGenreIds) {
+  const seed = 'P5-FULL-SONG-' + genreId;
+  const song = generateFullSong(genreId, seed, { lengthMode: 'standard', playbackMode: 'one-shot' });
+  assert.ok(song.timeline.totalBars >= 16, genreId + ' should contain a complete multi-section arrangement.');
+  assert.ok(song.timeline.sections.length >= 3, genreId + ' should have a complete arrangement arc.');
+  const rendered = renderTimelineOffline(song.timeline, {
+    sampleRate: 8000,
+    tailSec: 0.08,
+    seed,
+    sampleBank: decodedSamples,
+  });
+  assert.equal(rendered.cancelled, false, genreId + ' full-song render was cancelled.');
+  assert.ok(rendered.durationSec >= song.timeline.totalDurationSec, genreId + ' full song was truncated.');
+  assert.equal(rendered.left.length, rendered.right.length);
+  assert.ok(rendered.left.length >= Math.floor(song.timeline.totalDurationSec * 8000));
+  assert.ok(rendered.metering.rmsDbfs > -55, genreId + ' complete song is silent.');
+  assert.ok(rendered.metering.truePeakDbfs <= 0, genreId + ' complete song clips.');
+}
 
 process.stdout.write('Offline instrument renderer passed deterministic PCM checks across all 35 genres.\n');

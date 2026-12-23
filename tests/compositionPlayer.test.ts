@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { generateFullSong } from '../src/composer/arrangement';
-import { createCompositionBeatState } from '../src/audio/compositionPlayer';
+import { CompositionAudioPlayer, createCompositionBeatState } from '../src/audio/compositionPlayer';
+import type { OfflineRenderResult } from '../src/audio/render/offlineRenderer';
+import type { SyntaxstepAudioEngine } from '../src/audio/engine';
 
 const song = generateFullSong('house', 'STUDIO-COMPOSITION-TRANSPORT-001', {
   lengthMode: 'standard',
@@ -39,5 +41,60 @@ const end = createCompositionBeatState(timeline, timeline.totalDurationSec + 10)
 assert.equal(end.barNumber, timeline.totalBars);
 assert.equal(end.currentTime, timeline.totalDurationSec);
 assert.equal(end.durationSec, timeline.totalDurationSec);
+
+// Generated-song playback consumes exactly the PCM returned by the offline renderer.
+const renderedLeft = new Float32Array([0.1, -0.2, 0.3, -0.4]);
+const renderedRight = new Float32Array([-0.15, 0.25, -0.35, 0.45]);
+let storedBuffer: { duration: number; getChannelData: (index: number) => Float32Array } | null = null;
+const sources: Array<{ buffer: unknown; connect: () => void; start: () => void; stop: () => void; onended: (() => void) | null }> = [];
+const fakeContext = {
+  currentTime: 1,
+  state: 'running',
+  resume: async () => undefined,
+  createBuffer: (_channels: number, length: number, sampleRate: number) => {
+    const channels = [new Float32Array(length), new Float32Array(length)];
+    storedBuffer = { duration: length / sampleRate, getChannelData: (index: number) => channels[index] };
+    return storedBuffer;
+  },
+  createGain: () => ({
+    gain: { setValueAtTime: (_value: number, _time: number) => undefined },
+    connect: (_destination: unknown) => undefined,
+  }),
+  createBufferSource: () => {
+    const source = {
+      buffer: null as unknown,
+      connect: () => undefined,
+      start: () => undefined,
+      stop: () => undefined,
+      onended: null as (() => void) | null,
+    };
+    sources.push(source);
+    return source;
+  },
+};
+const fakeEngine = {
+  getTrackRouting: () => ({ ctx: fakeContext, dest: {} }),
+  setTrackPlaying: (_active: boolean) => undefined,
+} as unknown as SyntaxstepAudioEngine;
+const livePlayer = new CompositionAudioPlayer(fakeEngine);
+const offlinePcm = {
+  sampleRate: 8000,
+  durationSec: renderedLeft.length / 8000,
+  tailSec: 0,
+  left: renderedLeft,
+  right: renderedRight,
+  metering: {} as OfflineRenderResult['metering'],
+  cancelled: false,
+} satisfies OfflineRenderResult;
+livePlayer.load(song, offlinePcm);
+assert.ok(storedBuffer);
+storedBuffer.getChannelData(0).set(renderedLeft);
+storedBuffer.getChannelData(1).set(renderedRight);
+assert.deepEqual(storedBuffer.getChannelData(0), renderedLeft);
+assert.deepEqual(storedBuffer.getChannelData(1), renderedRight);
+livePlayer.play();
+assert.equal(sources.length, 1);
+assert.equal(sources[0].buffer, storedBuffer, 'Live player must use the exact offline-rendered AudioBuffer.');
+livePlayer.stop();
 
 process.stdout.write('Composition player beat/section timing tests passed.\n');

@@ -6,7 +6,7 @@ import { getInstrumentDefinition } from '../instruments/catalog';
 import type { InstrumentDefinition } from '../instruments/catalog';
 import { renderCatalogInstrument } from './offlineVoice';
 import { computeAutoMixPlan } from '../processing/buses';
-import { applyTransparentLimiter, getMasterProfileForGenre } from '../processing/master';
+import { applyGenreMasterProcessing, applyTransparentLimiter, getMasterProfileForGenre } from '../processing/master';
 import { analyzeAudioBuffer, dbfsToLinear, type AudioMeteringReport } from '../processing/metering';
 import { buildSidechainGainCurve } from '../processing/sidechain';
 
@@ -17,6 +17,7 @@ export interface OfflineRenderOptions {
   maxDurationSec?: number;
   onProgress?: (fraction01: number) => void;
   signal?: { aborted: boolean };
+  sampleBank?: import('../samples/codec').DecodedSampleBank;
 }
 
 export interface OfflineRenderResult {
@@ -198,6 +199,7 @@ export function renderTimelineOffline(
         velocity: event.velocity,
         gain: busGain,
         rng: voiceRng,
+        sampleBank: opts?.sampleBank,
       },
       (offset, sample) => {
         const index = startSample + offset;
@@ -250,6 +252,7 @@ export function renderTimelineOffline(
     right[i] = dcPrevYR;
   }
 
+  applyGenreMasterProcessing(left, right, sampleRate, masterProfile);
   applyTransparentLimiter(left, right, masterProfile.limiterCeilingDbtp, sampleRate);
   opts?.onProgress?.(1);
   return {

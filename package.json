@@ -19,7 +19,7 @@
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
     "typecheck:strict": "tsc -p tsconfig.strict.json --noEmit",
-    "test": "tsx tests/offlineRender.test.ts && tsx tests/compositionArrangement.test.ts && tsx tests/harmonyEngine.test.ts && tsx tests/audioChannelRandom.test.ts && tsx tests/seedGrooveQuality.test.ts && tsx tests/compositionPlan.test.ts && tsx tests/grooveGrammar.test.ts && tsx tests/reverbImpulse.test.ts && tsx tests/genreSeedStreams.test.ts && tsx tests/tempoMapMode.test.ts && tsx tests/beatSyncAndExport.test.ts && tsx tests/exportReplay.test.ts && tsx tests/schemataProject.test.ts && tsx tests/genrePresets.test.ts && tsx tests/transportController.test.ts && tsx tests/bassGlideState.test.ts && tsx tests/engineEvents.test.ts && tsx tests/patchValidation.test.ts && tsx tests/trackAnalyzer.test.ts && tsx tests/seedQualityCorpus.test.ts && tsx tests/patchSnapshot.test.ts && tsx tests/composerArchitecture.test.ts && tsx tests/grooveEngine.test.ts && tsx tests/harmonyMelodyEngine.test.ts && tsx tests/arrangementEngine.test.ts && tsx tests/productionEngine.test.ts && tsx tests/seedQualityLab.test.ts && tsx tests/seedPreviewPlayback.test.ts && tsx tests/comparisonTransport.test.ts && tsx tests/audioAssetStore.test.ts && tsx tests/waveformAnalyzer.test.ts && tsx tests/blindAssignment.test.ts && tsx tests/listeningHistory.test.ts && tsx tests/comparisonScoring.test.ts && tsx tests/engineVoiceContexts.test.ts && tsx tests/compositionPlayer.test.ts && tsx tests/localStudioStorage.test.ts && tsx tests/genreIdentityCoverage.test.ts",
+    "test": "tsx tests/offlineRender.test.ts && tsx tests/compositionArrangement.test.ts && tsx tests/harmonyEngine.test.ts && tsx tests/audioChannelRandom.test.ts && tsx tests/seedGrooveQuality.test.ts && tsx tests/compositionPlan.test.ts && tsx tests/grooveGrammar.test.ts && tsx tests/reverbImpulse.test.ts && tsx tests/genreSeedStreams.test.ts && tsx tests/tempoMapMode.test.ts && tsx tests/beatSyncAndExport.test.ts && tsx tests/exportReplay.test.ts && tsx tests/schemataProject.test.ts && tsx tests/genrePresets.test.ts && tsx tests/transportController.test.ts && tsx tests/bassGlideState.test.ts && tsx tests/engineEvents.test.ts && tsx tests/patchValidation.test.ts && tsx tests/trackAnalyzer.test.ts && tsx tests/seedQualityCorpus.test.ts && tsx tests/patchSnapshot.test.ts && tsx tests/composerArchitecture.test.ts && tsx tests/grooveEngine.test.ts && tsx tests/harmonyMelodyEngine.test.ts && tsx tests/arrangementEngine.test.ts && tsx tests/productionEngine.test.ts && tsx tests/sampleWavCodec.test.ts && tsx tests/seedQualityLab.test.ts && tsx tests/seedPreviewPlayback.test.ts && tsx tests/comparisonTransport.test.ts && tsx tests/audioAssetStore.test.ts && tsx tests/waveformAnalyzer.test.ts && tsx tests/blindAssignment.test.ts && tsx tests/listeningHistory.test.ts && tsx tests/comparisonScoring.test.ts && tsx tests/engineVoiceContexts.test.ts && tsx tests/compositionPlayer.test.ts && tsx tests/localStudioStorage.test.ts && tsx tests/genreIdentityCoverage.test.ts",
     "check:lines": "node scripts/check-line-count.mjs",
     "check:vintage-build": "node scripts/check-vintage-build.mjs",
     "check:offline-build": "node scripts/check-offline-build.mjs",
@@ -36,7 +36,9 @@
     "predev": "node scripts/ensure-native-bundler.mjs",
     "predev:vintage": "node scripts/ensure-native-bundler.mjs",
     "prelint": "node scripts/ensure-native-bundler.mjs",
-    "pretypecheck:strict": "node scripts/ensure-native-bundler.mjs"
+    "pretypecheck:strict": "node scripts/ensure-native-bundler.mjs",
+    "benchmark:review": "tsx scripts/seed-quality/review.ts",
+    "benchmark:score": "tsx scripts/seed-quality/score.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

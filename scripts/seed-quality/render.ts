@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import type { FullSongBundle } from '../../src/composer/arrangement';
 import { renderTimelineOffline } from '../../src/audio/render/offlineRenderer';
 import { encodeWavPcm } from '../../src/audio/render/wavEncoder';
+import { loadSampleBankFromDisk } from './sampleBank';
 import { ensureDir, loadCorpus, readManifest, resolveRunDir, sha256Buffer, writeManifest } from './manifest';
 
 const corpus = loadCorpus();
 const runDir = resolveRunDir(process.argv[2]);
 const manifest = readManifest(runDir);
+const sampleBank = loadSampleBankFromDisk();
 const updatedArtifacts = [];
 
 for (const art of manifest.artifacts) {
@@ -20,6 +22,7 @@ for (const art of manifest.artifacts) {
     maxDurationSec: excerptMaxSec,
     tailSec: 1.0,
     seed: art.seed,
+    sampleBank,
   });
   const excerptWav = encodeWavPcm(excerpt.left, excerpt.right, {
     sampleRate: corpus.conditions.sampleRate,
@@ -42,6 +45,7 @@ for (const art of manifest.artifacts) {
       sampleRate: corpus.conditions.sampleRate,
       tailSec: 2.0,
       seed: art.seed,
+      sampleBank,
     });
     const fullWav = encodeWavPcm(full.left, full.right, {
       sampleRate: corpus.conditions.sampleRate,
