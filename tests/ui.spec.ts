@@ -56,7 +56,7 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-test('accessibility, shortcut guard, step hit targets, and preset thumbnails', async ({ page }) => {
+test('accessibility, shortcut guard, step hit targets, and composition loading', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
@@ -84,15 +84,13 @@ test('accessibility, shortcut guard, step hit targets, and preset thumbnails', a
   await expect(compBtn).toHaveAttribute('aria-pressed', 'true');
   await expect(barBtn).toHaveAttribute('aria-pressed', 'false');
 
-  // Composition Studies should lazily render real preset thumbnails
-  const firstPresetImg = page.locator('aside img').first();
-  await expect(firstPresetImg).toBeVisible({ timeout: 10_000 });
-  const dims = await firstPresetImg.evaluate((img: HTMLImageElement) => ({
-    complete: img.complete,
-    naturalWidth: img.naturalWidth,
-  }));
-  expect(dims.complete).toBe(true);
-  expect(dims.naturalWidth).toBeGreaterThan(0);
+  // Composition Studies uses expandable preset rows; loading one marks it active.
+  const studiesHeading = page.getByRole('heading', { name: 'Composition Studies' });
+  await expect(studiesHeading).toBeVisible();
+  const firstPresetRow = page.locator('.vintage-study-row').first();
+  await expect(firstPresetRow).toBeVisible();
+  await firstPresetRow.getByRole('button').first().click();
+  await expect(firstPresetRow).toHaveClass(/is-active/);
 });
 
 test('Style Browser modal focus trap, return focus, lazy thumbnails, and favourites', async ({ page }) => {
