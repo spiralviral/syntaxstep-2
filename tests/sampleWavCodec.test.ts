@@ -6,6 +6,8 @@ import { loadSampleBankFromDisk } from '../scripts/seed-quality/sampleBank';
 const bank = loadSampleBankFromDisk();
 assert.equal(Object.keys(bank).length, LOCAL_SAMPLE_BANK.length);
 for (const asset of LOCAL_SAMPLE_BANK) {
+  assert.equal(asset.license, 'CC0-1.0', asset.id + ' must retain the CC0 license metadata.');
+  assert.match(asset.attribution, /SYNTAXSTEP original synthesized one-shot PCM/);
   const sample = bank[asset.id];
   assert.ok(sample.frameCount > 100, asset.id + ' has no useful sample frames.');
   assert.ok(sample.sampleRate >= 8000 && sample.sampleRate <= 192000);
