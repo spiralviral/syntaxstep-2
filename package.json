@@ -27,7 +27,7 @@
     "test:e2e": "playwright test",
     "prebuild": "node scripts/ensure-native-bundler.mjs",
     "smoke:desktop": "node scripts/smoke-desktop.mjs",
-    "benchmark:generate": "tsx scripts/seed-quality/generate.ts",
+    "benchmark:generate": "tsx scripts/seed-quality/generate.ts",\n    "benchmark:scorecard": "tsx scripts/seed-quality/scorecard.ts",
     "benchmark:render": "tsx scripts/seed-quality/render.ts",
     "benchmark:analyze": "tsx scripts/seed-quality/analyze.ts",
     "benchmark:report": "tsx scripts/seed-quality/report.ts",
