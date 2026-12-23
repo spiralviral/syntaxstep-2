@@ -137,7 +137,7 @@ const invalidEntry: BlindScoreEntry = {
   overall: 4,
   comments: 'Invalid score range',
 };
-assert.equal(validateBlindScoreEntry(invalidEntry).valid, false);
+assert.equal(validateBlindScoreEntry(invalidEntry).valid, false);\nconst invalidOverall = { ...invalidEntry, scores: makeScores(4), overall: Number.NaN };\nassert.equal(validateBlindScoreEntry(invalidOverall).valid, false);
 
 const entries: BlindScoreEntry[] = [
   { seed: 'P0-HIPHOP-001', genreId: 'hip-hop', listenerId: 'L1', scores: makeScores(3), overall: 3, comments: '' },
@@ -148,10 +148,10 @@ for (const e of entries) {
   assert.equal(validateBlindScoreEntry(e).valid, true);
 }
 const summarized = summarizeScoresByGenre(entries);
-assert.equal(summarized['hip-hop'].count, 3);
+assert.equal(summarized['hip-hop'].count, 4);\nassert.equal(summarized['hip-hop'].uniqueSeedCount, 3);
 assert.equal(summarized['hip-hop'].seedsAtOrAbove3_5, 2);
-assert.equal(summarized['hip-hop'].medians.groove, 4);
-assert.equal(summarized['hip-hop'].medians.harmony, 4);
+assert.equal(summarized['hip-hop'].medians.groove, 4.5);
+assert.equal(summarized['hip-hop'].medians.harmony, 4.5);
 
 // 6. Blind A/B deterministic pairing & reveal
 const abInputs = ['001', '002', '003', '004', '005'].map((n) => ({
