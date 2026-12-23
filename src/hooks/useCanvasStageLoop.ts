@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { SyntaxstepAudioEngine } from '../audio/engine';
-import type { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
+import type { ReactiveAudioPlayer } from '../audio/trackPlayer';
 import type { AudioFrameData, AudioSourceMode, StudioPatch } from '../types';
 import { getExportDimensions } from '../utils/exporter';
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
@@ -17,7 +17,7 @@ export interface UseCanvasStageLoopOptions {
   patchRef: MutableRef<StudioPatch>;
   stepRef: MutableRef<number>;
   playingRef: MutableRef<boolean>;
-  trackPlayerRef: MutableRef<SyntaxstepTrackPlayer | undefined>;
+  trackPlayerRef: MutableRef<ReactiveAudioPlayer | undefined>;
   sourceModeRef: MutableRef<AudioSourceMode>;
   meterFrameCallbackRef: MutableRef<((levels: { rms: number; peak: number }) => void) | undefined>;
   resetPreviewTimerRef: MutableRef<boolean>;
@@ -117,7 +117,7 @@ export function useCanvasStageLoop({
         const drainedSteps = audioEngine.consumeStepEvents();
         const liveStep = audioEngine.getCurrentStep();
         const trackStep =
-          beatState && (sourceModeRef.current === 'track' || liveStep < 0) && tp?.getIsPlaying()
+          beatState && (sourceModeRef.current === 'track' || sourceModeRef.current === 'composition' || liveStep < 0) && tp?.getIsPlaying()
             ? beatState.beatIndex % p.stepCount
             : -1;
         const activeStep = trackStep >= 0 ? trackStep : liveStep >= 0 ? liveStep : stepRef.current;
