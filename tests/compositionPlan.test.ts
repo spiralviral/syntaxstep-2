@@ -64,4 +64,43 @@ assert.throws(
   /Invalid start tick/
 );
 
+const invalidSection = createCompositionPlan(GENRE_PRESETS[0]);
+invalidSection.sections[0].startBar = 1;
+assert.throws(
+  () => compileCompositionPlan(invalidSection, clonePatch(GENRE_PRESETS[0])),
+  /Invalid section position/
+);
+
+const invalidRatio = createCompositionPlan(GENRE_PRESETS[0]);
+invalidRatio.parts.sub.events[0].pitch.ratio = 999;
+assert.throws(
+  () => compileCompositionPlan(invalidRatio, clonePatch(GENRE_PRESETS[0])),
+  /Pitch ratio does not match/
+);
+
+const shortCycleSource = clonePatch(GENRE_PRESETS[0]);
+shortCycleSource.stepCount = 16;
+shortCycleSource.patterns.sub[31] = {
+  ...shortCycleSource.patterns.sub[31],
+  active: true,
+  ratioIndex: 2,
+};
+const shortCyclePlan = createCompositionPlan(shortCycleSource);
+const shortCycleCompiled = compileCompositionPlan(shortCyclePlan, clonePatch(shortCycleSource));
+assert.deepEqual(
+  shortCycleCompiled.patterns.sub[31],
+  shortCycleSource.patterns.sub[31],
+  'Compiler must preserve cells outside a one-bar active cycle.'
+);
+
+const editedPlan = createCompositionPlan(GENRE_PRESETS[0]);
+const firstKick = editedPlan.parts.sub.events[0];
+editedPlan.parts.sub.events = editedPlan.parts.sub.events.filter((event) => event.id !== firstKick.id);
+const editedPatch = compileCompositionPlan(editedPlan, clonePatch(GENRE_PRESETS[0]));
+assert.equal(
+  editedPatch.patterns.sub[firstKick.startTick / TICKS_PER_STEP].active,
+  false,
+  'Removing a plan event must remove it from the compiled patch.'
+);
+
 process.stdout.write('Composition plan mapping and compiler round-trip tests passed.\n');

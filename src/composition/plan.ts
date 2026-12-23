@@ -163,24 +163,57 @@ function assertPlan(plan: CompositionPlan): void {
   if (!Number.isFinite(plan.bpm) || plan.bpm < 40 || plan.bpm > 240) {
     throw new Error('Composition plan BPM is outside the supported range.');
   }
+  if (plan.cycleBars !== plan.stepCount / STEPS_PER_BAR) {
+    throw new Error('Composition cycle bar count does not match its step count.');
+  }
   if (plan.cycleTicks !== plan.stepCount * TICKS_PER_STEP) {
     throw new Error('Composition cycle tick length does not match its step count.');
+  }
+  if (!plan.intervalRatios.length || plan.intervalRatios.some((ratio) => !Number.isFinite(ratio) || ratio <= 0)) {
+    throw new Error('Composition plan requires positive, finite pitch ratios.');
+  }
+  let expectedStartBar = 0;
+  for (const section of plan.sections) {
+    if (!Number.isInteger(section.bars) || section.bars < 1 || section.startBar !== expectedStartBar) {
+      throw new Error(`Invalid section position or length for ${section.id}.`);
+    }
+    expectedStartBar += section.bars;
+  }
+  if (plan.arrangementOverride !== null) {
+    for (const section of plan.arrangementOverride) {
+      if (!Number.isInteger(section.bars) || section.bars < 1) {
+        throw new Error(`Invalid arrangement override section ${section.name}.`);
+      }
+    }
   }
   for (const channel of ALL_CHANNELS) {
     const part = plan.parts[channel];
     if (!part || part.channel !== channel) throw new Error(`Composition plan is missing part ${channel}.`);
+    if (!Number.isFinite(part.probability) || part.probability < 0 || part.probability > 100) {
+      throw new Error(`Invalid probability on composition part ${channel}.`);
+    }
+    const seenTicks = new Set<number>();
     for (const event of part.events) {
+      if (event.channel !== channel) throw new Error(`Mismatched channel on event ${event.id}.`);
       if (!Number.isInteger(event.startTick) || event.startTick < 0 || event.startTick >= plan.cycleTicks || event.startTick % TICKS_PER_STEP !== 0) {
         throw new Error(`Invalid start tick in ${channel} event ${event.id}.`);
       }
-      if (!Number.isInteger(event.durationTicks) || event.durationTicks < 1) {
+      if (seenTicks.has(event.startTick)) throw new Error(`Duplicate event at tick ${event.startTick} in ${channel}.`);
+      seenTicks.add(event.startTick);
+      if (!Number.isInteger(event.durationTicks) || event.durationTicks < 1 || !Number.isFinite(event.durationMs) || event.durationMs <= 0) {
         throw new Error(`Invalid duration in ${channel} event ${event.id}.`);
       }
       if (!Number.isFinite(event.velocity) || event.velocity < 0 || event.velocity > 1) {
         throw new Error(`Invalid velocity in ${channel} event ${event.id}.`);
       }
+      if (![1, 2, 3, 4].includes(event.ratchet)) {
+        throw new Error(`Invalid ratchet in ${channel} event ${event.id}.`);
+      }
       if (!Number.isInteger(event.pitch.ratioIndex) || event.pitch.ratioIndex < 0 || event.pitch.ratioIndex >= plan.intervalRatios.length) {
         throw new Error(`Invalid ratio index in ${channel} event ${event.id}.`);
+      }
+      if (event.pitch.kind !== 'ratio' || event.pitch.ratio !== plan.intervalRatios[event.pitch.ratioIndex]) {
+        throw new Error(`Pitch ratio does not match scale index in ${channel} event ${event.id}.`);
       }
     }
   }
@@ -189,7 +222,14 @@ function assertPlan(plan: CompositionPlan): void {
 export function compileCompositionPlan(plan: CompositionPlan, template: StudioPatch): StudioPatch {
   assertPlan(plan);
   const patterns = Object.fromEntries(
-    ALL_CHANNELS.map((channel) => [channel, createEmptySteps()])
+    ALL_CHANNELS.map((channel) => {
+      const empty = createEmptySteps();
+      const source = template.patterns[channel] ?? [];
+      for (let step = plan.stepCount; step < empty.length; step++) {
+        if (source[step]) empty[step] = { ...source[step] };
+      }
+      return [channel, empty];
+    })
   ) as Record<ChannelId, StepCell[]>;
 
   for (const channel of ALL_CHANNELS) {
