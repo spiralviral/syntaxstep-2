@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('Seed Lab plays, pauses, resumes and automatically ends a real eight-bar preview', async ({ page }) => {
@@ -64,4 +65,34 @@ test('Seed Lab rejects an unsupported comparison file instead of treating it as 
     buffer: Buffer.from(JSON.stringify({ format: 'OTHER', version: 1, patch: {} })),
   });
   await expect(page.getByRole('alert')).toContainText('Unsupported file');
+});
+
+test('Seed Lab exports a rendered eight-bar stereo PCM WAV', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/seed-lab.html');
+  const exportButton = page.getByRole('button', { name: 'RENDER 8-BAR WAV' });
+  await expect(exportButton).toBeEnabled();
+  const downloadPromise = page.waitForEvent('download');
+  await exportButton.click();
+  const download = await downloadPromise;
+
+  expect(download.suggestedFilename()).toMatch(/-8bar\.wav$/);
+  const filePath = await download.path();
+  expect(filePath).not.toBeNull();
+  const bytes = await readFile(filePath!);
+  expect(bytes.subarray(0, 4).toString('ascii')).toBe('RIFF');
+  expect(bytes.subarray(8, 12).toString('ascii')).toBe('WAVE');
+  expect(bytes.readUInt16LE(22)).toBe(2);
+  expect(bytes.readUInt32LE(24)).toBe(48_000);
+  expect(bytes.readUInt16LE(34)).toBe(16);
+  expect(bytes.length).toBeGreaterThan(44);
+
+  let peak = 0;
+  for (let offset = 44; offset + 1 < bytes.length; offset += 2) {
+    peak = Math.max(peak, Math.abs(bytes.readInt16LE(offset)));
+  }
+  expect(peak).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

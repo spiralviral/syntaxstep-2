@@ -11,6 +11,7 @@ import {
 } from '../data/presets';
 import type { StudioPatch } from '../types';
 import { SeedComparisonPanel, type SeedCandidateId } from './SeedComparisonPanel';
+import { WavExportButton } from './WavExportButton';
 
 type PlaybackState = 'idle' | 'playing' | 'paused' | 'complete';
 
@@ -371,6 +372,8 @@ export default function SeedAuditionView() {
               <Square size={13} /> STOP
             </button>
           </div>
+
+          <WavExportButton patch={patch} />
 
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="border border-white/50 p-3">
