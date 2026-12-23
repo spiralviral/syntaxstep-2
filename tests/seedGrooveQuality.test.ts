@@ -11,7 +11,7 @@ interface CorpusGenre {
 }
 
 const corpus = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'benchmarks/seed-quality/corpus.v1.json'), 'utf8')
+  readFileSync(resolve(process.cwd(), 'benchmarks/seed-quality/corpus.seed-lab.v1.json'), 'utf8')
 ) as { genres: CorpusGenre[] };
 
 const report: Array<{ genre: string; seeds: number; distinct: number; kickRange: [number, number]; hatRange: [number, number] }> = [];
