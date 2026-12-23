@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+interface GenreCorpus {
+  id: string;
+  startingPresetId: string;
+  seedIds: string[];
+  fullArrangementSeedIds: string[];
+}
+
+interface SeedCorpus {
+  schemaVersion: number;
+  corpusId: string;
+  baseline: {
+    commit: string;
+    status: string;
+    audioCaptured: boolean;
+  };
+  generation: {
+    genreLock: boolean;
+    bpmLock: boolean;
+    kitLock: string;
+  };
+  excerpts: {
+    grooveBars: number;
+    fullArrangementSeedsPerGenre: number;
+  };
+  genres: GenreCorpus[];
+}
+
+const corpus = JSON.parse(
+  readFileSync('benchmarks/seed-quality/corpus.v1.json', 'utf8')
+) as SeedCorpus;
+
+assert.equal(corpus.schemaVersion, 1);
+assert.equal(corpus.corpusId, 'syntaxstep-seed-quality-v1');
+assert.equal(corpus.baseline.commit, '4effd85f0501ec4fe6eec51e89694f8f39892fc3');
+assert.equal(corpus.baseline.status, 'pending-audio-capture');
+assert.equal(corpus.baseline.audioCaptured, false);
+assert.equal(corpus.generation.genreLock, true);
+assert.equal(corpus.generation.bpmLock, false);
+assert.equal(corpus.excerpts.grooveBars, 8);
+assert.equal(corpus.excerpts.fullArrangementSeedsPerGenre, 2);
+
+const expectedGenres = ['hip-hop', 'ukg', 'house', 'dnb', 'psytrance'];
+assert.deepEqual(corpus.genres.map((genre) => genre.id), expectedGenres);
+
+const allSeeds = corpus.genres.flatMap((genre) => genre.seedIds);
+assert.equal(allSeeds.length, 100);
+assert.equal(new Set(allSeeds).size, 100, 'Seed IDs must be unique.');
+
+for (const genre of corpus.genres) {
+  assert.equal(genre.startingPresetId, `${genre.id}-01`);
+  assert.equal(genre.seedIds.length, 20);
+  assert.equal(genre.fullArrangementSeedIds.length, 2);
+  assert.deepEqual(
+    genre.fullArrangementSeedIds,
+    genre.seedIds.slice(0, 2),
+    `${genre.id} full-arrangement seeds must be the first two corpus seeds.`
+  );
+  for (const seedId of genre.seedIds) {
+    assert.match(seedId, /^P0-[A-Z]+-\d{3}$/);
+  }
+}
+
+process.stdout.write(
+  'Seed quality corpus manifest passed (100 seeds, 5 genres). Audio baseline remains uncaptured.\\n'
+);

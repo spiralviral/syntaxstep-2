@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "corpusId": "syntaxstep-seed-quality-v1",
+  "title": "SYNTAXSTEP Seed Quality Benchmark",
+  "baseline": {
+    "commit": "4effd85f0501ec4fe6eec51e89694f8f39892fc3",
+    "status": "pending-audio-capture",
+    "audioCaptured": false,
+    "note": "The seed list is frozen; no baseline audio or listening scores have been recorded yet."
+  },
+  "generation": {
+    "startingPreset": "first-built-in-preset-for-each-genre",
+    "genreLock": true,
+    "bpmLock": false,
+    "kitLock": "preserve-starting-preset-kit",
+    "randomSeedPolicy": "Use each seedId exactly as written.",
+    "preserveStartingPresetExportSettings": true
+  },
+  "excerpts": {
+    "grooveBars": 8,
+    "fullArrangementSeedsPerGenre": 2,
+    "fullArrangementSelection": "first-two-seeds-in-each-genre"
+  },
+  "genres": [
+    {
+      "id": "hip-hop",
+      "startingPresetId": "hip-hop-01",
+      "seedIds": [
+        "P0-HIPHOP-001",
+        "P0-HIPHOP-002",
+        "P0-HIPHOP-003",
+        "P0-HIPHOP-004",
+        "P0-HIPHOP-005",
+        "P0-HIPHOP-006",
+        "P0-HIPHOP-007",
+        "P0-HIPHOP-008",
+        "P0-HIPHOP-009",
+        "P0-HIPHOP-010",
+        "P0-HIPHOP-011",
+        "P0-HIPHOP-012",
+        "P0-HIPHOP-013",
+        "P0-HIPHOP-014",
+        "P0-HIPHOP-015",
+        "P0-HIPHOP-016",
+        "P0-HIPHOP-017",
+        "P0-HIPHOP-018",
+        "P0-HIPHOP-019",
+        "P0-HIPHOP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-HIPHOP-001",
+        "P0-HIPHOP-002"
+      ]
+    },
+    {
+      "id": "ukg",
+      "startingPresetId": "ukg-01",
+      "seedIds": [
+        "P0-UKG-001",
+        "P0-UKG-002",
+        "P0-UKG-003",
+        "P0-UKG-004",
+        "P0-UKG-005",
+        "P0-UKG-006",
+        "P0-UKG-007",
+        "P0-UKG-008",
+        "P0-UKG-009",
+        "P0-UKG-010",
+        "P0-UKG-011",
+        "P0-UKG-012",
+        "P0-UKG-013",
+        "P0-UKG-014",
+        "P0-UKG-015",
+        "P0-UKG-016",
+        "P0-UKG-017",
+        "P0-UKG-018",
+        "P0-UKG-019",
+        "P0-UKG-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-UKG-001",
+        "P0-UKG-002"
+      ]
+    },
+    {
+      "id": "house",
+      "startingPresetId": "house-01",
+      "seedIds": [
+        "P0-HOUSE-001",
+        "P0-HOUSE-002",
+        "P0-HOUSE-003",
+        "P0-HOUSE-004",
+        "P0-HOUSE-005",
+        "P0-HOUSE-006",
+        "P0-HOUSE-007",
+        "P0-HOUSE-008",
+        "P0-HOUSE-009",
+        "P0-HOUSE-010",
+        "P0-HOUSE-011",
+        "P0-HOUSE-012",
+        "P0-HOUSE-013",
+        "P0-HOUSE-014",
+        "P0-HOUSE-015",
+        "P0-HOUSE-016",
+        "P0-HOUSE-017",
+        "P0-HOUSE-018",
+        "P0-HOUSE-019",
+        "P0-HOUSE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-HOUSE-001",
+        "P0-HOUSE-002"
+      ]
+    },
+    {
+      "id": "dnb",
+      "startingPresetId": "dnb-01",
+      "seedIds": [
+        "P0-DNB-001",
+        "P0-DNB-002",
+        "P0-DNB-003",
+        "P0-DNB-004",
+        "P0-DNB-005",
+        "P0-DNB-006",
+        "P0-DNB-007",
+        "P0-DNB-008",
+        "P0-DNB-009",
+        "P0-DNB-010",
+        "P0-DNB-011",
+        "P0-DNB-012",
+        "P0-DNB-013",
+        "P0-DNB-014",
+        "P0-DNB-015",
+        "P0-DNB-016",
+        "P0-DNB-017",
+        "P0-DNB-018",
+        "P0-DNB-019",
+        "P0-DNB-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-DNB-001",
+        "P0-DNB-002"
+      ]
+    },
+    {
+      "id": "psytrance",
+      "startingPresetId": "psytrance-01",
+      "seedIds": [
+        "P0-PSYTRANCE-001",
+        "P0-PSYTRANCE-002",
+        "P0-PSYTRANCE-003",
+        "P0-PSYTRANCE-004",
+        "P0-PSYTRANCE-005",
+        "P0-PSYTRANCE-006",
+        "P0-PSYTRANCE-007",
+        "P0-PSYTRANCE-008",
+        "P0-PSYTRANCE-009",
+        "P0-PSYTRANCE-010",
+        "P0-PSYTRANCE-011",
+        "P0-PSYTRANCE-012",
+        "P0-PSYTRANCE-013",
+        "P0-PSYTRANCE-014",
+        "P0-PSYTRANCE-015",
+        "P0-PSYTRANCE-016",
+        "P0-PSYTRANCE-017",
+        "P0-PSYTRANCE-018",
+        "P0-PSYTRANCE-019",
+        "P0-PSYTRANCE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-PSYTRANCE-001",
+        "P0-PSYTRANCE-002"
+      ]
+    }
+  ]
+}
