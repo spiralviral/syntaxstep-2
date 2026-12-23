@@ -1,5 +1,5 @@
 import type { SeededRNG } from '../../utils/prng';
-import { getCompositionProfile } from '../profiles';
+import { buildIdentityHarmonicProfile, getGenreIdentitySpec } from '../genreIdentities';
 import {
   computeChordTension,
   getExtensionsForQuality,
@@ -91,27 +91,9 @@ export const BENCHMARK_HARMONIC_PROFILES: Record<string, ProgressionProfile> = {
 export function getHarmonicProfile(genreId: string): ProgressionProfile {
   const direct = BENCHMARK_HARMONIC_PROFILES[genreId];
   if (direct) return direct;
-
-  const comp = getCompositionProfile(genreId);
-  const movement = comp.harmony.movement;
-  const base =
-    movement === 'static-pedal'
-      ? BENCHMARK_HARMONIC_PROFILES.psytrance
-      : movement === 'two-chord-vamp'
-      ? comp.bpmRange[0] >= 155
-        ? BENCHMARK_HARMONIC_PROFILES.dnb
-        : BENCHMARK_HARMONIC_PROFILES['hip-hop']
-      : comp.rhythm.backbeat === 'syncopated'
-      ? BENCHMARK_HARMONIC_PROFILES.ukg
-      : BENCHMARK_HARMONIC_PROFILES.house;
-
-  return {
-    ...base,
-    genreId,
-    label: comp.label,
-    permittedScales: comp.preferredScales.length > 0 ? [...comp.preferredScales] : [...base.permittedScales],
-    extensionPool: comp.harmony.extensions.length > 0 ? [...comp.harmony.extensions] : [...base.extensionPool],
-  };
+  const identity = getGenreIdentitySpec(genreId);
+  if (!identity) throw new Error(`No explicit harmonic identity is registered for genre "${genreId}".`);
+  return buildIdentityHarmonicProfile(identity);
 }
 
 function weightedDegreePick(
