@@ -1,18 +1,28 @@
-import { MutableRefObject, useCallback, useEffect, useRef, useSyncExternalStore, useState } from 'react';
+import {
+  MutableRefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { DEFAULT_TRACK_SETTINGS, SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import { AudioTransportController } from '../audio/transportController';\nimport type { CompositionAudioPlayer } from '../audio/compositionPlayer';
-import {
-  StudioPatch,
-  TrackAnalysis,
-  TrackReactiveSettings,
-} from '../types';
+import { AudioTransportController } from '../audio/transportController';
+import type { CompositionAudioPlayer } from '../audio/compositionPlayer';
+import type { AudioSourceMode, StudioPatch, TrackAnalysis, TrackReactiveSettings } from '../types';
 
 export interface UseTrackControllerArgs {
   engineRef: MutableRefObject<SyntaxstepAudioEngine | null>;
+  compositionPlayerRef?: MutableRefObject<CompositionAudioPlayer | null>;
+  initialSourceMode?: AudioSourceMode;
 }
 
-export function useTrackController({ engineRef }: UseTrackControllerArgs) {
+export function useTrackController({
+  engineRef,
+  compositionPlayerRef,
+  initialSourceMode = 'synth',
+}: UseTrackControllerArgs) {
   const trackPlayerRef = useRef<SyntaxstepTrackPlayer | null>(null);
   if (!trackPlayerRef.current && engineRef.current) {
     trackPlayerRef.current = new SyntaxstepTrackPlayer(engineRef.current);
@@ -22,12 +32,15 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
   if (!transportRef.current && engineRef.current && trackPlayerRef.current) {
     transportRef.current = new AudioTransportController(
       engineRef.current,
-      trackPlayerRef.current
+      trackPlayerRef.current,
+      compositionPlayerRef?.current ?? undefined,
+      initialSourceMode
     );
   }
   if (!transportRef.current) {
     throw new Error('The audio transport could not initialise without an audio engine.');
   }
+
   const transport = transportRef.current;
   const transportState = useSyncExternalStore(
     transport.subscribe,
@@ -43,7 +56,8 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [analysisStage, setAnalysisStage] = useState('');
-  const [trackError, setTrackError] = useState<string | null>(null);\n  const [compositionPositionSec, setCompositionPositionSec] = useState(0);
+  const [trackError, setTrackError] = useState<string | null>(null);
+  const [compositionPositionSec, setCompositionPositionSec] = useState(0);
 
   const uploadGenRef = useRef(0);
   const uploadAbortRef = useRef<AbortController | null>(null);
@@ -57,6 +71,18 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
       trackPlayerRef.current?.dispose();
     };
   }, [transport]);
+
+  useEffect(() => {
+    const player = compositionPlayerRef?.current;
+    if (!player || transportState.sourceMode !== 'composition' || !transportState.isPlaying) {
+      setCompositionPositionSec(player?.getCurrentTime() ?? 0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setCompositionPositionSec(player.getCurrentTime());
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [compositionPlayerRef, transportState.sourceMode, transportState.isPlaying]);
 
   const handleCancelAnalysis = useCallback(() => {
     uploadGenRef.current += 1;
@@ -112,7 +138,10 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
           return;
         }
         const message = err instanceof Error ? err.message : String(err);
-        console.error(`[Schemata] Audio upload failed during "${failedStage}" for "${file.name}" (${file.type || 'unknown MIME type'}, ${file.size} bytes):`, err);
+        console.error(
+          `[Schemata] Audio upload failed during "${failedStage}" for "${file.name}" (${file.type || 'unknown MIME type'}, ${file.size} bytes):`,
+          err
+        );
         setTrackError(`Audio upload failed during ${failedStage}: ${message}`);
       } finally {
         if (gen === uploadGenRef.current) {
@@ -169,8 +198,11 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
       setAnalysisProgress(100);
       setAnalysisStage('Project audio restored');
     } catch (err) {
-      if (gen !== uploadGenRef.current || controller.signal.aborted ||
-        (err instanceof Error && err.name === 'AbortError')) return;
+      if (
+        gen !== uploadGenRef.current ||
+        controller.signal.aborted ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) return;
       const message = err instanceof Error ? err.message : String(err);
       setTrackError(`Could not restore embedded project audio: ${message}`);
       throw err;
@@ -186,6 +218,11 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     trackPlayerRef.current?.seek(sec);
   }, []);
 
+  const handleSeekComposition = useCallback((sec: number) => {
+    transport.seekComposition(sec);
+    setCompositionPositionSec(compositionPlayerRef?.current?.getCurrentTime() ?? sec);
+  }, [compositionPlayerRef, transport]);
+
   return {
     trackPlayerRef,
     ...transportState,
@@ -196,6 +233,9 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     analysisProgress,
     analysisStage,
     trackError,
+    isCompositionPlaying: transportState.sourceMode === 'composition' && transportState.isPlaying,
+    compositionPositionSec,
+    compositionInfo: compositionPlayerRef?.current?.getInfo() ?? null,
     togglePlay: transport.togglePlay,
     playPlayback: transport.playPlayback,
     pausePlayback: transport.pausePlayback,
@@ -212,6 +252,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
     handleUpdateTrackSettings,
     handleUpdateTempoMap,
     handleSeekTrack,
+    handleSeekComposition,
   };
 }
 
