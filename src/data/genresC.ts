@@ -85,7 +85,7 @@ export const GENRES_C: GenreProfile[] = [
     note: 'Sample collisions, abrasive edits, odd pockets & hard cuts',
     bpmRange: [78, 116], swingRange: [0, 24], kits: ['404', '808', 'synth'],
     ratios: BLUES, visuals: ['barcode', 'scrawl', 'automata', 'sandpile'],
-    percModes: ['cowbell', 'conga', 'stab'], leadWaves: ['sawtooth', 'square'],
+    percModes: ['cowbell', 'conga', 'stab'], leadWaves: ['sawtooth', 'triangle'],
     skeleton: {
       kick: [0, 3, 7, 10, 14], snare: [4, 11, 14], hat: [0, 2, 3, 6, 8, 9, 12, 14, 15],
       noise: [1, 5, 9, 13], perc: [2, 5, 10, 15], lead: [0, 5, 9, 13],
@@ -125,7 +125,7 @@ export const GENRES_C: GenreProfile[] = [
     note: 'Braindance, acid electro, fast breaks & tape-worn melody',
     bpmRange: [128, 148], swingRange: [0, 16], kits: ['synth', '707', '909'],
     ratios: DORIAN, visuals: ['vector', 'barcode', 'tx_spiral', 'pin_vortex'],
-    percModes: ['cowbell', 'rim', 'stab'], leadWaves: ['sawtooth', 'triangle'],
+    percModes: ['cowbell', 'conga', 'stab'], leadWaves: ['sawtooth', 'triangle'],
     skeleton: {
       kick: [0, 6, 10, 14], snare: [4, 12, 15], hat: [0, 2, 3, 6, 8, 10, 11, 14],
       noise: [4, 12], perc: [1, 5, 9, 13], lead: [1, 5, 9, 13],
@@ -145,7 +145,7 @@ export const GENRES_C: GenreProfile[] = [
     note: 'Dusty self-sampled loops, swing, soulful chords & emotional lift',
     bpmRange: [116, 128], swingRange: [8, 24], kits: ['707', '404', '909'],
     ratios: DORIAN, visuals: ['flow_ribbons', 'vector', 'mo_liquid', 'pin_tide'],
-    percModes: ['conga', 'shaker', 'rim'], leadWaves: ['triangle', 'sine'],
+    percModes: ['conga', 'tom', 'stab'], leadWaves: ['triangle', 'sine'],
     skeleton: {
       kick: [0, 4, 8, 12], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14],
       noise: [4, 12], perc: [3, 7, 11, 15], lead: [0, 6, 10, 14],
@@ -166,7 +166,7 @@ export const GENRES_C: GenreProfile[] = [
     note: 'Pure-tone pulses, data-like sequences, clicks & sparse micro-events',
     bpmRange: [108, 168], swingRange: [0, 0], kits: ['synth', '707', '404'],
     ratios: PARTIALS, visuals: ['barcode', 'vector', 'automata', 'tx_spiral'],
-    percModes: ['stab', 'rim'], leadWaves: ['sine', 'triangle'], arpWaves: ['sine', 'triangle'],
+    percModes: ['stab', 'tom'], leadWaves: ['sine', 'triangle'], arpWaves: ['triangle', 'sawtooth'],
     skeleton: {
       kick: [0, 8], snare: [4, 12], hat: [0, 3, 5, 8, 11, 13],
       noise: [0, 8], perc: [2, 6, 10, 14], lead: [0, 8],
