@@ -18,13 +18,16 @@ import {
 } from '../data/presets';
 import { ChannelId, StudioPatch } from '../types';
 import { generateSeedCode } from '../utils/prng';
+import { KitSelector } from './KitSelector';
 import { SequencerTools } from './SequencerTools';
 
 interface SequencerViewProps {
   patch: StudioPatch;
   currentStep: number;
   bpmLocked: boolean;
+  genreLocked: boolean;
   onToggleBpmLock: () => void;
+  onToggleGenreLock: () => void;
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onApplySeed: (seed: string) => void;
   onAudition: (channel: ChannelId, ratioIndex?: number) => void;
@@ -35,7 +38,9 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
   patch,
   currentStep,
   bpmLocked,
+  genreLocked,
   onToggleBpmLock,
+  onToggleGenreLock,
   onPatchChange,
   onApplySeed,
   onAudition,
@@ -104,14 +109,18 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/30 pb-6">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-[#ffffff]">
-            6-Channel Algorithmic Matrix
+            10-Channel Drum Kit &amp; Synth Matrix
           </h2>
           <p className="mt-1 text-sm text-[#ffffff]">
-            Seeded 16th-note scheduler with TDuty probability gating, 1×–4× ratchets, Granular Cloud, Bytebeat bursts, and live Turing Machine mutation.
+            Modeled 707 / 808 / 909 / 404 kits with Kit Perc, G-Funk Lead, Arpeggiator, FX, Grain Cloud, Bytebeat &amp; live Turing mutation.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <KitSelector
+            value={patch.kit ?? 'synth'}
+            onChange={(kit) => onPatchChange((p) => ({ ...p, kit }))}
+          />
           <div className="flex items-center border border-white/45">
             {(
               [
@@ -180,6 +189,21 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
 
           <button
             type="button"
+            onClick={onToggleGenreLock}
+            aria-pressed={genreLocked}
+            title={genreLocked ? 'Seed rolls stay in the current genre and kit' : 'Allow seed rolls across all kits and genres'}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border cursor-pointer whitespace-nowrap transition-colors ${
+              genreLocked
+                ? 'bg-[#ffffff] border-[#ffffff] text-[#000000] font-semibold'
+                : 'bg-[#000000] border-[#ffffff] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000]'
+            }`}
+          >
+            {genreLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            <span>{genreLocked ? 'Genre Locked' : 'Genre Free'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onApplySeed(generateSeedCode())}
             title={bpmLocked ? 'Shuffle full patch seed (BPM frozen)' : 'Shuffle full patch seed'}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border border-[#ff0000] bg-[#ff0000] text-[#000000] hover:bg-[#000000] hover:text-[#ff0000] cursor-pointer whitespace-nowrap font-semibold"
@@ -200,6 +224,10 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
                   noise: createEmptySteps(),
                   grain: createEmptySteps(),
                   byte: createEmptySteps(),
+                  perc: createEmptySteps(),
+                  lead: createEmptySteps(),
+                  arp: createEmptySteps(),
+                  sfx: createEmptySteps(),
                 },
               }))
             }

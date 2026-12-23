@@ -1,26 +1,44 @@
 import { StudioPatch } from '../types';
 import {
   DEFAULT_EXPORT_SETTINGS,
+  DEFAULT_EXTENDED_SYNTH,
   buildPattern,
   createEmptySteps,
 } from './constants';
+import { GENRE_PRESETS, GENRE_PROFILES, applySeedToPatch } from './genrePresets';
 
 export {
   ALL_CHANNELS,
   BYTEBEAT_FORMULAS,
   CHANNEL_META,
   DEFAULT_EXPORT_SETTINGS,
+  DEFAULT_EXTENDED_SYNTH,
+  DRUM_KITS,
   INTERVAL_PRESETS,
   STEP_COUNT_MAX,
-  applySeedToPatch,
   clonePatch,
   createEmptySteps,
   generateEuclideanPattern,
   generateSeededPatterns,
 } from './constants';
+export { GENRE_PRESETS, GENRE_PROFILES, applySeedToPatch };
 export { STUDY_REFERENCES } from './references';
 
-export const BUILTIN_PRESETS: StudioPatch[] = [
+const EXT_PATTERNS = () => ({
+  perc: createEmptySteps(),
+  lead: createEmptySteps(),
+  arp: createEmptySteps(),
+  sfx: createEmptySteps(),
+});
+
+const EXT_SYNTH = () => ({
+  perc: { ...DEFAULT_EXTENDED_SYNTH.perc, muted: true },
+  lead: { ...DEFAULT_EXTENDED_SYNTH.lead, muted: true },
+  arp: { ...DEFAULT_EXTENDED_SYNTH.arp, muted: true },
+  sfx: { ...DEFAULT_EXTENDED_SYNTH.sfx, muted: true },
+});
+
+export const STUDIO_PRESETS: StudioPatch[] = [
   {
     id: 'syntaxstep-prime',
     name: 'syntaxstep.prime',
@@ -59,6 +77,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       byte: buildPattern([
         [14, 0.55, 1, 0], [28, 0.65, 2, 0], [31, 0.72, 1, 0],
       ]),
+      ...EXT_PATTERNS(),
     },
     synth: {
       sub: { freqHz: 48, pitchDropHz: 52, decayMs: 185, drive: 0.22, level: 0.82, muted: false, solo: false, probability: 100 },
@@ -67,6 +86,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       noise: { color: 'pink', filterFreqHz: 4800, filterQ: 5.5, decayMs: 44, fold: 0.62, level: 0.42, muted: false, solo: false, probability: 90 },
       grain: { baseFreqHz: 2100, grainMs: 28, density: 4, spread: 0.85, level: 0.42, muted: false, solo: false, probability: 78 },
       byte: { formula: 0, clockHz: 7800, durationMs: 36, bits: 6, level: 0.26, muted: false, solo: false, probability: 75 },
+      ...EXT_SYNTH(),
       drone: { enabled: true, freqHz: 55, detuneHz: 1.8, dustRate: 0.35, level: 0.22 },
       fx: { bitcrushBits: 14, delayMix: 0.18, delayMs: 114, delayFeedback: 0.42, reverbMix: 0.2, turingMutation: 4 },
     },
@@ -118,6 +138,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
         [0, 0.48, 1, 0], [8, 0.52, 1, 1], [16, 0.5, 1, 2], [24, 0.56, 1, 5],
       ]),
       byte: createEmptySteps(),
+      ...EXT_PATTERNS(),
     },
     synth: {
       sub: { freqHz: 60, pitchDropHz: 18, decayMs: 280, drive: 0.08, level: 0.8, muted: false, solo: false, probability: 100 },
@@ -126,6 +147,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       noise: { color: 'white', filterFreqHz: 8200, filterQ: 4.0, decayMs: 26, fold: 0.18, level: 0.28, muted: false, solo: false, probability: 100 },
       grain: { baseFreqHz: 1600, grainMs: 42, density: 3, spread: 0.95, level: 0.3, muted: false, solo: false, probability: 90 },
       byte: { formula: 1, clockHz: 8000, durationMs: 28, bits: 8, level: 0.22, muted: true, solo: false, probability: 100 },
+      ...EXT_SYNTH(),
       drone: { enabled: true, freqHz: 120, detuneHz: 0.75, dustRate: 0.12, level: 0.24 },
       fx: { bitcrushBits: 16, delayMix: 0.16, delayMs: 125, delayFeedback: 0.36, reverbMix: 0.26, turingMutation: 0 },
     },
@@ -184,6 +206,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       byte: buildPattern([
         [7, 0.65, 1, 0], [15, 0.78, 2, 0], [23, 0.62, 1, 0], [31, 0.85, 2, 0],
       ]),
+      ...EXT_PATTERNS(),
     },
     synth: {
       sub: { freqHz: 52, pitchDropHz: 78, decayMs: 115, drive: 0.35, level: 0.86, muted: false, solo: false, probability: 100 },
@@ -192,6 +215,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       noise: { color: 'white', filterFreqHz: 6800, filterQ: 2.2, decayMs: 22, fold: 0.45, level: 0.46, muted: false, solo: false, probability: 92 },
       grain: { baseFreqHz: 3200, grainMs: 18, density: 5, spread: 0.9, level: 0.38, muted: false, solo: false, probability: 86 },
       byte: { formula: 2, clockHz: 9600, durationMs: 28, bits: 5, level: 0.34, muted: false, solo: false, probability: 88 },
+      ...EXT_SYNTH(),
       drone: { enabled: false, freqHz: 64, detuneHz: 2.0, dustRate: 0.4, level: 0.16 },
       fx: { bitcrushBits: 10, delayMix: 0.12, delayMs: 68, delayFeedback: 0.32, reverbMix: 0.1, turingMutation: 6 },
     },
@@ -244,6 +268,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
         [2, 0.72, 1, 0], [6, 0.6, 1, 0], [10, 0.78, 2, 0], [14, 0.84, 1, 0],
         [18, 0.72, 1, 0], [22, 0.66, 2, 0], [26, 0.8, 1, 0], [30, 0.9, 2, 0],
       ]),
+      ...EXT_PATTERNS(),
     },
     synth: {
       sub: { freqHz: 46, pitchDropHz: 68, decayMs: 145, drive: 0.3, level: 0.84, muted: false, solo: false, probability: 100 },
@@ -252,6 +277,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       noise: { color: 'white', filterFreqHz: 5600, filterQ: 4.5, decayMs: 32, fold: 0.56, level: 0.44, muted: false, solo: false, probability: 90 },
       grain: { baseFreqHz: 2900, grainMs: 24, density: 4, spread: 0.92, level: 0.46, muted: false, solo: false, probability: 85 },
       byte: { formula: 3, clockHz: 8400, durationMs: 44, bits: 5, level: 0.42, muted: false, solo: false, probability: 94 },
+      ...EXT_SYNTH(),
       drone: { enabled: true, freqHz: 50, detuneHz: 1.4, dustRate: 0.42, level: 0.2 },
       fx: { bitcrushBits: 8, delayMix: 0.24, delayMs: 88, delayFeedback: 0.46, reverbMix: 0.16, turingMutation: 8 },
     },
@@ -292,6 +318,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       noise: buildPattern([[4, 0.72, 1, 0], [12, 0.84, 1, 0], [15, 0.62, 2, 0]]),
       grain: buildPattern([[2, 0.48, 1, 2], [10, 0.55, 1, 4]]),
       byte: buildPattern([[14, 0.48, 1, 0]]),
+      ...EXT_PATTERNS(),
     },
     synth: {
       sub: { freqHz: 42, pitchDropHz: 60, decayMs: 240, drive: 0.14, level: 0.86, muted: false, solo: false, probability: 100 },
@@ -300,6 +327,7 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
       noise: { color: 'white', filterFreqHz: 5200, filterQ: 3.2, decayMs: 36, fold: 0.3, level: 0.44, muted: false, solo: false, probability: 100 },
       grain: { baseFreqHz: 2400, grainMs: 36, density: 3, spread: 0.75, level: 0.32, muted: false, solo: false, probability: 85 },
       byte: { formula: 0, clockHz: 6000, durationMs: 26, bits: 6, level: 0.24, muted: false, solo: false, probability: 80 },
+      ...EXT_SYNTH(),
       drone: { enabled: true, freqHz: 44, detuneHz: 0.5, dustRate: 0.18, level: 0.18 },
       fx: { bitcrushBits: 16, delayMix: 0.14, delayMs: 134, delayFeedback: 0.38, reverbMix: 0.28, turingMutation: 0 },
     },
@@ -317,4 +345,9 @@ export const BUILTIN_PRESETS: StudioPatch[] = [
     },
     exportConfig: { ...DEFAULT_EXPORT_SETTINGS },
   },
+];
+
+export const BUILTIN_PRESETS: StudioPatch[] = [
+  ...STUDIO_PRESETS.map((p) => ({ ...p, kit: p.kit ?? 'synth' as const })),
+  ...GENRE_PRESETS,
 ];

@@ -54,6 +54,8 @@ export default function App() {
     bpmLocked,
     setBpmLocked,
     toggleBpmLock: handleToggleBpmLock,
+    genreLocked,
+    toggleGenreLock: handleToggleGenreLock,
   } = useStudioSession();
   const [seedInput, setSeedInput] = useState(patch.seed);
   const [currentStep, setCurrentStep] = useState(-1);
@@ -157,10 +159,10 @@ export default function App() {
   const handleApplySeed = useCallback(
     (nextSeed: string) => {
       const clean = nextSeed.trim() || generateSeedCode();
-      setPatch((prev) => applySeedToPatch(prev, clean, bpmLocked));
+      setPatch((prev) => applySeedToPatch(prev, clean, bpmLocked, genreLocked));
       setSeedInput(clean);
     },
-    [bpmLocked]
+    [bpmLocked, genreLocked]
   );
 
   const loadPreset = useCallback((preset: StudioPatch) => {
@@ -216,19 +218,13 @@ export default function App() {
         handleVisualChange({ inverted: !patch.visual.inverted });
       } else if (e.key === 'r' || e.key === 'R') {
         handleApplySeed(generateSeedCode());
-      } else if (e.key === '1') {
-        handleVisualChange({ mode: 'composite' });
-      } else if (e.key === '2') {
-        handleVisualChange({ mode: 'barcode' });
-      } else if (e.key === '3') {
-        handleVisualChange({ mode: 'vector' });
-      } else if (e.key === '4') {
-        handleVisualChange({ mode: 'helix' });
-      } else if (e.key === '5') {
-        handleVisualChange({ mode: 'automata' });
-      } else if (e.key === '6') {
-        handleVisualChange({ mode: 'spectrogram' });
-      } else if (e.key === '[') {
+      } else if (e.key === '1') handleVisualChange({ mode: 'composite' });
+      else if (e.key === '2') handleVisualChange({ mode: 'barcode' });
+      else if (e.key === '3') handleVisualChange({ mode: 'vector' });
+      else if (e.key === '4') handleVisualChange({ mode: 'helix' });
+      else if (e.key === '5') handleVisualChange({ mode: 'automata' });
+      else if (e.key === '6') handleVisualChange({ mode: 'spectrogram' });
+      else if (e.key === '[') {
         const idx = VISUAL_STYLES.findIndex((st) => st.id === patch.visual.mode);
         handleVisualChange({ mode: VISUAL_STYLES[(idx - 1 + VISUAL_STYLES.length) % VISUAL_STYLES.length].id });
       } else if (e.key === ']') {
@@ -421,7 +417,9 @@ export default function App() {
                 allPresets={allPresets}
                 seedInput={seedInput}
                 bpmLocked={bpmLocked}
+                genreLocked={genreLocked}
                 onToggleBpmLock={handleToggleBpmLock}
+                onToggleGenreLock={handleToggleGenreLock}
                 onSeedInputChange={setSeedInput}
                 onApplySeed={handleApplySeed}
                 onLoadPreset={loadPreset}
@@ -436,7 +434,9 @@ export default function App() {
             patch={patch}
             currentStep={currentStep}
             bpmLocked={bpmLocked}
+            genreLocked={genreLocked}
             onToggleBpmLock={handleToggleBpmLock}
+            onToggleGenreLock={handleToggleGenreLock}
             onPatchChange={handlePatchChange}
             onApplySeed={handleApplySeed}
             onAudition={handleAudition}
@@ -485,7 +485,7 @@ export default function App() {
           isStage ? 'flex lg:hidden' : 'flex'
         }`}
       >
-        <span>SYNTAXSTEP · 6-voice audiovisual synthesizer, track BPM analyzer &amp; 4K 60fps studio</span>
+        <span>SYNTAXSTEP · 10-channel audiovisual synthesizer, 707/808/909/404 kits &amp; 4K 60fps studio</span>
         <button
           type="button"
           onClick={() => setView('references')}

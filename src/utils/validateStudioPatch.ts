@@ -1,7 +1,14 @@
 import type { ChannelId, StudioPatch } from '../types';
 import { VISUAL_STYLES } from '../visuals/catalog';
 
-const CHANNELS: ChannelId[] = ['sub', 'click', 'tone', 'noise', 'grain', 'byte'];
+const CORE_CHANNELS: ChannelId[] = ['sub', 'click', 'tone', 'noise', 'grain', 'byte'];
+const EXTENDED_CHANNELS: ChannelId[] = ['perc', 'lead', 'arp', 'sfx'];
+const KIT_IDS = new Set(['synth', '707', '808', '909', '404']);
+const PERC_MODES = new Set(['tom', 'cowbell', 'conga', 'stab']);
+const LEAD_WAVES = new Set(['sine', 'triangle', 'sawtooth']);
+const ARP_WAVES = new Set(['sawtooth', 'square', 'triangle']);
+const ARP_DIRS = new Set(['up', 'down', 'updown', 'random']);
+const SFX_MODES = new Set(['laser', 'riser', 'down', 'siren', 'subdrop']);
 const VISUAL_MODE_IDS = new Set(VISUAL_STYLES.map((style) => style.id));
 
 type DataRecord = Record<string, unknown>;
@@ -43,14 +50,78 @@ function validateVoiceBase(voice: DataRecord, path: string): void {
   bool(voice.solo, `${path}.solo`);
 }
 
-/**
- * Validates imported project and preset data before it reaches the audio or
- * rendering engines. Keep this deliberately independent of React state.
- */
+function validatePatternSteps(
+  cells: unknown,
+  path: string,
+  ratioCount: number
+): void {
+  if (!Array.isArray(cells) || cells.length !== 32) {
+    throw new Error(`${path} must contain exactly 32 steps.`);
+  }
+  cells.forEach((cell, index) => {
+    const item = record(cell, `${path}[${index}]`);
+    bool(item.active, `${path}[${index}].active`);
+    number(item.velocity, `${path}[${index}].velocity`, 0, 1);
+    integer(item.ratchet, `${path}[${index}].ratchet`, 1, 4);
+    integer(item.ratioIndex, `${path}[${index}].ratioIndex`, 0, ratioCount - 1);
+  });
+}
+
+const NUMERIC_LIMITS: Record<ChannelId, Record<string, [number, number]>> = {
+  sub: { freqHz: [28, 180], pitchDropHz: [0, 140], decayMs: [30, 1200], drive: [0, 1] },
+  click: { freqHz: [100, 18000], q: [0.1, 30], decayMs: [1, 500], fold: [0, 1] },
+  tone: { baseFreqHz: [100, 20000], gateMs: [1, 1000], fmIndex: [0, 1], panSpread: [0, 1] },
+  noise: { filterFreqHz: [100, 20000], filterQ: [0.1, 30], decayMs: [1, 1200], fold: [0, 1] },
+  grain: { baseFreqHz: [100, 16000], grainMs: [1, 250], density: [1, 16], spread: [0, 1] },
+  byte: { formula: [0, 3], clockHz: [100, 48000], durationMs: [1, 1000], bits: [1, 8] },
+  perc: { freqHz: [60, 4000], decayMs: [15, 1000], drive: [0, 1] },
+  lead: { baseFreqHz: [55, 4000], glideMs: [0, 600], gateMs: [20, 2000], vibratoHz: [0, 16], vibratoDepth: [0, 1], cutoffHz: [150, 16000] },
+  arp: { baseFreqHz: [55, 4000], rate: [1, 4], gateMs: [15, 600], cutoffHz: [150, 16000], octaves: [1, 2] },
+  sfx: { startFreqHz: [25, 16000], endFreqHz: [20, 16000], durationMs: [40, 2400], q: [0.5, 25] },
+};
+
+function validateChannelVoice(channel: ChannelId, synth: DataRecord, path: string): void {
+  const voice = record(synth[channel], `${path}.synth.${channel}`);
+  validateVoiceBase(voice, `${path}.synth.${channel}`);
+  for (const [field, bounds] of Object.entries(NUMERIC_LIMITS[channel])) {
+    number(voice[field], `${path}.synth.${channel}.${field}`, bounds[0], bounds[1]);
+  }
+  if (channel === 'byte') {
+    integer(voice.formula, `${path}.synth.byte.formula`, 0, 3);
+    integer(voice.bits, `${path}.synth.byte.bits`, 1, 8);
+  }
+  if (channel === 'perc' && !PERC_MODES.has(String(voice.mode))) {
+    throw new Error(`${path}.synth.perc.mode is not supported.`);
+  }
+  if (channel === 'lead' && !LEAD_WAVES.has(String(voice.wave))) {
+    throw new Error(`${path}.synth.lead.wave is not supported.`);
+  }
+  if (channel === 'arp') {
+    if (!ARP_WAVES.has(String(voice.wave))) throw new Error(`${path}.synth.arp.wave is not supported.`);
+    if (!ARP_DIRS.has(String(voice.direction))) throw new Error(`${path}.synth.arp.direction is not supported.`);
+    if (voice.rate !== 1 && voice.rate !== 2 && voice.rate !== 4) {
+      throw new Error(`${path}.synth.arp.rate must be 1, 2, or 4.`);
+    }
+    if (voice.octaves !== 1 && voice.octaves !== 2) {
+      throw new Error(`${path}.synth.arp.octaves must be 1 or 2.`);
+    }
+  }
+  if (channel === 'sfx' && !SFX_MODES.has(String(voice.mode))) {
+    throw new Error(`${path}.synth.sfx.mode is not supported.`);
+  }
+}
+
+/** Validates imported project and preset data; accepts legacy 6-channel saves. */
 export function validateStudioPatch(value: unknown, path = 'patch'): asserts value is StudioPatch {
   const patch = record(value, path);
   for (const key of ['id', 'name', 'subtitle', 'sourceLabel', 'seed'] as const) {
     text(patch[key], `${path}.${key}`);
+  }
+  if (patch.genre !== undefined && typeof patch.genre !== 'string') {
+    throw new Error(`${path}.genre must be a string.`);
+  }
+  if (patch.kit !== undefined && !KIT_IDS.has(String(patch.kit))) {
+    throw new Error(`${path}.kit is not a supported drum kit.`);
   }
   number(patch.bpm, `${path}.bpm`, 40, 240);
   number(patch.swing, `${path}.swing`, 0, 100);
@@ -65,37 +136,19 @@ export function validateStudioPatch(value: unknown, path = 'patch'): asserts val
   intervalRatios.forEach((ratio, index) => number(ratio, `${path}.intervalRatios[${index}]`, 0.05, 32));
 
   const patterns = record(patch.patterns, `${path}.patterns`);
-  for (const channel of CHANNELS) {
-    const cells = patterns[channel];
-    if (!Array.isArray(cells) || cells.length !== 32) {
-      throw new Error(`${path}.patterns.${channel} must contain exactly 32 steps.`);
+  for (const channel of CORE_CHANNELS) {
+    validatePatternSteps(patterns[channel], `${path}.patterns.${channel}`, intervalRatios.length);
+  }
+  for (const channel of EXTENDED_CHANNELS) {
+    if (patterns[channel] !== undefined) {
+      validatePatternSteps(patterns[channel], `${path}.patterns.${channel}`, intervalRatios.length);
     }
-    cells.forEach((cell, index) => {
-      const item = record(cell, `${path}.patterns.${channel}[${index}]`);
-      bool(item.active, `${path}.patterns.${channel}[${index}].active`);
-      number(item.velocity, `${path}.patterns.${channel}[${index}].velocity`, 0, 1);
-      integer(item.ratchet, `${path}.patterns.${channel}[${index}].ratchet`, 1, 4);
-      integer(item.ratioIndex, `${path}.patterns.${channel}[${index}].ratioIndex`, 0, intervalRatios.length - 1);
-    });
   }
 
   const synth = record(patch.synth, `${path}.synth`);
-  const channelLimits: Record<Exclude<ChannelId, never>, Record<string, [number, number]>> = {
-    sub: { freqHz: [28, 180], pitchDropHz: [0, 140], decayMs: [30, 1000], drive: [0, 1] },
-    click: { freqHz: [100, 18000], q: [0.1, 30], decayMs: [1, 500], fold: [0, 1] },
-    tone: { baseFreqHz: [100, 20000], gateMs: [1, 1000], fmIndex: [0, 1], panSpread: [0, 1] },
-    noise: { filterFreqHz: [100, 20000], filterQ: [0.1, 30], decayMs: [1, 1000], fold: [0, 1] },
-    grain: { baseFreqHz: [100, 16000], grainMs: [1, 250], density: [1, 16], spread: [0, 1] },
-    byte: { formula: [0, 3], clockHz: [100, 48000], durationMs: [1, 1000], bits: [1, 8] },
-  };
-  for (const channel of CHANNELS) {
-    const voice = record(synth[channel], `${path}.synth.${channel}`);
-    validateVoiceBase(voice, `${path}.synth.${channel}`);
-    for (const [field, bounds] of Object.entries(channelLimits[channel])) {
-      number(voice[field], `${path}.synth.${channel}.${field}`, bounds[0], bounds[1]);
-    }
-    if (channel === 'byte') integer(voice.formula, `${path}.synth.byte.formula`, 0, 3);
-    if (channel === 'byte') integer(voice.bits, `${path}.synth.byte.bits`, 1, 8);
+  for (const channel of CORE_CHANNELS) validateChannelVoice(channel, synth, path);
+  for (const channel of EXTENDED_CHANNELS) {
+    if (synth[channel] !== undefined) validateChannelVoice(channel, synth, path);
   }
 
   const drone = record(synth.drone, `${path}.synth.drone`);

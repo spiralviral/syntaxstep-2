@@ -157,7 +157,7 @@ export const SequencerTools: React.FC<SequencerToolsProps> = ({
       <div className="space-y-4">
         <h3 className="text-sm font-semibold text-[#ffffff]">Save Custom Patch</h3>
         <p className="text-xs text-[#ffffff] leading-relaxed">
-          Store your active seed, 6-channel sequence, FX bus, and export aspect ratio locally.
+          Store your active seed, 10-channel sequence, kit, FX bus, and export aspect ratio locally.
         </p>
         <form onSubmit={handleSave} className="flex items-center gap-2">
           <input

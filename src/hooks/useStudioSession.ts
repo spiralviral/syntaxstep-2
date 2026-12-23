@@ -6,12 +6,22 @@ import { loadCustomPresets, loadInitialPatch } from '../utils/localStudioStorage
 const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
 const STORAGE_ACTIVE_PATCH = 'syntaxstep_active_patch_v2';
 const STORAGE_BPM_LOCKED = 'syntaxstep_bpm_locked_v1';
+const STORAGE_GENRE_LOCKED = 'syntaxstep_genre_locked_v1';
 
 function loadBpmLock(): boolean {
   try {
     return localStorage.getItem(STORAGE_BPM_LOCKED) === '1';
   } catch {
     return false;
+  }
+}
+
+function loadGenreLock(): boolean {
+  try {
+    const val = localStorage.getItem(STORAGE_GENRE_LOCKED);
+    return val === null ? true : val === '1';
+  } catch {
+    return true;
   }
 }
 
@@ -31,6 +41,8 @@ export interface StudioSessionState {
   bpmLocked: boolean;
   setBpmLocked: Dispatch<SetStateAction<boolean>>;
   toggleBpmLock: () => void;
+  genreLocked: boolean;
+  toggleGenreLock: () => void;
 }
 
 /**
@@ -41,6 +53,7 @@ export function useStudioSession(): StudioSessionState {
   const [patch, setPatch] = useState<StudioPatch>(loadInitialPatch);
   const [customPresets, setCustomPresets] = useState<StudioPatch[]>(loadCustomPresets);
   const [bpmLocked, setBpmLocked] = useState<boolean>(loadBpmLock);
+  const [genreLocked, setGenreLocked] = useState<boolean>(loadGenreLock);
 
   useEffect(() => {
     persist(STORAGE_ACTIVE_PATCH, JSON.stringify(patch));
@@ -54,8 +67,16 @@ export function useStudioSession(): StudioSessionState {
     persist(STORAGE_BPM_LOCKED, bpmLocked ? '1' : '0');
   }, [bpmLocked]);
 
+  useEffect(() => {
+    persist(STORAGE_GENRE_LOCKED, genreLocked ? '1' : '0');
+  }, [genreLocked]);
+
   const toggleBpmLock = useCallback(() => {
     setBpmLocked((previous) => !previous);
+  }, []);
+
+  const toggleGenreLock = useCallback(() => {
+    setGenreLocked((previous) => !previous);
   }, []);
 
   return {
@@ -66,5 +87,7 @@ export function useStudioSession(): StudioSessionState {
     bpmLocked,
     setBpmLocked,
     toggleBpmLock,
+    genreLocked,
+    toggleGenreLock,
   };
 }

@@ -1,7 +1,25 @@
 import type { VisualMode } from './visuals/visualModes';
 export type { VisualMode };
 
-export type ChannelId = 'sub' | 'click' | 'tone' | 'noise' | 'grain' | 'byte';
+export type ChannelId =
+  | 'sub'
+  | 'click'
+  | 'tone'
+  | 'noise'
+  | 'grain'
+  | 'byte'
+  | 'perc'
+  | 'lead'
+  | 'arp'
+  | 'sfx';
+
+export type DrumKitId = 'synth' | '707' | '808' | '909' | '404';
+
+export type PercMode = 'tom' | 'cowbell' | 'conga' | 'stab';
+export type LeadWave = 'sine' | 'triangle' | 'sawtooth';
+export type ArpWave = 'sawtooth' | 'square' | 'triangle';
+export type ArpDirection = 'up' | 'down' | 'updown' | 'random';
+export type SfxMode = 'laser' | 'riser' | 'down' | 'siren' | 'subdrop';
 
 export type AppView = 'stage' | 'sequencer' | 'synthesis' | 'references';
 
@@ -96,6 +114,41 @@ export interface MasterFxParams {
   turingMutation: number; // 0..35 (%) live step mutation probability
 }
 
+export interface PercParams extends BaseVoiceParams {
+  mode: PercMode;
+  freqHz: number;
+  decayMs: number;
+  drive: number;
+}
+
+export interface LeadParams extends BaseVoiceParams {
+  wave: LeadWave;
+  baseFreqHz: number;
+  glideMs: number;
+  gateMs: number;
+  vibratoHz: number;
+  vibratoDepth: number;
+  cutoffHz: number;
+}
+
+export interface ArpParams extends BaseVoiceParams {
+  wave: ArpWave;
+  baseFreqHz: number;
+  direction: ArpDirection;
+  rate: 1 | 2 | 4;
+  gateMs: number;
+  cutoffHz: number;
+  octaves: 1 | 2;
+}
+
+export interface SfxParams extends BaseVoiceParams {
+  mode: SfxMode;
+  startFreqHz: number;
+  endFreqHz: number;
+  durationMs: number;
+  q: number;
+}
+
 export interface SynthParams {
   sub: SubParams;
   click: ClickParams;
@@ -103,6 +156,10 @@ export interface SynthParams {
   noise: NoiseParams;
   grain: GrainParams;
   byte: ByteParams;
+  perc: PercParams;
+  lead: LeadParams;
+  arp: ArpParams;
+  sfx: SfxParams;
   drone: DroneParams;
   fx: MasterFxParams;
 }
@@ -125,6 +182,8 @@ export interface StudioPatch {
   name: string;
   subtitle: string;
   sourceLabel: string;
+  genre?: string;
+  kit?: DrumKitId;
   seed: string;
   bpm: number;
   swing: number;

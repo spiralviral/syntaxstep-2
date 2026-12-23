@@ -8,16 +8,10 @@ import {
 } from './dsp';
 import { MasterAudioGraph, createMasterAudioGraph } from './graph';
 import { getCachedBytebeatBuffer } from './bytebeatCache';
-import {
-  VoiceContext,
-  triggerBytebeat,
-  triggerClick,
-  triggerGrain,
-  triggerMicroDust,
-  triggerNoise,
-  triggerSub,
-  triggerTone,
-} from './voices';
+import { ExtendedVoiceContext } from './extendedVoices';
+import { dispatchChannelVoice } from './voiceDispatch';
+import { VoiceContext, triggerMicroDust } from './voices';
+import { ALL_CHANNELS } from '../data/constants';
 
 export class SyntaxstepAudioEngine {
   private ctx: AudioContext | null = null;
@@ -45,6 +39,9 @@ export class SyntaxstepAudioEngine {
   private drainedStepEvents: Array<{ time: number; step: number }> = [];
   private pendingPulses: Array<{ time: number; ch: ChannelId; amount: number; ratio: number }> = [];
   private cachedVoiceCtx: VoiceContext | null = null;
+  private cachedExtCtx: ExtendedVoiceContext | null = null;
+  private lastLeadFreq = 0;
+  private arpStepCounter = 0;
 
   private modX = 0.5;
   private modY = 0.5;
@@ -52,13 +49,7 @@ export class SyntaxstepAudioEngine {
 
   private analysisBuffers: AnalysisBuffers;
   private pulses: PulseState = {
-    sub: 0,
-    click: 0,
-    tone: 0,
-    noise: 0,
-    grain: 0,
-    byte: 0,
-    lastRatio: 1,
+    sub: 0, click: 0, tone: 0, noise: 0, grain: 0, byte: 0, lastRatio: 1,
   };
   private tonePanToggle = 1;
   private lastBitcrush = 16;
@@ -115,7 +106,13 @@ export class SyntaxstepAudioEngine {
 
   public injectPulse(ch: ChannelId, amount: number): void {
     const v = Math.min(1, Math.max(0, amount));
-    if (v > this.pulses[ch]) this.pulses[ch] = v;
+    const slot =
+      ch === 'perc' ? 'click'
+        : ch === 'lead' ? 'tone'
+          : ch === 'arp' ? 'grain'
+            : ch === 'sfx' ? 'noise'
+              : ch;
+    if (v > this.pulses[slot]) this.pulses[slot] = v;
   }
 
   public resetSeed(seed: string): void {
@@ -220,12 +217,10 @@ export class SyntaxstepAudioEngine {
       this.pendingSteps.length = 0;
       this.drainedStepEvents.length = 0;
       this.pendingPulses.length = 0;
-      this.pulses.sub = 0;
-      this.pulses.click = 0;
-      this.pulses.tone = 0;
-      this.pulses.noise = 0;
-      this.pulses.grain = 0;
-      this.pulses.byte = 0;
+      this.pulses.sub = 0; this.pulses.click = 0; this.pulses.tone = 0;
+      this.pulses.noise = 0; this.pulses.grain = 0; this.pulses.byte = 0;
+      this.lastLeadFreq = 0;
+      this.arpStepCounter = 0;
     }
     if (this.isPlaying) {
       if (resetToStart) this.nextNoteTime = ctx.currentTime + 0.03;
@@ -309,54 +304,61 @@ export class SyntaxstepAudioEngine {
     const g = this.graph;
     if (!this.cachedVoiceCtx) {
       this.cachedVoiceCtx = {
-        ctx: this.ctx,
-        dest: g.busInput,
-        limiter: g.limiter,
-        patch: this.patch,
-        rng: this.rng,
-        impulseBuffer: this.impulseBuffer,
-        whiteBuffer: this.whiteBuffer,
-        pinkBuffer: this.pinkBuffer,
-        modActive: this.modActive,
-        modX: this.modX,
-        modY: this.modY,
-        nextTonePan: () => {
-          this.tonePanToggle *= -1;
-          return this.tonePanToggle;
-        },
+        ctx: this.ctx, dest: g.busInput, limiter: g.limiter, patch: this.patch, rng: this.rng,
+        impulseBuffer: this.impulseBuffer, whiteBuffer: this.whiteBuffer, pinkBuffer: this.pinkBuffer,
+        modActive: this.modActive, modX: this.modX, modY: this.modY,
+        nextTonePan: () => (this.tonePanToggle *= -1),
         getBytebeatBuffer: (f, c, b) => this.getBytebeatBuffer(f, c, b),
         onPulse: (ch, time, amount, ratio = 1) => {
-          if (this.pendingPulses.length < 256) {
-            this.pendingPulses.push({ time, ch, amount, ratio });
-          }
+          if (this.pendingPulses.length < 256) this.pendingPulses.push({ time, ch, amount, ratio });
         },
       };
     } else {
       const vc = this.cachedVoiceCtx;
-      vc.dest = g.busInput;
-      vc.patch = this.patch;
-      vc.rng = this.rng;
-      vc.impulseBuffer = this.impulseBuffer;
-      vc.whiteBuffer = this.whiteBuffer;
-      vc.pinkBuffer = this.pinkBuffer;
-      vc.modActive = this.modActive;
-      vc.modX = this.modX;
-      vc.modY = this.modY;
+      vc.dest = g.busInput; vc.patch = this.patch; vc.rng = this.rng;
+      vc.impulseBuffer = this.impulseBuffer; vc.whiteBuffer = this.whiteBuffer; vc.pinkBuffer = this.pinkBuffer;
+      vc.modActive = this.modActive; vc.modX = this.modX; vc.modY = this.modY;
     }
     return this.cachedVoiceCtx;
+  }
+
+  private makeExtendedContext(): ExtendedVoiceContext | null {
+    if (!this.ctx || !this.graph) return null;
+    if (!this.cachedExtCtx) {
+      this.cachedExtCtx = {
+        ctx: this.ctx, dest: this.graph.busInput, patch: this.patch, rng: this.rng,
+        whiteBuffer: this.whiteBuffer, pinkBuffer: this.pinkBuffer,
+        modActive: this.modActive, modX: this.modX, modY: this.modY,
+        lastLeadFreq: this.lastLeadFreq,
+        setLastLeadFreq: (f) => { this.lastLeadFreq = f; },
+        arpStepCounter: this.arpStepCounter,
+        nextArpStep: () => this.arpStepCounter++,
+        onPulse: (ch, time, amount, ratio = 1) => {
+          if (this.pendingPulses.length < 256) this.pendingPulses.push({ time, ch, amount, ratio });
+        },
+      };
+    } else {
+      const ec = this.cachedExtCtx;
+      ec.dest = this.graph.busInput;
+      ec.patch = this.patch;
+      ec.rng = this.rng;
+      ec.whiteBuffer = this.whiteBuffer;
+      ec.pinkBuffer = this.pinkBuffer;
+      ec.modActive = this.modActive;
+      ec.modX = this.modX;
+      ec.modY = this.modY;
+      ec.lastLeadFreq = this.lastLeadFreq;
+      ec.arpStepCounter = this.arpStepCounter;
+    }
+    return this.cachedExtCtx;
   }
 
   public audition(channel: ChannelId, ratioIndex = 0): void {
     const ctx = this.ensureContext();
     const vc = this.makeVoiceContext();
-    if (!vc) return;
-    const now = ctx.currentTime + 0.005;
-    if (channel === 'sub') triggerSub(vc, now, 0.95);
-    else if (channel === 'click') triggerClick(vc, now, 0.9);
-    else if (channel === 'tone') triggerTone(vc, now, 0.85, ratioIndex);
-    else if (channel === 'noise') triggerNoise(vc, now, 0.88);
-    else if (channel === 'grain') triggerGrain(vc, now, 0.85, ratioIndex);
-    else if (channel === 'byte') triggerBytebeat(vc, now, 0.82);
+    const evc = this.makeExtendedContext();
+    if (!vc || !evc) return;
+    dispatchChannelVoice(vc, evc, channel, ctx.currentTime + 0.005, 0.9, ratioIndex);
   }
 
   private scheduleDustGrain(): void {
@@ -369,15 +371,9 @@ export class SyntaxstepAudioEngine {
 
   private isChannelAudible(channel: ChannelId): boolean {
     const synth = this.patch.synth;
-    const anySolo =
-      synth.sub.solo ||
-      synth.click.solo ||
-      synth.tone.solo ||
-      synth.noise.solo ||
-      synth.grain.solo ||
-      synth.byte.solo;
+    const anySolo = ALL_CHANNELS.some((ch) => synth[ch]?.solo);
     const voice = synth[channel];
-    return anySolo ? voice.solo : !voice.muted;
+    return voice ? (anySolo ? voice.solo : !voice.muted) : false;
   }
 
   private scheduler(): void {
@@ -388,13 +384,12 @@ export class SyntaxstepAudioEngine {
 
     while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
       const step = this.currentStep % stepCount;
-      const swingOffset =
-        step % 2 === 1 ? secondsPer16th * (this.patch.swing / 100) * 0.6 : 0;
+      const swingOffset = step % 2 === 1 ? secondsPer16th * (this.patch.swing / 100) * 0.6 : 0;
       const playTime = this.nextNoteTime + swingOffset;
 
       if (step === 0 && this.patch.synth.fx.turingMutation > 0) {
         if (this.rng.chance(this.patch.synth.fx.turingMutation / 100)) {
-          const mutable: ChannelId[] = ['click', 'tone', 'grain', 'byte'];
+          const mutable: ChannelId[] = ['click', 'tone', 'grain', 'byte', 'perc', 'lead', 'arp', 'sfx'];
           this.onTuringMutate?.(this.rng.pick(mutable), this.rng.int(0, stepCount - 1));
         }
       }
@@ -409,23 +404,18 @@ export class SyntaxstepAudioEngine {
 
   private scheduleStep(step: number, time: number, stepDur: number): void {
     const vc = this.makeVoiceContext();
-    if (!vc) return;
-    const channels: ChannelId[] = ['sub', 'click', 'tone', 'noise', 'grain', 'byte'];
-    for (const ch of channels) {
+    const evc = this.makeExtendedContext();
+    if (!vc || !evc) return;
+    for (const ch of ALL_CHANNELS) {
       const cell = this.patch.patterns[ch]?.[step];
-      if (!cell || !cell.active || !this.isChannelAudible(ch)) continue;
-      if (this.rng.next() * 100 > this.patch.synth[ch].probability) continue;
-
+      const voice = this.patch.synth[ch];
+      if (!cell || !cell.active || !voice || !this.isChannelAudible(ch)) continue;
+      if (this.rng.next() * 100 > voice.probability) continue;
       const ratchet = cell.ratchet || 1;
       for (let r = 0; r < ratchet; r++) {
         const subTime = time + (stepDur / ratchet) * r;
         const vel = cell.velocity * (r === 0 ? 1 : Math.pow(0.84, r));
-        if (ch === 'sub') triggerSub(vc, subTime, vel, cell.ratioIndex);
-        else if (ch === 'click') triggerClick(vc, subTime, vel);
-        else if (ch === 'tone') triggerTone(vc, subTime, vel, cell.ratioIndex);
-        else if (ch === 'noise') triggerNoise(vc, subTime, vel);
-        else if (ch === 'grain') triggerGrain(vc, subTime, vel, cell.ratioIndex);
-        else if (ch === 'byte') triggerBytebeat(vc, subTime, vel);
+        dispatchChannelVoice(vc, evc, ch, subTime, vel, cell.ratioIndex);
       }
     }
   }
@@ -451,12 +441,12 @@ export class SyntaxstepAudioEngine {
       const p = this.pendingPulses[i];
       if (p.time <= now) {
         if (p.ch === 'sub') this.pulses.sub = Math.min(1, Math.max(this.pulses.sub, p.amount));
-        else if (p.ch === 'click') this.pulses.click = Math.min(1, Math.max(this.pulses.click, p.amount));
-        else if (p.ch === 'tone') {
+        else if (p.ch === 'click' || p.ch === 'perc') this.pulses.click = Math.min(1, Math.max(this.pulses.click, p.amount));
+        else if (p.ch === 'tone' || p.ch === 'lead') {
           this.pulses.tone = Math.min(1, Math.max(this.pulses.tone, p.amount));
           this.pulses.lastRatio = p.ratio;
-        } else if (p.ch === 'noise') this.pulses.noise = Math.min(1, Math.max(this.pulses.noise, p.amount));
-        else if (p.ch === 'grain') this.pulses.grain = Math.min(1, Math.max(this.pulses.grain, p.amount));
+        } else if (p.ch === 'noise' || p.ch === 'sfx') this.pulses.noise = Math.min(1, Math.max(this.pulses.noise, p.amount));
+        else if (p.ch === 'grain' || p.ch === 'arp') this.pulses.grain = Math.min(1, Math.max(this.pulses.grain, p.amount));
         else if (p.ch === 'byte') this.pulses.byte = Math.min(1, Math.max(this.pulses.byte, p.amount));
       } else {
         this.pendingPulses[writeIdx++] = p;
@@ -481,6 +471,7 @@ export class SyntaxstepAudioEngine {
   public dispose(): void {
     this.stop();
     this.cachedVoiceCtx = null;
+    this.cachedExtCtx = null;
     try {
       this.graph?.droneOscL.stop();
       this.graph?.droneOscR.stop();

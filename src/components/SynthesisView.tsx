@@ -2,6 +2,7 @@ import React from 'react';
 import { VintagePushButton, VintageSelector } from './vintage';
 import { BYTEBEAT_FORMULAS } from '../data/presets';
 import { ChannelId, StudioPatch } from '../types';
+import { ExtendedSynthesisPanel } from './ExtendedSynthesisPanel';
 
 interface SynthesisViewProps {
   patch: StudioPatch;
@@ -67,7 +68,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
             Microsound Synthesis &amp; FX Console
           </h2>
           <p className="mt-1 text-sm text-[#ffffff]">
-            Six procedural synthesis voices, master Bitcrusher, stereo ping-pong delay, seeded convolver space, and Turing Machine mutation.
+            Ten procedural synthesis voices, 707/808/909/404 drum kits, G-Funk lead, arpeggiator, FX risers, master Bitcrusher, stereo ping-pong delay, seeded convolver space, and Turing Machine mutation.
           </p>
         </div>
 
@@ -83,7 +84,7 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
         </div>
       </div>
 
-      {/* 6 Voice Engines */}
+      {/* Core 6 Voice Engines */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
         <section className="space-y-4 border-t border-[#ffffff] pt-4">
           <div className="flex items-start justify-between gap-2">
@@ -205,6 +206,13 @@ export const SynthesisView: React.FC<SynthesisViewProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Drum Kits + Perc / G-Funk Lead / Arp / FX Voices */}
+      <ExtendedSynthesisPanel
+        patch={patch}
+        onPatchChange={onPatchChange}
+        onAudition={onAudition}
+      />
 
       {/* Bottom Row: Master FX Bus + Helix Bed + Visual Calibration */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-6 border-t border-[#ffffff]">

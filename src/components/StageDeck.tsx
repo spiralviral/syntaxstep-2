@@ -1,8 +1,10 @@
 import React from 'react';
-import { Dices, Trash2 } from 'lucide-react';
+import { Dices } from 'lucide-react';
 import { ALL_CHANNELS, CHANNEL_META } from '../data/presets';
 import { AppView, ChannelId, StudioPatch } from '../types';
 import { generateSeedCode } from '../utils/prng';
+import { GenreStudiesList } from './GenreStudiesList';
+import { KitSelector } from './KitSelector';
 import { VintageFader, VintageToggle } from './VintageControls';
 import { VintagePushButton } from './vintage';
 
@@ -14,7 +16,7 @@ interface StageMatrixRackProps {
   onNavigate: (view: AppView) => void;
 }
 
-/** Compact 6-channel live matrix rack with vintage mini toggle switches and machined faders. */
+/** Compact 10-channel live matrix rack with kit selector, vintage switches, and faders. */
 export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   patch,
   currentStep,
@@ -22,41 +24,48 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
   onAudition,
   onNavigate,
 }) => {
-  const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch].solo);
-  const mutedCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].muted).length;
-  const soloCount = ALL_CHANNELS.filter((ch) => patch.synth[ch].solo).length;
+  const anySolo = ALL_CHANNELS.some((ch) => patch.synth[ch]?.solo);
+  const mutedCount = ALL_CHANNELS.filter((ch) => patch.synth[ch]?.muted).length;
+  const soloCount = ALL_CHANNELS.filter((ch) => patch.synth[ch]?.solo).length;
   const [matrixExpanded, setMatrixExpanded] = React.useState(false);
 
   return (
     <section className="vintage-rack-section vintage-rack-section--matrix shrink-0 px-3 py-2">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           className="vintage-matrix-summary flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none text-left"
           aria-expanded={matrixExpanded}
           aria-controls="stage-live-matrix"
-          title="Open or close the six sound channels and their step patterns."
+          title="Open or close the ten sound channels and their step patterns."
           onClick={() => setMatrixExpanded((expanded) => !expanded)}
         >
             <span className="vintage-matrix-summary__icon" aria-hidden="true">{matrixExpanded ? "⌄" : "›"}</span>
             <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-white whitespace-nowrap">
-              Live 6-Channel Matrix
+              Live 10-Channel Matrix
             </span>
             <span className="vintage-matrix-summary__count">{patch.stepCount} STEPS</span>
             <span className="hidden md:inline font-mono text-[9px] text-[#ff0000] whitespace-nowrap">
-              {mutedCount} MUTED · {soloCount} SOLO
+              {(patch.kit ?? 'synth').toUpperCase()} · {mutedCount}M · {soloCount}S
             </span>
-            <span className="vintage-matrix-summary__hint hidden lg:inline">{matrixExpanded ? "HIDE CHANNEL CONTROLS" : "SHOW CHANNEL CONTROLS"}</span>
+            <span className="vintage-matrix-summary__hint hidden xl:inline">{matrixExpanded ? "HIDE CHANNELS" : "SHOW CHANNELS"}</span>
         </button>
 
-        <div className="flex items-center gap-2 shrink-0 border border-[#ffffff] px-2 py-1">
-          <button
-            type="button"
-            onClick={() => onNavigate("sequencer")}
-            className="font-mono text-[10px] text-white hover:text-[#ff0000] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            Full Sequencer
-          </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <KitSelector
+            compact
+            value={patch.kit ?? 'synth'}
+            onChange={(kit) => onPatchChange((p) => ({ ...p, kit }))}
+          />
+          <div className="flex items-center gap-2 shrink-0 border border-[#ffffff] px-2 py-1">
+            <button
+              type="button"
+              onClick={() => onNavigate("sequencer")}
+              className="font-mono text-[10px] text-white hover:text-[#ff0000] underline underline-offset-2 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Full Sequencer
+            </button>
+          </div>
         </div>
       </div>
         <div id="stage-live-matrix" className="vintage-matrix-content pt-2" hidden={!matrixExpanded}>
@@ -65,7 +74,7 @@ export const StageMatrixRack: React.FC<StageMatrixRackProps> = ({
               <span>SPACE: PLAY</span><span>1–6: MODES</span><span>[ / ]: STYLE</span><span>R: ROLL</span><span>I: POLARITY</span>
             </div>
           </div>
-          <div className="divide-y divide-white pt-2">
+          <div className="max-h-[300px] overflow-y-auto divide-y divide-white pt-1 pr-1">
             {ALL_CHANNELS.map((ch) => {
               const meta = CHANNEL_META[ch];
               const voice = patch.synth[ch];
@@ -201,20 +210,24 @@ interface StageSideRackProps {
   allPresets: StudioPatch[];
   seedInput: string;
   bpmLocked: boolean;
+  genreLocked: boolean;
   onToggleBpmLock: () => void;
+  onToggleGenreLock: () => void;
   onSeedInputChange: (val: string) => void;
   onApplySeed: (seed: string) => void;
   onLoadPreset: (preset: StudioPatch) => void;
   onDeleteCustomPreset: (id: string) => void;
 }
 
-/** Right console rack: Seed & BPM lock + Composition Studies. */
+/** Right console rack: Seed, BPM/Genre Locks + Collapsible Genre Studies. */
 export const StageSideRack: React.FC<StageSideRackProps> = ({
   patch,
   allPresets,
   seedInput,
   bpmLocked,
+  genreLocked,
   onToggleBpmLock,
+  onToggleGenreLock,
   onSeedInputChange,
   onApplySeed,
   onLoadPreset,
@@ -222,7 +235,6 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
 }) => {
   return (
     <div className="vintage-rack flex-1 min-h-0 flex flex-col bg-[#000000]">
-      {/* Seed & BPM Lock Module */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -230,25 +242,38 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
         }}
         className="vintage-rack__seed shrink-0 p-3 border-b border-[#ffffff] space-y-2"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label
             htmlFor="seed-input"
-            title="This text seed determines the starting pattern and visual arrangement. Reuse it to get the same starting result."
+            title="This text seed determines the pattern and visual arrangement."
             className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ff0000]"
           >
             Synthesis Seed
           </label>
-          <VintageToggle
-            size="xs"
-            inlineLabel
-            checked={bpmLocked}
-            onChange={() => onToggleBpmLock()}
-            label="BPM LOCK"
-            onText="BPM LCK"
-            offText="BPM LCK"
-            title={bpmLocked ? 'BPM frozen during seed shuffle' : 'Freeze BPM when shuffling seed'}
-            ariaLabel="Toggle BPM lock during seed shuffle"
-          />
+          <div className="flex items-center gap-2">
+            <VintageToggle
+              size="xs"
+              inlineLabel
+              checked={genreLocked}
+              onChange={() => onToggleGenreLock()}
+              label="GNR"
+              onText="GNR LCK"
+              offText="GNR FREE"
+              title={genreLocked ? 'Seed rolls stay locked to the current genre and drum kit' : 'Allow seed rolls to randomize kit and genre freely'}
+              ariaLabel="Toggle genre lock during seed shuffle"
+            />
+            <VintageToggle
+              size="xs"
+              inlineLabel
+              checked={bpmLocked}
+              onChange={() => onToggleBpmLock()}
+              label="BPM"
+              onText="BPM LCK"
+              offText="BPM FREE"
+              title={bpmLocked ? 'BPM frozen during seed shuffle' : 'Freeze BPM when shuffling seed'}
+              ariaLabel="Toggle BPM lock during seed shuffle"
+            />
+          </div>
         </div>
         <div className="flex items-center gap-1.5">
           <input
@@ -268,8 +293,8 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
           <button
             type="button"
             onClick={() => onApplySeed(generateSeedCode())}
-            title={bpmLocked ? 'Roll new random seed (BPM frozen)' : 'Roll new random seed'}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-mono font-semibold bg-[#ff0000] border border-[#ff0000] text-[#ffffff] hover:bg-[#ffffff] hover:border-[#ffffff] hover:text-[#000000] cursor-pointer whitespace-nowrap transition-colors"
+            title={genreLocked ? 'Roll new seed within current genre' : 'Roll random seed across all kits'}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-mono font-semibold bg-[#ff0000] border border-[#ff0000] text-[#000000] hover:bg-[#ffffff] hover:border-[#ffffff] cursor-pointer whitespace-nowrap transition-colors"
           >
             <Dices className="w-3 h-3" />
             <span>Roll</span>
@@ -277,63 +302,12 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
         </div>
       </form>
 
-      {/* Composition Studies List */}
-      <div className="vintage-rack__studies flex-1 min-h-0 flex flex-col p-3 gap-2">
-        <div className="flex items-baseline justify-between shrink-0">
-          <h2 className="font-mono text-[10px] font-semibold tracking-wider uppercase text-[#ffffff]">
-            Composition Studies
-          </h2>
-          <span className="font-mono text-[10px] tabular-nums text-[#ff0000]">
-            {allPresets.length}
-          </span>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#ffffff] border border-[#ffffff]">
-          {allPresets.map((preset) => {
-            const active = preset.id === patch.id;
-            return (
-              <div
-                key={preset.id}
-                className={`vintage-study-row flex items-center justify-between gap-2 px-2 py-2 transition-colors ${active ? 'is-active' : ''} ${
-                  active ? 'bg-[#ffffff] text-[#000000]' : 'bg-[#000000] text-[#ffffff] hover:bg-[#ff0000]'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => onLoadPreset(preset)}
-                  title={`Load ${preset.name}: replace the current synthesis and visual settings with this study.`}
-                  className="text-left min-w-0 flex-1 cursor-pointer"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[11px] font-semibold truncate">{preset.name}</span>
-                    <span
-                      className={`font-mono text-[9px] tabular-nums shrink-0 ${
-                        active ? 'text-[#ff0000]' : 'text-[#ffffff]'
-                      }`}
-                    >
-                      {preset.bpm}
-                    </span>
-                  </div>
-                </button>
-
-                {preset.isCustom && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteCustomPreset(preset.id)}
-                    title={`Delete ${preset.name}`}
-                    aria-label={`Delete ${preset.name}`}
-                    className={`p-0.5 cursor-pointer shrink-0 ${
-                      active ? 'text-[#ff0000]' : 'text-[#ffffff] hover:text-[#000000]'
-                    }`}
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <GenreStudiesList
+        patch={patch}
+        allPresets={allPresets}
+        onLoadPreset={onLoadPreset}
+        onDeleteCustomPreset={onDeleteCustomPreset}
+      />
     </div>
   );
 };
