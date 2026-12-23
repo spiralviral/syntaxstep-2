@@ -44,6 +44,16 @@ const requirements = [
     parent: await readPackage('typescript'),
     label: 'TypeScript',
   },
+  {
+    name: 'lightningcss-win32-x64-msvc',
+    parent: await readPackage('lightningcss'),
+    label: 'Lightning CSS',
+  },
+  {
+    name: '@tailwindcss/oxide-win32-x64-msvc',
+    parent: await readPackage('@tailwindcss/oxide'),
+    label: 'Tailwind Oxide',
+  },
 ];
 
 const missing = requirements.filter(({ name }) => !isBindingInstalled(name));
