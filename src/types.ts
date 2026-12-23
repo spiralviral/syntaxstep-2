@@ -92,6 +92,8 @@ export interface GrainParams extends BaseVoiceParams {
 
 export interface ByteParams extends BaseVoiceParams {
   formula: 0 | 1 | 2 | 3;
+  /** When set, this lane plays a bass line instead of bytebeat */
+  bass?: import('./audio/bass').BassSpec;
   clockHz: number;
   durationMs: number;
   bits: number;

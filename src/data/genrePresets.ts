@@ -6,6 +6,7 @@ import {
   buildPattern,
   createEmptySteps,
 } from './constants';
+import { applyRecipe } from './genreRecipes';
 import { GENRES_A } from './genresA';
 import { GENRES_B } from './genresB';
 import type { GenreProfile } from './genreTypes';
@@ -79,7 +80,7 @@ export function generateGenrePatch(
     sfx: buildGenreLane(profile.skeleton.sfx, stepCount, rng, { densityJitter: jitter * 0.5, ratioCount, velBase: 0.76 }),
   };
 
-  return {
+  const patch: StudioPatch = {
     id: meta.id,
     name: meta.name,
     subtitle: meta.subtitle,
@@ -128,6 +129,9 @@ export function generateGenrePatch(
     },
     exportConfig: { ...DEFAULT_EXPORT_SETTINGS },
   };
+  const grooved = applyRecipe(patch, profile.id, meta.index);
+  const [low, high] = profile.bpmRange;
+  return { ...grooved, bpm: meta.lockBpm ?? Math.max(low, Math.min(high, grooved.bpm)) };
 }
 
 export const GENRE_PRESETS: StudioPatch[] = GENRE_PROFILES.flatMap((profile) =>
@@ -153,7 +157,7 @@ export function applySeedToPatch(
   const profile = lockGenre && base.genre ? PROFILE_MAP.get(base.genre) : undefined;
   if (!profile) return applyFreeSeedToPatch(base, newSeed, lockBpm);
 
-  const next = generateGenrePatch(profile, newSeed, {
+  const rolled = generateGenrePatch(profile, newSeed, {
     id: base.id,
     name: base.name,
     subtitle: base.subtitle,
@@ -161,6 +165,7 @@ export function applySeedToPatch(
     lockBpm: lockBpm ? base.bpm : undefined,
     lockKit: base.kit,
   });
+  const next = { ...rolled, kit: base.kit, bpm: lockBpm ? base.bpm : rolled.bpm };
   return {
     ...next,
     isCustom: base.isCustom,

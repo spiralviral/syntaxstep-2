@@ -1,4 +1,5 @@
 import { ChannelId } from '../types';
+import { triggerBass } from './bass';
 import {
   ExtendedVoiceContext,
   triggerArp,
@@ -31,6 +32,12 @@ export function dispatchChannelVoice(
     (channel === 'sub' || channel === 'click' || channel === 'tone' || channel === 'noise')
   ) {
     triggerKitDrum(evc, kit, channel, time, velocity, ratioIndex);
+    return;
+  }
+
+  const bass = channel === 'byte' ? vc.patch.synth.byte.bass : undefined;
+  if (bass) {
+    triggerBass(evc, bass, time, velocity, ratioIndex);
     return;
   }
 
