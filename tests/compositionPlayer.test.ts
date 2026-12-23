@@ -88,13 +88,14 @@ const offlinePcm = {
 } satisfies OfflineRenderResult;
 livePlayer.load(song, offlinePcm);
 assert.ok(storedBuffer);
-storedBuffer.getChannelData(0).set(renderedLeft);
-storedBuffer.getChannelData(1).set(renderedRight);
-assert.deepEqual(storedBuffer.getChannelData(0), renderedLeft);
-assert.deepEqual(storedBuffer.getChannelData(1), renderedRight);
+const exactBuffer = storedBuffer as unknown as { duration: number; getChannelData: (index: number) => Float32Array };
+exactBuffer.getChannelData(0).set(renderedLeft);
+exactBuffer.getChannelData(1).set(renderedRight);
+assert.deepEqual(exactBuffer.getChannelData(0), renderedLeft);
+assert.deepEqual(exactBuffer.getChannelData(1), renderedRight);
 livePlayer.play();
 assert.equal(sources.length, 1);
-assert.equal(sources[0].buffer, storedBuffer, 'Live player must use the exact offline-rendered AudioBuffer.');
+assert.equal(sources[0].buffer, exactBuffer, 'Live player must use the exact offline-rendered AudioBuffer.');
 livePlayer.stop();
 
 process.stdout.write('Composition player beat/section timing tests passed.\n');
