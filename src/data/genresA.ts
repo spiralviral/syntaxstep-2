@@ -48,7 +48,7 @@ export const GENRES_A: GenreProfile[] = [
     titles: ['Chestplate Weight', 'Bristol Pressure', 'Sub Tectonic', 'System Check', 'Low End Theory', 'Concrete Wobble', 'Half-Grid Slam', 'Laser Rig', 'Dark Vault', 'Fault Line'],
   },
   {
-    id: 'breaks', label: 'Breaks', family: 'UK & Breaks', note: 'Breaks & bass (Nikki Nair)',
+    id: 'breaks', label: 'Breaks', family: 'UK & Breaks', note: 'Breakbeat-driven club bass with playful syncopation',
     bpmRange: [128, 138], swingRange: [4, 16], stepCount: 32,
     kits: ['909', '808', '707'], ratios: SYNTAX,
     percModes: ['cowbell', 'stab', 'tom'], leadWaves: ['sawtooth', 'sine'], arpWaves: ['sawtooth', 'square'], arpDirs: ['updown', 'random'], sfxModes: ['laser', 'siren', 'down'],
@@ -58,14 +58,14 @@ export const GENRES_A: GenreProfile[] = [
     titles: ['Rubber Acid Break', 'Zap & Wobble', 'Knotted Amen', 'Playful Machine', 'Modular Skip', 'Club Glitch 134', 'Bent Electro', 'Neon Rattle', 'Bouncy Sub', 'Squiggle Rig'],
   },
   {
-    id: 'breakbeat', label: 'Breakbeat', family: 'UK & Breaks', note: 'Dusty chop (Onra / Knxwledge)',
+    id: 'breakbeat', label: 'Breakbeat', family: 'UK & Breaks', note: 'Dusty chopped samples, warm swing & loose pocket',
     bpmRange: [88, 102], swingRange: [32, 54], stepCount: 32,
     kits: ['404', '707', '808'], ratios: DORIAN,
     percModes: ['stab', 'conga', 'tom'], leadWaves: ['sine', 'triangle'], arpWaves: ['triangle', 'square'], arpDirs: ['up', 'updown'], sfxModes: ['down', 'subdrop'],
     visuals: ['marbled_ink', 'torn_collage', 'crackle_glaze', 'scratchboard'],
     skeleton: { kick: [0, 7, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], noise: [4, 12], perc: [3, 6, 11, 15], lead: [0, 5, 9, 13], arp: [0, 4, 8, 11], sfx: [15], grain: [2, 6, 10, 14], byte: [] },
     voice: { subHz: [46, 58], subDecay: [200, 360], subDrop: [38, 66], subDrive: [0.36, 0.58], hatRate: 0.15, percHz: [240, 480], leadHz: [293, 493], leadGlide: [70, 160], leadCut: [1400, 3000], leadLevel: 0.3, arpHz: [220, 349], arpRate: 1, arpCut: [1100, 2200], arpLevel: 0.24, sfxLevel: 0.16, grainLevel: 0.3, byteLevel: 0.04, droneLevel: 0.22, bitcrush: [8, 12], delayMix: 0.24, reverbMix: 0.28, mutation: 3, hatRatchetProb: 0.12 },
-    titles: ['Tape Flip 92', 'SP-404 Pocket', 'Dusty Crate', 'Late Beat Tape', 'Vinyl Neck Snap', 'Soul Sample Chop', 'Chinoiserie Loop', 'Off-Grid Knx', 'Warm Cassette', 'B-Side Nod'],
+    titles: ['Tape Flip 92', 'SP-404 Pocket', 'Dusty Crate', 'Late Beat Tape', 'Vinyl Neck Snap', 'Soul Sample Chop', 'Chinoiserie Loop', 'Off-Grid Sample', 'Warm Cassette', 'B-Side Nod'],
   },
   {
     id: 'hip-hop', label: 'Hip-Hop', family: 'Hip-Hop & Bounce', note: 'Boom-bap & SP pocket',
@@ -115,7 +115,7 @@ export const GENRES_A: GenreProfile[] = [
     visuals: ['flow_ribbons', 'dp_z_slices', 'mo_vortex', 'vector'],
     skeleton: { kick: [0, 10], snare: [4, 12], hat: [0, 2, 4, 6, 8, 10, 12, 14], noise: [4, 12], perc: [7, 9, 15], lead: [0, 6, 11], arp: [0, 3, 6, 10, 13], sfx: [0, 15], grain: [4, 12], byte: [] },
     voice: { subHz: [40, 50], subDecay: [260, 460], subDrop: [52, 88], subDrive: [0.22, 0.42], hatRate: 0.4, percHz: [260, 520], leadHz: [260, 493], leadGlide: [40, 95], leadCut: [1800, 4200], leadLevel: 0.28, arpHz: [196, 360], arpRate: 2, arpCut: [1600, 3800], arpLevel: 0.24, sfxLevel: 0.28, grainLevel: 0.18, byteLevel: 0.08, droneLevel: 0.16, bitcrush: [13, 16], delayMix: 0.2, reverbMix: 0.22, mutation: 4, hatRatchetProb: 0.22 },
-    titles: ['Amen Roller', 'London Fog 174', 'Liquid Horizon', 'Two-Step Turbo', 'Submarine Bass', 'Jungle Express', 'Break Science', 'Steel Dubplate', 'Midnight Rinse', 'Chrome Runner'],
+    titles: ['Amen Roller', 'London Fog 174', 'Liquid Horizon', 'Two-Step Turbo', 'Submarine Bass', 'Jungle Express', 'Break Logic', 'Steel Dubplate', 'Midnight Rinse', 'Chrome Runner'],
   },
   {
     id: 'braindance', label: 'Braindance', family: 'Fast Break & IDM', note: 'Polyrhythmic IDM & glitch',
