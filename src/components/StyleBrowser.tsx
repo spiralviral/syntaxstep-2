@@ -209,7 +209,6 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Search visual styles"
                 placeholder={`Search ${VISUAL_STYLES.length} styles...`}
-                autoFocus
                 className="bg-[#000000] text-xs font-mono text-[#ffffff] placeholder:text-[#ffffff] focus:outline-none w-48"
               />
             </label>

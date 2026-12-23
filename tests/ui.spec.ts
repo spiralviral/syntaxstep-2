@@ -93,7 +93,7 @@ test('accessibility, shortcut guard, step hit targets, and composition loading',
   await expect(firstPresetRow).toHaveClass(/is-active/);
 });
 
-test('Style Browser modal focus trap, return focus, lazy thumbnails, and favourites', async ({ page }) => {
+test('Style Browser modal focus trap, return focus, live canvas previews, and favourites', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
