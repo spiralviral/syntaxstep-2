@@ -19,3 +19,46 @@ test('Seed Lab plays, pauses, resumes and automatically ends a real eight-bar pr
   await expect(page.getByRole('progressbar', { name: 'Eight-bar preview progress' })).toHaveAttribute('aria-valuenow', '100');
   expect(errors).toEqual([]);
 });
+
+
+test('Seed Lab compares two real patch snapshots through one audio engine', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/seed-lab.html');
+  await expect(page.getByRole('heading', { name: 'Seed A/B audition' })).toBeVisible();
+
+  const candidateA = page.locator('section[aria-label="Candidate A"]');
+  const candidateB = page.locator('section[aria-label="Candidate B"]');
+  await expect(candidateA.getByText('Current working copy')).toBeVisible();
+  await expect(candidateB.getByText('NO PATCH LOADED')).toBeVisible();
+
+  await candidateB.getByRole('button', { name: /USE GENERATED/i }).click();
+  await expect(page.getByText('MATCHED INPUTS', { exact: true })).toBeVisible();
+
+  await candidateA.getByRole('button', { name: 'PLAY A' }).click();
+  await expect(candidateA.getByText('PLAYING', { exact: true })).toBeVisible();
+
+  // Selecting B stops A before starting the second candidate; no overlap is permitted.
+  await candidateB.getByRole('button', { name: 'PLAY B' }).click();
+  await expect(candidateB.getByText('PLAYING', { exact: true })).toBeVisible();
+  await expect(candidateA.getByText('PLAYING', { exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'PAUSE ACTIVE' }).click();
+  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'STOP', exact: true }).last().click();
+  await expect(candidateB.getByText('PREVIEW COMPLETE', { exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('Seed Lab rejects an unsupported comparison file instead of treating it as audio', async ({ page }) => {
+  await page.goto('/seed-lab.html');
+  const input = page.getByLabel('Load candidate A patch snapshot');
+  await input.setInputFiles({
+    name: 'not-a-patch.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'OTHER', version: 1, patch: {} })),
+  });
+  await expect(page.getByRole('alert')).toContainText('Unsupported file');
+});
