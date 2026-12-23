@@ -149,8 +149,8 @@ export class CompositionAudioPlayer {
     this.stop();
     const { ctx, dest } = this.audioEngine.getTrackRouting();
     const buffer = ctx.createBuffer(2, rendered.left.length, rendered.sampleRate);
-    buffer.copyToChannel(rendered.left, 0);
-    buffer.copyToChannel(rendered.right, 1);
+    buffer.getChannelData(0).set(rendered.left);
+    buffer.getChannelData(1).set(rendered.right);
 
     if (!this.gainNode) {
       this.gainNode = ctx.createGain();
