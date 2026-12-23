@@ -168,7 +168,7 @@ export class SyntaxstepAudioEngine {
   }
   public getAudioStream(): MediaStream | null {
     this.ensureContext();
-    return this.graph?.recordDest.stream ?? null;
+    return this.graph?.recordDest?.stream ?? null;
   }
   private ensureContext(): AudioContext {
     if (this.ctx) {

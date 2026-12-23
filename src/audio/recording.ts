@@ -14,7 +14,7 @@ export class AudioRecordingController {
       this.mediaRecorder.stop();
       return false;
     }
-    if (!graph || typeof MediaRecorder === 'undefined') return false;
+    if (!graph?.recordDest || typeof MediaRecorder === 'undefined') return false;
     void ctx.resume();
     this.recordedChunks = [];
     const preferredTypes = [

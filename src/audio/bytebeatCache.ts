@@ -1,7 +1,7 @@
 import { buildBytebeatBuffer } from './dsp';
 
 export function getCachedBytebeatBuffer(
-  context: AudioContext | null,
+  context: BaseAudioContext | null,
   seed: string,
   formula: number,
   clockHz: number,

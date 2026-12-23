@@ -18,14 +18,14 @@ export interface MasterAudioGraph {
   analyserLeft: AnalyserNode;
   analyserRight: AnalyserNode;
   analyserMix: AnalyserNode;
-  recordDest: MediaStreamAudioDestinationNode;
+  recordDest: MediaStreamAudioDestinationNode | null;
   droneGain: GainNode;
   droneOscL: OscillatorNode;
   droneOscR: OscillatorNode;
 }
 
 export function createMasterAudioGraph(
-  ctx: AudioContext,
+  ctx: BaseAudioContext,
   patch: StudioPatch
 ): MasterAudioGraph {
   const busInput = ctx.createGain();
@@ -79,7 +79,9 @@ export function createMasterAudioGraph(
   analyserMix.fftSize = 512;
   analyserMix.smoothingTimeConstant = 0.42;
 
-  const recordDest = ctx.createMediaStreamDestination();
+  const recordDest = typeof (ctx as AudioContext).createMediaStreamDestination === 'function'
+    ? (ctx as AudioContext).createMediaStreamDestination()
+    : null;
 
   busInput.connect(crushNode);
   crushNode.connect(dcBlocker);
@@ -106,7 +108,7 @@ export function createMasterAudioGraph(
   splitter.connect(analyserLeft, 0);
   splitter.connect(analyserRight, 1);
   masterGain.connect(ctx.destination);
-  masterGain.connect(recordDest);
+  if (recordDest) masterGain.connect(recordDest);
 
   // Helix beating-sine drone bed
   const droneGain = ctx.createGain();

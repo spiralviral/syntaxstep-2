@@ -37,7 +37,7 @@ function room(ctx: BaseAudioContext) {
 }
 
 /** One persistent chain per channel: drive → filter → pan → dry, chorus, tempo delay, reverb */
-export function channelInput(ctx: AudioContext, dest: AudioNode, patch: StudioPatch, ch: ChannelId): AudioNode {
+export function channelInput(ctx: BaseAudioContext, dest: AudioNode, patch: StudioPatch, ch: ChannelId): AudioNode {
   let map = buses.get(dest);
   if (!map) buses.set(dest, (map = new Map()));
   let b = map.get(ch);

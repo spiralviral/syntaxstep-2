@@ -3,7 +3,7 @@ import { SeededRNG } from '../utils/prng';
 import { makeDriveCurve } from './dsp';
 
 export interface ExtendedVoiceContext {
-  ctx: AudioContext;
+  ctx: BaseAudioContext;
   dest: AudioNode;
   patch: StudioPatch;
   rng: SeededRNG;

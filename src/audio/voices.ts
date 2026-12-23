@@ -3,7 +3,7 @@ import { SeededRNG } from '../utils/prng';
 import { makeDriveCurve, makeWavefolderCurve } from './dsp';
 
 export interface VoiceContext {
-  ctx: AudioContext;
+  ctx: BaseAudioContext;
   dest: AudioNode;
   limiter: AudioNode;
   patch: StudioPatch;
