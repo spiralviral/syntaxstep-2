@@ -1,5 +1,6 @@
 import { AudioFrameData, ChannelId, StudioPatch } from '../types';
 import { SeededRNG } from '../utils/prng';
+import { createChannelRandomStreams } from './channelRandom';
 import { AnalysisBuffers, PulseState, computeAudioFrame } from './analysis';
 import {
   buildNoiseBuffers,
@@ -26,6 +27,7 @@ export class SyntaxstepAudioEngine {
   private bytebeatCache = new Map<string, AudioBuffer>();
   private patch: StudioPatch;
   private rng: SeededRNG;
+  private channelRngs: Record<ChannelId, SeededRNG>;
   private lastSeed: string;
   private isPlaying = false;
   private trackPlaying = false;
@@ -65,6 +67,7 @@ export class SyntaxstepAudioEngine {
     this.patch = initialPatch;
     this.lastSeed = initialPatch.seed;
     this.rng = new SeededRNG(initialPatch.seed).fork('audio');
+    this.channelRngs = createChannelRandomStreams(initialPatch.seed);
     this.eventBridge = new EngineEventBridge({
       onJump: (step) => {
         this.songStep = step;
@@ -139,6 +142,7 @@ export class SyntaxstepAudioEngine {
     this.lastSeed = seed;
     this.bassGlideState.reset();
     this.rng = new SeededRNG(seed).fork('audio');
+    this.channelRngs = createChannelRandomStreams(seed);
     if (this.ctx) {
       const nb = buildNoiseBuffers(this.ctx, seed);
       this.whiteBuffer = nb.white;
@@ -229,6 +233,7 @@ export class SyntaxstepAudioEngine {
       this.bassGlideState.reset();
       this.songStep = 0; this.currentStep = 0; this.activeVisualStep = 0;
       this.rng = new SeededRNG(this.patch.seed).fork('audio');
+      this.channelRngs = createChannelRandomStreams(this.patch.seed);
       this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
       this.pulses.sub = 0; this.pulses.click = 0; this.pulses.tone = 0;
       this.pulses.noise = 0; this.pulses.grain = 0; this.pulses.byte = 0;
@@ -345,6 +350,7 @@ export class SyntaxstepAudioEngine {
     const vc = this.makeVoiceContext();
     const evc = this.makeExtendedContext();
     if (!vc || !evc) return;
+    vc.rng = evc.rng = this.rng;
     dispatchChannelVoice(vc, evc, channel, ctx.currentTime + 0.005, 0.9, ratioIndex);
   }
   private scheduleDustGrain(): void {
@@ -352,6 +358,7 @@ export class SyntaxstepAudioEngine {
     if (!this.rng.chance(this.patch.synth.drone.dustRate)) return;
     const vc = this.makeVoiceContext();
     if (!vc) return;
+    vc.rng = this.rng;
     triggerMicroDust(vc, this.ctx.currentTime + this.rng.next() * 0.09, 0.14 + this.rng.next() * 0.18);
   }
   private isChannelAudible(channel: ChannelId): boolean {
@@ -405,6 +412,7 @@ export class SyntaxstepAudioEngine {
     // Snare roll into the next section
     if (here?.lastBar && /Intro|Build|Break|Bridge/.test(here.section.name) && this.songStep % 16 >= 8) {
       const late = this.songStep % 16 >= 12;
+      vc.rng = evc.rng = this.channelRngs.click;
       for (let r = 0; r < (late ? 2 : 1); r++) dispatchChannelVoice(vc, evc, 'click', time + (stepDur / 2) * r, 0.3 + (this.songStep % 16) / 24, 0);
     }
     for (const ch of ALL_CHANNELS) {
@@ -412,7 +420,9 @@ export class SyntaxstepAudioEngine {
       const cell = this.patch.patterns[ch]?.[step];
       const voice = this.patch.synth[ch];
       if (!cell || !cell.active || !voice || !this.isChannelAudible(ch)) continue;
-      if (this.rng.next() * 100 > voice.probability) continue;
+      const channelRng = this.channelRngs[ch];
+      vc.rng = evc.rng = channelRng;
+      if (channelRng.next() * 100 > voice.probability) continue;
       const ratchet = cell.ratchet || 1;
       for (let r = 0; r < ratchet; r++) {
         const subTime = time + (stepDur / ratchet) * r;
