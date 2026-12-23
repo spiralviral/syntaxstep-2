@@ -242,7 +242,19 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           )}
         </div>
       </div>
-      {sourceMode === 'composition' && (\n        <CompositionDeck\n          status={composition.status}\n          progress={composition.progress}\n          stage={composition.stage}\n          error={composition.error}\n          info={composition.info}\n          isPlaying={isCompositionPlaying}\n          positionSec={compositionPositionSec}\n          onSeek={onSeekComposition}\n        />\n      )}\n      {/* Analysis progress bar */}
+      {sourceMode === 'composition' && (
+        <CompositionDeck
+          status={composition.status}
+          progress={composition.progress}
+          stage={composition.stage}
+          error={composition.error}
+          info={composition.info}
+          isPlaying={isCompositionPlaying}
+          positionSec={compositionPositionSec}
+          onSeek={onSeekComposition}
+        />
+      )}
+      {/* Analysis progress bar */}
       {isAnalyzing && (
         <div className="relative overflow-hidden border border-[#ffffff] bg-[#000000] px-2.5 py-2 space-y-2">
           <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em]">
