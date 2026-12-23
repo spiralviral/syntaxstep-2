@@ -2,17 +2,17 @@ import type { AudioQualityReport, ComparisonReport, GenreScoreSummary, ReleaseGa
 
 /**
  * Evaluates automated technical gates independently from human listening targets.
- * A release is never marked `overallReleaseReady` until human review confirms
- * the musical thresholds.
+ * Human review is complete only when every expected genre has all 20 corpus seeds scored.
  */
 export function evaluateReleaseGates(input: {
   audioReports: AudioQualityReport[];
   scoreSummaries?: Record<string, GenreScoreSummary>;
   comparison?: ComparisonReport;
   expectedGenres?: string[];
+  expectedSeedsPerGenre?: number;
 }): ReleaseGateReport {
   const reasons: string[] = [];
-  const audioFailures = input.audioReports.filter((r) => !r.passed).length;
+  const audioFailures = input.audioReports.filter((report) => !report.passed).length;
   const automatedTechnicalPassed = input.audioReports.length > 0 && audioFailures === 0;
   if (!automatedTechnicalPassed) {
     reasons.push(
@@ -23,33 +23,56 @@ export function evaluateReleaseGates(input: {
   }
 
   const summaries = input.scoreSummaries;
-  const humanReviewCompleted = Boolean(summaries && Object.keys(summaries).length > 0);
+  const expectedGenres = input.expectedGenres ?? Object.keys(summaries ?? {});
+  const expectedSeedsPerGenre = input.expectedSeedsPerGenre ?? 20;
+  const missingGenres = expectedGenres.filter((genreId) => !summaries?.[genreId]);
+  const incompleteGenres = expectedGenres.filter((genreId) => {
+    const summary = summaries?.[genreId];
+    return summary && summary.uniqueSeedCount < expectedSeedsPerGenre;
+  });
+  const humanReviewCompleted = Boolean(
+    summaries &&
+    expectedGenres.length > 0 &&
+    missingGenres.length === 0 &&
+    incompleteGenres.length === 0
+  );
   let humanTargetsPassed = false;
 
   if (!humanReviewCompleted) {
-    reasons.push('Human blind listening evaluation has not been completed.');
+    reasons.push('Human listening review is incomplete.');
+    for (const genreId of missingGenres) {
+      reasons.push(`${genreId}: no listening scores supplied.`);
+    }
+    for (const genreId of incompleteGenres) {
+      const count = summaries?.[genreId]?.uniqueSeedCount ?? 0;
+      reasons.push(`${genreId}: ${count}/${expectedSeedsPerGenre} unique seeds scored.`);
+    }
   } else {
     humanTargetsPassed = true;
-    for (const summary of Object.values(summaries!)) {
+    for (const genreId of expectedGenres) {
+      const summary = summaries![genreId];
       if (summary.seedsAtOrAbove3_5 < 16) {
         humanTargetsPassed = false;
-        reasons.push(`${summary.genreId}: ${summary.seedsAtOrAbove3_5}/20 seeds >= 3.5 (target 16).`);
+        reasons.push(`${genreId}: ${summary.seedsAtOrAbove3_5}/20 seeds >= 3.5 (target 16).`);
       }
       if (
         summary.medians.groove < 4 ||
         summary.medians.harmony < 4 ||
         summary.medians.melody < 4 ||
+        summary.medians.arrangement < 4 ||
+        summary.medians.transitions < 4 ||
+        summary.medians.soundDesign < 4 ||
         summary.medians.genreIdentity < 4
       ) {
         humanTargetsPassed = false;
-        reasons.push(`${summary.genreId}: one or more core median scores below 4.0.`);
+        reasons.push(`${genreId}: one or more core median scores below 4.0.`);
       }
     }
     if (input.comparison) {
-      for (const [genreId, g] of Object.entries(input.comparison.byGenre)) {
-        if (!g.meets60PctGate) {
+      for (const [genreId, result] of Object.entries(input.comparison.byGenre)) {
+        if (!result.meets60PctGate) {
           humanTargetsPassed = false;
-          reasons.push(`${genreId}: blind A/B win rate ${(g.winRate * 100).toFixed(0)}% below 60% gate.`);
+          reasons.push(`${genreId}: blind A/B win rate ${(result.winRate * 100).toFixed(0)}% below 60% gate.`);
         }
       }
     }
