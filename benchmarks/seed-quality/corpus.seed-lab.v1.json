@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "corpusId": "syntaxstep-seed-quality-v1",
-  "title": "SYNTAXSTEP Seed Quality Benchmark",
+  "corpusId": "syntaxstep-seed-quality-v2-34genre",
+  "title": "SYNTAXSTEP Seed Quality Benchmark — 34-Genre Expansion",
   "baseline": {
-    "commit": "4effd85f0501ec4fe6eec51e89694f8f39892fc3",
+    "commit": "e621fbfed0d94205e1fa7b45bccd0b9adf66f587",
     "status": "pending-audio-capture",
     "audioCaptured": false,
-    "note": "The seed list is frozen; no baseline audio or listening scores have been recorded yet."
+    "note": "34-genre corpus frozen. The merged main generator is the baseline target; no reference WAVs or human scores have been recorded yet."
   },
   "generation": {
     "startingPreset": "first-built-in-preset-for-each-genre",
@@ -23,33 +23,63 @@
   },
   "genres": [
     {
-      "id": "hip-hop",
-      "startingPresetId": "hip-hop-01",
+      "id": "two-step",
+      "startingPresetId": "two-step-01",
       "seedIds": [
-        "P0-HIPHOP-001",
-        "P0-HIPHOP-002",
-        "P0-HIPHOP-003",
-        "P0-HIPHOP-004",
-        "P0-HIPHOP-005",
-        "P0-HIPHOP-006",
-        "P0-HIPHOP-007",
-        "P0-HIPHOP-008",
-        "P0-HIPHOP-009",
-        "P0-HIPHOP-010",
-        "P0-HIPHOP-011",
-        "P0-HIPHOP-012",
-        "P0-HIPHOP-013",
-        "P0-HIPHOP-014",
-        "P0-HIPHOP-015",
-        "P0-HIPHOP-016",
-        "P0-HIPHOP-017",
-        "P0-HIPHOP-018",
-        "P0-HIPHOP-019",
-        "P0-HIPHOP-020"
+        "P0-TWOSTEP-001",
+        "P0-TWOSTEP-002",
+        "P0-TWOSTEP-003",
+        "P0-TWOSTEP-004",
+        "P0-TWOSTEP-005",
+        "P0-TWOSTEP-006",
+        "P0-TWOSTEP-007",
+        "P0-TWOSTEP-008",
+        "P0-TWOSTEP-009",
+        "P0-TWOSTEP-010",
+        "P0-TWOSTEP-011",
+        "P0-TWOSTEP-012",
+        "P0-TWOSTEP-013",
+        "P0-TWOSTEP-014",
+        "P0-TWOSTEP-015",
+        "P0-TWOSTEP-016",
+        "P0-TWOSTEP-017",
+        "P0-TWOSTEP-018",
+        "P0-TWOSTEP-019",
+        "P0-TWOSTEP-020"
       ],
       "fullArrangementSeedIds": [
-        "P0-HIPHOP-001",
-        "P0-HIPHOP-011"
+        "P0-TWOSTEP-001",
+        "P0-TWOSTEP-011"
+      ]
+    },
+    {
+      "id": "juke",
+      "startingPresetId": "juke-01",
+      "seedIds": [
+        "P0-JUKE-001",
+        "P0-JUKE-002",
+        "P0-JUKE-003",
+        "P0-JUKE-004",
+        "P0-JUKE-005",
+        "P0-JUKE-006",
+        "P0-JUKE-007",
+        "P0-JUKE-008",
+        "P0-JUKE-009",
+        "P0-JUKE-010",
+        "P0-JUKE-011",
+        "P0-JUKE-012",
+        "P0-JUKE-013",
+        "P0-JUKE-014",
+        "P0-JUKE-015",
+        "P0-JUKE-016",
+        "P0-JUKE-017",
+        "P0-JUKE-018",
+        "P0-JUKE-019",
+        "P0-JUKE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-JUKE-001",
+        "P0-JUKE-011"
       ]
     },
     {
@@ -83,33 +113,213 @@
       ]
     },
     {
-      "id": "house",
-      "startingPresetId": "house-01",
+      "id": "bass-music",
+      "startingPresetId": "bass-music-01",
       "seedIds": [
-        "P0-HOUSE-001",
-        "P0-HOUSE-002",
-        "P0-HOUSE-003",
-        "P0-HOUSE-004",
-        "P0-HOUSE-005",
-        "P0-HOUSE-006",
-        "P0-HOUSE-007",
-        "P0-HOUSE-008",
-        "P0-HOUSE-009",
-        "P0-HOUSE-010",
-        "P0-HOUSE-011",
-        "P0-HOUSE-012",
-        "P0-HOUSE-013",
-        "P0-HOUSE-014",
-        "P0-HOUSE-015",
-        "P0-HOUSE-016",
-        "P0-HOUSE-017",
-        "P0-HOUSE-018",
-        "P0-HOUSE-019",
-        "P0-HOUSE-020"
+        "P0-BASSMUSIC-001",
+        "P0-BASSMUSIC-002",
+        "P0-BASSMUSIC-003",
+        "P0-BASSMUSIC-004",
+        "P0-BASSMUSIC-005",
+        "P0-BASSMUSIC-006",
+        "P0-BASSMUSIC-007",
+        "P0-BASSMUSIC-008",
+        "P0-BASSMUSIC-009",
+        "P0-BASSMUSIC-010",
+        "P0-BASSMUSIC-011",
+        "P0-BASSMUSIC-012",
+        "P0-BASSMUSIC-013",
+        "P0-BASSMUSIC-014",
+        "P0-BASSMUSIC-015",
+        "P0-BASSMUSIC-016",
+        "P0-BASSMUSIC-017",
+        "P0-BASSMUSIC-018",
+        "P0-BASSMUSIC-019",
+        "P0-BASSMUSIC-020"
       ],
       "fullArrangementSeedIds": [
-        "P0-HOUSE-001",
-        "P0-HOUSE-011"
+        "P0-BASSMUSIC-001",
+        "P0-BASSMUSIC-011"
+      ]
+    },
+    {
+      "id": "breaks",
+      "startingPresetId": "breaks-01",
+      "seedIds": [
+        "P0-BREAKS-001",
+        "P0-BREAKS-002",
+        "P0-BREAKS-003",
+        "P0-BREAKS-004",
+        "P0-BREAKS-005",
+        "P0-BREAKS-006",
+        "P0-BREAKS-007",
+        "P0-BREAKS-008",
+        "P0-BREAKS-009",
+        "P0-BREAKS-010",
+        "P0-BREAKS-011",
+        "P0-BREAKS-012",
+        "P0-BREAKS-013",
+        "P0-BREAKS-014",
+        "P0-BREAKS-015",
+        "P0-BREAKS-016",
+        "P0-BREAKS-017",
+        "P0-BREAKS-018",
+        "P0-BREAKS-019",
+        "P0-BREAKS-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-BREAKS-001",
+        "P0-BREAKS-011"
+      ]
+    },
+    {
+      "id": "breakbeat",
+      "startingPresetId": "breakbeat-01",
+      "seedIds": [
+        "P0-BREAKBEAT-001",
+        "P0-BREAKBEAT-002",
+        "P0-BREAKBEAT-003",
+        "P0-BREAKBEAT-004",
+        "P0-BREAKBEAT-005",
+        "P0-BREAKBEAT-006",
+        "P0-BREAKBEAT-007",
+        "P0-BREAKBEAT-008",
+        "P0-BREAKBEAT-009",
+        "P0-BREAKBEAT-010",
+        "P0-BREAKBEAT-011",
+        "P0-BREAKBEAT-012",
+        "P0-BREAKBEAT-013",
+        "P0-BREAKBEAT-014",
+        "P0-BREAKBEAT-015",
+        "P0-BREAKBEAT-016",
+        "P0-BREAKBEAT-017",
+        "P0-BREAKBEAT-018",
+        "P0-BREAKBEAT-019",
+        "P0-BREAKBEAT-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-BREAKBEAT-001",
+        "P0-BREAKBEAT-011"
+      ]
+    },
+    {
+      "id": "hip-hop",
+      "startingPresetId": "hip-hop-01",
+      "seedIds": [
+        "P0-HIPHOP-001",
+        "P0-HIPHOP-002",
+        "P0-HIPHOP-003",
+        "P0-HIPHOP-004",
+        "P0-HIPHOP-005",
+        "P0-HIPHOP-006",
+        "P0-HIPHOP-007",
+        "P0-HIPHOP-008",
+        "P0-HIPHOP-009",
+        "P0-HIPHOP-010",
+        "P0-HIPHOP-011",
+        "P0-HIPHOP-012",
+        "P0-HIPHOP-013",
+        "P0-HIPHOP-014",
+        "P0-HIPHOP-015",
+        "P0-HIPHOP-016",
+        "P0-HIPHOP-017",
+        "P0-HIPHOP-018",
+        "P0-HIPHOP-019",
+        "P0-HIPHOP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-HIPHOP-001",
+        "P0-HIPHOP-011"
+      ]
+    },
+    {
+      "id": "g-funk",
+      "startingPresetId": "g-funk-01",
+      "seedIds": [
+        "P0-GFUNK-001",
+        "P0-GFUNK-002",
+        "P0-GFUNK-003",
+        "P0-GFUNK-004",
+        "P0-GFUNK-005",
+        "P0-GFUNK-006",
+        "P0-GFUNK-007",
+        "P0-GFUNK-008",
+        "P0-GFUNK-009",
+        "P0-GFUNK-010",
+        "P0-GFUNK-011",
+        "P0-GFUNK-012",
+        "P0-GFUNK-013",
+        "P0-GFUNK-014",
+        "P0-GFUNK-015",
+        "P0-GFUNK-016",
+        "P0-GFUNK-017",
+        "P0-GFUNK-018",
+        "P0-GFUNK-019",
+        "P0-GFUNK-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-GFUNK-001",
+        "P0-GFUNK-011"
+      ]
+    },
+    {
+      "id": "trap",
+      "startingPresetId": "trap-01",
+      "seedIds": [
+        "P0-TRAP-001",
+        "P0-TRAP-002",
+        "P0-TRAP-003",
+        "P0-TRAP-004",
+        "P0-TRAP-005",
+        "P0-TRAP-006",
+        "P0-TRAP-007",
+        "P0-TRAP-008",
+        "P0-TRAP-009",
+        "P0-TRAP-010",
+        "P0-TRAP-011",
+        "P0-TRAP-012",
+        "P0-TRAP-013",
+        "P0-TRAP-014",
+        "P0-TRAP-015",
+        "P0-TRAP-016",
+        "P0-TRAP-017",
+        "P0-TRAP-018",
+        "P0-TRAP-019",
+        "P0-TRAP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-TRAP-001",
+        "P0-TRAP-011"
+      ]
+    },
+    {
+      "id": "drill",
+      "startingPresetId": "drill-01",
+      "seedIds": [
+        "P0-DRILL-001",
+        "P0-DRILL-002",
+        "P0-DRILL-003",
+        "P0-DRILL-004",
+        "P0-DRILL-005",
+        "P0-DRILL-006",
+        "P0-DRILL-007",
+        "P0-DRILL-008",
+        "P0-DRILL-009",
+        "P0-DRILL-010",
+        "P0-DRILL-011",
+        "P0-DRILL-012",
+        "P0-DRILL-013",
+        "P0-DRILL-014",
+        "P0-DRILL-015",
+        "P0-DRILL-016",
+        "P0-DRILL-017",
+        "P0-DRILL-018",
+        "P0-DRILL-019",
+        "P0-DRILL-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-DRILL-001",
+        "P0-DRILL-011"
       ]
     },
     {
@@ -143,6 +353,126 @@
       ]
     },
     {
+      "id": "braindance",
+      "startingPresetId": "braindance-01",
+      "seedIds": [
+        "P0-BRAINDANCE-001",
+        "P0-BRAINDANCE-002",
+        "P0-BRAINDANCE-003",
+        "P0-BRAINDANCE-004",
+        "P0-BRAINDANCE-005",
+        "P0-BRAINDANCE-006",
+        "P0-BRAINDANCE-007",
+        "P0-BRAINDANCE-008",
+        "P0-BRAINDANCE-009",
+        "P0-BRAINDANCE-010",
+        "P0-BRAINDANCE-011",
+        "P0-BRAINDANCE-012",
+        "P0-BRAINDANCE-013",
+        "P0-BRAINDANCE-014",
+        "P0-BRAINDANCE-015",
+        "P0-BRAINDANCE-016",
+        "P0-BRAINDANCE-017",
+        "P0-BRAINDANCE-018",
+        "P0-BRAINDANCE-019",
+        "P0-BRAINDANCE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-BRAINDANCE-001",
+        "P0-BRAINDANCE-011"
+      ]
+    },
+    {
+      "id": "neurofunk",
+      "startingPresetId": "neurofunk-01",
+      "seedIds": [
+        "P0-NEUROFUNK-001",
+        "P0-NEUROFUNK-002",
+        "P0-NEUROFUNK-003",
+        "P0-NEUROFUNK-004",
+        "P0-NEUROFUNK-005",
+        "P0-NEUROFUNK-006",
+        "P0-NEUROFUNK-007",
+        "P0-NEUROFUNK-008",
+        "P0-NEUROFUNK-009",
+        "P0-NEUROFUNK-010",
+        "P0-NEUROFUNK-011",
+        "P0-NEUROFUNK-012",
+        "P0-NEUROFUNK-013",
+        "P0-NEUROFUNK-014",
+        "P0-NEUROFUNK-015",
+        "P0-NEUROFUNK-016",
+        "P0-NEUROFUNK-017",
+        "P0-NEUROFUNK-018",
+        "P0-NEUROFUNK-019",
+        "P0-NEUROFUNK-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-NEUROFUNK-001",
+        "P0-NEUROFUNK-011"
+      ]
+    },
+    {
+      "id": "breakcore",
+      "startingPresetId": "breakcore-01",
+      "seedIds": [
+        "P0-BREAKCORE-001",
+        "P0-BREAKCORE-002",
+        "P0-BREAKCORE-003",
+        "P0-BREAKCORE-004",
+        "P0-BREAKCORE-005",
+        "P0-BREAKCORE-006",
+        "P0-BREAKCORE-007",
+        "P0-BREAKCORE-008",
+        "P0-BREAKCORE-009",
+        "P0-BREAKCORE-010",
+        "P0-BREAKCORE-011",
+        "P0-BREAKCORE-012",
+        "P0-BREAKCORE-013",
+        "P0-BREAKCORE-014",
+        "P0-BREAKCORE-015",
+        "P0-BREAKCORE-016",
+        "P0-BREAKCORE-017",
+        "P0-BREAKCORE-018",
+        "P0-BREAKCORE-019",
+        "P0-BREAKCORE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-BREAKCORE-001",
+        "P0-BREAKCORE-011"
+      ]
+    },
+    {
+      "id": "techno",
+      "startingPresetId": "techno-01",
+      "seedIds": [
+        "P0-TECHNO-001",
+        "P0-TECHNO-002",
+        "P0-TECHNO-003",
+        "P0-TECHNO-004",
+        "P0-TECHNO-005",
+        "P0-TECHNO-006",
+        "P0-TECHNO-007",
+        "P0-TECHNO-008",
+        "P0-TECHNO-009",
+        "P0-TECHNO-010",
+        "P0-TECHNO-011",
+        "P0-TECHNO-012",
+        "P0-TECHNO-013",
+        "P0-TECHNO-014",
+        "P0-TECHNO-015",
+        "P0-TECHNO-016",
+        "P0-TECHNO-017",
+        "P0-TECHNO-018",
+        "P0-TECHNO-019",
+        "P0-TECHNO-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-TECHNO-001",
+        "P0-TECHNO-011"
+      ]
+    },
+    {
       "id": "psytrance",
       "startingPresetId": "psytrance-01",
       "seedIds": [
@@ -170,6 +500,546 @@
       "fullArrangementSeedIds": [
         "P0-PSYTRANCE-001",
         "P0-PSYTRANCE-011"
+      ]
+    },
+    {
+      "id": "darkpsy",
+      "startingPresetId": "darkpsy-01",
+      "seedIds": [
+        "P0-DARKPSY-001",
+        "P0-DARKPSY-002",
+        "P0-DARKPSY-003",
+        "P0-DARKPSY-004",
+        "P0-DARKPSY-005",
+        "P0-DARKPSY-006",
+        "P0-DARKPSY-007",
+        "P0-DARKPSY-008",
+        "P0-DARKPSY-009",
+        "P0-DARKPSY-010",
+        "P0-DARKPSY-011",
+        "P0-DARKPSY-012",
+        "P0-DARKPSY-013",
+        "P0-DARKPSY-014",
+        "P0-DARKPSY-015",
+        "P0-DARKPSY-016",
+        "P0-DARKPSY-017",
+        "P0-DARKPSY-018",
+        "P0-DARKPSY-019",
+        "P0-DARKPSY-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-DARKPSY-001",
+        "P0-DARKPSY-011"
+      ]
+    },
+    {
+      "id": "psycore",
+      "startingPresetId": "psycore-01",
+      "seedIds": [
+        "P0-PSYCORE-001",
+        "P0-PSYCORE-002",
+        "P0-PSYCORE-003",
+        "P0-PSYCORE-004",
+        "P0-PSYCORE-005",
+        "P0-PSYCORE-006",
+        "P0-PSYCORE-007",
+        "P0-PSYCORE-008",
+        "P0-PSYCORE-009",
+        "P0-PSYCORE-010",
+        "P0-PSYCORE-011",
+        "P0-PSYCORE-012",
+        "P0-PSYCORE-013",
+        "P0-PSYCORE-014",
+        "P0-PSYCORE-015",
+        "P0-PSYCORE-016",
+        "P0-PSYCORE-017",
+        "P0-PSYCORE-018",
+        "P0-PSYCORE-019",
+        "P0-PSYCORE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-PSYCORE-001",
+        "P0-PSYCORE-011"
+      ]
+    },
+    {
+      "id": "forest-psy",
+      "startingPresetId": "forest-psy-01",
+      "seedIds": [
+        "P0-FORESTPSY-001",
+        "P0-FORESTPSY-002",
+        "P0-FORESTPSY-003",
+        "P0-FORESTPSY-004",
+        "P0-FORESTPSY-005",
+        "P0-FORESTPSY-006",
+        "P0-FORESTPSY-007",
+        "P0-FORESTPSY-008",
+        "P0-FORESTPSY-009",
+        "P0-FORESTPSY-010",
+        "P0-FORESTPSY-011",
+        "P0-FORESTPSY-012",
+        "P0-FORESTPSY-013",
+        "P0-FORESTPSY-014",
+        "P0-FORESTPSY-015",
+        "P0-FORESTPSY-016",
+        "P0-FORESTPSY-017",
+        "P0-FORESTPSY-018",
+        "P0-FORESTPSY-019",
+        "P0-FORESTPSY-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-FORESTPSY-001",
+        "P0-FORESTPSY-011"
+      ]
+    },
+    {
+      "id": "trance",
+      "startingPresetId": "trance-01",
+      "seedIds": [
+        "P0-TRANCE-001",
+        "P0-TRANCE-002",
+        "P0-TRANCE-003",
+        "P0-TRANCE-004",
+        "P0-TRANCE-005",
+        "P0-TRANCE-006",
+        "P0-TRANCE-007",
+        "P0-TRANCE-008",
+        "P0-TRANCE-009",
+        "P0-TRANCE-010",
+        "P0-TRANCE-011",
+        "P0-TRANCE-012",
+        "P0-TRANCE-013",
+        "P0-TRANCE-014",
+        "P0-TRANCE-015",
+        "P0-TRANCE-016",
+        "P0-TRANCE-017",
+        "P0-TRANCE-018",
+        "P0-TRANCE-019",
+        "P0-TRANCE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-TRANCE-001",
+        "P0-TRANCE-011"
+      ]
+    },
+    {
+      "id": "house",
+      "startingPresetId": "house-01",
+      "seedIds": [
+        "P0-HOUSE-001",
+        "P0-HOUSE-002",
+        "P0-HOUSE-003",
+        "P0-HOUSE-004",
+        "P0-HOUSE-005",
+        "P0-HOUSE-006",
+        "P0-HOUSE-007",
+        "P0-HOUSE-008",
+        "P0-HOUSE-009",
+        "P0-HOUSE-010",
+        "P0-HOUSE-011",
+        "P0-HOUSE-012",
+        "P0-HOUSE-013",
+        "P0-HOUSE-014",
+        "P0-HOUSE-015",
+        "P0-HOUSE-016",
+        "P0-HOUSE-017",
+        "P0-HOUSE-018",
+        "P0-HOUSE-019",
+        "P0-HOUSE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-HOUSE-001",
+        "P0-HOUSE-011"
+      ]
+    },
+    {
+      "id": "electronic",
+      "startingPresetId": "electronic-01",
+      "seedIds": [
+        "P0-ELECTRONIC-001",
+        "P0-ELECTRONIC-002",
+        "P0-ELECTRONIC-003",
+        "P0-ELECTRONIC-004",
+        "P0-ELECTRONIC-005",
+        "P0-ELECTRONIC-006",
+        "P0-ELECTRONIC-007",
+        "P0-ELECTRONIC-008",
+        "P0-ELECTRONIC-009",
+        "P0-ELECTRONIC-010",
+        "P0-ELECTRONIC-011",
+        "P0-ELECTRONIC-012",
+        "P0-ELECTRONIC-013",
+        "P0-ELECTRONIC-014",
+        "P0-ELECTRONIC-015",
+        "P0-ELECTRONIC-016",
+        "P0-ELECTRONIC-017",
+        "P0-ELECTRONIC-018",
+        "P0-ELECTRONIC-019",
+        "P0-ELECTRONIC-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-ELECTRONIC-001",
+        "P0-ELECTRONIC-011"
+      ]
+    },
+    {
+      "id": "dubstep",
+      "startingPresetId": "dubstep-01",
+      "seedIds": [
+        "P0-DUBSTEP-001",
+        "P0-DUBSTEP-002",
+        "P0-DUBSTEP-003",
+        "P0-DUBSTEP-004",
+        "P0-DUBSTEP-005",
+        "P0-DUBSTEP-006",
+        "P0-DUBSTEP-007",
+        "P0-DUBSTEP-008",
+        "P0-DUBSTEP-009",
+        "P0-DUBSTEP-010",
+        "P0-DUBSTEP-011",
+        "P0-DUBSTEP-012",
+        "P0-DUBSTEP-013",
+        "P0-DUBSTEP-014",
+        "P0-DUBSTEP-015",
+        "P0-DUBSTEP-016",
+        "P0-DUBSTEP-017",
+        "P0-DUBSTEP-018",
+        "P0-DUBSTEP-019",
+        "P0-DUBSTEP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-DUBSTEP-001",
+        "P0-DUBSTEP-011"
+      ]
+    },
+    {
+      "id": "phonk",
+      "startingPresetId": "phonk-01",
+      "seedIds": [
+        "P0-PHONK-001",
+        "P0-PHONK-002",
+        "P0-PHONK-003",
+        "P0-PHONK-004",
+        "P0-PHONK-005",
+        "P0-PHONK-006",
+        "P0-PHONK-007",
+        "P0-PHONK-008",
+        "P0-PHONK-009",
+        "P0-PHONK-010",
+        "P0-PHONK-011",
+        "P0-PHONK-012",
+        "P0-PHONK-013",
+        "P0-PHONK-014",
+        "P0-PHONK-015",
+        "P0-PHONK-016",
+        "P0-PHONK-017",
+        "P0-PHONK-018",
+        "P0-PHONK-019",
+        "P0-PHONK-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-PHONK-001",
+        "P0-PHONK-011"
+      ]
+    },
+    {
+      "id": "vaporwave",
+      "startingPresetId": "vaporwave-01",
+      "seedIds": [
+        "P0-VAPORWAVE-001",
+        "P0-VAPORWAVE-002",
+        "P0-VAPORWAVE-003",
+        "P0-VAPORWAVE-004",
+        "P0-VAPORWAVE-005",
+        "P0-VAPORWAVE-006",
+        "P0-VAPORWAVE-007",
+        "P0-VAPORWAVE-008",
+        "P0-VAPORWAVE-009",
+        "P0-VAPORWAVE-010",
+        "P0-VAPORWAVE-011",
+        "P0-VAPORWAVE-012",
+        "P0-VAPORWAVE-013",
+        "P0-VAPORWAVE-014",
+        "P0-VAPORWAVE-015",
+        "P0-VAPORWAVE-016",
+        "P0-VAPORWAVE-017",
+        "P0-VAPORWAVE-018",
+        "P0-VAPORWAVE-019",
+        "P0-VAPORWAVE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-VAPORWAVE-001",
+        "P0-VAPORWAVE-011"
+      ]
+    },
+    {
+      "id": "lofi",
+      "startingPresetId": "lofi-01",
+      "seedIds": [
+        "P0-LOFI-001",
+        "P0-LOFI-002",
+        "P0-LOFI-003",
+        "P0-LOFI-004",
+        "P0-LOFI-005",
+        "P0-LOFI-006",
+        "P0-LOFI-007",
+        "P0-LOFI-008",
+        "P0-LOFI-009",
+        "P0-LOFI-010",
+        "P0-LOFI-011",
+        "P0-LOFI-012",
+        "P0-LOFI-013",
+        "P0-LOFI-014",
+        "P0-LOFI-015",
+        "P0-LOFI-016",
+        "P0-LOFI-017",
+        "P0-LOFI-018",
+        "P0-LOFI-019",
+        "P0-LOFI-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-LOFI-001",
+        "P0-LOFI-011"
+      ]
+    },
+    {
+      "id": "noise",
+      "startingPresetId": "noise-01",
+      "seedIds": [
+        "P0-NOISE-001",
+        "P0-NOISE-002",
+        "P0-NOISE-003",
+        "P0-NOISE-004",
+        "P0-NOISE-005",
+        "P0-NOISE-006",
+        "P0-NOISE-007",
+        "P0-NOISE-008",
+        "P0-NOISE-009",
+        "P0-NOISE-010",
+        "P0-NOISE-011",
+        "P0-NOISE-012",
+        "P0-NOISE-013",
+        "P0-NOISE-014",
+        "P0-NOISE-015",
+        "P0-NOISE-016",
+        "P0-NOISE-017",
+        "P0-NOISE-018",
+        "P0-NOISE-019",
+        "P0-NOISE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-NOISE-001",
+        "P0-NOISE-011"
+      ]
+    },
+    {
+      "id": "acid-house",
+      "startingPresetId": "acid-house-01",
+      "seedIds": [
+        "P0-ACIDHOUSE-001",
+        "P0-ACIDHOUSE-002",
+        "P0-ACIDHOUSE-003",
+        "P0-ACIDHOUSE-004",
+        "P0-ACIDHOUSE-005",
+        "P0-ACIDHOUSE-006",
+        "P0-ACIDHOUSE-007",
+        "P0-ACIDHOUSE-008",
+        "P0-ACIDHOUSE-009",
+        "P0-ACIDHOUSE-010",
+        "P0-ACIDHOUSE-011",
+        "P0-ACIDHOUSE-012",
+        "P0-ACIDHOUSE-013",
+        "P0-ACIDHOUSE-014",
+        "P0-ACIDHOUSE-015",
+        "P0-ACIDHOUSE-016",
+        "P0-ACIDHOUSE-017",
+        "P0-ACIDHOUSE-018",
+        "P0-ACIDHOUSE-019",
+        "P0-ACIDHOUSE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-ACIDHOUSE-001",
+        "P0-ACIDHOUSE-011"
+      ]
+    },
+    {
+      "id": "synthpop",
+      "startingPresetId": "synthpop-01",
+      "seedIds": [
+        "P0-SYNTHPOP-001",
+        "P0-SYNTHPOP-002",
+        "P0-SYNTHPOP-003",
+        "P0-SYNTHPOP-004",
+        "P0-SYNTHPOP-005",
+        "P0-SYNTHPOP-006",
+        "P0-SYNTHPOP-007",
+        "P0-SYNTHPOP-008",
+        "P0-SYNTHPOP-009",
+        "P0-SYNTHPOP-010",
+        "P0-SYNTHPOP-011",
+        "P0-SYNTHPOP-012",
+        "P0-SYNTHPOP-013",
+        "P0-SYNTHPOP-014",
+        "P0-SYNTHPOP-015",
+        "P0-SYNTHPOP-016",
+        "P0-SYNTHPOP-017",
+        "P0-SYNTHPOP-018",
+        "P0-SYNTHPOP-019",
+        "P0-SYNTHPOP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-SYNTHPOP-001",
+        "P0-SYNTHPOP-011"
+      ]
+    },
+    {
+      "id": "hyperpop",
+      "startingPresetId": "hyperpop-01",
+      "seedIds": [
+        "P0-HYPERPOP-001",
+        "P0-HYPERPOP-002",
+        "P0-HYPERPOP-003",
+        "P0-HYPERPOP-004",
+        "P0-HYPERPOP-005",
+        "P0-HYPERPOP-006",
+        "P0-HYPERPOP-007",
+        "P0-HYPERPOP-008",
+        "P0-HYPERPOP-009",
+        "P0-HYPERPOP-010",
+        "P0-HYPERPOP-011",
+        "P0-HYPERPOP-012",
+        "P0-HYPERPOP-013",
+        "P0-HYPERPOP-014",
+        "P0-HYPERPOP-015",
+        "P0-HYPERPOP-016",
+        "P0-HYPERPOP-017",
+        "P0-HYPERPOP-018",
+        "P0-HYPERPOP-019",
+        "P0-HYPERPOP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-HYPERPOP-001",
+        "P0-HYPERPOP-011"
+      ]
+    },
+    {
+      "id": "experimental-hip-hop",
+      "startingPresetId": "experimental-hip-hop-01",
+      "seedIds": [
+        "P0-EXPERIMENTALHIPHOP-001",
+        "P0-EXPERIMENTALHIPHOP-002",
+        "P0-EXPERIMENTALHIPHOP-003",
+        "P0-EXPERIMENTALHIPHOP-004",
+        "P0-EXPERIMENTALHIPHOP-005",
+        "P0-EXPERIMENTALHIPHOP-006",
+        "P0-EXPERIMENTALHIPHOP-007",
+        "P0-EXPERIMENTALHIPHOP-008",
+        "P0-EXPERIMENTALHIPHOP-009",
+        "P0-EXPERIMENTALHIPHOP-010",
+        "P0-EXPERIMENTALHIPHOP-011",
+        "P0-EXPERIMENTALHIPHOP-012",
+        "P0-EXPERIMENTALHIPHOP-013",
+        "P0-EXPERIMENTALHIPHOP-014",
+        "P0-EXPERIMENTALHIPHOP-015",
+        "P0-EXPERIMENTALHIPHOP-016",
+        "P0-EXPERIMENTALHIPHOP-017",
+        "P0-EXPERIMENTALHIPHOP-018",
+        "P0-EXPERIMENTALHIPHOP-019",
+        "P0-EXPERIMENTALHIPHOP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-EXPERIMENTALHIPHOP-001",
+        "P0-EXPERIMENTALHIPHOP-011"
+      ]
+    },
+    {
+      "id": "industrial-hip-hop",
+      "startingPresetId": "industrial-hip-hop-01",
+      "seedIds": [
+        "P0-INDUSTRIALHIPHOP-001",
+        "P0-INDUSTRIALHIPHOP-002",
+        "P0-INDUSTRIALHIPHOP-003",
+        "P0-INDUSTRIALHIPHOP-004",
+        "P0-INDUSTRIALHIPHOP-005",
+        "P0-INDUSTRIALHIPHOP-006",
+        "P0-INDUSTRIALHIPHOP-007",
+        "P0-INDUSTRIALHIPHOP-008",
+        "P0-INDUSTRIALHIPHOP-009",
+        "P0-INDUSTRIALHIPHOP-010",
+        "P0-INDUSTRIALHIPHOP-011",
+        "P0-INDUSTRIALHIPHOP-012",
+        "P0-INDUSTRIALHIPHOP-013",
+        "P0-INDUSTRIALHIPHOP-014",
+        "P0-INDUSTRIALHIPHOP-015",
+        "P0-INDUSTRIALHIPHOP-016",
+        "P0-INDUSTRIALHIPHOP-017",
+        "P0-INDUSTRIALHIPHOP-018",
+        "P0-INDUSTRIALHIPHOP-019",
+        "P0-INDUSTRIALHIPHOP-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-INDUSTRIALHIPHOP-001",
+        "P0-INDUSTRIALHIPHOP-011"
+      ]
+    },
+    {
+      "id": "acid-electro",
+      "startingPresetId": "acid-electro-01",
+      "seedIds": [
+        "P0-ACIDELECTRO-001",
+        "P0-ACIDELECTRO-002",
+        "P0-ACIDELECTRO-003",
+        "P0-ACIDELECTRO-004",
+        "P0-ACIDELECTRO-005",
+        "P0-ACIDELECTRO-006",
+        "P0-ACIDELECTRO-007",
+        "P0-ACIDELECTRO-008",
+        "P0-ACIDELECTRO-009",
+        "P0-ACIDELECTRO-010",
+        "P0-ACIDELECTRO-011",
+        "P0-ACIDELECTRO-012",
+        "P0-ACIDELECTRO-013",
+        "P0-ACIDELECTRO-014",
+        "P0-ACIDELECTRO-015",
+        "P0-ACIDELECTRO-016",
+        "P0-ACIDELECTRO-017",
+        "P0-ACIDELECTRO-018",
+        "P0-ACIDELECTRO-019",
+        "P0-ACIDELECTRO-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-ACIDELECTRO-001",
+        "P0-ACIDELECTRO-011"
+      ]
+    },
+    {
+      "id": "lofi-house",
+      "startingPresetId": "lofi-house-01",
+      "seedIds": [
+        "P0-LOFIHOUSE-001",
+        "P0-LOFIHOUSE-002",
+        "P0-LOFIHOUSE-003",
+        "P0-LOFIHOUSE-004",
+        "P0-LOFIHOUSE-005",
+        "P0-LOFIHOUSE-006",
+        "P0-LOFIHOUSE-007",
+        "P0-LOFIHOUSE-008",
+        "P0-LOFIHOUSE-009",
+        "P0-LOFIHOUSE-010",
+        "P0-LOFIHOUSE-011",
+        "P0-LOFIHOUSE-012",
+        "P0-LOFIHOUSE-013",
+        "P0-LOFIHOUSE-014",
+        "P0-LOFIHOUSE-015",
+        "P0-LOFIHOUSE-016",
+        "P0-LOFIHOUSE-017",
+        "P0-LOFIHOUSE-018",
+        "P0-LOFIHOUSE-019",
+        "P0-LOFIHOUSE-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-LOFIHOUSE-001",
+        "P0-LOFIHOUSE-011"
       ]
     }
   ]
