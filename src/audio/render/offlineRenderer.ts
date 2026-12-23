@@ -1,6 +1,5 @@
 import type { CompiledArrangementTimeline, CompiledTimelineEvent } from '../../composer/arrangement/types';
 import { selectOrchestration } from '../../composer/orchestration/selection';
-import { midiToHz } from '../../composer/pitch';
 import { PPQ } from '../../composer/types';
 import { SeededRNG } from '../../utils/prng';
 import { getInstrumentDefinition } from '../instruments/catalog';
