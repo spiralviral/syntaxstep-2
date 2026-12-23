@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "desktop": "electron .",
     "dev:desktop": "node scripts/dev-desktop.mjs",
-    "package:win": "npm run build && electron-builder --win nsis --x64",
+    "package:win": "npm run build && electron-builder --win nsis --x64 --publish never",
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
     "typecheck:strict": "tsc -p tsconfig.strict.json --noEmit",
@@ -82,5 +82,6 @@
       "createStartMenuShortcut": true,
       "deleteAppDataOnUninstall": false
     }
-  }
+  },
+  "author": "Spiral Viral"
 }
