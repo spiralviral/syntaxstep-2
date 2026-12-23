@@ -1,5 +1,6 @@
 import { TrackAnalysis } from '../types';
 import { analyzeKeyAndLoudness } from './trackKey';
+import { detectTempoMap, interpolateTempoMap } from './tempoMap';
 
 function normalizeArray(arr: Float32Array): void {
   let max = 0;
@@ -149,12 +150,15 @@ function buildBeatGrid(
   bpm: number,
   offsetSec: number,
   low: Float32Array,
-  hopSec: number
+  hopSec: number,
+  tempoMap: Array<{ timeSec: number; bpm: number }>
 ): { beats: number[]; downbeats: number[] } {
-  const period = 60 / Math.max(40, bpm);
   const beats: number[] = [];
-  for (let t = offsetSec; t < durationSec; t += period) {
-    beats.push(Number(t.toFixed(4)));
+  let time = offsetSec;
+  while (time < durationSec) {
+    beats.push(Number(time.toFixed(4)));
+    const localBpm = Math.max(40, Math.min(240, interpolateTempoMap(tempoMap, time, bpm)));
+    time += 60 / localBpm;
   }
 
   const phaseEnergy = [0, 0, 0, 0];
@@ -322,7 +326,11 @@ export function analyzePcmSamples(
     hopSec,
     durationSec
   );
-  const { beats, downbeats } = buildBeatGrid(durationSec, bpm, beatOffsetSec, frameLow, hopSec);
+  onProgress?.(68, 'Detecting tempo changes');
+  const tempoMap = detectTempoMap(frameFlux, frameLow, hopSec, durationSec, bpm);
+  const { beats, downbeats } = buildBeatGrid(
+    durationSec, bpm, beatOffsetSec, frameLow, hopSec, tempoMap
+  );
   const drops = detectDrops(frameLow, frameMid, hopSec, durationSec);
 
   onProgress?.(80, 'Estimating key & dynamics');
@@ -375,6 +383,7 @@ export function analyzePcmSamples(
     channels,
     bpm,
     bpmConfidence,
+    tempoMap,
     beatOffsetSec,
     beats,
     downbeats,

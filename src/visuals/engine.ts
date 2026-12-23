@@ -1,65 +1,24 @@
 import { AudioFrameData, StudioPatch } from '../types';
 import { SeededRNG, evolveCellularRow, seedCellularRow } from '../utils/prng';
-import {
-  drawBarcodeMatrix,
-  drawBytebeatBlocks,
-  drawHexMatrixGutter,
-  drawWaveformHorizon,
-} from './barcode';
-import {
-  drawCornerTicks,
-  drawFrameOverlay,
-  drawHelixField,
-  drawSideMeters,
-  drawSpectrogramWaterfall,
-  drawStepRail,
-} from './modes';
 import { buildNoiseLut, generateBarcodeSlices } from './noise';
-import { renderExtendedStyle } from './styles';
 import type { BeatInfo } from './styles/types';
-import type { TrackBeatState } from '../types';
 import {
   BarcodeSlice,
   DustParticle,
   ExclusionBlock,
   FractureRay,
   XYHistoryFrame,
-  makePalette,
 } from './types';
-import {
-  drawCalibrationGrid,
-  drawParticles,
-  drawPhaseBar,
-  drawVectorscope,
-} from './vectorscope';
+
+import { renderVisualFrame } from './engineRender';
+import type { VisualEngineRenderState } from './engineRender';
+import type { DrumHits, VisualRenderOptions } from './engineTypes';
+export { detectDrumHits, HIT_LEVEL_THRESHOLD, HIT_DELTA_THRESHOLD } from './engineTypes';
+export type { DrumHits, VisualRenderOptions } from './engineTypes';
 
 const XY_MAX_TRAIL = 6;
 const XY_STRIDE = 6;
 const XY_SAMPLE_LEN = Math.floor(1024 / XY_STRIDE);
-
-export interface DrumHits {
-  kick: boolean;
-  snare: boolean;
-  hat: boolean;
-}
-
-export const HIT_LEVEL_THRESHOLD = 0.3;
-export const HIT_DELTA_THRESHOLD = 0.12;
-
-export function detectDrumHits(
-  frame: Pick<AudioFrameData, 'subPulse' | 'clickPulse' | 'grainPulse'>,
-  prev: [number, number, number]
-): { hits: DrumHits; nextPrev: [number, number, number] } {
-  const levels: [number, number, number] = [frame.subPulse, frame.clickPulse, frame.grainPulse];
-  return {
-    hits: {
-      kick: levels[0] > HIT_LEVEL_THRESHOLD && levels[0] - prev[0] > HIT_DELTA_THRESHOLD,
-      snare: levels[1] > HIT_LEVEL_THRESHOLD && levels[1] - prev[1] > HIT_DELTA_THRESHOLD,
-      hat: levels[2] > HIT_LEVEL_THRESHOLD && levels[2] - prev[2] > HIT_DELTA_THRESHOLD,
-    },
-    nextPrev: levels,
-  };
-}
 
 export class SyntaxstepVisualEngine {
   private slices: BarcodeSlice[] = [];
@@ -443,263 +402,19 @@ export class SyntaxstepVisualEngine {
     currentStep: number,
     isPlaying: boolean,
     reducedMotion: boolean,
-    options?: {
-      showFrameOverlay?: boolean;
-      exportLabel?: string;
-      nowMs?: number;
-      freezeTime?: boolean;
-      track?: TrackBeatState | null;
-      hits?: DrumHits;
-      pendingSteps?: number[];
-      pendingStepEvents?: Array<{ step: number; timeMs?: number; frame?: AudioFrameData }>;
-    }
+    options?: VisualRenderOptions
   ): void {
-    this.syncSeed(patch.seed, patch.visual.automataRule);
-    const t = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
-    const rawScale = t ? Math.max(Math.hypot(t.a, t.b), Math.hypot(t.c, t.d)) : 1;
-    this.syncOffscreenBuffers(rawScale);
-    const { mode, inverted, exclusionFlash, barcodeDensity, vectorScale, persistence, complexity, glow } = patch.visual;
-
-    if (inverted !== this.lastInverted) {
-      this.lastInverted = inverted;
-      this.redrawFullAutomataBitmap(inverted);
-    }
-
-    const pal = makePalette(inverted);
-    const isPortrait = height > width * 1.05;
-    const s = Math.min(width, height) / 1080;
-
-    const freezeTime = Boolean(options?.freezeTime);
-    let dtScale = 0;
-    if (!freezeTime) {
-      const nowMs = options?.nowMs ?? performance.now();
-      const rawDt = this.lastRenderTimeMs > 0 ? nowMs - this.lastRenderTimeMs : 1000 / 60;
-      this.lastRenderTimeMs = nowMs;
-      dtScale = Math.max(0.2, Math.min(8.0, rawDt / (1000 / 60)));
-
-      const subDelta = Math.max(0, frame.subEnergy - this.prevSubEnergy);
-      this.prevSubEnergy = frame.subEnergy;
-      this.energyFlux = Math.min(1, Math.max(this.energyFlux * Math.pow(0.82, dtScale), subDelta * 4.6 + frame.clickPulse * 0.85 + frame.bytePulse * 0.95 + frame.noisePulse * 0.7));
-      this.horizontalShake = Math.max(this.horizontalShake * Math.pow(0.72, dtScale), (frame.subPulse * 0.55 + frame.bytePulse * 0.85) * (isPlaying && !reducedMotion ? 1 : 0));
-      this.strobeGate *= Math.pow(0.65, dtScale);
-      const audioDrive = frame.rmsLevel * 0.045 + frame.subEnergy * 0.065 + frame.midEnergy * 0.04 + frame.highEnergy * 0.03 + frame.subPulse * 0.12 + frame.clickPulse * 0.07 + frame.tonePulse * 0.045 + frame.bytePulse * 0.085 + frame.noisePulse * 0.05;
-      this.phase += (reducedMotion ? 0.003 : isPlaying ? 0.004 + audioDrive : 0.006) * dtScale;
-    }
-
-    // Collect ordered step transitions with optional per-step frame snapshots
-    const queuedStepEvents: Array<{ step: number; timeMs?: number; frame: AudioFrameData }> = [];
-    if (!freezeTime) {
-      if (options?.pendingStepEvents && options.pendingStepEvents.length > 0) {
-        let prevStep = this.lastStep;
-        for (let i = 0; i < options.pendingStepEvents.length; i++) {
-          const ev = options.pendingStepEvents[i];
-          if (ev.step >= 0 && ev.step !== prevStep) {
-            queuedStepEvents.push({ step: ev.step, timeMs: ev.timeMs, frame: ev.frame ?? frame });
-            prevStep = ev.step;
-          }
-        }
-        if (currentStep >= 0 && currentStep !== prevStep) {
-          queuedStepEvents.push({ step: currentStep, frame });
-        }
-      } else if (options?.pendingSteps && options.pendingSteps.length > 0) {
-        let prevStep = this.lastStep;
-        for (let i = 0; i < options.pendingSteps.length; i++) {
-          const st = options.pendingSteps[i];
-          if (st >= 0 && st !== prevStep) {
-            queuedStepEvents.push({ step: st, frame });
-            prevStep = st;
-          }
-        }
-        if (currentStep >= 0 && currentStep !== prevStep) {
-          queuedStepEvents.push({ step: currentStep, frame });
-        }
-      } else if (currentStep !== this.lastStep && currentStep >= 0) {
-        queuedStepEvents.push({ step: currentStep, frame });
-      }
-    }
-    const isNewStep = queuedStepEvents.length > 0;
-    const anyBeatStep = queuedStepEvents.some((ev) => ev.step % 4 === 0);
-    if (!reducedMotion && !freezeTime) {
-      this.tickAcc = Math.min(this.tickAcc + dtScale, Math.max(8, Math.ceil(dtScale) + 2));
-      let firstTick = true;
-      while (this.tickAcc >= 1) {
-        this.tickAcc -= 1;
-        const base = this.specHistoryPtr * this.specHistoryBins;
-        for (let b = 0; b < this.specHistoryBins; b++) {
-          this.specHistory[base + b] = frame.spectrum[Math.min(255, Math.floor((b / this.specHistoryBins) * 210))] / 255;
-        }
-        this.specHistoryPtr = (this.specHistoryPtr + 1) % this.specHistoryCols;
-        if (mode === 'conway_matrix' && ++this.lifeTick % 3 === 0) {
-          const lc = this.lifeCols;
-          const lr = this.lifeRows;
-          for (let r = 0; r < lr; r++) {
-            for (let c = 0; c < lc; c++) {
-              let n = 0;
-              for (let dr = -1; dr <= 1; dr++) {
-                for (let dc = -1; dc <= 1; dc++) {
-                  if (dr || dc) n += this.lifeGrid[((r + dr + lr) % lr) * lc + ((c + dc + lc) % lc)];
-                }
-              }
-              const idx = r * lc + c;
-              const alive = this.lifeGrid[idx];
-              this.lifeNext[idx] = alive ? (n === 2 || n === 3 ? 1 : 0) : n === 3 ? 1 : 0;
-            }
-          }
-          const tmp = this.lifeGrid;
-          this.lifeGrid = this.lifeNext;
-          this.lifeNext = tmp;
-        }
-        if (mode === 'spectrogram' || mode === 'composite') {
-          this.pushSpectrogramColumn(frame, inverted, firstTick && anyBeatStep);
-        }
-        firstTick = false;
-      }
-    }
-    if (!reducedMotion && !freezeTime && (mode === 'vector' || mode === 'composite' || mode === 'automata')) {
-      this.pushXYFrame(frame, Math.max(2, Math.round(2 + persistence * 4)));
-    }
-    for (let i = 0; i < queuedStepEvents.length; i++) {
-      const ev = queuedStepEvents[i];
-      const ef = ev.frame;
-      this.lastStep = ev.step;
-      if (isPlaying && !reducedMotion && (ef.subPulse > 0.62 || ef.bytePulse > 0.55 || ev.step % 4 === 0)) {
-        this.beatSeedShift = (this.beatSeedShift + 1.618 + ef.subPulse * 3.1) % 997;
-      }
-      this.handleStepEvent(ev.step, ef, patch, isPlaying, reducedMotion);
-    }
-
-    if (mode !== this.memoryMode) {
-      this.memoryMode = mode;
-      this.styleMemory = undefined;
-    }
-    const now = options?.nowMs ?? performance.now();
-    if (isNewStep) {
-      const lastEv = queuedStepEvents[queuedStepEvents.length - 1];
-      this.stepAtMs = lastEv.timeMs ?? now;
-      for (let i = 0; i < queuedStepEvents.length; i++) {
-        if (queuedStepEvents[i].step % 4 === 0) this.synthBeats++;
-      }
-    }
-    const tr = options?.track;
-    const stepFrac = isPlaying ? Math.min(1, (now - this.stepAtMs) / (15000 / patch.bpm)) : 0;
-    const beatIndex = tr ? tr.beatIndex : Math.max(0, this.synthBeats - 1);
-    const live = isPlaying && !freezeTime && !reducedMotion;
-    const newBeat = live && beatIndex !== this.lastBeatIndex;
-    if (!freezeTime) this.lastBeatIndex = beatIndex;
-    let kick = false;
-    let snare = false;
-    let hat = false;
-    if (options?.hits) {
-      kick = live && options.hits.kick;
-      snare = live && options.hits.snare;
-      hat = live && options.hits.hat;
-    } else {
-      const detected = detectDrumHits(frame, this.prevHits);
-      kick = live && detected.hits.kick;
-      snare = live && detected.hits.snare;
-      hat = live && detected.hits.hat;
-      if (!freezeTime) this.prevHits = detected.nextPrev;
-    }
-    const beat: BeatInfo = {
-      phase: tr ? tr.beatPhase : (Math.max(0, currentStep % 4) + stepFrac) / 4,
-      beatInBar: tr ? Math.max(0, tr.beatInBar - 1) : beatIndex % 4,
-      beatsPerBar: tr ? Math.max(1, tr.beatsPerBar) : 4,
-      bar: tr ? Math.max(0, tr.barNumber - 1) : Math.floor(beatIndex / 4),
-      isDrop: tr?.isDropActive ?? false,
-      newBeat,
-      newBar: newBeat && (tr ? tr.isDownbeat : beatIndex % 4 === 0),
-      kick,
-      snare,
-      hat,
-    };
-    this.lastBeatInfo = beat;
-    const memory = <T,>(init: () => T): T => (this.styleMemory ??= init()) as T;
-
-    // Solid background clear — strictly #000000 or #FFFFFF (zero grey persistence haze)
-    ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, width, height);
-
-    const mx = Math.max(18, Math.round(width * (isPortrait ? 0.055 : 0.036)));
-    const my = Math.max(24, Math.round(height * (isPortrait ? 0.05 : 0.058)));
-    const w = width - mx * 2;
-    const h = height - my * 2;
-
-    if (mode === 'barcode') {
-      drawBarcodeMatrix({ ctx, mx, my, w, h, frame, patch, slices: this.slices, noiseLut: this.noiseLut, phase: this.phase, horizontalShake: this.horizontalShake, seedOffset: this.seedOffset, pal, density: barcodeDensity, s, complexity, fullBleedMode: true, currentStep });
-      drawWaveformHorizon(ctx, mx, my + h * 0.5, w, h * (0.14 + frame.subPulse * 0.14), frame, pal.fgHigh, pal.accent, s);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.caCanvas, mx, my + h - Math.round(42 * s), w, Math.round(42 * s));
-      ctx.imageSmoothingEnabled = true;
-      drawHexMatrixGutter(ctx, mx, my, w, h, frame, currentStep, this.phase, this.energyFlux, this.seedOffset, pal, s, complexity);
-    } else if (mode === 'vector') {
-      drawCalibrationGrid(ctx, mx, my, w, h, frame, pal, s);
-      drawParticles(ctx, this.particles, mx, my, w, h, pal, s, reducedMotion, dtScale);
-      drawVectorscope(ctx, width * 0.5, height * 0.5, Math.min(w, h) * (isPortrait ? 0.35 : 0.37) * vectorScale, frame, this.phase, this.rays, this.xyTrail, this.xyTrailCount, this.xyTrailHead, pal, s, glow, complexity, dtScale);
-      drawPhaseBar(ctx, mx, height - my - Math.round(22 * s), w, frame, pal, s);
-      drawSideMeters(ctx, mx, my, w, h, frame, pal, s);
-    } else if (mode === 'helix') {
-      drawCalibrationGrid(ctx, mx, my, w, h, frame, pal, s);
-      drawHelixField(ctx, mx, my, w, h, frame, patch, currentStep, this.phase, pal, s, complexity, glow);
-    } else if (mode === 'automata') {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.caCanvas, mx, my, w, h);
-      ctx.imageSmoothingEnabled = true;
-      if (frame.bytePulse > 0.45) drawBytebeatBlocks(ctx, mx, my, w, h, frame, this.phase, this.energyFlux, this.seedOffset, pal, complexity);
-      drawHexMatrixGutter(ctx, mx, my, w, h, frame, currentStep, this.phase, this.energyFlux, this.seedOffset, pal, s, complexity * 0.8);
-      drawVectorscope(ctx, width * 0.5, height * 0.5, Math.min(w, h) * (0.21 + frame.subPulse * 0.04) * vectorScale, frame, this.phase, this.rays, this.xyTrail, this.xyTrailCount, this.xyTrailHead, pal, s, glow * 0.65, complexity * 0.7, dtScale);
-    } else if (mode === 'spectrogram') {
-      drawSpectrogramWaterfall(ctx, this.specCanvas, this.specCols, this.specBins, this.centroidHistory, this.centroidPtr, this.peakHoldBins, mx, my, w, h, frame, pal, s, complexity);
-    } else if (mode !== 'composite' && renderExtendedStyle(mode, { beat, memory, ctx, mx, my, w, h, frame, patch, currentStep, phase: this.phase, energyFlux: this.energyFlux, seedOffset: this.seedOffset + this.beatSeedShift, pal, s, complexity, density: barcodeDensity, vectorScale, glow, isPlaying, reducedMotion, specHistory: this.specHistory, specHistoryCols: this.specHistoryCols, specHistoryBins: this.specHistoryBins, specHistoryPtr: this.specHistoryPtr, slitCanvas: this.slitCanvas, lifeGrid: this.lifeGrid, lifeCols: this.lifeCols, lifeRows: this.lifeRows, dtScale })) {
-      // Extended style rendered cleanly
-    } else {
-      drawBarcodeMatrix({ ctx, mx, my, w, h, frame, patch, slices: this.slices, noiseLut: this.noiseLut, phase: this.phase, horizontalShake: this.horizontalShake, seedOffset: this.seedOffset, pal, density: barcodeDensity * 0.9, s, complexity, fullBleedMode: false, currentStep });
-      if (complexity > 0.25) {
-        const ribH = Math.max(14, Math.round(28 * s));
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(this.caCanvas, mx, my + 1, w, ribH);
-        ctx.drawImage(this.caCanvas, mx, my + h - ribH - 1, w, ribH);
-        ctx.imageSmoothingEnabled = true;
-      }
-      // Crisp solid circular aperture (replaces slow 8.3M-pixel radial gradient & eliminates grey!)
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const apR = Math.min(w, h) * (0.4 + frame.subPulse * 0.03) * vectorScale;
-      ctx.fillStyle = pal.bg;
-      ctx.beginPath();
-      ctx.arc(cx, cy, apR, 0, Math.PI * 2);
-      ctx.fill();
-      drawWaveformHorizon(ctx, mx, cy, w, h * (0.065 + frame.rmsLevel * 0.2), frame, pal.fg, pal.accent, s);
-      drawParticles(ctx, this.particles, mx, my, w, h, pal, s, reducedMotion, dtScale);
-      drawVectorscope(ctx, cx, cy, Math.min(w, h) * (isPortrait ? 0.31 : 0.32) * vectorScale, frame, this.phase, this.rays, this.xyTrail, this.xyTrailCount, this.xyTrailHead, pal, s, glow, complexity, dtScale);
-      if (complexity > 0.38) {
-        drawBytebeatBlocks(ctx, mx, my, w, h, frame, this.phase, this.energyFlux, this.seedOffset, pal, complexity * 0.72);
-        drawHexMatrixGutter(ctx, mx, my, w, h, frame, currentStep, this.phase, this.energyFlux, this.seedOffset, pal, s, complexity * 0.65);
-      }
-      if (!isPortrait) drawSideMeters(ctx, mx, my, w, h, frame, pal, s);
-    }
-
-    drawStepRail(ctx, mx, my, w, h, patch.stepCount, currentStep, frame, pal, s);
-    ctx.strokeStyle = this.strobeGate > 0.3 ? pal.accent : pal.fg;
-    ctx.lineWidth = Math.max(1, s);
-    ctx.strokeRect(mx + 0.5, my + 0.5, w - 1, h - 1);
-    drawCornerTicks(ctx, mx, my, w, h, this.strobeGate > 0.3 ? pal.accent : pal.fg, s, frame.subPulse);
-    if (options?.showFrameOverlay) drawFrameOverlay(ctx, mx, my, w, h, frame, patch, pal, s, options.exportLabel);
-
-    // Pure solid black/white/red flash blocks (zero GPU readback, zero cyan/grey artifacts!)
-    if (this.exclusionBlocks.length > 0 && exclusionFlash && !reducedMotion) {
-      for (let i = this.exclusionBlocks.length - 1; i >= 0; i--) {
-        const b = this.exclusionBlocks[i];
-        if (b.kind === 'frame') {
-          ctx.strokeStyle = b.isRed ? pal.accent : pal.fgHigh;
-          ctx.lineWidth = Math.max(4, Math.round(14 * s));
-          ctx.strokeRect(0, 0, width, height);
-        } else {
-          ctx.fillStyle = b.isRed ? pal.accent : pal.fgHigh;
-          ctx.fillRect(b.xFrac * width, b.yFrac * height, b.wFrac * width, b.hFrac * height);
-        }
-        b.life -= (b.kind === 'frame' ? 0.34 : b.kind === 'slash' ? 0.28 : 0.24) * dtScale;
-        if (b.life <= 0) this.exclusionBlocks.splice(i, 1);
-      }
-    }
+    renderVisualFrame(
+      this as unknown as VisualEngineRenderState,
+      ctx,
+      width,
+      height,
+      frame,
+      patch,
+      currentStep,
+      isPlaying,
+      reducedMotion,
+      options
+    );
   }
 }

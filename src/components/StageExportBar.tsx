@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Film, Grid3x3, Square, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Film, Grid3x3, Save, Square, Star } from 'lucide-react';
 import {
   AspectRatioId,
   ExportFps,
@@ -40,11 +40,12 @@ const DURATIONS: { sec: number; label: string }[] = [
   { sec: 15, label: '15s' },
   { sec: 30, label: '30s' },
   { sec: 60, label: '60s' },
-  { sec: 0, label: 'Man' },
+  { sec: 0, label: 'Manual' },
 ];
 
 export interface ExportedVideoInfo {
   url: string;
+  blob?: Blob;
   ext: string;
   label: string;
   sizeMb: string;
@@ -62,8 +63,12 @@ interface StageExportBarProps {
   bitrateLabel: string;
   isExportingVideo: boolean;
   exportElapsed: number;
+  exportPhase?: 'idle' | 'capturing' | 'rendering';
+  exportProgressPct?: number;
   exportError: string | null;
   exportedVideo: ExportedVideoInfo | null;
+  outputFolderName?: string | null;
+  onSaveExport?: () => Promise<void>;
   trackDurationSec?: number;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   onExportConfigChange: (updates: Partial<ExportSettings>) => void;
@@ -80,8 +85,12 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   bitrateLabel,
   isExportingVideo,
   exportElapsed,
+  exportPhase = 'idle',
+  exportProgressPct = 0,
   exportError,
   exportedVideo,
+  outputFolderName,
+  onSaveExport,
   trackDurationSec,
   onVisualChange,
   onExportConfigChange,
@@ -90,10 +99,16 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   onDismissExported,
 }) => {
   const [browserOpen, setBrowserOpen] = useState(false);
+  const [savingExport, setSavingExport] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saveStatus, setSaveStatus] = useState('');
   const [favourites, toggleFavourite] = useFavourites();
   const targetDuration = patch.exportConfig.durationSec;
-  const progressPct =
-    targetDuration > 0 ? Math.min(100, (exportElapsed / targetDuration) * 100) : 0;
+  const captureProgressPct = targetDuration > 0
+    ? Math.min(100, (exportElapsed / targetDuration) * 100)
+    : 0;
+  const progressPct = exportPhase === 'rendering' ? exportProgressPct : captureProgressPct;
+  const indeterminateProgress = exportPhase === 'capturing' && targetDuration <= 0;
   const activeMeta = getVisualStyleMeta(patch.visual.mode);
   const stepStyle = (delta: number) => {
     const idx = VISUAL_STYLES.findIndex((s) => s.id === patch.visual.mode);
@@ -101,12 +116,43 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
     onVisualChange({ mode: VISUAL_STYLES[nextIdx].id });
   };
 
+  const handleSaveExport = async () => {
+    if (!onSaveExport) return;
+    setSavingExport(true);
+    setSaveError('');
+    setSaveStatus('');
+    try {
+      await onSaveExport();
+      setSaveStatus(`SAVED TO ${outputFolderName ?? 'OUTPUT FOLDER'}`);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save MP4.');
+    } finally {
+      setSavingExport(false);
+    }
+  };
+
   return (
-    <div className="shrink-0 bg-[#000000]">
+    <div className="vintage-export-panel shrink-0 bg-[#000000]">
       {/* Slim Live Video Export Progress Bar */}
-      {isExportingVideo && targetDuration > 0 && (
-        <div className="w-full h-1 bg-[#000000] border-b border-[#ffffff]">
-          <div className="h-full bg-[#ff0000]" style={{ width: `${progressPct}%` }} />
+      {isExportingVideo && (
+        <div className="px-3 py-1.5 border-b border-[#ffffff] bg-[#000000]">
+          <div className="flex items-center justify-between gap-3 mb-1 font-mono text-[9px] uppercase tracking-[0.16em]">
+            <span className="flex items-center gap-2 text-[#ffffff]">
+              <span className="h-1.5 w-1.5 bg-[#ff0000] animate-pulse" />
+              {exportPhase === 'rendering' ? 'Render pass · encoding frames' : 'Capture pass · recording live'}
+            </span>
+            <span className="tabular-nums text-[#ff0000]">
+              {exportPhase === 'rendering' || targetDuration > 0
+                ? `${Math.round(progressPct)}%`
+                : `${exportElapsed.toFixed(1)}s`}
+            </span>
+          </div>
+          <div className="relative h-1.5 overflow-hidden border border-[#ffffff] bg-[#171717]" role="progressbar" aria-label={exportPhase === 'rendering' ? 'Video render progress' : 'Video capture progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminateProgress ? undefined : Math.round(progressPct)}>
+            <div
+              className={`h-full bg-[#ff0000] transition-[width] duration-150 ${indeterminateProgress ? 'export-indeterminate' : ''}`}
+              style={{ width: indeterminateProgress ? '34%' : `${progressPct}%` }}
+            />
+          </div>
         </div>
       )}
 
@@ -121,6 +167,18 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                 : ''}
             </span>
             <div className="flex items-center gap-2">
+              {outputFolderName && onSaveExport && (
+                <button
+                  type="button"
+                  onClick={() => void handleSaveExport()}
+                  disabled={savingExport}
+                  className="inline-flex items-center gap-1 px-2 py-1 border border-[#ff0000] bg-[#000000] text-[#ff0000] hover:bg-[#ff0000] hover:text-[#ffffff] disabled:opacity-40 font-mono text-[10px] cursor-pointer"
+                  title={`Save MP4 to ${outputFolderName}`}
+                >
+                  {savingExport ? <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" /> : <Save className="w-3 h-3" />}
+                  <span>Save to folder</span>
+                </button>
+              )}
               <a
                 href={exportedVideo.url}
                 download={exportedVideo.fileName}
@@ -138,6 +196,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
               </button>
             </div>
           </div>
+          {saveError && <div role="alert" className="px-3 py-1 font-mono text-[10px] text-[#ff0000]">SAVE ERROR · {saveError}</div>}
+          {saveStatus && <div role="status" className="px-3 py-1 font-mono text-[10px] text-[#ffffff]">{saveStatus}</div>}
           {exportedVideo.warnings && exportedVideo.warnings.length > 0 && (
             <div className="px-3 py-1 bg-[#ff0000] text-[#ffffff] font-mono text-[11px] font-medium">
               {exportedVideo.warnings.join(' · ')}
@@ -166,6 +226,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                 key={m.id}
                 type="button"
                 onClick={() => onVisualChange({ mode: m.id })}
+                aria-pressed={active}
+                title={`Use the ${m.label} visual style. This changes how the audio is drawn, not the sound itself.`}
                 className={`px-2 py-1 text-[11px] font-mono whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#ffffff] text-[#000000] border-[#ffffff] font-semibold'
@@ -190,6 +252,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
             <button
               type="button"
               onClick={() => setBrowserOpen(true)}
+              title="Browse and preview all available visual styles."
               className={`inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-mono font-semibold whitespace-nowrap cursor-pointer border-x border-[#ff0000] max-w-[200px] ${
                 !activeMeta.isCore
                   ? 'bg-[#ff0000] text-[#ffffff]'
@@ -287,6 +350,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={r.id}
                   type="button"
                   onClick={() => onExportConfigChange({ resolution: r.id })}
+                  aria-pressed={patch.exportConfig.resolution === r.id}
+                  title={r.id === '1080p' ? 'Full HD output. Smaller files and faster rendering.' : r.id === '2k' ? '2K output. More detail and a larger file.' : '4K output. Highest detail and the largest file.'}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors ${
                     patch.exportConfig.resolution === r.id
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -304,6 +369,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={a.id}
                   type="button"
                   onClick={() => onExportConfigChange({ aspectRatio: a.id })}
+                  aria-pressed={patch.exportConfig.aspectRatio === a.id}
+                  title={`Set the exported video's shape to ${a.label}. This changes the canvas frame.`}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors ${
                     patch.exportConfig.aspectRatio === a.id
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -321,6 +388,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={fps}
                   type="button"
                   onClick={() => onExportConfigChange({ fps })}
+                  aria-pressed={patch.exportConfig.fps === fps}
+                  title={fps === 60 ? 'Export 60 frames every second for smoother motion and larger files.' : 'Export 30 frames every second for smaller files and faster rendering.'}
                   className={`px-2 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors ${
                     patch.exportConfig.fps === fps
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -338,6 +407,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   key={d.sec}
                   type="button"
                   onClick={() => onExportConfigChange({ durationSec: d.sec })}
+                  aria-pressed={patch.exportConfig.durationSec === d.sec}
+                  title={d.sec === 0 ? 'Keep recording until you press Stop.' : `Record and export ${d.sec} seconds of animation.`}
                   className={`px-2 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition-colors ${
                     patch.exportConfig.durationSec === d.sec
                       ? 'bg-[#ffffff] text-[#000000] font-semibold'
@@ -353,6 +424,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   onClick={() =>
                     onExportConfigChange({ durationSec: Math.ceil(trackDurationSec) })
                   }
+                  aria-pressed={patch.exportConfig.durationSec === Math.ceil(trackDurationSec)}
                   className={`px-2 py-1 text-[11px] font-mono cursor-pointer transition-colors border-l border-[#ffffff] ${
                     patch.exportConfig.durationSec === Math.ceil(trackDurationSec)
                       ? 'bg-[#ff0000] text-[#ffffff] font-semibold'
@@ -372,6 +444,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
           <button
             type="button"
             onClick={onToggleExport}
+            title={isExportingVideo ? 'Stop recording the preview and render the video file.' : 'Record the animation and render an MP4 using the selected size, frame rate and duration.'}
             className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-mono font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               isExportingVideo
                 ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'

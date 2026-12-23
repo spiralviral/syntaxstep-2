@@ -3,6 +3,7 @@ import {
   EffectiveBeatGrid,
   buildEffectiveBeatGrid,
   getTrackBeatPosition,
+  getTempoAtTime,
 } from './beatTimeline';
 import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
@@ -12,6 +13,8 @@ export const DEFAULT_TRACK_SETTINGS: TrackReactiveSettings = {
   sensitivity: 1.15,
   loopEnabled: true,
   bpmMultiplier: 1,
+  tempoMode: 'flat',
+  flatBpm: 120,
 };
 
 function makeAbortError(): Error {
@@ -61,6 +64,19 @@ export class SyntaxstepTrackPlayer {
     return this.analysis;
   }
 
+  public updateTempoMap(tempoMap: TrackAnalysis['tempoMap']): void {
+    if (!this.analysis) return;
+    this.analysis = { ...this.analysis, tempoMap: tempoMap.map((point) => ({ ...point })) };
+    this.timeline = buildEffectiveBeatGrid(
+      this.analysis,
+      this.settings.bpmMultiplier,
+      this.settings.beatsPerBar,
+      this.settings.tempoMode ?? 'flat',
+      this.settings.flatBpm
+    );
+    this.resetEventCursors(this.getCurrentTime());
+  }
+
   public getTimeline(): EffectiveBeatGrid | null {
     return this.timeline;
   }
@@ -78,11 +94,13 @@ export class SyntaxstepTrackPlayer {
   }
 
   public updateSettings(next: Partial<TrackReactiveSettings>): void {
-    const multChanged =
-      next.bpmMultiplier !== undefined && next.bpmMultiplier !== this.settings.bpmMultiplier;
+    const multiplierChanged = next.bpmMultiplier !== undefined && next.bpmMultiplier !== this.settings.bpmMultiplier;
+    const meterChanged = Object.prototype.hasOwnProperty.call(next, 'beatsPerBar') && next.beatsPerBar !== this.settings.beatsPerBar;
+    const tempoModeChanged = next.tempoMode !== undefined && next.tempoMode !== this.settings.tempoMode;
+    const flatBpmChanged = next.flatBpm !== undefined && next.flatBpm !== this.settings.flatBpm;
     this.settings = { ...this.settings, ...next };
-    if (multChanged && this.analysis) {
-      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier);
+    if ((multiplierChanged || meterChanged || tempoModeChanged || flatBpmChanged) && this.analysis) {
+      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
       this.resetEventCursors(this.getCurrentTime());
     }
     if (this.gainNode) {
@@ -119,10 +137,35 @@ export class SyntaxstepTrackPlayer {
     this.stop();
     this.buffer = decoded;
     this.analysis = analysis;
-    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier);
+    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
     return analysis;
+  }
+
+  /** Restore already-analyzed project audio without running the analyzer again. */
+  public async restoreFile(file: File, analysis: TrackAnalysis, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) throw makeAbortError();
+    const arrayBuffer = await file.arrayBuffer();
+    const { ctx } = this.audioEngine.getTrackRouting();
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+    if (signal?.aborted) throw makeAbortError();
+    if (Math.abs(decoded.duration - analysis.durationSec) > 0.25) {
+      throw new Error('The embedded audio duration does not match its saved analysis.');
+    }
+
+    this.stop();
+    this.buffer = decoded;
+    this.analysis = analysis;
+    this.timeline = buildEffectiveBeatGrid(
+      analysis,
+      this.settings.bpmMultiplier,
+      this.settings.beatsPerBar,
+      this.settings.tempoMode ?? 'flat',
+      this.settings.flatBpm
+    );
+    this.pausedOffsetSec = 0;
+    this.resetEventCursors(0);
   }
 
   public clear(): void {
@@ -252,7 +295,8 @@ export class SyntaxstepTrackPlayer {
 
   public getEffectiveBpm(): number {
     if (!this.analysis) return 120;
-    return this.timeline?.effectiveBpm ?? Number((this.analysis.bpm * this.settings.bpmMultiplier).toFixed(1));
+    const baseBpm = getTempoAtTime(this.timeline?.tempoMap ?? this.analysis.tempoMap, this.getCurrentTime(), this.settings.flatBpm ?? this.analysis.bpm);
+    return Number((baseBpm * this.settings.bpmMultiplier).toFixed(1));
   }
 
   /**
@@ -342,7 +386,7 @@ export class SyntaxstepTrackPlayer {
       beatPhase: pos.beatPhase,
       isDownbeat: pos.isDownbeat,
       isDropActive: this.dropFlashTimer > 0.1,
-      effectiveBpm: timeline.effectiveBpm,
+      effectiveBpm: pos.effectiveBpm,
     };
   }
 

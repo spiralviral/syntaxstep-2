@@ -2,20 +2,36 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: npm
+      - run: npm install --global npm@10.9.4
+      - run: npm --version
       - run: npm ci
+      - run: npm run check:lines
       - run: npm run lint
+      - run: npm run typecheck:strict
       - run: npm test
       - run: npm run build
+      - run: npm run check:vintage-build

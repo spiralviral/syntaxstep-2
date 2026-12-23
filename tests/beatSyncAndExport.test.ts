@@ -5,6 +5,7 @@ import {
   resolveDownbeatPhase,
 } from '../src/audio/beatTimeline';
 import { analyzePcmSamples } from '../src/audio/trackAnalysisCore';
+import { analyzeKeyAndLoudness } from '../src/audio/trackKey';
 import {
   CAPTURE_WAVE_SAMPLES,
   FULL_WAVE_SAMPLES,
@@ -23,6 +24,7 @@ const baseAnalysis: TrackAnalysis = {
   channels: 2,
   bpm: 120,
   bpmConfidence: 95,
+  tempoMap: [{ timeSec: 0, bpm: 120 }],
   beatOffsetSec: 0,
   beats: Array.from({ length: 32 }, (_, i) => Number((i * 0.5).toFixed(4))),
   downbeats: [1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0],
@@ -124,6 +126,25 @@ const analyzed = analyzePcmSamples(pcm, pcm, sr, dur, 2, 'synthetic-120.wav');
 assert.ok(Math.abs(analyzed.bpm - 120) <= 2, `Expected ~120 BPM, got ${analyzed.bpm}`);
 assert.ok(analyzed.beats.length >= 20);
 assert.ok(analyzed.downbeats.length >= 4);
+
+// 3b. Offline spectral centroid must move with the actual spectral centre, not zero-crossing rate.
+const tonalSampleRate = 22050;
+const makeTone = (hz: number) => {
+  const samples = new Float32Array(tonalSampleRate * 2);
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = Math.sin((2 * Math.PI * hz * i) / tonalSampleRate) * 0.5;
+  }
+  return samples;
+};
+const lowCentroid = analyzeKeyAndLoudness(
+  makeTone(220), tonalSampleRate, 0.5, 0.5
+).spectralCentroidAvg;
+const highCentroid = analyzeKeyAndLoudness(
+  makeTone(4400), tonalSampleRate, 0.5, 0.5
+).spectralCentroidAvg;
+assert.ok(lowCentroid > 150 && lowCentroid < 350, `Expected low-tone centroid near 220 Hz, got ${lowCentroid}`);
+assert.ok(highCentroid > 3000 && highCentroid < 5200, `Expected high-tone centroid near 4400 Hz, got ${highCentroid}`);
+assert.ok(highCentroid > lowCentroid * 8, 'Spectral centroid must track spectral frequency changes');
 
 // 4. Compact frame quantization, bounded memory cap, and drum hit detection parity
 const left = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
@@ -418,24 +439,16 @@ try {
   };
   internals.ctx = { currentTime: 2.5 };
   internals.isPlaying = true;
-  internals.pendingSteps = [
-    { time: 2.1, step: 1 },
-    { time: 2.225, step: 2 },
-    { time: 2.35, step: 3 },
-    { time: 2.7, step: 4 }, // future event must remain pending
-  ];
+  internals.pendingSteps = Array.from({ length: 24 }, (_, step) => ({
+    time: 2.1 + step * 0.01,
+    step,
+  })).concat([{ time: 2.7, step: 24 }]); // future event must remain pending
   internals.drainScheduledEvents();
-  assert.equal(internals.getCurrentStep(), 3, 'activeVisualStep should still track latest overdue step');
+  assert.equal(internals.getCurrentStep(), 23, 'activeVisualStep should still track the latest overdue step');
   const consumed = audioEng.consumeStepEvents();
-  assert.deepEqual(
-    consumed,
-    [
-      { time: 2.1, step: 1 },
-      { time: 2.225, step: 2 },
-      { time: 2.35, step: 3 },
-    ],
-    'consumeStepEvents must return all overdue step events in order with original AudioContext timestamps'
-  );
+  assert.equal(consumed.length, 24, 'All 24 overdue events must survive a delayed callback (not just the previous 16-event cap)');
+  assert.deepEqual(consumed[0], { time: 2.1, step: 0 });
+  assert.deepEqual(consumed[23], { time: 2.1 + 23 * 0.01, step: 23 });
   assert.deepEqual(audioEng.consumeStepEvents(), [], 'consumeStepEvents must clear the queue');
   assert.equal(internals.pendingSteps.length, 1, 'Future step must remain queued');
 
@@ -448,5 +461,34 @@ try {
   (globalThis as { document?: unknown }).document = prevDoc;
   (globalThis as { Path2D?: unknown }).Path2D = prevPath2D;
 }
+
+// 10. Explicit meter and sustained tempo changes use the same authoritative beat grid.
+const threeBeatGrid = buildEffectiveBeatGrid(baseAnalysis, 1, 3);
+assert.equal(threeBeatGrid.beatsPerBar, 3);
+assert.deepEqual(threeBeatGrid.downbeats.slice(0, 3), [1.0, 2.5, 4.0]);
+assert.equal(getTrackBeatPosition(threeBeatGrid, 2.51).beatInBar, 1);
+
+const variableTempoRate = 22050;
+const variableTempoPcm = new Float32Array(variableTempoRate * 24);
+for (let segment = 0; segment < 2; segment++) {
+  const segmentBpm = segment === 0 ? 100 : 150;
+  const segmentStart = segment * 12;
+  const period = 60 / segmentBpm;
+  for (let beat = 0; beat * period < 12; beat++) {
+    const start = Math.floor((segmentStart + beat * period) * variableTempoRate);
+    for (let k = 0; k < Math.floor(0.11 * variableTempoRate) && start + k < variableTempoPcm.length; k++) {
+      const t = k / variableTempoRate;
+      variableTempoPcm[start + k] += 0.9 * Math.exp(-t * 26) * Math.sin(2 * Math.PI * (62 + 45 * Math.exp(-t * 35)) * t);
+    }
+  }
+}
+const variableTempoAnalysis = analyzePcmSamples(
+  variableTempoPcm, variableTempoPcm, variableTempoRate, 24, 1, 'variable-tempo-test.wav'
+);
+const earlyTempo = variableTempoAnalysis.tempoMap[0]?.bpm ?? variableTempoAnalysis.bpm;
+const lateTempo = variableTempoAnalysis.tempoMap[variableTempoAnalysis.tempoMap.length - 1]?.bpm ?? variableTempoAnalysis.bpm;
+assert.ok(Math.abs(earlyTempo - 100) < 12, `Expected first section near 100 BPM, got ${earlyTempo}`);
+assert.ok(Math.abs(lateTempo - 150) < 15, `Expected second section near 150 BPM, got ${lateTempo}`);
+assert.ok(lateTempo - earlyTempo > 20, `Expected tempo map transition, got ${earlyTempo} -> ${lateTempo}`);
 
 console.log('beatSyncAndExport tests passed (0.5x/1x/2x downbeats, beatsPerBar, variable-bar styles, PCM analysis, compact frames, queued/per-step events, audio drain preservation & 15/60fps parity)');

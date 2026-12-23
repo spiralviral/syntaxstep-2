@@ -33,12 +33,55 @@ export interface CompactAudioFrame {
   lastRatio: number;
 }
 
+export interface LoggedStepEvent {
+  t: number; // ms since capture began
+  step: number;
+}
+
 export interface LoggedFrame {
   t: number; // ms since capture began
   frame: CompactAudioFrame;
   step: number;
   track: TrackBeatState | null;
   patch: StudioPatch;
+  stepEvents?: LoggedStepEvent[];
+}
+
+export interface ReplayStepEvent extends LoggedStepEvent {
+  frame: CompactAudioFrame;
+}
+
+/** Flatten captured step transitions while retaining their source audio snapshots. */
+export function buildStepEventTimeline(log: readonly LoggedFrame[]): ReplayStepEvent[] {
+  const events: ReplayStepEvent[] = [];
+  for (const entry of log) {
+    for (const event of entry.stepEvents ?? []) {
+      if (!Number.isFinite(event.t) || !Number.isInteger(event.step) || event.step < 0) continue;
+      events.push({ t: Math.max(0, event.t), step: event.step, frame: entry.frame });
+    }
+  }
+  return events.sort((a, b) => a.t - b.t);
+}
+
+/** Return each event due at or before a render timestamp, advancing a stable cursor. */
+export function takeStepEventsThrough(
+  timeline: readonly ReplayStepEvent[],
+  cursor: number,
+  timeMs: number
+): { events: ReplayStepEvent[]; nextCursor: number } {
+  const start = Math.max(0, Math.min(timeline.length, Math.floor(cursor)));
+  let nextCursor = start;
+  while (nextCursor < timeline.length && timeline[nextCursor].t <= timeMs + 0.001) {
+    nextCursor++;
+  }
+  return { events: timeline.slice(start, nextCursor), nextCursor };
+}
+
+/** Audio sample count required for an exact MP4 video duration. */
+export function getAudioSampleCountForDuration(sampleRate: number, durationSec: number): number {
+  if (!Number.isFinite(sampleRate) || !Number.isFinite(durationSec) ||
+      sampleRate <= 0 || durationSec <= 0) return 0;
+  return Math.max(0, Math.floor(sampleRate * durationSec));
 }
 
 function quantizeWave(src: Float32Array): Int16Array {
@@ -127,6 +170,20 @@ export function expandAudioFrame(
 
 const OPFS_TEMP_PREFIX = 'syntaxstep-export-';
 
+/** Pad a short recorder buffer with silence without copying the full decoded audio. */
+function padAudioBufferToDuration(
+  buffer: AudioBuffer,
+  durationSec: number,
+  context: AudioContext
+): AudioBuffer[] {
+  const missingSamples = getAudioSampleCountForDuration(buffer.sampleRate, durationSec) - buffer.length;
+  if (missingSamples <= 0) return [buffer];
+  return [
+    buffer,
+    context.createBuffer(buffer.numberOfChannels, missingSamples, buffer.sampleRate),
+  ];
+}
+
 /** Estimate output MP4 byte size from bitrate, duration, and optional 192 kbps audio with container headroom */
 export function estimateExportBytes(bitrate: number, durationSec: number, hasAudio: boolean): number {
   const audioBitrate = hasAudio ? 192_000 : 0;
@@ -174,6 +231,7 @@ export async function renderVideo(opts: {
   baseWidth: number;
   baseHeight: number;
   fps: number;
+  durationSec: number;
   label: string;
   initialSeed?: string;
   initialAutomataRule?: 30 | 90 | 110 | 184;
@@ -216,7 +274,9 @@ export async function renderVideo(opts: {
 
   await cleanupOpfsTempFiles(opts.keepTempFileName);
 
-  const durationSec = Math.max(0.1, log[log.length - 1].t / 1000);
+  const requestedDurationSec = Math.max(0.1, opts.durationSec);
+  const total = Math.max(1, Math.round(requestedDurationSec * fps));
+  const durationSec = total / fps;
   const estimatedBytes = estimateExportBytes(bitrate, durationSec, Boolean(opts.audio?.size));
   if (typeof navigator.storage.estimate === 'function') {
     const estimate = await navigator.storage.estimate();
@@ -255,26 +315,35 @@ export async function renderVideo(opts: {
     });
     output.addVideoTrack(video, { frameRate: fps });
 
-    let buffer: AudioBuffer | null = null;
+    let audioBuffers: AudioBuffer[] = [];
     let audio: AudioBufferSource | null = null;
     let audioCodec: string | null = null;
     let audioDropped = false;
     if (opts.audio?.size) {
-      const decoder = new AudioContext();
-      buffer = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-      await decoder.close();
       const codec = await getFirstEncodableAudioCodec(['aac', 'opus']);
       if (codec) {
         audioCodec = codec === 'aac' ? 'AAC' : codec === 'opus' ? 'Opus' : codec.toUpperCase();
         audio = new AudioBufferSource({ codec, bitrate: 192_000 });
         output.addAudioTrack(audio);
+        const decoder = new AudioContext();
+        try {
+          const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
+          audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
+        } finally {
+          if (decoder.state !== 'closed') {
+            await decoder.close().catch(() => {});
+          }
+        }
       } else {
         audioDropped = true;
       }
     }
     await output.start();
     outputStarted = true;
-    if (audio && buffer) await audio.add(buffer);
+    if (audio) {
+      for (const audioBuffer of audioBuffers) await audio.add(audioBuffer);
+    }
+    audioBuffers.length = 0;
 
     // Deterministic start matching the exact reset performed on recorder.onstart
     const initSeed = opts.initialSeed ?? log[0].patch.seed;
@@ -286,7 +355,8 @@ export async function renderVideo(opts: {
     const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
     const scratchSpec = new Uint8Array(new ArrayBuffer(256));
 
-    const total = Math.max(1, Math.round((log[log.length - 1].t / 1000) * fps));
+    const stepEventTimeline = buildStepEventTimeline(log);
+    let stepEventCursor = 0;
     let prevHits: [number, number, number] = [0, 0, 0];
     let sampleCursor = -1;
     for (let i = 0, j = 0; i < total; i++) {
@@ -310,6 +380,24 @@ export async function renderVideo(opts: {
       }
       sampleCursor = j;
 
+      // Replay every captured synthesizer transition at the first output frame at/after its timestamp.
+      const dueStepEvents = takeStepEventsThrough(stepEventTimeline, stepEventCursor, t);
+      stepEventCursor = dueStepEvents.nextCursor;
+      const eventFrameCache = new Map<CompactAudioFrame, AudioFrameData>();
+      const pendingStepEvents = dueStepEvents.events.map((event) => {
+        let eventFrame = eventFrameCache.get(event.frame);
+        if (!eventFrame) {
+          eventFrame = expandAudioFrame(
+            event.frame,
+            new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4)),
+            new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4)),
+            new Uint8Array(new ArrayBuffer(256))
+          );
+          eventFrameCache.set(event.frame, eventFrame);
+        }
+        return { step: event.step, timeMs: event.t, frame: eventFrame };
+      });
+
       const frame = expandAudioFrame(e.frame, scratchLeft, scratchRight, scratchSpec);
       // Keep peak-hold only for continuous level fields across coalesced samples
       if (j > jStart) {
@@ -331,6 +419,7 @@ export async function renderVideo(opts: {
         nowMs: t,
         track: e.track,
         hits: { kick, snare, hat },
+        pendingStepEvents,
       });
       await video.add(i / fps, 1 / fps);
       if (i % 15 === 0) {

@@ -13,6 +13,7 @@ import { VisualMode } from '../types';
 import { VISUAL_CATEGORIES, VISUAL_STYLES, VisualCategory } from '../visuals/catalog';
 
 import { useFavourites } from './useFavourites';
+import { StylePreview } from './StylePreview';
 
 interface StyleBrowserProps {
   activeMode: VisualMode;
@@ -30,6 +31,7 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
   onSelect,
   onClose,
 }) => {
+  const activeStyle = VISUAL_STYLES.find((style) => style.id === activeMode) ?? VISUAL_STYLES[0];
   const [category, setCategory] = useState<'All' | 'Favourites' | VisualCategory>('All');
   const [favourites, toggleFavourite] = useFavourites();
   const [query, setQuery] = useState('');
@@ -38,6 +40,7 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
   const holdTimerRef = useRef<number | null>(null);
   const draggingRef = useRef(false);
   const [scrollState, setScrollState] = useState({ ratio: 0, thumbFrac: 0.25, canScroll: false });
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { All: VISUAL_STYLES.length };
@@ -84,6 +87,13 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
     window.addEventListener('resize', syncScrollMetrics);
     return () => window.removeEventListener('resize', syncScrollMetrics);
   }, [syncScrollMetrics]);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const firstControl = dialogRef.current?.querySelector<HTMLElement>('input, button, [tabindex]:not([tabindex="-1"])');
+    firstControl?.focus();
+    return () => previousFocus?.focus();
+  }, []);
 
   const stopHold = useCallback(() => {
     if (holdTimerRef.current !== null) {
@@ -140,6 +150,17 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab') {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) { e.preventDefault(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      return;
+    }
     if (e.key === 'Escape') onClose();
     else if (e.key === 'ArrowDown' || e.key === 'PageDown') {
       e.preventDefault();
@@ -161,6 +182,8 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-5 bg-[#000000]"
       role="dialog"
       aria-modal="true"
@@ -209,6 +232,7 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
+                aria-pressed={active}
                 className={`px-2.5 py-1.5 text-xs border whitespace-nowrap cursor-pointer transition-colors ${
                   active
                     ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] font-semibold'
@@ -221,12 +245,22 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
           })}
         </div>
 
+        <div className="shrink-0 grid grid-cols-[minmax(112px,220px)_minmax(0,1fr)] gap-4 items-center px-5 py-3 border-b border-[#ffffff]">
+          <StylePreview mode={activeMode} />
+          <div className="min-w-0">
+            <div className="font-mono text-[9px] tracking-[0.18em] text-[#ff0000] uppercase mb-1">Selected style · live catalogue preview</div>
+            <div className="text-sm font-semibold text-[#ffffff]">{activeStyle.index} · {activeStyle.label}</div>
+            <div className="font-mono text-[10px] text-[#ffffff] mb-1">{activeStyle.category}</div>
+            <p className="text-xs leading-relaxed text-[#ffffff]">{activeStyle.description}</p>
+          </div>
+        </div>
+
         {/* Main Scroll Area + Big Accessible Right-Edge Arrow & Drag Scroll Rail */}
         <div className="flex-1 min-h-0 flex">
           <div
             ref={scrollRef}
             onScroll={syncScrollMetrics}
-            className="flex-1 min-w-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 content-start"
+            className="flex-1 min-w-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start"
           >
             {filtered.map((st) => {
               const active = st.id === activeMode;
@@ -238,12 +272,14 @@ export const StyleBrowser: React.FC<StyleBrowserProps> = ({
                     onSelect(st.id);
                     onClose();
                   }}
+                  aria-pressed={active}
                   className={`text-left p-3 border transition-colors cursor-pointer flex flex-col gap-1.5 ${
                     active
                       ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff]'
                       : 'bg-[#000000] border-[#ffffff] text-[#ffffff] hover:border-[#ff0000]'
                   }`}
                 >
+                  <StylePreview mode={st.id} />
                   <div className="flex items-center justify-between gap-2 w-full pr-7">
                     <span
                       className={`font-mono text-[11px] tabular-nums ${

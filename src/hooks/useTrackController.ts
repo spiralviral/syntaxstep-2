@@ -1,8 +1,8 @@
-import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { MutableRefObject, useCallback, useEffect, useRef, useSyncExternalStore, useState } from 'react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { DEFAULT_TRACK_SETTINGS, SyntaxstepTrackPlayer } from '../audio/trackPlayer';
+import { AudioTransportController } from '../audio/transportController';
 import {
-  AudioSourceMode,
   StudioPatch,
   TrackAnalysis,
   TrackReactiveSettings,
@@ -10,168 +10,53 @@ import {
 
 export interface UseTrackControllerArgs {
   engineRef: MutableRefObject<SyntaxstepAudioEngine | null>;
-  setIsPlaying: (v: boolean) => void;
-  onSyncPatchBpm: (bpm: number) => void;
 }
 
-export function useTrackController({
-  engineRef,
-  setIsPlaying,
-  onSyncPatchBpm,
-}: UseTrackControllerArgs) {
-  const [sourceMode, setSourceMode] = useState<AudioSourceMode>('synth');
-  const [trackAnalysis, setTrackAnalysis] = useState<TrackAnalysis | null>(null);
-  const [trackSettings, setTrackSettings] = useState<TrackReactiveSettings>({
-    ...DEFAULT_TRACK_SETTINGS,
-  });
-  const [isTrackPlaying, setIsTrackPlaying] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisProgress, setAnalysisProgress] = useState(0);
-  const [analysisStage, setAnalysisStage] = useState('');
-  const [trackError, setTrackError] = useState<string | null>(null);
-
+export function useTrackController({ engineRef }: UseTrackControllerArgs) {
   const trackPlayerRef = useRef<SyntaxstepTrackPlayer | null>(null);
   if (!trackPlayerRef.current && engineRef.current) {
     trackPlayerRef.current = new SyntaxstepTrackPlayer(engineRef.current);
   }
 
-  const sourceModeRef = useRef(sourceMode);
-  sourceModeRef.current = sourceMode;
+  const transportRef = useRef<AudioTransportController | null>(null);
+  if (!transportRef.current && engineRef.current && trackPlayerRef.current) {
+    transportRef.current = new AudioTransportController(
+      engineRef.current,
+      trackPlayerRef.current
+    );
+  }
+  if (!transportRef.current) {
+    throw new Error('The audio transport could not initialise without an audio engine.');
+  }
+  const transport = transportRef.current;
+  const transportState = useSyncExternalStore(
+    transport.subscribe,
+    transport.getSnapshot,
+    transport.getSnapshot
+  );
+
+  const [trackAnalysis, setTrackAnalysis] = useState<TrackAnalysis | null>(null);
+  const [trackFile, setTrackFile] = useState<File | null>(null);
+  const [trackSettings, setTrackSettings] = useState<TrackReactiveSettings>({
+    ...DEFAULT_TRACK_SETTINGS,
+  });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [analysisStage, setAnalysisStage] = useState('');
+  const [trackError, setTrackError] = useState<string | null>(null);
+
   const uploadGenRef = useRef(0);
   const uploadAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    trackPlayerRef.current?.setOnEnded(() => {
-      setIsTrackPlaying(false);
-      if (sourceModeRef.current === 'track') setIsPlaying(false);
-    });
+    trackPlayerRef.current?.setOnEnded(transport.handleTrackEnded);
     return () => {
       uploadAbortRef.current?.abort();
       uploadAbortRef.current = null;
+      trackPlayerRef.current?.setOnEnded(undefined);
       trackPlayerRef.current?.dispose();
     };
-  }, [setIsPlaying]);
-
-  const togglePlay = useCallback(() => {
-    const engine = engineRef.current!;
-    const tp = trackPlayerRef.current!;
-    if (sourceMode === 'track') {
-      if (tp.getIsPlaying()) {
-        tp.pause();
-        setIsTrackPlaying(false);
-        setIsPlaying(false);
-      } else if (tp.hasTrack()) {
-        engine.stop();
-        tp.play();
-        setIsTrackPlaying(true);
-        setIsPlaying(true);
-      }
-      return;
-    }
-    if (sourceMode === 'hybrid') {
-      const active = engine.getIsPlaying() || tp.getIsPlaying();
-      if (active) {
-        engine.stop();
-        tp.pause();
-        setIsTrackPlaying(false);
-        setIsPlaying(false);
-      } else {
-        engine.start();
-        if (tp.hasTrack()) {
-          tp.play();
-          setIsTrackPlaying(true);
-        }
-        setIsPlaying(true);
-      }
-      return;
-    }
-    if (engine.getIsPlaying()) {
-      engine.stop();
-      setIsPlaying(false);
-    } else {
-      engine.start();
-      setIsPlaying(true);
-    }
-  }, [engineRef, setIsPlaying, sourceMode]);
-
-  const startAudioForExport = useCallback(() => {
-    const engine = engineRef.current!;
-    const tp = trackPlayerRef.current!;
-    if (sourceMode === 'track' && tp.hasTrack()) {
-      if (engine.getIsPlaying()) engine.stop();
-      if (!tp.getIsPlaying()) {
-        tp.play(0);
-        setIsTrackPlaying(true);
-      }
-      setIsPlaying(true);
-    } else if (sourceMode === 'hybrid') {
-      if (!engine.getIsPlaying()) engine.start(true);
-      if (tp.hasTrack() && !tp.getIsPlaying()) {
-        tp.play(0);
-        setIsTrackPlaying(true);
-      }
-      setIsPlaying(true);
-    } else {
-      if (tp.getIsPlaying()) {
-        tp.pause();
-        setIsTrackPlaying(false);
-      }
-      if (!engine.getIsPlaying()) engine.start(true);
-      setIsPlaying(true);
-    }
-  }, [engineRef, setIsPlaying, sourceMode]);
-
-  const handleSourceModeChange = useCallback(
-    (next: AudioSourceMode) => {
-      const engine = engineRef.current!;
-      const tp = trackPlayerRef.current!;
-
-      // Capture state & playback position BEFORE altering either audio source
-      const wasSynthPlaying = engine.getIsPlaying();
-      const wasTrackPlaying = tp.getIsPlaying();
-      const wasAnyPlaying = wasSynthPlaying || wasTrackPlaying;
-      const trackPosition = tp.getCurrentTime();
-
-      setSourceMode(next);
-
-      if (next === 'synth') {
-        if (wasTrackPlaying) tp.pause();
-        setIsTrackPlaying(false);
-        if (wasAnyPlaying && !wasSynthPlaying) {
-          engine.start();
-        }
-        setIsPlaying(wasAnyPlaying);
-      } else if (next === 'track') {
-        if (wasSynthPlaying) engine.stop();
-        if (tp.hasTrack() && wasAnyPlaying) {
-          if (!wasTrackPlaying) {
-            tp.play(trackPosition);
-          }
-          setIsTrackPlaying(true);
-          setIsPlaying(true);
-        } else {
-          setIsTrackPlaying(false);
-          setIsPlaying(false);
-        }
-      } else {
-        // Hybrid: keep both active if playback was running without resetting track position
-        if (wasAnyPlaying) {
-          if (!wasSynthPlaying) engine.start();
-          if (tp.hasTrack() && !wasTrackPlaying) {
-            tp.play(trackPosition);
-            setIsTrackPlaying(true);
-          } else {
-            setIsTrackPlaying(wasTrackPlaying);
-          }
-          setIsPlaying(true);
-        } else {
-          setIsTrackPlaying(false);
-          setIsPlaying(false);
-        }
-      }
-    },
-    [engineRef, setIsPlaying]
-  );
+  }, [transport]);
 
   const handleCancelAnalysis = useCallback(() => {
     uploadGenRef.current += 1;
@@ -184,7 +69,6 @@ export function useTrackController({
 
   const handleUploadFile = useCallback(
     async (file: File) => {
-      // Invalidate any earlier in-flight upload/analysis before starting a new one
       uploadAbortRef.current?.abort();
       const controller = new AbortController();
       uploadAbortRef.current = controller;
@@ -194,11 +78,13 @@ export function useTrackController({
       setIsAnalyzing(true);
       setAnalysisProgress(4);
       setAnalysisStage('Reading audio file');
+      let failedStage = 'Reading audio file';
       try {
         const result = await trackPlayerRef.current!.loadFile(
           file,
           (pct, stage) => {
             if (gen !== uploadGenRef.current || controller.signal.aborted) return;
+            failedStage = stage;
             setAnalysisProgress(pct);
             setAnalysisStage(stage);
           },
@@ -206,12 +92,17 @@ export function useTrackController({
         );
         if (gen !== uploadGenRef.current || controller.signal.aborted) return;
         setTrackAnalysis(result);
-        setSourceMode('track');
-        engineRef.current?.stop();
-        trackPlayerRef.current!.play(0);
-        setIsTrackPlaying(true);
-        setIsPlaying(true);
-        onSyncPatchBpm(Math.round(result.bpm));
+        setTrackFile(file);
+        transport.handleTrackLoaded();
+        const detectedBpms = result.tempoMap.map((point) => point.bpm);
+        const hasVariableTempo = detectedBpms.length > 1 &&
+          Math.max(...detectedBpms) - Math.min(...detectedBpms) >= 3.5;
+        const nextTempoSettings = {
+          tempoMode: hasVariableTempo ? 'pending' as const : 'flat' as const,
+          flatBpm: result.tempoMap[0]?.bpm ?? result.bpm,
+        };
+        trackPlayerRef.current?.updateSettings(nextTempoSettings);
+        setTrackSettings((prev) => ({ ...prev, ...nextTempoSettings }));
       } catch (err) {
         if (
           gen !== uploadGenRef.current ||
@@ -220,7 +111,9 @@ export function useTrackController({
         ) {
           return;
         }
-        setTrackError('Could not decode this audio file. Try MP3, WAV, OGG, FLAC, or M4A.');
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`[Schemata] Audio upload failed during "${failedStage}" for "${file.name}" (${file.type || 'unknown MIME type'}, ${file.size} bytes):`, err);
+        setTrackError(`Audio upload failed during ${failedStage}: ${message}`);
       } finally {
         if (gen === uploadGenRef.current) {
           uploadAbortRef.current = null;
@@ -228,7 +121,7 @@ export function useTrackController({
         }
       }
     },
-    [engineRef, onSyncPatchBpm, setIsPlaying]
+    [transport]
   );
 
   const handleClearTrack = useCallback(() => {
@@ -240,42 +133,54 @@ export function useTrackController({
     setAnalysisStage('');
     trackPlayerRef.current?.clear();
     setTrackAnalysis(null);
-    setIsTrackPlaying(false);
+    setTrackFile(null);
     setTrackError(null);
-    if (sourceMode === 'track' || sourceMode === 'hybrid') {
-      setSourceMode('synth');
-      setIsPlaying(engineRef.current?.getIsPlaying() ?? false);
-    }
-  }, [engineRef, setIsPlaying, sourceMode]);
-
-  const handleToggleTrackPlay = useCallback(() => {
-    const tp = trackPlayerRef.current!;
-    if (!tp.hasTrack()) return;
-    if (tp.getIsPlaying()) {
-      tp.pause();
-      setIsTrackPlaying(false);
-      if (sourceMode === 'track') setIsPlaying(false);
-    } else {
-      if (sourceMode === 'track') engineRef.current?.stop();
-      tp.play();
-      setIsTrackPlaying(true);
-      setIsPlaying(true);
-    }
-  }, [engineRef, setIsPlaying, sourceMode]);
-
-  const handleStopTrack = useCallback(() => {
-    trackPlayerRef.current?.stop();
-    setIsTrackPlaying(false);
-    if (sourceMode === 'track') setIsPlaying(false);
-  }, [setIsPlaying, sourceMode]);
+    transport.handleTrackCleared();
+  }, [transport]);
 
   const handleUpdateTrackSettings = useCallback((next: Partial<TrackReactiveSettings>) => {
-    setTrackSettings((prev) => {
-      const merged = { ...prev, ...next };
-      trackPlayerRef.current?.updateSettings(next);
-      return merged;
-    });
+    trackPlayerRef.current?.updateSettings(next);
+    setTrackSettings((prev) => ({ ...prev, ...next }));
   }, []);
+
+  const handleUpdateTempoMap = useCallback((tempoMap: TrackAnalysis['tempoMap']) => {
+    const current = trackPlayerRef.current?.getAnalysis();
+    if (!current) return;
+    const next = tempoMap.map((point) => ({ ...point }));
+    trackPlayerRef.current?.updateTempoMap(next);
+    setTrackAnalysis({ ...current, tempoMap: next });
+  }, []);
+
+  const handleRestoreTrack = useCallback(async (file: File, analysis: TrackAnalysis) => {
+    uploadAbortRef.current?.abort();
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    const gen = ++uploadGenRef.current;
+    setTrackError(null);
+    setIsAnalyzing(true);
+    setAnalysisProgress(90);
+    setAnalysisStage('Restoring saved audio and analysis');
+    try {
+      await trackPlayerRef.current!.restoreFile(file, analysis, controller.signal);
+      if (gen !== uploadGenRef.current || controller.signal.aborted) return;
+      setTrackAnalysis(analysis);
+      setTrackFile(file);
+      transport.handleTrackLoaded();
+      setAnalysisProgress(100);
+      setAnalysisStage('Project audio restored');
+    } catch (err) {
+      if (gen !== uploadGenRef.current || controller.signal.aborted ||
+        (err instanceof Error && err.name === 'AbortError')) return;
+      const message = err instanceof Error ? err.message : String(err);
+      setTrackError(`Could not restore embedded project audio: ${message}`);
+      throw err;
+    } finally {
+      if (gen === uploadGenRef.current) {
+        uploadAbortRef.current = null;
+        setIsAnalyzing(false);
+      }
+    }
+  }, [transport]);
 
   const handleSeekTrack = useCallback((sec: number) => {
     trackPlayerRef.current?.seek(sec);
@@ -283,23 +188,29 @@ export function useTrackController({
 
   return {
     trackPlayerRef,
-    sourceMode,
+    ...transportState,
     trackAnalysis,
+    trackFile,
     trackSettings,
-    isTrackPlaying,
     isAnalyzing,
     analysisProgress,
     analysisStage,
     trackError,
-    togglePlay,
-    startAudioForExport,
-    handleSourceModeChange,
+    togglePlay: transport.togglePlay,
+    playPlayback: transport.playPlayback,
+    pausePlayback: transport.pausePlayback,
+    stopPlayback: transport.stopPlayback,
+    startAudioForExport: transport.startForExport,
+    startSynthForStudy: transport.startSynthForStudy,
+    handleSourceModeChange: transport.setSourceMode,
     handleUploadFile,
+    handleRestoreTrack,
     handleCancelAnalysis,
     handleClearTrack,
-    handleToggleTrackPlay,
-    handleStopTrack,
+    handleToggleTrackPlay: transport.toggleTrackPlayback,
+    handleStopTrack: transport.stopTrack,
     handleUpdateTrackSettings,
+    handleUpdateTempoMap,
     handleSeekTrack,
   };
 }

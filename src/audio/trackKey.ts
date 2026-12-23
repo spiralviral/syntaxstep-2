@@ -32,6 +32,57 @@ function goertzelPower(frame: Float32Array, sampleRate: number, freqHz: number):
   return Math.max(0, real * real + imag * imag);
 }
 
+function spectralCentroidHz(frame: Float32Array, sampleRate: number): number {
+  const n = frame.length;
+  const real = new Float64Array(n);
+  const imag = new Float64Array(n);
+  real.set(frame);
+
+  // In-place radix-2 FFT. The analysis window is always 1024 samples.
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [real[i], real[j]] = [real[j], real[i]];
+      [imag[i], imag[j]] = [imag[j], imag[i]];
+    }
+  }
+
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1;
+    const angle = (-2 * Math.PI) / size;
+    const stepR = Math.cos(angle);
+    const stepI = Math.sin(angle);
+    for (let start = 0; start < n; start += size) {
+      let wr = 1;
+      let wi = 0;
+      for (let j = 0; j < half; j++) {
+        const even = start + j;
+        const odd = even + half;
+        const tr = wr * real[odd] - wi * imag[odd];
+        const ti = wr * imag[odd] + wi * real[odd];
+        real[odd] = real[even] - tr;
+        imag[odd] = imag[even] - ti;
+        real[even] += tr;
+        imag[even] += ti;
+        const nextWr = wr * stepR - wi * stepI;
+        wi = wr * stepI + wi * stepR;
+        wr = nextWr;
+      }
+    }
+  }
+
+  let magnitudeSum = 0;
+  let weightedMagnitude = 0;
+  for (let bin = 1; bin <= n / 2; bin++) {
+    const magnitude = Math.hypot(real[bin], imag[bin]);
+    magnitudeSum += magnitude;
+    weightedMagnitude += magnitude * (bin * sampleRate) / n;
+  }
+  return magnitudeSum > 1e-9 ? weightedMagnitude / magnitudeSum : 0;
+}
+
 function pearsonCorrelation(a: Float64Array, b: number[], offset: number): number {
   const n = 12;
   let sumA = 0;
@@ -105,18 +156,14 @@ export function analyzeKeyAndLoudness(
     for (let w = 0; w < sampleCount; w++) {
       const offset = startFloor + Math.floor((w / sampleCount) * span);
       let energy = 0;
-      let zc = 0;
-      let prev = 0;
       for (let i = 0; i < winLen; i++) {
         const v = mono[offset + i * decimate];
         energy += v * v;
-        if (i > 0 && (v >= 0) !== (prev >= 0)) zc++;
-        prev = v;
         win[i] = v * hann[i];
       }
       if (energy / winLen < rmsLinear * rmsLinear * 0.15) continue;
 
-      centroidAccum += (zc / (2 * winLen)) * dsRate;
+      centroidAccum += spectralCentroidHz(win, dsRate);
       centroidCount++;
 
       for (let f = 0; f < freqs.length; f++) {

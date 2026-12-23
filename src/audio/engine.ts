@@ -2,12 +2,12 @@ import { AudioFrameData, ChannelId, StudioPatch } from '../types';
 import { SeededRNG } from '../utils/prng';
 import { AnalysisBuffers, PulseState, computeAudioFrame } from './analysis';
 import {
-  buildBytebeatBuffer,
   buildNoiseBuffers,
   buildReverbImpulseBuffer,
   makeBitcrushCurve,
 } from './dsp';
 import { MasterAudioGraph, createMasterAudioGraph } from './graph';
+import { getCachedBytebeatBuffer } from './bytebeatCache';
 import {
   VoiceContext,
   triggerBytebeat,
@@ -178,14 +178,7 @@ export class SyntaxstepAudioEngine {
   }
 
   private getBytebeatBuffer(formula: number, clockHz: number, bits: number): AudioBuffer | null {
-    if (!this.ctx) return null;
-    const key = `${formula}:${clockHz}:${bits}`;
-    const existing = this.bytebeatCache.get(key);
-    if (existing) return existing;
-    const buf = buildBytebeatBuffer(this.ctx, this.patch.seed, formula, clockHz, bits);
-    if (this.bytebeatCache.size > 16) this.bytebeatCache.clear();
-    this.bytebeatCache.set(key, buf);
-    return buf;
+    return getCachedBytebeatBuffer(this.ctx, this.patch.seed, formula, clockHz, bits, this.bytebeatCache);
   }
 
   private syncMasterFx(): void {
@@ -240,8 +233,7 @@ export class SyntaxstepAudioEngine {
     }
 
     this.isPlaying = true;
-    this.currentStep = 0;
-    this.activeVisualStep = 0;
+    this.activeVisualStep = this.currentStep % this.patch.stepCount;
     this.drainedStepEvents.length = 0;
     this.nextNoteTime = ctx.currentTime + 0.04;
     this.syncMasterFx();
@@ -251,8 +243,11 @@ export class SyntaxstepAudioEngine {
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
 
+  public pause(): void { const step = this.currentStep; this.stop(); this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
+
   public stop(): void {
     this.isPlaying = false;
+    this.currentStep = 0;
     if (this.timerId !== null) {
       clearInterval(this.timerId);
       this.timerId = null;
@@ -405,7 +400,7 @@ export class SyntaxstepAudioEngine {
       }
 
       this.scheduleStep(step, playTime, secondsPer16th);
-      if (this.pendingSteps.length < 64) this.pendingSteps.push({ time: playTime, step });
+      if (this.pendingSteps.length < 10_000) this.pendingSteps.push({ time: playTime, step });
 
       this.nextNoteTime += secondsPer16th;
       this.currentStep = (this.currentStep + 1) % stepCount;
@@ -445,7 +440,7 @@ export class SyntaxstepAudioEngine {
       if (this.isPlaying) {
         this.activeVisualStep = ev.step;
         this.drainedStepEvents.push({ time: ev.time, step: ev.step });
-        if (this.drainedStepEvents.length > 16) this.drainedStepEvents.shift();
+        if (this.drainedStepEvents.length > 10_000) this.drainedStepEvents.shift();
         stepChanged = true;
       }
     }

@@ -4,29 +4,35 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Play, Square } from 'lucide-react';
+import { Pause, Play, Square } from 'lucide-react';
 import { SyntaxstepAudioEngine } from './audio/engine';
 import { CanvasStage } from './components/CanvasStage';
 import { ReferencesView } from './components/ReferencesView';
 import { SequencerView } from './components/SequencerView';
 import { StageMatrixRack, StageSideRack } from './components/StageDeck';
 import { SynthesisView } from './components/SynthesisView';
+import { ProjectToolbar } from './components/ProjectToolbar';
 import { TrackDeck } from './components/TrackDeck';
 import {
   BUILTIN_PRESETS,
-  DEFAULT_EXPORT_SETTINGS,
   applySeedToPatch,
   clonePatch,
-  createEmptySteps,
 } from './data/presets';
 import { useTrackController } from './hooks/useTrackController';
+import { useOutputFolder } from './hooks/useOutputFolder';
+import { useAudioMeter } from './hooks/useAudioMeter';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
+import {
+  createEmbeddedTrackAsset,
+  createSchemataProject,
+  restoreEmbeddedTrackAsset,
+  serializeSchemataProject,
+} from './utils/schemataProject';
+import type { SchemataProject } from './utils/schemataProject';
+import { normalizePatch } from './utils/normalizePatch';
+import { useStudioSession } from './hooks/useStudioSession';
 import { VISUAL_STYLES } from './visuals/catalog';
-
-const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
-const STORAGE_ACTIVE_PATCH = 'syntaxstep_active_patch_v2';
-const STORAGE_BPM_LOCKED = 'syntaxstep_bpm_locked_v1';
 
 const NAV_ITEMS: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
@@ -35,71 +41,21 @@ const NAV_ITEMS: { id: AppView; label: string }[] = [
   { id: 'references', label: 'References' },
 ];
 
-function normalizePatch(raw: Partial<StudioPatch> | null | undefined): StudioPatch {
-  const base = clonePatch(BUILTIN_PRESETS[0]);
-  if (!raw || !raw.patterns || !raw.synth || !raw.visual) return base;
-  return {
-    ...base,
-    ...raw,
-    seed: raw.seed || base.seed,
-    patterns: {
-      sub: raw.patterns.sub ?? base.patterns.sub,
-      click: raw.patterns.click ?? base.patterns.click,
-      tone: raw.patterns.tone ?? base.patterns.tone,
-      noise: raw.patterns.noise ?? base.patterns.noise,
-      grain: raw.patterns.grain ?? createEmptySteps(),
-      byte: raw.patterns.byte ?? createEmptySteps(),
-    },
-    synth: {
-      sub: { ...base.synth.sub, ...raw.synth.sub },
-      click: { ...base.synth.click, ...raw.synth.click },
-      tone: { ...base.synth.tone, ...raw.synth.tone },
-      noise: { ...base.synth.noise, ...raw.synth.noise },
-      grain: { ...base.synth.grain, ...raw.synth.grain },
-      byte: { ...base.synth.byte, ...raw.synth.byte },
-      drone: { ...base.synth.drone, ...raw.synth.drone },
-      fx: { ...base.synth.fx, ...raw.synth.fx },
-    },
-    visual: { ...base.visual, ...raw.visual },
-    exportConfig: { ...DEFAULT_EXPORT_SETTINGS, ...raw.exportConfig },
-  };
-}
-
-function loadCustomPresets(): StudioPatch[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_CUSTOM_PRESETS);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(normalizePatch) : [];
-  } catch {
-    return [];
-  }
-}
-
-function loadInitialPatch(): StudioPatch {
-  try {
-    const raw = localStorage.getItem(STORAGE_ACTIVE_PATCH);
-    if (raw) return normalizePatch(JSON.parse(raw) as Partial<StudioPatch>);
-  } catch {
-    // ignore storage parse failure
-  }
-  return clonePatch(BUILTIN_PRESETS[0]);
-}
 
 export default function App() {
   const [view, setView] = useState<AppView>('stage');
-  const [customPresets, setCustomPresets] = useState<StudioPatch[]>(loadCustomPresets);
-  const [patch, setPatch] = useState<StudioPatch>(loadInitialPatch);
+  const {
+    patch,
+    setPatch,
+    customPresets,
+    setCustomPresets,
+    bpmLocked,
+    setBpmLocked,
+    toggleBpmLock: handleToggleBpmLock,
+  } = useStudioSession();
   const [seedInput, setSeedInput] = useState(patch.seed);
-  const [bpmLocked, setBpmLocked] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_BPM_LOCKED) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(-1);
+  const outputMeter = useAudioMeter();
 
   const engineRef = useRef<SyntaxstepAudioEngine | null>(null);
   if (!engineRef.current) engineRef.current = new SyntaxstepAudioEngine(patch);
@@ -108,16 +64,46 @@ export default function App() {
     setPatch((prev) => ({ ...prev, bpm: Math.max(40, Math.min(240, bpm)) }));
   }, []);
 
-  const track = useTrackController({
-    engineRef,
-    setIsPlaying,
-    onSyncPatchBpm: syncPatchBpm,
-  });
+  const track = useTrackController({ engineRef });
 
   const allPresets = useMemo(
     () => [...BUILTIN_PRESETS, ...customPresets],
     [customPresets]
   );
+
+  const outputFolder = useOutputFolder();
+
+  const handleSaveProjectFile = useCallback(async () => {
+    const trackAsset = track.trackFile && track.trackAnalysis
+      ? await createEmbeddedTrackAsset(track.trackFile, track.trackAnalysis)
+      : undefined;
+    const project = createSchemataProject({
+      patch: clonePatch(patch),
+      customPresets: customPresets.map(clonePatch),
+      bpmLocked,
+      trackSettings: { ...track.trackSettings },
+      ...(trackAsset ? { trackAsset } : {}),
+    });
+    const content = serializeSchemataProject(project);
+    const blob = new Blob([content], { type: 'application/vnd.schemata+json' });
+    const stem = patch.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
+    return outputFolder.saveBlob(blob, `${stem}.schemata`);
+  }, [patch, customPresets, bpmLocked, track.trackSettings, track.trackFile, track.trackAnalysis, outputFolder.saveBlob]);
+
+  const handleLoadProjectFile = useCallback(async (projectFile: SchemataProject) => {
+    engineRef.current?.stop();
+    track.handleClearTrack();
+    setCustomPresets(projectFile.project.customPresets.map(normalizePatch));
+    setPatch(normalizePatch(projectFile.project.patch));
+    setBpmLocked(projectFile.project.bpmLocked);
+    track.handleUpdateTrackSettings(projectFile.project.trackSettings);
+    setView('stage');
+
+    if (projectFile.project.trackAsset) {
+      const restored = restoreEmbeddedTrackAsset(projectFile.project.trackAsset);
+      await track.handleRestoreTrack(restored.file, restored.analysis);
+    }
+  }, [track.handleClearTrack, track.handleUpdateTrackSettings, track.handleRestoreTrack]);
 
   useEffect(() => {
     setSeedInput(patch.seed);
@@ -139,20 +125,7 @@ export default function App() {
 
   useEffect(() => {
     engineRef.current?.updatePatch(patch);
-    try {
-      localStorage.setItem(STORAGE_ACTIVE_PATCH, JSON.stringify(patch));
-    } catch {
-      // ignore quota errors
-    }
   }, [patch]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CUSTOM_PRESETS, JSON.stringify(customPresets));
-    } catch {
-      // ignore quota errors
-    }
-  }, [customPresets]);
 
   useEffect(() => {
     return () => engineRef.current?.dispose();
@@ -178,18 +151,6 @@ export default function App() {
     []
   );
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_BPM_LOCKED, bpmLocked ? '1' : '0');
-    } catch {
-      // ignore quota errors
-    }
-  }, [bpmLocked]);
-
-  const handleToggleBpmLock = useCallback(() => {
-    setBpmLocked((prev) => !prev);
-  }, []);
-
   const handleApplySeed = useCallback(
     (nextSeed: string) => {
       const clean = nextSeed.trim() || generateSeedCode();
@@ -204,16 +165,14 @@ export default function App() {
   }, []);
 
   const handleLoadStudy = useCallback((presetId: string, visualMode: VisualMode) => {
+    // A study is a synth preset. The transport controller stops track playback.
+    track.startSynthForStudy();
     const found = BUILTIN_PRESETS.find((p) => p.id === presetId) ?? BUILTIN_PRESETS[0];
     const next = clonePatch(found);
     next.visual.mode = visualMode;
     setPatch(next);
     setView('stage');
-    if (!engineRef.current?.getIsPlaying()) {
-      engineRef.current?.start();
-      setIsPlaying(true);
-    }
-  }, []);
+  }, [track.startSynthForStudy]);
 
   const handleSavePreset = useCallback(
     (name: string) => {
@@ -243,7 +202,8 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+      const interactive = el?.closest('input, textarea, select, button, a, [role="button"], [role="switch"], [role="slider"], [role="checkbox"], [role="radio"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
+      if (interactive || el?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (e.code === 'Space') {
         if (tag === 'BUTTON' || tag === 'A' || el?.getAttribute('role') === 'button') return;
@@ -281,12 +241,12 @@ export default function App() {
 
   return (
     <div
-      className={`bg-[#000000] text-[#ffffff] flex flex-col ${
-        isStage ? 'min-h-screen lg:h-screen lg:overflow-hidden' : 'min-h-screen'
+      className={`vintage-console bg-[#000000] text-[#ffffff] flex flex-col ${
+        isStage ? 'min-h-screen' : 'min-h-screen'
       }`}
     >
       {/* Strict 3-Zone Top Bar — pure black, white, red */}
-      <header className="sticky top-0 z-30 h-11 shrink-0 px-4 lg:px-5 border-b border-[#ffffff] bg-[#000000] flex items-center justify-between gap-8">
+      <header className="vintage-console__header sticky top-0 z-30 min-h-11 shrink-0 px-3 sm:px-4 lg:px-5 py-2 border-b border-[#ffffff] bg-[#000000] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <a
           href="#stage"
           onClick={(e) => {
@@ -305,6 +265,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setView(item.id)}
                 className={`text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 border-b transition-colors cursor-pointer ${
                   active
@@ -318,40 +279,61 @@ export default function App() {
           })}
         </nav>
 
-        <button
-          type="button"
-          onClick={track.togglePlay}
-          className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-            isPlaying
-              ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'
-              : 'bg-[#ffffff] border-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff]'
-          }`}
-        >
-          {isPlaying ? (
-            <>
-              <Square className="w-3 h-3 fill-current" />
-              <span>Stop Audio</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-3 h-3 fill-current" />
-              <span>Play Audio</span>
-            </>
-          )}
-        </button>
+                <ProjectToolbar
+          folderName={outputFolder.folderName}
+          supportsFolderPicker={outputFolder.supportsFolderPicker}
+          onChooseFolder={outputFolder.chooseFolder}
+          onSaveProject={handleSaveProjectFile}
+          onLoadProject={handleLoadProjectFile}
+        />
+
+        <div className="vintage-console__transport flex items-center gap-1 shrink-0 border border-[#ffffff] p-1" role="group" aria-label="Audio transport">
+          <button
+            type="button"
+            onClick={track.playPlayback}
+            disabled={track.sourceMode === 'track' && !track.trackAnalysis}
+            title="Play or resume the selected audio source."
+            aria-label="Play audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>PLAY</span>
+          </button>
+          <button
+            type="button"
+            onClick={track.pausePlayback}
+            disabled={!track.isPlaying}
+            title="Pause playback. Play resumes from the current position."
+            aria-label="Pause audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <Pause className="w-3.5 h-3.5 fill-current" />
+            <span>PAUSE</span>
+          </button>
+          <button
+            type="button"
+            onClick={track.stopPlayback}
+            title="Stop all audio and return the uploaded track to its beginning."
+            aria-label="Stop audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer transition-colors"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>STOP</span>
+          </button>
+        </div>
       </header>
 
       <main
-        className={`flex-1 min-h-0 w-full ${
+        className={`vintage-console__main flex-1 min-h-0 w-full ${
           isStage
-            ? 'overflow-y-auto lg:overflow-hidden flex flex-col'
+            ? 'overflow-visible lg:h-[calc(100dvh-56px)] lg:min-h-0 lg:overflow-hidden flex flex-col'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
         }`}
       >
         {isStage && (
-          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_348px] xl:grid-cols-[minmax(0,1fr)_384px]">
+          <div className="flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
-            <div className="min-w-0 min-h-0 flex flex-col border-b lg:border-b-0 lg:border-r border-[#ffffff]">
+            <div className="vintage-console__left min-w-0 min-h-0 lg:h-full flex flex-col overflow-hidden border-b lg:border-b-0 lg:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={track.trackPlayerRef.current!}
@@ -359,11 +341,16 @@ export default function App() {
                 trackDurationSec={track.trackAnalysis?.durationSec}
                 patch={patch}
                 currentStep={currentStep}
-                isPlaying={isPlaying || track.isTrackPlaying}
+                isPlaying={track.isPlaying || track.isTrackPlaying}
                 fillHeight
                 onStartAudioForExport={track.startAudioForExport}
+                onSaveFile={outputFolder.saveBlob}
+                outputFolderName={outputFolder.folderName}
                 onVisualChange={handleVisualChange}
                 onExportConfigChange={handleExportConfigChange}
+                onMeterFrame={outputMeter.publish}
+                meterRms={outputMeter.levels.rms}
+                meterPeak={outputMeter.levels.peak}
               />
               <StageMatrixRack
                 patch={patch}
@@ -375,12 +362,17 @@ export default function App() {
             </div>
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
-            <aside className="min-w-0 min-h-0 flex flex-col overflow-hidden">
+            <aside className="vintage-console__side min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto lg:overflow-y-auto">
               <TrackDeck
                 sourceMode={track.sourceMode}
                 trackPlayer={track.trackPlayerRef.current!}
                 analysis={track.trackAnalysis}
                 trackSettings={track.trackSettings}
+                patch={patch}
+                bpmLocked={bpmLocked}
+                onUpdateTempoMap={track.handleUpdateTempoMap}
+                onPatchChange={handlePatchChange}
+                onVisualChange={handleVisualChange}
                 isTrackPlaying={track.isTrackPlaying}
                 isAnalyzing={track.isAnalyzing}
                 analysisProgress={track.analysisProgress}
@@ -407,8 +399,6 @@ export default function App() {
                 onApplySeed={handleApplySeed}
                 onLoadPreset={loadPreset}
                 onDeleteCustomPreset={handleDeleteCustomPreset}
-                onPatchChange={handlePatchChange}
-                onVisualChange={handleVisualChange}
               />
             </aside>
           </div>
@@ -436,9 +426,11 @@ export default function App() {
               trackDurationSec={track.trackAnalysis?.durationSec}
               patch={patch}
               currentStep={currentStep}
-              isPlaying={isPlaying || track.isTrackPlaying}
+              isPlaying={track.isPlaying || track.isTrackPlaying}
               compact
               onStartAudioForExport={track.startAudioForExport}
+              onSaveFile={outputFolder.saveBlob}
+              outputFolderName={outputFolder.folderName}
               onVisualChange={handleVisualChange}
               onExportConfigChange={handleExportConfigChange}
             />

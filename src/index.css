@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./styles/vintage-controls.css";
+@import "./styles/vintage-monochrome.css";
 
 @theme {
   --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
@@ -152,8 +154,8 @@ input[type="range"].vintage-fader::-moz-range-thumb {
 }
 
 ::-webkit-scrollbar {
-  width: 22px;
-  height: 22px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
@@ -165,8 +167,8 @@ input[type="range"].vintage-fader::-moz-range-thumb {
 ::-webkit-scrollbar-thumb {
   background: #ffffff;
   border: 3px solid #000000;
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 28px;
+  min-width: 28px;
 }
 
 ::-webkit-scrollbar-thumb:hover,
@@ -176,13 +178,13 @@ input[type="range"].vintage-fader::-moz-range-thumb {
 
 ::-webkit-scrollbar-button {
   display: block;
-  width: 22px;
-  height: 24px;
+  width: 12px;
+  height: 14px;
   background-color: #000000;
   border: 2px solid #ffffff;
   background-repeat: no-repeat;
   background-position: center;
-  background-size: 12px 12px;
+  background-size: 8px 8px;
 }
 
 ::-webkit-scrollbar-button:hover {
@@ -210,9 +212,50 @@ input[type="range"].vintage-fader::-moz-range-thumb {
   background: #000000;
 }
 
+:where(button, a, input, select, textarea, [role="slider"], [role="switch"]):focus-visible {
+  outline: 2px solid #ff0000;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* Schemata signal-state motion: analogue meters, scan sweep and restrained status pulses. */
+@keyframes signal-meter {
+  0%, 100% { transform: scaleY(0.22); opacity: 0.48; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes signal-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(330%); }
+}
+@keyframes preview-breathe {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+.signal-meter-bar {
+  transform-origin: bottom;
+  animation: signal-meter 820ms ease-in-out infinite;
+}
+.signal-scanline {
+  animation: signal-sweep 1.8s linear infinite;
+}
+.preview-scanline {
+  animation: signal-sweep 2.3s linear infinite;
+}
+.preview-loading-mark {
+  animation: preview-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes export-indeterminate {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(330%); }
+}
+.export-indeterminate {
+  animation: export-indeterminate 1.15s ease-in-out infinite;
 }
