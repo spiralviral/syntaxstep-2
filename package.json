@@ -31,7 +31,11 @@
     "benchmark:render": "tsx scripts/seed-quality/render.ts",
     "benchmark:analyze": "tsx scripts/seed-quality/analyze.ts",
     "benchmark:report": "tsx scripts/seed-quality/report.ts",
-    "benchmark:compare": "tsx scripts/seed-quality/compare.ts"
+    "benchmark:compare": "tsx scripts/seed-quality/compare.ts",
+    "predev": "node scripts/ensure-native-bundler.mjs",
+    "predev:vintage": "node scripts/ensure-native-bundler.mjs",
+    "prelint": "node scripts/ensure-native-bundler.mjs",
+    "pretypecheck:strict": "node scripts/ensure-native-bundler.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
