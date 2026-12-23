@@ -1,4 +1,5 @@
 import { makeDriveCurve } from './dsp';
+import { createRoomImpulseSamples } from './reverbImpulse';
 import type { ChannelId, StudioPatch } from '../types';
 
 export interface ChannelFx {
@@ -26,11 +27,10 @@ const rooms = new WeakMap<BaseAudioContext, AudioBuffer>();
 function room(ctx: BaseAudioContext) {
   let ir = rooms.get(ctx);
   if (!ir) {
-    ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = ir.getChannelData(c);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
-    }
+    const length = ctx.sampleRate * 2;
+    ir = ctx.createBuffer(2, length, ctx.sampleRate);
+    const samples = createRoomImpulseSamples(ctx.sampleRate, 2);
+    for (let c = 0; c < 2; c++) ir.getChannelData(c).set(samples[c]);
     rooms.set(ctx, ir);
   }
   return ir;

@@ -19,7 +19,7 @@
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
     "typecheck:strict": "tsc -p tsconfig.strict.json --noEmit",
-    "test": "tsx tests/genreSeedStreams.test.ts && tsx tests/tempoMapMode.test.ts && tsx tests/beatSyncAndExport.test.ts && tsx tests/exportReplay.test.ts && tsx tests/schemataProject.test.ts && tsx tests/genrePresets.test.ts && tsx tests/transportController.test.ts && tsx tests/bassGlideState.test.ts && tsx tests/engineEvents.test.ts && tsx tests/patchValidation.test.ts && tsx tests/trackAnalyzer.test.ts && tsx tests/seedQualityCorpus.test.ts && tsx tests/patchSnapshot.test.ts",
+    "test": "tsx tests/reverbImpulse.test.ts && tsx tests/genreSeedStreams.test.ts && tsx tests/tempoMapMode.test.ts && tsx tests/beatSyncAndExport.test.ts && tsx tests/exportReplay.test.ts && tsx tests/schemataProject.test.ts && tsx tests/genrePresets.test.ts && tsx tests/transportController.test.ts && tsx tests/bassGlideState.test.ts && tsx tests/engineEvents.test.ts && tsx tests/patchValidation.test.ts && tsx tests/trackAnalyzer.test.ts && tsx tests/seedQualityCorpus.test.ts && tsx tests/patchSnapshot.test.ts",
     "check:lines": "node scripts/check-line-count.mjs",
     "check:vintage-build": "node scripts/check-vintage-build.mjs",
     "check:offline-build": "node scripts/check-offline-build.mjs",
