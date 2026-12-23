@@ -46,6 +46,7 @@ export interface InstrumentDefinition {
   articulation: string[];
   stereoRole: 'mono' | 'narrow' | 'wide';
   tags: string[];
+  drive?: number;
 }
 
 function inferFamilyFromLegacy(id: string): InstrumentFamily {
@@ -62,7 +63,7 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
   if (inst.osc) {
     inst.osc.forEach(([wave, mult, detune = 0], idx) => {
       layers.push({
-        id: `${id}-osc-${idx}`,
+        id: id + '-osc-' + idx,
         role: idx === 0 ? 'body' : 'harmonics',
         sourceType: inst.fm ? 'fm' : 'oscillator',
         waveform: wave,
@@ -75,7 +76,7 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
   }
   if (inst.noise) {
     layers.push({
-      id: `${id}-noise`,
+      id: id + '-noise',
       role: 'transient',
       sourceType: 'noise',
       tuneSemitones: 0,
@@ -97,8 +98,8 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
       release: family === 'pad' ? 0.45 : Math.min(0.25, inst.d * 0.4),
     },
     filter: {
-      type: 'lowpass',
-      cutoffHz: inst.cut ?? 12000,
+      type: inst.noise?.[0] ?? 'lowpass',
+      cutoffHz: inst.noise?.[1] ?? inst.cut ?? 12000,
       resonance: inst.q ?? 0.8,
       envelopeAmount: inst.env ? inst.env - 1 : 0,
     },
@@ -106,6 +107,7 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
     articulation: inst.chord ? ['stab', 'sustained'] : ['normal', 'accent', 'legato'],
     stereoRole: family === 'pad' ? 'wide' : family === 'chord' ? 'narrow' : 'mono',
     tags: ['legacy', family],
+    drive: inst.drive,
   };
 });
 
