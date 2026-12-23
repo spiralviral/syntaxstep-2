@@ -141,7 +141,6 @@ export function useGeneratedComposition({
   useEffect(() => () => {
     if (activeSignalRef.current) activeSignalRef.current.aborted = true;
     playerRef.current?.dispose();
-    playerRef.current = null;
   }, []);
 
   return {
