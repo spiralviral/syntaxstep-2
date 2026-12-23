@@ -1,7 +1,7 @@
 import { MutableRefObject, useCallback, useEffect, useRef, useSyncExternalStore, useState } from 'react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
 import { DEFAULT_TRACK_SETTINGS, SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import { AudioTransportController } from '../audio/transportController';
+import { AudioTransportController } from '../audio/transportController';\nimport type { CompositionAudioPlayer } from '../audio/compositionPlayer';
 import {
   StudioPatch,
   TrackAnalysis,
@@ -43,7 +43,7 @@ export function useTrackController({ engineRef }: UseTrackControllerArgs) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [analysisStage, setAnalysisStage] = useState('');
-  const [trackError, setTrackError] = useState<string | null>(null);
+  const [trackError, setTrackError] = useState<string | null>(null);\n  const [compositionPositionSec, setCompositionPositionSec] = useState(0);
 
   const uploadGenRef = useRef(0);
   const uploadAbortRef = useRef<AbortController | null>(null);
