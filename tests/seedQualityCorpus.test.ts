@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { GENRE_PROFILES } from '../src/data/genrePresets';
 
 interface GenreCorpus {
   id: string;
@@ -44,7 +45,8 @@ assert.equal(corpus.excerpts.grooveBars, 8);
 assert.equal(corpus.excerpts.fullArrangementSeedsPerGenre, 2);
 assert.equal(corpus.excerpts.fullArrangementSelection, 'first-and-eleventh-seeds-in-each-genre');
 
-const expectedGenres = ['two-step','juke','ukg','bass-music','breaks','breakbeat','hip-hop','g-funk','trap','drill','dnb','braindance','neurofunk','breakcore','techno','psytrance','darkpsy','psycore','forest-psy','trance','house','electronic','dubstep','phonk','vaporwave','lofi','noise','acid-house','synthpop','hyperpop','experimental-hip-hop','industrial-hip-hop','acid-electro','lofi-house'];
+const expectedGenres = GENRE_PROFILES.map((genre) => genre.id);
+assert.equal(expectedGenres.length, 34);
 assert.deepEqual(corpus.genres.map((genre) => genre.id), expectedGenres);
 
 const allSeeds = corpus.genres.flatMap((genre) => genre.seedIds);
