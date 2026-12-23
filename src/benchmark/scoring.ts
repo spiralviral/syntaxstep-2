@@ -13,19 +13,23 @@ export function validateBlindScoreEntry(entry: BlindScoreEntry): { valid: boolea
   if (!entry.seed || !entry.genreId || !entry.listenerId) {
     errors.push('seed, genreId, and listenerId are required.');
   }
-  for (const dim of SCORE_DIMENSIONS) {
-    const v = entry.scores[dim];
-    if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 5) {
-      errors.push(`Dimension "${dim}" score (${v}) must be between 1 and 5.`);
+  if (!entry.scores || typeof entry.scores !== 'object') {
+    errors.push('scores must be an object containing every rubric dimension.');
+  } else {
+    for (const dim of SCORE_DIMENSIONS) {
+      const v = entry.scores[dim];
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 5) {
+        errors.push(`Dimension "${dim}" score (${v}) must be between 1 and 5.`);
+      }
     }
   }
-  if (entry.overall < 1 || entry.overall > 5) {
-    errors.push(`Overall score (${entry.overall}) must be between 1 and 5.`);
+  if (!Number.isFinite(entry.overall) || entry.overall < 1 || entry.overall > 5) {
+    errors.push(`Overall score (${entry.overall}) must be a finite number between 1 and 5.`);
   }
   return { valid: errors.length === 0, errors };
 }
 
-/** Aggregates blind listener scores by genre with per-dimension medians (never one lone average). */
+/** Aggregates per-dimension medians and first takes a median per seed across listeners. */
 export function summarizeScoresByGenre(entries: BlindScoreEntry[]): Record<string, GenreScoreSummary> {
   const byGenre = new Map<string, BlindScoreEntry[]>();
   for (const entry of entries) {
@@ -38,12 +42,22 @@ export function summarizeScoresByGenre(entries: BlindScoreEntry[]): Record<strin
   for (const [genreId, list] of byGenre.entries()) {
     const medians = {} as Record<ScoreDimension, number>;
     for (const dim of SCORE_DIMENSIONS) {
-      medians[dim] = median(list.map((e) => e.scores[dim]));
+      medians[dim] = median(list.map((entry) => entry.scores[dim]));
     }
-    const seedsAtOrAbove3_5 = new Set(list.filter((e) => e.overall >= 3.5).map((e) => e.seed)).size;
+
+    const scoresBySeed = new Map<string, number[]>();
+    for (const entry of list) {
+      const seedScores = scoresBySeed.get(entry.seed) ?? [];
+      seedScores.push(entry.overall);
+      scoresBySeed.set(entry.seed, seedScores);
+    }
+    const seedsAtOrAbove3_5 = Array.from(scoresBySeed.values())
+      .filter((scores) => median(scores) >= 3.5).length;
+
     out[genreId] = {
       genreId,
       count: list.length,
+      uniqueSeedCount: scoresBySeed.size,
       seedsAtOrAbove3_5,
       medians,
     };
