@@ -26,6 +26,7 @@ import { useOutputFolder } from './hooks/useOutputFolder';
 import { useAudioMeter } from './hooks/useAudioMeter';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
+import { normalizePatch } from './utils/normalizePatch';
 import { useStudioSession } from './hooks/useStudioSession';
 import { SIDE_WIDTH_MAX, SIDE_WIDTH_MIN, useLayoutSizes } from './hooks/useLayoutSizes';
 
