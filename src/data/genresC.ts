@@ -67,7 +67,7 @@ export const GENRES_C: GenreProfile[] = [
     bpmRange: [140, 178], swingRange: [0, 12], kits: ['808', '404', 'synth'],
     ratios: MAJOR, visuals: ['barcode', 'automata', 'living_network', 'vector'],
     skeleton: {
-      kick: [0, 3, 7, 10, 14], snare: [4, 12], hat: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      kick: [0, 3, 7, 10, 14], snare: [4, 12], hat: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14],
       noise: [2, 6, 10, 14], perc: [1, 5, 9, 13], lead: [0, 3, 6, 9, 12, 15],
       arp: [0, 2, 4, 6, 8, 10, 12, 14], sfx: [3, 7, 11, 15], grain: [0, 4, 8, 12], byte: [2, 6, 10, 14],
     },

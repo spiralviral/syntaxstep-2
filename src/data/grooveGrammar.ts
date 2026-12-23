@@ -115,7 +115,10 @@ export function applyGrooveGrammar(
   const hatRng = streams.groove.tone.fork('phrase-variation-v1');
   const hatCount = hats.filter((cell) => cell.active).length;
   if (hatCount > 0 && hatCount < 22) {
+    // Keep deliberately rapid patterns editable, but never exceed 24 distinct
+    // hat events in the two-bar seed phrase used by the quality audit.
     for (const step of [3, 7, 11, 15, 19, 23, 27, 31]) {
+      if (hats.filter((cell) => cell.active).length >= 24) break;
       addGhost(hats, step, hatRng, rule.hatFillChance, [0.3, 0.52]);
     }
   }
