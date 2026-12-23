@@ -24,7 +24,9 @@
     "check:vintage-build": "node scripts/check-vintage-build.mjs",
     "check:offline-build": "node scripts/check-offline-build.mjs",
     "dev:vintage": "vite --port=3010 --strictPort --host=127.0.0.1",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prebuild": "node scripts/ensure-native-bundler.mjs",
+    "smoke:desktop": "node scripts/smoke-desktop.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -46,7 +48,8 @@
     "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "playwright": "^1.66.1"
   },
   "build": {
     "appId": "com.spiralviral.syntaxstep",
@@ -64,7 +67,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "SYNTAXSTEP-Setup-${version}-${arch}.${ext}"
