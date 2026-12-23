@@ -136,7 +136,7 @@ const BANDS: Record<string, Band> = {
   dnb: ['break', 'vox', 'pluck', 'ride', 'x...x...x...x...', 'pad', '0...............5...............'],
   braindance: ['808', 'bell', 'chip', 'zap', '......x....x.x..', 'pad', '0...............2...............'],
   neurofunk: ['hard', 'dist', 'zap', 'ride', '..x...x...x...x.', 'pad', '0...............................'],
-  breakcore: ['break', 'hoover', 'zap', 'tom', '...x....x...x...', 'crackle', '..x..x..x..x..x.'],
+  breakcore: ['break', 'hoover', 'zap', 'cowbell', '...x....x...x...', 'crackle', '..x..x..x..x..x.'],
   techno: ['909', 'squelch', 'pluck', 'ride', '..x...x...x...x.', 'rim', '...x......x.....'],
   psytrance: ['909', 'squelch', 'squelch', 'zap', '..............x.', 'shaker', 'x.x.x.x.x.x.x.x.'],
   darkpsy: ['hard', 'zap', 'squelch', 'zap', '......x..x....x.', 'pad', '0...............1...............'],
