@@ -10,6 +10,7 @@ import {
   clonePatch,
 } from '../data/presets';
 import type { StudioPatch } from '../types';
+import { SeedComparisonPanel, type SeedCandidateId } from './SeedComparisonPanel';
 
 type PlaybackState = 'idle' | 'playing' | 'paused' | 'complete';
 
@@ -46,6 +47,7 @@ export default function SeedAuditionView() {
   const [songStep, setSongStep] = useState(0);
   const [meter, setMeter] = useState({ peak: 0, rms: 0 });
   const [error, setError] = useState('');
+  const [activeCandidate, setActiveCandidate] = useState<SeedCandidateId | null>(null);
   const engineRef = useRef<SyntaxstepAudioEngine | null>(null);
 
   if (!engineRef.current) engineRef.current = new SyntaxstepAudioEngine(patch);
@@ -109,6 +111,7 @@ export default function SeedAuditionView() {
       setSeed(cleanSeed);
       setGeneratedFor({ genre, seed: cleanSeed });
       setPlayback('idle');
+      setActiveCandidate(null);
       setSongStep(0);
       setMeter({ peak: 0, rms: 0 });
       setError('');
@@ -133,12 +136,38 @@ export default function SeedAuditionView() {
           },
         });
         engine.startPreview(PREVIEW_BARS);
+        setActiveCandidate(null);
         setSongStep(0);
       }
       setPlayback('playing');
       setError('');
     } catch (cause) {
       setPlayback('idle');
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const handlePlayCandidate = (id: SeedCandidateId, candidatePatch: StudioPatch) => {
+    const engine = engineRef.current!;
+    try {
+      engine.stop();
+      engine.updatePatch({
+        ...candidatePatch,
+        arrangement: [],
+        synth: {
+          ...candidatePatch.synth,
+          fx: { ...candidatePatch.synth.fx, turingMutation: 0 },
+        },
+      });
+      engine.startPreview(PREVIEW_BARS);
+      setActiveCandidate(id);
+      setPlayback('playing');
+      setSongStep(0);
+      setMeter({ peak: 0, rms: 0 });
+      setError('');
+    } catch (cause) {
+      setPlayback('idle');
+      setActiveCandidate(null);
       setError(cause instanceof Error ? cause.message : String(cause));
     }
   };
@@ -151,6 +180,7 @@ export default function SeedAuditionView() {
   const handleStop = () => {
     engineRef.current?.stop();
     setPlayback('idle');
+    setActiveCandidate(null);
     setSongStep(0);
     setMeter({ peak: 0, rms: 0 });
   };
@@ -380,6 +410,14 @@ export default function SeedAuditionView() {
           </div>
         </section>
       </div>
+      <SeedComparisonPanel
+        generatedPatch={patch}
+        playback={playback}
+        activeCandidate={activeCandidate}
+        onPlay={handlePlayCandidate}
+        onPause={handlePause}
+        onStop={handleStop}
+      />
     </main>
   );
 }

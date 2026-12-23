@@ -15,11 +15,12 @@ import { VoiceContext, triggerMicroDust } from './voices';
 import { ALL_CHANNELS } from '../data/constants';
 import { EngineEventBridge } from './engineEvents';
 import { BassGlideState } from './bassGlideState';
-import { AudioRecordingController } from './recording';
 
 export class SyntaxstepAudioEngine {
   private ctx: AudioContext | null = null;
   private graph: MasterAudioGraph | null = null;
+  private mediaRecorder: MediaRecorder | null = null;
+  private recordedChunks: Blob[] = [];
   private whiteBuffer: AudioBuffer | null = null;
   private pinkBuffer: AudioBuffer | null = null;
   private impulseBuffer: AudioBuffer | null = null;
@@ -36,7 +37,6 @@ export class SyntaxstepAudioEngine {
   private previewEndSongStep: number | null = null;
   private eventBridge: EngineEventBridge;
   private bassGlideState = new BassGlideState();
-  private recording = new AudioRecordingController();
   private activeVisualStep = -1;
   private nextNoteTime = 0;
   private timerId: number | null = null;
@@ -58,6 +58,7 @@ export class SyntaxstepAudioEngine {
   private tonePanToggle = 1;
   private lastBitcrush = 16;
   private onStepChange?: (step: number) => void;
+  private onRecordingComplete?: (url: string, mimeType: string) => void;
   private onTuringMutate?: (channel: ChannelId, step: number) => void;
   private onPreviewComplete?: () => void;
 
@@ -97,7 +98,7 @@ export class SyntaxstepAudioEngine {
     onPreviewComplete?: () => void;
   }): void {
     this.onStepChange = opts.onStepChange;
-    this.recording.setOnComplete(opts.onRecordingComplete);
+    this.onRecordingComplete = opts.onRecordingComplete;
     this.onTuringMutate = opts.onTuringMutate;
     this.onPreviewComplete = opts.onPreviewComplete;
   }
@@ -283,8 +284,39 @@ export class SyntaxstepAudioEngine {
     return this.isPlaying;
   }
   public toggleRecording(): boolean {
+    if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+      this.mediaRecorder.stop();
+      return false;
+    }
     const ctx = this.ensureContext();
-    return this.recording.toggle(ctx, this.graph);
+    if (!this.graph || typeof MediaRecorder === 'undefined') return false;
+    void ctx.resume();
+    this.recordedChunks = [];
+    const preferredTypes = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/ogg;codecs=opus',
+      'audio/mp4',
+    ];
+    const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+    try {
+      const recorder = mimeType
+        ? new MediaRecorder(this.graph.recordDest.stream, { mimeType })
+        : new MediaRecorder(this.graph.recordDest.stream);
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) this.recordedChunks.push(ev.data);
+      };
+      recorder.onstop = () => {
+        const finalType = recorder.mimeType || 'audio/webm';
+        const blob = new Blob(this.recordedChunks, { type: finalType });
+        this.onRecordingComplete?.(URL.createObjectURL(blob), finalType);
+      };
+      recorder.start();
+      this.mediaRecorder = recorder;
+      return true;
+    } catch {
+      return false;
+    }
   }
   private makeVoiceContext(): VoiceContext | null {
     if (!this.ctx || !this.graph) return null;
