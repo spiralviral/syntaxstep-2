@@ -256,7 +256,7 @@ export interface AudioFrameData {
   lastRatio: number;
 }
 
-export type AudioSourceMode = 'synth' | 'track' | 'hybrid';
+export type AudioSourceMode = 'composition' | 'synth' | 'track' | 'hybrid';
 
 export interface TempoPoint {
   timeSec: number;
