@@ -138,7 +138,7 @@ export function generatePitchedComposition(
     totalBars,
     meter,
     register: [57, 84],
-    stepSubdivision: genreId === 'psytrance' ? 4 : 2,
+    stepSubdivision: ['psytrance','darkpsy','psycore','forest-psy','breakcore','juke','braindance','neurofunk','hyperpop','acid-electro','acid-house'].includes(genreId) ? 4 : 2,
   });
 
   const drumParts = compileGrooveToParts(groove).filter((p) => p.role !== 'bass');
