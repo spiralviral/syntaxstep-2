@@ -14,7 +14,7 @@ import { computeAutoMixPlan } from '../src/audio/processing/buses';
 import { applyTransparentLimiter, getMasterProfileForGenre } from '../src/audio/processing/master';
 import { analyzeAudioBuffer } from '../src/audio/processing/metering';
 import { buildSidechainGainCurve } from '../src/audio/processing/sidechain';
-import { renderTimelineOffline } from '../src/audio/render/offlineRenderer';
+import { renderTimelineOffline, resolveOfflinePartRole } from '../src/audio/render/offlineRenderer';
 import type { CompiledArrangementTimeline } from '../src/composer/arrangement/types';
 import { validateRenderedAudio } from '../src/audio/render/validate';
 import { encodeWavPcm } from '../src/audio/render/wavEncoder';
@@ -88,7 +88,13 @@ const sc = buildSidechainGainCurve(48000, 48000, [0.1], {
 assert.ok(sc[Math.round(0.105 * 48000)] < 0.52);
 assert.ok(sc[Math.round(0.4 * 48000)] > 0.99);
 
-// 6. Percussion instrument identity must change the rendered PCM.
+// 6. Logical part identity wins over a shared legacy playback channel.
+assert.equal(resolveOfflinePartRole({ partId: 'chords', channel: 'perc' }), 'chords');
+assert.equal(resolveOfflinePartRole({ partId: 'perc', channel: 'perc' }), 'perc');
+assert.equal(resolveOfflinePartRole({ partId: 'bass', channel: 'byte' }), 'bass');
+assert.equal(resolveOfflinePartRole({ partId: 'drums', channel: 'sub' }), 'kick');
+
+// 7. Percussion instrument identity must change the rendered PCM.
 const percussionTimeline: CompiledArrangementTimeline = {
   schemaVersion: 1,
   genreId: 'house',
@@ -125,7 +131,7 @@ assert.notDeepEqual(shakerRender.left, cowbellRender.left);
 assert.ok(shakerRender.metering.rmsDbfs > -55);
 assert.ok(cowbellRender.metering.rmsDbfs > -55);
 
-// 7. Offline rendering, metering, determinism, cancellation and WAV encoding.
+// 8. Offline rendering, metering, determinism, cancellation and WAV encoding.
 for (const genreId of BENCHMARKS) {
   const song = generateFullSong(genreId, 'P5-RENDER-' + genreId, { lengthMode: 'short' });
   const renderA = renderTimelineOffline(song.timeline, {
