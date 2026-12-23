@@ -33,6 +33,8 @@ export class SyntaxstepAudioEngine {
   private currentStep = 0;
   /** 16th steps since the song began, across pattern repeats */
   private songStep = 0;
+  /** Exclusive 16th-step boundary for a bounded seed preview; null means normal looping playback. */
+  private previewEndSongStep: number | null = null;
   private eventBridge: EngineEventBridge;
   private bassGlideState = new BassGlideState();
   private activeVisualStep = -1;
@@ -58,6 +60,7 @@ export class SyntaxstepAudioEngine {
   private onStepChange?: (step: number) => void;
   private onRecordingComplete?: (url: string, mimeType: string) => void;
   private onTuringMutate?: (channel: ChannelId, step: number) => void;
+  private onPreviewComplete?: () => void;
 
   constructor(initialPatch: StudioPatch) {
     this.patch = initialPatch;
@@ -92,13 +95,18 @@ export class SyntaxstepAudioEngine {
     onStepChange?: (step: number) => void;
     onRecordingComplete?: (url: string, mimeType: string) => void;
     onTuringMutate?: (channel: ChannelId, step: number) => void;
+    onPreviewComplete?: () => void;
   }): void {
     this.onStepChange = opts.onStepChange;
     this.onRecordingComplete = opts.onRecordingComplete;
     this.onTuringMutate = opts.onTuringMutate;
+    this.onPreviewComplete = opts.onPreviewComplete;
   }
   public getCurrentStep(): number {
     return this.activeVisualStep;
+  }
+  public getSongStep(): number {
+    return this.songStep;
   }
 
   /** Returns and clears all step events (with AudioContext timestamps) drained since the last call */
@@ -217,6 +225,7 @@ export class SyntaxstepAudioEngine {
   public start(resetToStart = false): void {
     const ctx = this.ensureContext();
     if (resetToStart) {
+      this.previewEndSongStep = null;
       this.eventBridge.invalidate();
       this.bassGlideState.reset();
       this.songStep = 0; this.currentStep = 0; this.activeVisualStep = 0;
@@ -241,11 +250,19 @@ export class SyntaxstepAudioEngine {
     this.timerId = window.setInterval(() => this.scheduler(), 25);
     this.dustTimerId = window.setInterval(() => this.scheduleDustGrain(), 125);
   }
+  /** Play a finite 4/4 preview. Eight bars equals 128 sixteenth-note steps. */
+  public startPreview(bars = 8): void {
+    const safeBars = Math.max(1, Math.min(128, Math.floor(bars)));
+    this.start(true);
+    this.previewEndSongStep = safeBars * 16;
+  }
   public pause(): void {
     const step = this.currentStep;
     const song = this.songStep;
     const bassFrequency = this.bassGlideState.getPreviousFrequency();
+    const previewEndSongStep = this.previewEndSongStep;
     this.stop();
+    this.previewEndSongStep = previewEndSongStep;
     this.bassGlideState.setPreviousFrequency(bassFrequency);
     this.songStep = song;
     this.currentStep = step;
@@ -256,6 +273,7 @@ export class SyntaxstepAudioEngine {
   public stop(): void {
     this.eventBridge.invalidate();
     this.bassGlideState.reset();
+    this.previewEndSongStep = null;
     this.isPlaying = false; this.songStep = 0; this.currentStep = 0;
     if (this.timerId !== null) { clearInterval(this.timerId); this.timerId = null; }
     if (this.dustTimerId !== null) { clearInterval(this.dustTimerId); this.dustTimerId = null; }
@@ -381,6 +399,12 @@ export class SyntaxstepAudioEngine {
     const secondsPer16th = 60.0 / Math.max(40, Math.min(240, this.patch.bpm)) / 4;
 
     while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+      if (this.previewEndSongStep !== null && this.songStep >= this.previewEndSongStep) {
+        const onPreviewComplete = this.onPreviewComplete;
+        this.stop();
+        onPreviewComplete?.();
+        return;
+      }
       const step = this.currentStep % stepCount;
       const swingOffset = step % 2 === 1 ? secondsPer16th * (this.patch.swing / 100) * 0.6 : 0;
       const playTime = this.nextNoteTime + swingOffset;
