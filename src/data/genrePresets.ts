@@ -95,7 +95,7 @@ export function generateGenrePatch(
     bpm,
     swing,
     stepCount,
-    masterVolume: 0.56,
+    masterVolume: 1,
     intervalRatios: [...profile.ratios],
     patterns,
     synth: {
