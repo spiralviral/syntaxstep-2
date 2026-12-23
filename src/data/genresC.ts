@@ -174,7 +174,7 @@ export const GENRES_C: GenreProfile[] = [
     },
     voice: {
       subHz: [58, 70], subDecay: [70, 150], subDrop: [22, 45], subDrive: [0.02, 0.12],
-      hatRate: 0.46, percHz: [1400, 4800], leadHz: [760, 2200], leadGlide: [0, 4],
+      hatRate: 0.46, percHz: [1400, 3800], leadHz: [760, 2200], leadGlide: [0, 4],
       leadCut: [6000, 12000], leadLevel: 0.16, arpHz: [880, 2400], arpRate: 4,
       arpCut: [6000, 12000], arpLevel: 0.12, sfxLevel: 0.06, grainLevel: 0.4, byteLevel: 0.3,
       droneLevel: 0.16, bitcrush: [12, 16], delayMix: 0.05, reverbMix: 0.15, mutation: 1, hatRatchetProb: 0.18,
