@@ -22,6 +22,7 @@ import {
   clonePatch,
 } from './data/presets';
 import { useTrackController } from './hooks/useTrackController';
+import { useGeneratedComposition } from './hooks/useGeneratedComposition';
 import { useStudioProjectIO } from './hooks/useStudioProjectIO';
 import { useStudioKeyboardShortcuts } from './hooks/useStudioKeyboardShortcuts';
 import { useOutputFolder } from './hooks/useOutputFolder';
@@ -66,7 +67,32 @@ export default function App() {
     setPatch((prev) => ({ ...prev, bpm: Math.max(40, Math.min(240, bpm)) }));
   }, []);
 
-  const track = useTrackController({ engineRef });
+  const lockBpm = useCallback(() => setBpmLocked(true), []);
+
+  const composition = useGeneratedComposition({ audioEngine: engineRef.current!, patch, bpmLocked });
+  const track = useTrackController({
+    engineRef,
+    compositionPlayerRef: composition.playerRef,
+    initialSourceMode: 'composition',
+  });
+
+  useEffect(() => {
+    const generated = composition.state.info;
+    if (composition.state.status !== 'ready' || !generated || bpmLocked) return;
+    if (patch.bpm !== generated.bpm) {
+      setPatch((previous) => ({ ...previous, bpm: generated.bpm }));
+    }
+  }, [composition.state.status, composition.state.info?.bpm, bpmLocked, patch.bpm, setPatch]);
+
+  useEffect(() => {
+    if (track.sourceMode === 'composition' && composition.state.status !== 'ready') {
+      track.stopPlayback();
+    }
+  }, [track.sourceMode, composition.state.status, track.stopPlayback]);
+
+  const visualAudioPlayer = track.sourceMode === 'composition'
+    ? composition.playerRef.current!
+    : track.trackPlayerRef.current!;
 
   const allPresets = useMemo(
     () => [...BUILTIN_PRESETS, ...customPresets],
@@ -244,7 +270,7 @@ export default function App() {
           })}
         </nav>
 
-                <ProjectToolbar
+        <ProjectToolbar
           folderName={outputFolder.folderName}
           supportsFolderPicker={outputFolder.supportsFolderPicker}
           onChooseFolder={outputFolder.chooseFolder}
@@ -256,8 +282,8 @@ export default function App() {
           <button
             type="button"
             onClick={track.playPlayback}
-            disabled={track.sourceMode === 'track' && !track.trackAnalysis}
-            title="Play or resume the selected audio source."
+            disabled={(track.sourceMode === 'track' && !track.trackAnalysis) || (track.sourceMode === 'composition' && composition.state.status !== 'ready')}
+            title={track.sourceMode === 'composition' ? 'Play or resume the complete generated arrangement.' : 'Play or resume the selected audio source.'}
             aria-label="Play audio"
             className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
           >
@@ -278,7 +304,7 @@ export default function App() {
           <button
             type="button"
             onClick={track.stopPlayback}
-            title="Stop all audio and return the uploaded track to its beginning."
+            title="Stop all audio and return the active playhead to the beginning."
             aria-label="Stop audio"
             className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer transition-colors"
           >
@@ -304,9 +330,9 @@ export default function App() {
             <div className="vintage-console__left min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto border-b lg:border-b-0 lg:border-r border-[#ffffff]">
               <CanvasStage
                 audioEngine={engineRef.current!}
-                trackPlayer={track.trackPlayerRef.current!}
+                trackPlayer={visualAudioPlayer}
                 sourceMode={track.sourceMode}
-                trackDurationSec={track.trackAnalysis?.durationSec}
+                trackDurationSec={track.sourceMode === 'composition' ? composition.state.info?.durationSec : track.trackAnalysis?.durationSec}
                 patch={patch}
                 currentStep={currentStep}
                 isPlaying={track.isPlaying || track.isTrackPlaying}
@@ -363,6 +389,10 @@ export default function App() {
                 onPatchChange={handlePatchChange}
                 onVisualChange={handleVisualChange}
                 isTrackPlaying={track.isTrackPlaying}
+                isCompositionPlaying={track.isCompositionPlaying}
+                compositionPositionSec={track.compositionPositionSec}
+                composition={composition.state}
+                onSeekComposition={track.handleSeekComposition}
                 isAnalyzing={track.isAnalyzing}
                 analysisProgress={track.analysisProgress}
                 analysisStage={track.analysisStage}
@@ -377,6 +407,7 @@ export default function App() {
                 onSeekTrack={track.handleSeekTrack}
                 onUpdateTrackSettings={track.handleUpdateTrackSettings}
                 onSyncPatchBpm={syncPatchBpm}
+                onLockBpm={lockBpm}
               />
               <StageSideRack
                 patch={patch}
@@ -410,9 +441,9 @@ export default function App() {
           <div className="pt-5 space-y-6">
             <CanvasStage
               audioEngine={engineRef.current!}
-              trackPlayer={track.trackPlayerRef.current!}
+              trackPlayer={visualAudioPlayer}
               sourceMode={track.sourceMode}
-              trackDurationSec={track.trackAnalysis?.durationSec}
+              trackDurationSec={track.sourceMode === 'composition' ? composition.state.info?.durationSec : track.trackAnalysis?.durationSec}
               patch={patch}
               currentStep={currentStep}
               isPlaying={track.isPlaying || track.isTrackPlaying}

@@ -99,7 +99,7 @@ function buildChordEventsFromVoicings(
 export function generatePitchedComposition(
   genreId: string,
   seed: string,
-  opts?: { totalBars?: 4 | 8; meter?: MeterSpec }
+  opts?: { totalBars?: 4 | 8; meter?: MeterSpec; bpm?: number }
 ): PitchedCompositionBundle {
   const totalBars: 4 | 8 = opts?.totalBars ?? 8;
   const meter: MeterSpec = opts?.meter ?? { beatsPerBar: 4, beatUnit: 4 };
@@ -107,7 +107,11 @@ export function generatePitchedComposition(
 
   const compProfile = getCompositionProfile(genreId);
   const harmProfile = getHarmonicProfile(genreId);
-  const ctx = createMusicalContext(compProfile, seed, { meter });
+  const ctx = createMusicalContext(compProfile, seed, {
+    meter,
+    bpmLocked: opts?.bpm !== undefined,
+    lockedBpm: opts?.bpm,
+  });
   const streams = createSeedStreams(seed);
 
   const groove = generateGrooveBlueprint(genreId, seed, { barsPerPhrase: totalBars, meter });

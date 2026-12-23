@@ -3,6 +3,7 @@ import {
   AudioTransportController,
   TransportEnginePort,
   TransportTrackPort,
+  TransportCompositionPort,
 } from '../src/audio/transportController';
 
 class FakeEngine implements TransportEnginePort {
@@ -210,6 +211,86 @@ function setup() {
   assert.equal(track.playing, false);
   assert.equal(engine.pauses, 1);
   assert.equal(track.pauses, 1);
+}
+
+
+class FakeComposition implements TransportCompositionPort {
+  loaded = true;
+  playing = false;
+  position = 0;
+  playCalls: Array<number | undefined> = [];
+  pauses = 0;
+  stops = 0;
+  ended?: () => void;
+
+  hasComposition() { return this.loaded; }
+  getIsPlaying() { return this.playing; }
+  getCurrentTime() { return this.position; }
+  play(fromSec?: number) {
+    if (fromSec !== undefined) this.position = fromSec;
+    this.playCalls.push(fromSec);
+    this.playing = true;
+  }
+  pause() { this.pauses += 1; this.playing = false; }
+  stop() { this.stops += 1; this.playing = false; this.position = 0; }
+  seek(positionSec: number) { this.position = positionSec; }
+  setOnEnded(callback?: () => void) { this.ended = callback; }
+}
+
+{
+  const engine = new FakeEngine();
+  const track = new FakeTrack();
+  const composition = new FakeComposition();
+  const transport = new AudioTransportController(engine, track, composition, 'composition');
+
+  transport.playPlayback();
+  assert.equal(composition.playing, true, 'Compose Play starts the full arrangement.');
+  assert.equal(engine.playing, false, 'The legacy synth stays inactive in Compose mode.');
+  assert.deepEqual(transport.getSnapshot(), {
+    sourceMode: 'composition', isPlaying: true, isTrackPlaying: false,
+  });
+
+  composition.position = 12.5;
+  transport.pausePlayback();
+  assert.equal(composition.playing, false);
+  assert.equal(composition.pauses, 1);
+
+  transport.playPlayback();
+  assert.deepEqual(composition.playCalls, [undefined, undefined]);
+  assert.equal(composition.position, 12.5, 'Compose resumes at the paused musical position.');
+
+  transport.seekComposition(31.25);
+  assert.equal(composition.position, 31.25, 'The studio waveform can seek the generated arrangement.');
+
+  transport.stopPlayback();
+  assert.equal(composition.playing, false);
+  assert.equal(composition.position, 0);
+  assert.equal(composition.stops, 1);
+  assert.equal(transport.getSnapshot().isPlaying, false);
+}
+
+{
+  const engine = new FakeEngine();
+  const track = new FakeTrack();
+  const composition = new FakeComposition();
+  const transport = new AudioTransportController(engine, track, composition, 'composition');
+  transport.startForExport();
+  assert.deepEqual(composition.playCalls, [0], 'Video export starts the composition from its beginning.');
+  assert.equal(composition.playing, true);
+  assert.equal(engine.playing, false);
+  assert.equal(track.playing, false);
+}
+
+{
+  const engine = new FakeEngine();
+  const track = new FakeTrack();
+  const composition = new FakeComposition();
+  const transport = new AudioTransportController(engine, track, composition, 'composition');
+  transport.playPlayback();
+  transport.setSourceMode('synth');
+  assert.equal(composition.playing, false, 'Switching source pauses the composition.');
+  assert.equal(engine.playing, true, 'Switching to Synth starts the legacy live engine.');
+  assert.equal(transport.getSnapshot().sourceMode, 'synth');
 }
 
 process.stdout.write('Transport controller transition tests passed.\\n');

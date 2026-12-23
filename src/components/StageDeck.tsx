@@ -270,7 +270,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
               label="BPM"
               onText="BPM LCK"
               offText="BPM FREE"
-              title={bpmLocked ? 'BPM frozen during seed shuffle' : 'Freeze BPM when shuffling seed'}
+              title={bpmLocked ? 'BPM stays fixed when changing seed' : 'Freeze BPM when shuffling seed; manually editing Tempo enables this automatically'}
               ariaLabel="Toggle BPM lock during seed shuffle"
             />
           </div>

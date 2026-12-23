@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SyntaxstepAudioEngine } from '../audio/engine';
-import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
+import type { ReactiveAudioPlayer } from '../audio/trackPlayer';
 import { useExportJob } from '../hooks/useExportJob';
 import { useCanvasStageLoop } from '../hooks/useCanvasStageLoop';
 import { renderStageSnapshot } from '../utils/stageSnapshot';
@@ -16,7 +16,7 @@ import { StageViewport } from './StageViewport';
 import { VintageIndicator, VintageMeter } from './vintage';
 interface CanvasStageProps {
   audioEngine: SyntaxstepAudioEngine;
-  trackPlayer?: SyntaxstepTrackPlayer;
+  trackPlayer?: ReactiveAudioPlayer;
   sourceMode?: AudioSourceMode;
   trackDurationSec?: number;
   patch: StudioPatch;

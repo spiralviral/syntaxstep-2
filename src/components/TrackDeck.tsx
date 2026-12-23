@@ -2,17 +2,13 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pause, Play, Square, Trash2, Upload, X } from 'lucide-react';
 import { buildEffectiveBeatGrid, getTempoAtTime, getTrackBeatPosition } from '../audio/beatTimeline';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import {
-  AudioSourceMode,
-  BeatsPerBar,
-  TrackAnalysis,
-  TrackReactiveSettings,
-  StudioPatch,
-} from '../types';
+import { AudioSourceMode, BeatsPerBar, TrackAnalysis, TrackReactiveSettings, StudioPatch } from '../types';
 import { formatDuration } from '../utils/exporter';
 import { TrackWaveform } from './TrackWaveform';
 import { TempoMapEditor } from './TempoMapEditor';
 import { VintageKnob, VintageToggle } from './VintageControls';
+import { CompositionDeck } from './CompositionDeck';
+import type { GeneratedCompositionState } from '../hooks/useGeneratedComposition';
 interface TrackDeckProps {
   sourceMode: AudioSourceMode;
   trackPlayer: SyntaxstepTrackPlayer;
@@ -24,6 +20,10 @@ interface TrackDeckProps {
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   isTrackPlaying: boolean;
+  isCompositionPlaying: boolean;
+  compositionPositionSec: number;
+  composition: GeneratedCompositionState;
+  onSeekComposition: (sec: number) => void;
   isAnalyzing: boolean;
   analysisProgress: number;
   analysisStage: string;
@@ -38,8 +38,10 @@ interface TrackDeckProps {
   onSeekTrack: (sec: number) => void;
   onUpdateTrackSettings: (next: Partial<TrackReactiveSettings>) => void;
   onSyncPatchBpm: (bpm: number) => void;
+  onLockBpm: () => void;
 }
 const SOURCE_MODES: { id: AudioSourceMode; label: string }[] = [
+  { id: 'composition', label: 'Compose' },
   { id: 'synth', label: 'Synth' },
   { id: 'track', label: 'Track' },
   { id: 'hybrid', label: 'Hybrid' },
@@ -55,6 +57,10 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   onPatchChange,
   onVisualChange,
   isTrackPlaying,
+  isCompositionPlaying,
+  compositionPositionSec,
+  composition,
+  onSeekComposition,
   isAnalyzing,
   analysisProgress,
   analysisStage,
@@ -69,6 +75,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   onSeekTrack,
   onUpdateTrackSettings,
   onSyncPatchBpm,
+  onLockBpm,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [draggingFile, setDraggingFile] = useState(false);
@@ -95,7 +102,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     : 0;
   const lastDynamicSyncRef = useRef<string | null>(null);
   React.useEffect(() => {
-    if (!analysis || !isTrackPlaying || sourceMode === 'synth' || trackSettings.tempoMode !== 'dynamic') {
+    if (!analysis || !isTrackPlaying || (sourceMode !== 'track' && sourceMode !== 'hybrid') || trackSettings.tempoMode !== 'dynamic') {
       lastDynamicSyncRef.current = null;
       return;
     }
@@ -146,10 +153,10 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
         </div>
       )}
       <div className="grid grid-cols-4 gap-1 border-t border-[#ffffff] pt-2">
-        <VintageKnob label="Master" helpText="Sets the overall output loudness." value={Math.round(patch.masterVolume * 100)} min={0} max={100} step={1} defaultValue={80} displayValue={Math.round(patch.masterVolume * 100) + '%'} size={36} variant="chrome" onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))} />
+        <VintageKnob label="Master" helpText="Sets the overall output loudness. 100% is unity gain; the shared limiter controls peaks." value={Math.round(patch.masterVolume * 100)} min={0} max={100} step={1} defaultValue={100} displayValue={Math.round(patch.masterVolume * 100) + '%'} size={36} variant="chrome" onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))} />
         <VintageKnob label="Density" helpText="Controls how busy or detailed the visual becomes. Higher means more visual elements." value={Math.round(patch.visual.complexity * 100)} min={0} max={100} step={1} defaultValue={65} displayValue={Math.round(patch.visual.complexity * 100) + '%'} size={36} variant="roland" onChange={(v) => onVisualChange({ complexity: v / 100 })} />
         <VintageKnob label="Zoom" helpText="Makes the visual elements appear larger or smaller." value={Math.round(patch.visual.vectorScale * 100)} min={45} max={140} step={1} defaultValue={85} displayValue={Math.round(patch.visual.vectorScale * 100) + '%'} size={36} variant="bakelite" onChange={(v) => onVisualChange({ vectorScale: v / 100 })} />
-        <VintageKnob label="Tempo" helpText="Sets the synthesizer beat speed. Dynamic track sync follows the uploaded song's tempo changes." value={patch.bpm} min={40} max={240} step={0.1} defaultValue={128} displayValue={formatBpm(patch.bpm)} size={36} variant="moog" lockedBadge={bpmLocked} onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))} />
+        <VintageKnob label="Tempo" helpText={sourceMode === 'composition' ? 'Sets the generated composition tempo. Editing it locks this BPM while changing the seed; unlock BPM to let a new seed choose its own tempo.' : 'Sets the synthesizer beat speed. Dynamic track sync follows the uploaded song tempo changes.'} value={patch.bpm} min={40} max={240} step={sourceMode === 'composition' ? 1 : 0.1} defaultValue={128} displayValue={formatBpm(patch.bpm)} size={36} variant="moog" lockedBadge={bpmLocked} onChange={(v) => { if (sourceMode === 'composition') onLockBpm(); onPatchChange((p) => ({ ...p, bpm: v })); }} />
       </div>
     </div>
   );
@@ -171,17 +178,19 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     >
       {/* Top row: Source Mode Switcher + Upload Trigger */}
       <div className="vintage-rack-section__header flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 min-w-0" title="Choose what drives the sound: Synth is generated sound, Track is only your uploaded song, and Hybrid plays both together.">
+        <div className="flex items-center gap-1 min-w-0" title="Choose the main audio source: Compose plays a complete generated song, Synth plays the live step engine, Track plays an uploaded file, and Hybrid layers the legacy synth with an uploaded file.">
           <span className="font-mono text-[8px] tracking-wider text-[#ff0000]">SOURCE</span>
           <div className="flex items-center border border-[#ffffff]" role="group" aria-label="Audio source">
             {SOURCE_MODES.map((mode) => {
               const selected = sourceMode === mode.id;
-              const disabled = mode.id !== 'synth' && !analysis;
-              const description = mode.id === 'synth'
-                ? 'Play the generated synthesizer only.'
-                : mode.id === 'track'
-                  ? 'Play your uploaded song only. Its beats and tempo drive the visual response.'
-                  : 'Play the uploaded song and synthesizer together. Track beats can drive the synth and visuals.';
+              const disabled = (mode.id === 'track' || mode.id === 'hybrid') && !analysis;
+              const description = mode.id === 'composition'
+                ? 'Play the complete seeded composition: groove, harmony, bass, melody, sections and transitions.'
+                : mode.id === 'synth'
+                  ? 'Play the editable legacy step sequencer and synthesizer.'
+                  : mode.id === 'track'
+                    ? 'Play your uploaded song only. Its beats and tempo drive the visual response.'
+                    : 'Play the uploaded song and legacy synthesizer together.';
               return (
                 <button key={mode.id} type="button" disabled={disabled} aria-pressed={selected}
                   title={description} onClick={() => onSourceModeChange(mode.id)}
@@ -229,6 +238,13 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           )}
         </div>
       </div>
+      {sourceMode === 'composition' && (
+        <CompositionDeck
+          status={composition.status} progress={composition.progress} stage={composition.stage}
+          error={composition.error} info={composition.info} isPlaying={isCompositionPlaying}
+          positionSec={compositionPositionSec} onSeek={onSeekComposition}
+        />
+      )}
       {/* Analysis progress bar */}
       {isAnalyzing && (
         <div className="relative overflow-hidden border border-[#ffffff] bg-[#000000] px-2.5 py-2 space-y-2">

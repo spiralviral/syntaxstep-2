@@ -204,7 +204,7 @@ export class SyntaxstepAudioEngine {
     const fx = this.patch.synth.fx;
     const g = this.graph;
 
-    g.masterGain.gain.setTargetAtTime(this.patch.masterVolume * 0.84, now, 0.02);
+    g.masterGain.gain.setTargetAtTime(this.patch.masterVolume, now, 0.02);
     if (Math.round(fx.bitcrushBits) !== Math.round(this.lastBitcrush)) {
       g.crushNode.curve = makeBitcrushCurve(fx.bitcrushBits);
       this.lastBitcrush = fx.bitcrushBits;

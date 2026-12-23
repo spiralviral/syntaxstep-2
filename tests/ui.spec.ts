@@ -163,3 +163,49 @@ test('StageExportBar exposes Manual duration and export configuration', async ({
   await fourK.click();
   await expect(fourK).toHaveAttribute('aria-pressed', 'true');
 });
+
+
+test('regular studio defaults to the full composition engine and shares the main transport', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const composeSource = page.getByRole('button', { name: 'Compose', exact: true });
+  const composition = page.getByRole('region', { name: 'Generated composition' });
+  await expect(composeSource).toHaveAttribute('aria-pressed', 'true');
+  await expect(composition).toContainText('READY', { timeout: 30_000 });
+  await expect(composition.getByRole('slider', { name: 'Composition playhead' })).toBeEnabled();
+
+  // Default composition output uses the full master level, once through the shared output stage.
+  const master = page.getByRole('slider', { name: 'Master' });
+  await expect(master).toHaveAttribute('aria-valuenow', '100');
+
+  // Editing Tempo locks the selected BPM and re-renders the full arrangement at that tempo.
+  const tempoKnob = page.locator('.vintage-knob-wrap').filter({ hasText: 'Tempo' });
+  await tempoKnob.locator('button.vintage-knob__value').click();
+  const tempoInput = page.getByRole('textbox', { name: 'Tempo value' });
+  await tempoInput.fill('140');
+  await tempoInput.press('Enter');
+  const tempo = page.getByRole('slider', { name: 'Tempo' });
+  await expect(tempo).toHaveAttribute('aria-valuenow', '140');
+  await expect(composition).toContainText('140 BPM', { timeout: 30_000 });
+
+  const play = page.getByRole('button', { name: 'Play audio' });
+  const pause = page.getByRole('button', { name: 'Pause audio' });
+  await expect(play).toBeEnabled();
+  await play.click();
+  await expect(pause).toBeEnabled();
+  await expect(composition).toContainText('PLAYING');
+  await pause.click();
+  await expect(pause).toBeDisabled();
+  await expect(composition).toContainText('READY');
+
+  // The previous editable live sequencer remains available as a separate source.
+  const synthSource = page.getByRole('button', { name: 'Synth', exact: true });
+  await synthSource.click();
+  await expect(synthSource).toHaveAttribute('aria-pressed', 'true');
+  await expect(composeSource).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});

@@ -31,6 +31,8 @@ export interface ArrangementGenerationOptions {
   playbackMode?: ArrangementPlaybackMode;
   meter?: MeterSpec;
   motifId?: string;
+  /** Optional fixed BPM; omitted preserves deterministic genre-specific seed tempo. */
+  bpm?: number;
 }
 
 export interface FullSongBundle {
@@ -82,7 +84,7 @@ export function generateFullSong(
   opts?: ArrangementGenerationOptions
 ): FullSongBundle {
   const meter: MeterSpec = opts?.meter ?? { beatsPerBar: 4, beatUnit: 4 };
-  const composition = generatePitchedComposition(genreId, seed, { totalBars: 8, meter });
+  const composition = generatePitchedComposition(genreId, seed, { totalBars: 8, meter, bpm: opts?.bpm });
   const arrangement = generateArrangementPlan(genreId, seed, {
     ...opts,
     meter,
