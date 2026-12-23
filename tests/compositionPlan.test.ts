@@ -82,6 +82,12 @@ assert.throws(
 
 const shortCycleSource = clonePatch(GENRE_PRESETS[0]);
 shortCycleSource.stepCount = 16;
+if (shortCycleSource.harmony) {
+  shortCycleSource.harmony = {
+    ...shortCycleSource.harmony,
+    progression: shortCycleSource.harmony.progression.slice(0, 1),
+  };
+}
 shortCycleSource.patterns.sub[31] = {
   ...shortCycleSource.patterns.sub[31],
   active: true,
