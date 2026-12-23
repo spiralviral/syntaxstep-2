@@ -82,6 +82,12 @@ export default function App() {
     }
   }, [composition.state.status, composition.state.info?.bpm, bpmLocked, patch.bpm, setPatch]);
 
+  useEffect(() => {
+    if (track.sourceMode === 'composition' && composition.state.status !== 'ready') {
+      track.stopPlayback();
+    }
+  }, [track.sourceMode, composition.state.status, track.stopPlayback]);
+
   const visualAudioPlayer = track.sourceMode === 'composition'
     ? composition.playerRef.current!
     : track.trackPlayerRef.current!;
