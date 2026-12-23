@@ -14,6 +14,11 @@ const LEGACY_BUILTIN_MASTER_DEFAULTS: Record<string, number> = {
   'raster-scan': 0.56,
   'bytebeat-reel': 0.56,
   'sc-1-5i2': 0.6,
+  ...Object.fromEntries(
+    BUILTIN_PRESETS
+      .filter((preset) => Boolean(preset.genre))
+      .map((preset) => [preset.id, 0.56])
+  ),
 };
 
 export function loadCustomPresets(): StudioPatch[] {
