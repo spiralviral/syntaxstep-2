@@ -14,6 +14,8 @@ export interface ExtendedVoiceContext {
   modY: number;
   lastLeadFreq: number;
   setLastLeadFreq: (freq: number) => void;
+  getPreviousBassFrequency: () => number;
+  setPreviousBassFrequency: (freq: number) => void;
   arpStepCounter: number;
   nextArpStep: () => number;
   onPulse: (channel: ChannelId, time: number, amount: number, ratio?: number) => void;

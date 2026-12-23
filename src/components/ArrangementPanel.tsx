@@ -27,6 +27,11 @@ export const ArrangementPanel: React.FC<{ patch: StudioPatch; onPatchChange: (fn
   const section = sections[Math.min(picked, sections.length - 1)];
   const edit = (change: Partial<Section>) => set(sections.map((s) => (s === section ? { ...s, ...change } : s)));
   const fx = getFx(patch, channel);
+  const hasNamedInstrument = ['perc', 'lead', 'arp', 'grain'].includes(channel) &&
+    Boolean(patch.synth[channel].instrument);
+  const visibleSliders = SLIDERS.filter(([key]) =>
+    hasNamedInstrument || !(['tune', 'attack', 'decay'] as string[]).includes(key)
+  );
 
   return (
     <div className="space-y-3 border-t border-[#ffffff] pt-3 text-[#ffffff]">
@@ -82,8 +87,13 @@ export const ArrangementPanel: React.FC<{ patch: StudioPatch; onPatchChange: (fn
         </select>
         <button type="button" className={button} onClick={() => onPatchChange((p) => ({ ...p, channelFx: { ...p.channelFx, [channel]: undefined } }))}>Reset</button>
       </div>
+      {!hasNamedInstrument && (
+        <p className="text-[11px] text-white/65">
+          Tune, Attack and Decay are available when this lane uses a named instrument.
+        </p>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        {SLIDERS.map(([key, label, min, max, step]) => (
+        {visibleSliders.map(([key, label, min, max, step]) => (
           <label key={key} className="text-xs">
             {label}: {Math.round(fx[key] * 100) / 100}
             <input type="range" className="w-full accent-[#ff0000]" min={min} max={max} step={step} value={fx[key]}

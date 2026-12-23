@@ -1,5 +1,6 @@
 import type { ChannelId, StudioPatch } from '../types';
 import { VISUAL_STYLES } from '../visuals/catalog';
+import { INSTRUMENTS } from '../audio/instruments';
 
 const CORE_CHANNELS: ChannelId[] = ['sub', 'click', 'tone', 'noise', 'grain', 'byte'];
 const EXTENDED_CHANNELS: ChannelId[] = ['perc', 'lead', 'arp', 'sfx'];
@@ -10,6 +11,15 @@ const ARP_WAVES = new Set(['sawtooth', 'square', 'triangle']);
 const ARP_DIRS = new Set(['up', 'down', 'updown', 'random']);
 const SFX_MODES = new Set(['laser', 'riser', 'down', 'siren', 'subdrop']);
 const VISUAL_MODE_IDS = new Set(VISUAL_STYLES.map((style) => style.id));
+const CHANNEL_IDS = new Set<ChannelId>([
+  'sub', 'click', 'tone', 'noise', 'grain', 'byte', 'perc', 'lead', 'arp', 'sfx',
+]);
+const BASS_TYPES = new Set(['sub', '808', 'reese', 'acid', 'roll', 'wobble', 'organ']);
+const CHANNEL_FX_LIMITS: Record<string, [number, number]> = {
+  tune: [-24, 24], attack: [0.2, 20], decay: [0.2, 4],
+  cutoff: [150, 18000], resonance: [0.1, 18], drive: [0, 1],
+  chorus: [0, 1], delay: [0, 0.8], reverb: [0, 1], pan: [-1, 1],
+};
 
 type DataRecord = Record<string, unknown>;
 
@@ -83,6 +93,22 @@ const NUMERIC_LIMITS: Record<ChannelId, Record<string, [number, number]>> = {
 function validateChannelVoice(channel: ChannelId, synth: DataRecord, path: string): void {
   const voice = record(synth[channel], `${path}.synth.${channel}`);
   validateVoiceBase(voice, `${path}.synth.${channel}`);
+  if (voice.instrument !== undefined && voice.instrument !== '') {
+    if (!['perc', 'lead', 'arp', 'grain'].includes(channel) ||
+      typeof voice.instrument !== 'string' || !Object.hasOwn(INSTRUMENTS, voice.instrument)) {
+      throw new Error(`${path}.synth.${channel}.instrument is not a supported instrument for this lane.`);
+    }
+  }
+  if (channel === 'byte' && voice.bass !== undefined) {
+    const bass = record(voice.bass, `${path}.synth.byte.bass`);
+    if (typeof bass.type !== 'string' || !BASS_TYPES.has(bass.type)) {
+      throw new Error(`${path}.synth.byte.bass.type is not supported.`);
+    }
+    number(bass.rootHz, `${path}.synth.byte.bass.rootHz`, 20, 200);
+    number(bass.gate, `${path}.synth.byte.bass.gate`, 0.25, 32);
+    bool(bass.slide, `${path}.synth.byte.bass.slide`);
+    number(bass.cutoff, `${path}.synth.byte.bass.cutoff`, 80, 8000);
+  }
   for (const [field, bounds] of Object.entries(NUMERIC_LIMITS[channel])) {
     number(voice[field], `${path}.synth.${channel}.${field}`, bounds[0], bounds[1]);
   }
@@ -108,6 +134,51 @@ function validateChannelVoice(channel: ChannelId, synth: DataRecord, path: strin
   }
   if (channel === 'sfx' && !SFX_MODES.has(String(voice.mode))) {
     throw new Error(`${path}.synth.sfx.mode is not supported.`);
+  }
+}
+
+function validateArrangement(value: unknown, path: string): void {
+  if (!Array.isArray(value) || value.length > 32) {
+    throw new Error(`${path} must be an array containing at most 32 sections.`);
+  }
+  let totalBars = 0;
+  value.forEach((entry, index) => {
+    const sectionPath = `${path}[${index}]`;
+    const section = record(entry, sectionPath);
+    text(section.name, `${sectionPath}.name`);
+    if ((section.name as string).length > 40) {
+      throw new Error(`${sectionPath}.name must be 40 characters or fewer.`);
+    }
+    integer(section.bars, `${sectionPath}.bars`, 1, 32);
+    totalBars += Number(section.bars);
+    if (!Array.isArray(section.off) || section.off.length > CHANNEL_IDS.size) {
+      throw new Error(`${sectionPath}.off must be an array of valid channel IDs.`);
+    }
+    const seen = new Set<string>();
+    section.off.forEach((channel) => {
+      if (typeof channel !== 'string' || !CHANNEL_IDS.has(channel as ChannelId)) {
+        throw new Error(`${sectionPath}.off contains an unsupported channel.`);
+      }
+      if (seen.has(channel)) throw new Error(`${sectionPath}.off contains a duplicate channel.`);
+      seen.add(channel);
+    });
+  });
+  if (totalBars > 128) throw new Error(`${path} cannot exceed 128 total bars.`);
+}
+
+function validateChannelFx(value: unknown, path: string): void {
+  const channels = record(value, path);
+  for (const [channel, settings] of Object.entries(channels)) {
+    if (!CHANNEL_IDS.has(channel as ChannelId)) {
+      throw new Error(`${path} contains an unsupported channel: ${channel}.`);
+    }
+    if (settings === undefined) continue;
+    const fx = record(settings, `${path}.${channel}`);
+    for (const [key, amount] of Object.entries(fx)) {
+      const bounds = CHANNEL_FX_LIMITS[key];
+      if (!bounds) throw new Error(`${path}.${channel} contains an unsupported effect: ${key}.`);
+      number(amount, `${path}.${channel}.${key}`, bounds[0], bounds[1]);
+    }
   }
 }
 
@@ -181,6 +252,9 @@ export function validateStudioPatch(value: unknown, path = 'patch'): asserts val
   if (![30, 90, 110, 184].includes(visual.automataRule as number)) {
     throw new Error(`${path}.visual.automataRule is not supported.`);
   }
+
+  if (patch.arrangement !== undefined) validateArrangement(patch.arrangement, `${path}.arrangement`);
+  if (patch.channelFx !== undefined) validateChannelFx(patch.channelFx, `${path}.channelFx`);
 
   const exportConfig = record(patch.exportConfig, `${path}.exportConfig`);
   if (!['1080p', '2k', '4k'].includes(String(exportConfig.resolution))) {

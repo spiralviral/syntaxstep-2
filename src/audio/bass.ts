@@ -12,16 +12,15 @@ export interface BassSpec {
   cutoff: number;
 }
 
-let previous = 0;
-
 export function triggerBass(vc: ExtendedVoiceContext, spec: BassSpec, time: number, velocity: number, ratioIndex: number): void {
   const { ctx, dest, patch } = vc;
   const step = 15 / Math.max(40, Math.min(240, patch.bpm));
   const dur = step * spec.gate;
   const ratios = patch.intervalRatios;
   const freq = spec.rootHz * (ratios[ratioIndex % ratios.length] || 1);
+  const previous = vc.getPreviousBassFrequency();
   const from = spec.slide && previous ? previous : freq;
-  previous = freq;
+  vc.setPreviousBassFrequency(freq);
 
   const amp = ctx.createGain();
   const peak = velocity * patch.synth.byte.level * (spec.type === 'reese' || spec.type === 'acid' || spec.type === 'roll' ? 0.34 : 0.62);

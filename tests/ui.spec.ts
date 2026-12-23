@@ -22,7 +22,7 @@ for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto('/');
 
-    const navLabel = vp.width < 768 ? 'Studio views mobile' : 'Studio views';
+    const navLabel = 'Studio views';
     await expect(page.getByText('SYNTAXSTEP', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play Audio' })).toBeVisible();
     await expect(page.locator('canvas').first()).toBeVisible();
@@ -40,13 +40,8 @@ for (const vp of VIEWPORTS) {
 
     await checkNoHorizontalOverflow('Stage');
 
-    if (vp.mobile) {
-      // Mobile shows dedicated 2-row nav and quick link to Sequencer instead of tiny 32-step cells
-      await expect(page.getByRole('button', { name: /Edit \d+-step patterns in Full Sequencer/i })).toBeVisible();
-    }
-
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Sequencer' }).click();
-    await expect(page.getByRole('heading', { name: '6-Channel Algorithmic Matrix' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '10-Channel Drum Kit & Synth Matrix' })).toBeVisible();
     await checkNoHorizontalOverflow('Sequencer');
 
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Synthesis' }).click();
@@ -61,9 +56,15 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-test('accessibility, shortcut guard, step hit targets, and preset thumbnails', async ({ page }) => {
+test('accessibility, shortcut guard, step hit targets, and composition loading', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+
+  // The compact stage matrix is collapsed by default; expand it before testing its cells.
+  const matrixToggle = page.getByRole('button', { name: /Live 10-Channel Matrix/i });
+  await expect(matrixToggle).toHaveAttribute('aria-expanded', 'false');
+  await matrixToggle.click();
+  await expect(matrixToggle).toHaveAttribute('aria-expanded', 'true');
 
   // Stage matrix step cells should be ≥24px high and expose aria-pressed
   const firstStep = page.getByRole('button', { name: /step 1$/i }).first();
@@ -83,18 +84,16 @@ test('accessibility, shortcut guard, step hit targets, and preset thumbnails', a
   await expect(compBtn).toHaveAttribute('aria-pressed', 'true');
   await expect(barBtn).toHaveAttribute('aria-pressed', 'false');
 
-  // Composition Studies should lazily render real preset thumbnails
-  const firstPresetImg = page.locator('aside img').first();
-  await expect(firstPresetImg).toBeVisible({ timeout: 10_000 });
-  const dims = await firstPresetImg.evaluate((img: HTMLImageElement) => ({
-    complete: img.complete,
-    naturalWidth: img.naturalWidth,
-  }));
-  expect(dims.complete).toBe(true);
-  expect(dims.naturalWidth).toBeGreaterThan(0);
+  // Composition Studies uses expandable preset rows; loading one marks it active.
+  const studiesHeading = page.getByRole('heading', { name: 'Composition Studies' });
+  await expect(studiesHeading).toBeVisible();
+  const firstPresetRow = page.locator('.vintage-study-row').first();
+  await expect(firstPresetRow).toBeVisible();
+  await firstPresetRow.getByRole('button').first().click();
+  await expect(firstPresetRow).toHaveClass(/is-active/);
 });
 
-test('Style Browser modal focus trap, return focus, lazy thumbnails, and quick comparison', async ({ page }) => {
+test('Style Browser modal focus trap, return focus, live canvas previews, and favourites', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
@@ -118,20 +117,25 @@ test('Style Browser modal focus trap, return focus, lazy thumbnails, and quick c
   await searchInput.fill('contour');
   await expect(dialog).toBeVisible();
 
-  // Lazy thumbnails load real engine PNGs
-  const cardImg = dialog.locator('img').first();
-  await expect(cardImg).toBeVisible({ timeout: 12_000 });
-  const imgInfo = await cardImg.evaluate((img: HTMLImageElement) => ({
-    naturalWidth: img.naturalWidth,
-    naturalHeight: img.naturalHeight,
-  }));
-  expect(imgInfo.naturalWidth).toBeGreaterThan(0);
-  expect(imgInfo.naturalHeight).toBeGreaterThan(0);
+  // Style cards use live canvas previews, not image thumbnails.
+  const cardPreview = dialog.locator('canvas').first();
+  await expect(cardPreview).toBeVisible({ timeout: 12_000 });
+  const previewSize = await cardPreview.boundingBox();
+  expect(previewSize?.width ?? 0).toBeGreaterThan(0);
+  expect(previewSize?.height ?? 0).toBeGreaterThan(0);
 
-  // Quick side-by-side comparison slot
-  await dialog.getByRole('button', { name: 'Pin Compare' }).click();
-  await expect(dialog.getByRole('button', { name: 'Use Pinned' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Clear' })).toBeVisible();
+  // Favourite state is an actual persisted interaction on each style card.
+  const firstCard = dialog.locator('div.relative.grid').first();
+  const favourite = firstCard.getByRole('button', { name: /^Favourite /i });
+  const initialFavouriteState = await favourite.getAttribute('aria-pressed');
+  expect(['true', 'false']).toContain(initialFavouriteState);
+  await favourite.click();
+  await expect(favourite).toHaveAttribute(
+    'aria-pressed',
+    initialFavouriteState === 'true' ? 'false' : 'true'
+  );
+  await favourite.click();
+  await expect(favourite).toHaveAttribute('aria-pressed', initialFavouriteState ?? 'false');
 
   // Escape closes modal and restores focus to the opener button
   await page.keyboard.press('Escape');
@@ -139,27 +143,23 @@ test('Style Browser modal focus trap, return focus, lazy thumbnails, and quick c
   await expect(trigger).toBeFocused();
 });
 
-test('StageExportBar collapsible drawer and clear Manual label', async ({ page }) => {
+test('StageExportBar exposes Manual duration and export configuration', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const toggle = page.getByRole('button', { name: /Export ·/i });
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#stage-export-drawer')).toBeHidden();
+  const panel = page.locator('.vintage-export-panel');
+  await expect(panel).toBeVisible();
 
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  const drawer = page.locator('#stage-export-drawer');
-  await expect(drawer).toBeVisible();
-
-  // Human-readable duration label replaces cryptic 'Man'
-  const manualBtn = drawer.getByRole('button', { name: 'Manual', exact: true });
+  // Human-readable duration label remains visible in the direct export controls.
+  const manualBtn = panel.getByRole('button', { name: 'Manual', exact: true });
   await expect(manualBtn).toBeVisible();
-  await expect(drawer.getByRole('button', { name: 'Man', exact: true })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Man', exact: true })).toHaveCount(0);
 
-  // Switching resolution updates aria-pressed
-  const fourK = drawer.getByRole('button', { name: '4K', exact: true });
+  const exportBtn = panel.getByRole('button', { name: /Export 60fps/i });
+  await expect(exportBtn).toBeVisible();
+
+  // Switching resolution updates the selected state without starting an export.
+  const fourK = panel.getByRole('button', { name: '4K', exact: true });
   await fourK.click();
   await expect(fourK).toHaveAttribute('aria-pressed', 'true');
-  await expect(toggle).toContainText('4K');
 });
