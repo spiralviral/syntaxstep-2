@@ -21,15 +21,15 @@ for (const spec of seeds) {
 
   const barSec = (60 / song.timeline.bpm) * song.timeline.meter.beatsPerBar;
   const rendered = renderTimelineOffline(song.timeline, {
-    sampleRate: 24000,
-    maxDurationSec: barSec * 4,
-    tailSec: 0.6,
+    sampleRate: corpus.conditions.sampleRate,
+    maxDurationSec: barSec * corpus.conditions.excerptBars,
+    tailSec: 1.0,
     seed: spec.seed,
   });
   audioReports.push({
     genreId: spec.genreId,
     seed: spec.seed,
-    report: evaluateAudioQuality(rendered.left, rendered.right, rendered.sampleRate),
+    report: evaluateAudioQuality(rendered.left, rendered.right, rendered.sampleRate, {\n      maxTruePeakDbtp: corpus.conditions.truePeakCeilingDbtp,\n    }),
   });
 }
 
