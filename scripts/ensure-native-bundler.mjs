@@ -36,6 +36,7 @@ const result = spawnSync(
     'install',
     '--no-save',
     '--package-lock=false',
+    '--include=optional',
     '--ignore-scripts',
     '--no-audit',
     '--no-fund',
