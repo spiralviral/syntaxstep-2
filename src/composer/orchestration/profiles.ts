@@ -1,4 +1,4 @@
-import { getCompositionProfile } from '../profiles';
+import { buildIdentitySoundProfile, getGenreIdentitySpec } from '../genreIdentities';
 
 export interface GenreSoundProfile {
   genreId: string;
@@ -120,18 +120,7 @@ export const BENCHMARK_SOUND_PROFILES: Record<string, GenreSoundProfile> = {
 export function getGenreSoundProfile(genreId: string): GenreSoundProfile {
   const direct = BENCHMARK_SOUND_PROFILES[genreId];
   if (direct) return direct;
-
-  const comp = getCompositionProfile(genreId);
-  const base =
-    comp.rhythm.backbeat === 'four-on-floor'
-      ? comp.bpmRange[0] >= 136
-        ? BENCHMARK_SOUND_PROFILES.psytrance
-        : BENCHMARK_SOUND_PROFILES.house
-      : comp.rhythm.backbeat === 'broken' || comp.bpmRange[0] >= 155
-      ? BENCHMARK_SOUND_PROFILES.dnb
-      : comp.rhythm.backbeat === 'syncopated'
-      ? BENCHMARK_SOUND_PROFILES.ukg
-      : BENCHMARK_SOUND_PROFILES['hip-hop'];
-
-  return { ...base, genreId, label: comp.label };
+  const identity = getGenreIdentitySpec(genreId);
+  if (!identity) throw new Error(`No explicit sound identity is registered for genre "${genreId}".`);
+  return buildIdentitySoundProfile(identity);
 }
