@@ -42,7 +42,7 @@ export function generateBarGhosts(
   if (
     chosen.size === 0 &&
     candidates.length > 0 &&
-    (grammar.hatStyle === 'rolling-dnb' || grammar.hatStyle === 'shuffled-16')
+    (['rolling-dnb','shuffled-16','footwork-grid','breakcore-chopped','industrial-stutter'].includes(grammar.hatStyle))
   ) {
     const preferred = candidates.filter((s) => snareSteps.has(s - 1) || snareSteps.has(s + 1));
     chosen.add(rng.pick(preferred.length > 0 ? preferred : candidates));
