@@ -94,7 +94,11 @@ export function applyGrooveGrammar(
 
   const kick = copyLane(patterns.sub);
   const kickRng = streams.groove.sub.fork('phrase-variation-v1');
+  // Footwork can start from an intentionally dense base pattern; keep its
+  // two-bar kick lane inside the same 12-hit ceiling used by the seed audit.
+  const kickEventLimit = profile.id === 'juke' ? 12 : Number.POSITIVE_INFINITY;
   for (const step of [6, 14, 22, 30]) {
+    if (kick.filter((cell) => cell.active).length >= kickEventLimit) break;
     addGhost(kick, step, kickRng, rule.syncopatedKickChance, [0.48, 0.72]);
   }
   patterns.sub = kick;
