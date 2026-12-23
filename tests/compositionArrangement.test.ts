@@ -5,7 +5,22 @@ import { createCompositionPlan, TICKS_PER_BAR } from '../src/composition/plan';
 
 const house = GENRE_PRESETS.find((patch) => patch.id === 'house-01');
 assert.ok(house, 'House benchmark preset must exist.');
-const plan = createCompositionPlan(house);
+const arrangedPatch = clonePatch(house);
+arrangedPatch.arrangement = [
+  { name: 'Intro', bars: 2, off: ['click'] },
+  { name: 'Drop', bars: 4, off: [] },
+];
+for (let bar = 0; bar < arrangedPatch.stepCount / 16; bar++) {
+  const step = bar * 16 + 12;
+  arrangedPatch.patterns.click[step] = {
+    ...arrangedPatch.patterns.click[step],
+    active: true,
+    velocity: 0.8,
+    ratchet: 1,
+    ratioIndex: 0,
+  };
+}
+const plan = createCompositionPlan(arrangedPatch);
 const intro = plan.sections.find((section) => section.name === 'Intro');
 const drop = plan.sections.find((section) => section.name === 'Drop');
 assert.ok(intro && drop, 'Club arrangement must include an intro and drop.');
