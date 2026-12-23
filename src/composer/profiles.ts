@@ -1,6 +1,6 @@
 import { GENRE_PROFILES } from '../data/genrePresets';
-import type { GenreProfile } from '../data/genreTypes';
-import type { CompositionProfile, ScaleId } from './types';
+import type { CompositionProfile } from './types';
+import { buildIdentityCompositionProfile, getGenreIdentitySpec } from './genreIdentities';
 
 /**
  * Hand-specified musical grammars for the five Phase 2 benchmark genres:
@@ -258,90 +258,13 @@ export const BENCHMARK_PROFILES: Record<string, CompositionProfile> = {
   },
 };
 
-function inferScaleFromLegacy(ratios: number[]): ScaleId {
-  if (ratios.some((r) => Math.abs(r - 1.059) < 0.015)) return 'phrygian';
-  if (ratios.some((r) => Math.abs(r - 1.682) < 0.015)) return 'dorian';
-  if (ratios.some((r) => Math.abs(r - 1.26) < 0.015)) return 'major';
-  return 'minor';
-}
-
-function deriveFromLegacy(profile: GenreProfile): CompositionProfile {
-  const modal = inferScaleFromLegacy(profile.ratios);
-  const isFourOnFloor = profile.skeleton.kick.length === 4 && profile.skeleton.kick[0] === 0 && profile.skeleton.kick[1] === 4;
-  return {
-    genreId: profile.id,
-    label: profile.label,
-    family: profile.family,
-    bpmRange: [...profile.bpmRange],
-    swingRange: [...profile.swingRange],
-    defaultKit: profile.kits[0] ?? '909',
-    preferredKits: [...profile.kits],
-    preferredScales: [modal, 'minor'],
-    rhythm: {
-      backbeat: isFourOnFloor ? 'four-on-floor' : profile.bpmRange[0] >= 155 ? 'broken' : 'two-and-four',
-      syncopation: isFourOnFloor ? 0.35 : 0.6,
-      subdivision: profile.bpmRange[0] >= 155 ? 32 : 16,
-      hatFeel: profile.swingRange[1] >= 25 ? 'swung' : profile.bpmRange[0] >= 140 ? 'rolling' : 'straight',
-      ghostNoteDensity: profile.voice.hatRatchetProb,
-    },
-    bass: {
-      style: isFourOnFloor ? 'sub' : '808',
-      rootEmphasis: 0.72,
-      passingNotes: 0.25,
-      syncopation: 0.45,
-      register: [31, 52],
-    },
-    harmony: {
-      chordsPerBar: 0.5,
-      movement: isFourOnFloor ? 'modal-loop' : 'two-chord-vamp',
-      modalCharacter: modal,
-      extensions: ['min7', 'sus2'],
-      voiceLead: true,
-    },
-    melody: {
-      motifBars: 2,
-      contour: 'arch',
-      repetition: 0.65,
-      register: [58, 84],
-      density: 0.35,
-    },
-    arrangement: {
-      sectionLengths: { Intro: 4, Build: 4, Drop: 8, Break: 4, 'Drop 2': 8, Outro: 4 },
-      energyCurve: [0.3, 0.65, 1.0, 0.45, 1.0, 0.3],
-      preferredTransitions: ['fill', 'riser', 'filter-sweep', 'cut'],
-    },
-    orchestration: {
-      essentialRoles: ['drums', 'bass'],
-      optionalRoles: ['chords', 'lead', 'arp', 'perc', 'texture', 'fx'],
-      maxSimultaneousParts: 6,
-    },
-    production: {
-      space: Math.min(1, profile.voice.delayMix + profile.voice.reverbMix),
-      dynamics: 0.7,
-      drive: profile.voice.subDrive[1],
-      stereoWidth: 0.7,
-    },
-  };
-}
-
-const DERIVED_CACHE = new Map<string, CompositionProfile>();
-
-/**
- * Returns the musical grammar profile for any of the 28 genres.
- * Benchmark genres use hand-authored grammars; remaining genres derive cleanly
- * from their existing `GenreProfile` metadata until upgraded in later phases.
- */
+/** Returns a genre-specific musical grammar. Unknown IDs are rejected rather than silently mapped to Hip-Hop. */
 export function getCompositionProfile(genreId: string): CompositionProfile {
   const benchmark = BENCHMARK_PROFILES[genreId];
   if (benchmark) return benchmark;
-
-  const cached = DERIVED_CACHE.get(genreId);
-  if (cached) return cached;
-
-  const legacy = GENRE_PROFILES.find((g) => g.id === genreId);
-  const resolved = legacy ? deriveFromLegacy(legacy) : BENCHMARK_PROFILES['hip-hop'];
-  DERIVED_CACHE.set(genreId, resolved);
-  return resolved;
+  const identity = getGenreIdentitySpec(genreId);
+  if (!identity) throw new Error(`No explicit composition identity is registered for genre "${genreId}".`);
+  return buildIdentityCompositionProfile(identity);
 }
 
 export function listCompositionGenreIds(): string[] {
