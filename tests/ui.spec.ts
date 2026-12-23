@@ -94,7 +94,7 @@ test('accessibility, shortcut guard, step hit targets, and preset thumbnails', a
   expect(dims.naturalWidth).toBeGreaterThan(0);
 });
 
-test('Style Browser modal focus trap, return focus, lazy thumbnails, and quick comparison', async ({ page }) => {
+test('Style Browser modal focus trap, return focus, lazy thumbnails, and favourites', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
@@ -128,10 +128,12 @@ test('Style Browser modal focus trap, return focus, lazy thumbnails, and quick c
   expect(imgInfo.naturalWidth).toBeGreaterThan(0);
   expect(imgInfo.naturalHeight).toBeGreaterThan(0);
 
-  // Quick side-by-side comparison slot
-  await dialog.getByRole('button', { name: 'Pin Compare' }).click();
-  await expect(dialog.getByRole('button', { name: 'Use Pinned' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Clear' })).toBeVisible();
+  // Favourite state is an actual persisted interaction on each style card.
+  const firstCard = dialog.locator('div.relative.grid').first();
+  const favourite = firstCard.getByRole('button', { name: /^Favourite /i });
+  await expect(favourite).toHaveAttribute('aria-pressed', 'false');
+  await favourite.click();
+  await expect(favourite).toHaveAttribute('aria-pressed', 'true');
 
   // Escape closes modal and restores focus to the opener button
   await page.keyboard.press('Escape');
