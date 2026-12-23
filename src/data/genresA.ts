@@ -143,8 +143,8 @@ export const GENRES_A: GenreProfile[] = [
     kits: ['break', '404', 'hard'], ratios: SYNTAX,
     percModes: ['cowbell', 'stab', 'tom'], leadWaves: ['sawtooth', 'triangle'], arpWaves: ['square', 'sawtooth'], arpDirs: ['random', 'up'], sfxModes: ['laser', 'siren', 'down'],
     visuals: ['barcode', 'automata', 'sandpile', 'living_network'],
-    skeleton: { kick: [0, 3, 8, 11, 14], snare: [4, 7, 12, 15], hat: [0, 1, 2, 4, 5, 8, 9, 10, 12, 13, 14, 15], noise: [2, 6, 10, 14], perc: [1, 5, 9, 13], lead: [0, 3, 7, 11, 14], arp: [0, 2, 5, 7, 10, 12, 15], sfx: [3, 9, 15], grain: [0, 4, 8, 12], byte: [2, 6, 9, 13, 15] },
-    voice: { subHz: [42, 60], subDecay: [80, 220], subDrop: [68, 130], subDrive: [0.55, 0.9], hatRate: 0.85, percHz: [480, 1600], leadHz: [523, 1320], leadGlide: [10, 50], leadCut: [3200, 9000], leadLevel: 0.3, arpHz: [330, 880], arpRate: 4, arpCut: [2800, 8200], arpLevel: 0.3, sfxLevel: 0.36, grainLevel: 0.38, byteLevel: 0.42, droneLevel: 0.08, bitcrush: [4, 9], delayMix: 0.24, reverbMix: 0.14, mutation: 18, hatRatchetProb: 0.65 },
+    skeleton: { kick: [0, 6, 10, 14], snare: [4, 12, 15], hat: [0, 2, 3, 4, 6, 8, 10, 11, 12, 14, 15], noise: [4, 12], perc: [1, 5, 7, 9, 13, 15], lead: [1, 5, 9, 13], arp: [0, 2, 6, 10, 14], sfx: [7, 15], grain: [2, 6, 10, 14], byte: [2, 10] },
+    voice: { subHz: [42, 56], subDecay: [160, 320], subDrop: [52, 102], subDrive: [0.42, 0.72], hatRate: 0.76, percHz: [240, 950], leadHz: [196, 880], leadGlide: [20, 80], leadCut: [1200, 6000], leadLevel: 0.28, arpHz: [220, 660], arpRate: 4, arpCut: [1600, 6000], arpLevel: 0.28, sfxLevel: 0.24, grainLevel: 0.3, byteLevel: 0.18, droneLevel: 0.1, bitcrush: [8, 14], delayMix: 0.24, reverbMix: 0.2, mutation: 12, hatRatchetProb: 0.44 },
     titles: ['Amen Collapse', 'Rave Autopsy', 'Break Surgery', 'Tape Shrapnel', 'Jungle Fever Dream', 'Velocity Error', 'Cut Rate', 'Drum Debris', 'Subsonic Panic', 'Fracture Loop'],
   },
 ];
