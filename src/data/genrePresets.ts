@@ -109,7 +109,7 @@ export function generateGenrePatch(
       sfx: { mode: streams.sound.sfx.pick(profile.sfxModes), startFreqHz: streams.sound.sfx.int(1200, 4800), endFreqHz: streams.sound.sfx.int(55, 880), durationMs: streams.sound.sfx.int(180, 720), q: Math.round(streams.sound.sfx.range(2.2, 7.5) * 10) / 10, level: v.sfxLevel, muted: profile.skeleton.sfx.length === 0, solo: false, probability: 78 },
       drone: { enabled: v.droneLevel >= 0.14, freqHz: Math.round(v.subHz[0] * 1.1), detuneHz: Math.round(streams.sound.drone.range(0.6, 2.2) * 10) / 10, dustRate: 0.28, level: v.droneLevel },
       fx: {
-        bitcrushBits: Math.max(4, Math.min(16, rng.int(v.bitcrush[0], v.bitcrush[1]))),
+        bitcrushBits: Math.max(4, Math.min(16, streams.sound.fx.int(v.bitcrush[0], v.bitcrush[1]))),
         delayMix: Math.max(0, Math.min(0.65, v.delayMix)),
         delayMs: Math.max(15, Math.min(260, Math.round((60000 / bpm / 4) * 1.5))),
         delayFeedback: 0.4,
