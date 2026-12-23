@@ -64,13 +64,15 @@ export function useTrackController({
 
   useEffect(() => {
     trackPlayerRef.current?.setOnEnded(transport.handleTrackEnded);
+    compositionPlayerRef?.current?.setOnEnded(transport.handleCompositionEnded);
     return () => {
       uploadAbortRef.current?.abort();
       uploadAbortRef.current = null;
       trackPlayerRef.current?.setOnEnded(undefined);
+      compositionPlayerRef?.current?.setOnEnded(undefined);
       trackPlayerRef.current?.dispose();
     };
-  }, [transport]);
+  }, [compositionPlayerRef, transport]);
 
   useEffect(() => {
     const player = compositionPlayerRef?.current;
