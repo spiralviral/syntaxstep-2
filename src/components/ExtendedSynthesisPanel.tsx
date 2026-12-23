@@ -11,6 +11,8 @@ import {
 import { KitSelector } from './KitSelector';
 import { VintagePushButton } from './vintage';
 
+import { INSTRUMENTS } from '../audio/instruments';
+
 interface ExtendedSynthesisPanelProps {
   patch: StudioPatch;
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
@@ -95,6 +97,24 @@ export const ExtendedSynthesisPanel: React.FC<ExtendedSynthesisPanelProps> = ({
           value={patch.kit ?? 'synth'}
           onChange={(kit) => onPatchChange((p) => ({ ...p, kit }))}
         />
+      </div>
+
+      <div className="flex flex-wrap gap-4">
+        {([['perc', 'Percussion'], ['lead', 'Lead'], ['arp', 'Arp'], ['grain', 'Texture']] as const).map(([lane, label]) => (
+          <label key={lane} className="flex flex-col gap-1 text-xs text-[#ffffff]">
+            {label} instrument
+            <select
+              value={patch.synth[lane].instrument ?? ''}
+              onChange={(e) => onPatchChange((p) => ({ ...p, synth: { ...p.synth, [lane]: { ...p.synth[lane], instrument: e.target.value || undefined } } }))}
+              className="bg-[#000000] border border-[#ff0000] text-[#ffffff] px-2 py-1"
+            >
+              <option value="">Original voice</option>
+              {Object.entries(INSTRUMENTS).map(([id, i]) => (
+                <option key={id} value={id}>{i.label}</option>
+              ))}
+            </select>
+          </label>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

@@ -19,7 +19,7 @@ assert.equal(BUILTIN_PRESETS.length, 285, 'Expected 5 studio studies + 280 genre
 const kitIds = new Set(DRUM_KITS.map((k) => k.id));
 assert.deepEqual(
   Array.from(kitIds).sort(),
-  ['404', '707', '808', '909', 'synth'],
+  ['404', '707', '808', '909', 'break', 'hard', 'synth'],
   'Expected synth, 707, 808, 909, and 404 kits.'
 );
 

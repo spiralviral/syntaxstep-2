@@ -119,3 +119,69 @@ export function applyRecipe(patch: StudioPatch, id: string, index: number): Stud
     visual: { ...patch.visual, inverted: false },
   };
 }
+
+// kit, lead, arp, percussion, its pattern (blank keeps the groove's own), texture lane, its pattern
+type Band = [StudioPatch['kit'], string, string, string, string, string, string];
+const BANDS: Record<string, Band> = {
+  'two-step': ['909', 'vox', 'pluck', 'organ', '', 'shaker', '..x...x...x...x.'],
+  juke: ['808', 'vox', 'vox', '', '', 'rim', '...x..x....x..x.'],
+  ukg: ['909', 'vox', 'pluck', 'organ', '', 'shaker', 'x.x.x.x.x.x.x.x.'],
+  'bass-music': ['808', 'zap', 'bell', '', '', 'pad', '0...............0...............'],
+  breaks: ['break', 'hoover', 'zap', 'cowbell', '', 'shaker', '..x..x..x..x..x.'],
+  breakbeat: ['404', 'vox', 'bell', 'rhodes', '', 'crackle', 'x..x.x....x..x.x'],
+  'hip-hop': ['404', 'brass', 'bell', 'rhodes', '0...............5...............', 'crackle', 'x....x...x.....x'],
+  'g-funk': ['808', 'whistle', 'bell', 'rhodes', '', 'pad', '0...............3...............'],
+  trap: ['808', 'bell', 'pluck', 'brass', '', 'pad', '0...............1...............'],
+  drill: ['808', 'bell', 'pluck', 'rim', '...x......x.....', 'piano', '0.......5.......3.......1.......'],
+  dnb: ['break', 'vox', 'pluck', 'ride', 'x...x...x...x...', 'pad', '0...............5...............'],
+  braindance: ['808', 'bell', 'chip', 'zap', '......x....x.x..', 'pad', '0...............2...............'],
+  neurofunk: ['hard', 'dist', 'zap', 'ride', '..x...x...x...x.', 'pad', '0...............................'],
+  glitchcore: ['hard', 'chip', 'chip', 'zap', 'x..x..xx..x.x...', 'vox', '..7.....4.7.....'],
+  techno: ['909', 'squelch', 'pluck', 'ride', '..x...x...x...x.', 'rim', '...x......x.....'],
+  psytrance: ['909', 'squelch', 'squelch', 'zap', '..............x.', 'shaker', 'x.x.x.x.x.x.x.x.'],
+  darkpsy: ['hard', 'zap', 'squelch', 'zap', '......x..x....x.', 'pad', '0...............1...............'],
+  psycore: ['hard', 'dist', 'zap', 'zap', '...x...x...x..xx', 'shaker', 'xxxxxxxxxxxxxxxx'],
+  'forest-psy': ['hard', 'squelch', 'squelch', 'bell', '.....x......x...', 'pad', '0...............................'],
+  trance: ['909', 'supersaw', 'supersaw', 'ride', '..x...x...x...x.', 'pad', '0.......5.......3.......4.......'],
+  house: ['909', 'vox', 'pluck', 'piano', '0..0..0...3..3..', 'shaker', '..x...x...x...x.'],
+  electronic: ['707', 'pluck', 'chip', 'brass', 'x.......x.......', 'pad', '0.......4.......5.......3.......'],
+  dubstep: ['hard', 'zap', 'bell', 'rim', '...x.......x....', 'pad', '0...............................'],
+  phonk: ['808', 'cowbell', 'cowbell', 'cowbell', '', 'vox', '0...............1...............'],
+  vaporwave: ['707', 'whistle', 'bell', 'rhodes', '', 'pad', '0.......3.......4.......2.......'],
+  lofi: ['404', 'bell', 'bell', 'rhodes', '0.....3.....4...', 'crackle', 'x..x....x.x....x'],
+  noise: ['hard', 'dist', 'zap', 'bell', '', 'crackle', 'xxx.xx.xxxx.x.xx'],
+  'acid-house': ['808', 'squelch', 'squelch', 'piano', '......0.........', 'rim', '....x.......x...'],
+};
+
+export function applyBand(patch: StudioPatch, id: string, index: number): StudioPatch {
+  const band = BANDS[id];
+  if (!band) return patch;
+  const [kit, lead, arp, perc, percPattern, tex, texPattern] = band;
+  const lane = (line: string) =>
+    buildPattern(
+      [...line.padEnd(16, '.').repeat(line.length > 16 ? 1 : 2)].flatMap((ch, i) =>
+        ch === '.' ? [] : ([[i, 0.8, 1, ch === 'x' ? 0 : +ch]] as Array<[number, number, 1, number]>)
+      )
+    );
+  const s = patch.synth;
+  const root = s.arp.baseFreqHz / 4;
+  const percHz = perc === 'cowbell' ? 540 : ['ride', 'rim', 'zap'].includes(perc) ? 420 : root * 4;
+  return {
+    ...patch,
+    kit,
+    sourceLabel: patch.sourceLabel.replace(/· .*$/, `· ${kit!.toUpperCase()} Kit`),
+    patterns: {
+      ...patch.patterns,
+      perc: percPattern ? lane(percPattern) : patch.patterns.perc,
+      // Every third preset leaves out the texture layer for space
+      grain: index % 3 === 2 ? lane('') : lane(texPattern),
+    },
+    synth: {
+      ...s,
+      lead: { ...s.lead, instrument: lead, baseFreqHz: root * (lead === 'whistle' ? 4 : 8) },
+      arp: { ...s.arp, instrument: arp },
+      perc: { ...s.perc, instrument: perc, freqHz: percHz },
+      grain: { ...s.grain, instrument: tex, baseFreqHz: root * 4, level: 0.4, probability: 100, muted: false, solo: false },
+    },
+  };
+}

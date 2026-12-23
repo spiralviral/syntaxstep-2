@@ -3,7 +3,7 @@ import { VISUAL_STYLES } from '../visuals/catalog';
 
 const CORE_CHANNELS: ChannelId[] = ['sub', 'click', 'tone', 'noise', 'grain', 'byte'];
 const EXTENDED_CHANNELS: ChannelId[] = ['perc', 'lead', 'arp', 'sfx'];
-const KIT_IDS = new Set(['synth', '707', '808', '909', '404']);
+const KIT_IDS = new Set(['synth', '707', '808', '909', '404', 'break', 'hard']);
 const PERC_MODES = new Set(['tom', 'cowbell', 'conga', 'stab']);
 const LEAD_WAVES = new Set(['sine', 'triangle', 'sawtooth']);
 const ARP_WAVES = new Set(['sawtooth', 'square', 'triangle']);

@@ -27,6 +27,8 @@ export const DRUM_KITS: { id: DrumKitId; label: string; short: string; role: str
   { id: '808', label: 'TR-808', short: '808', role: 'Deep booming sub kick, snappy snare & metallic cowbell' },
   { id: '909', label: 'TR-909', short: '909', role: 'Punchy club kick, cracking snare & sizzling hats' },
   { id: '404', label: 'SP-404', short: '404', role: 'Gritty compressed lo-fi drums, warm saturation & dust' },
+  { id: 'break', label: 'Break Kit', short: 'BRK', role: 'Acoustic-style break drums for breaks and drum & bass' },
+  { id: 'hard', label: 'Hard Kit', short: 'HRD', role: 'Distorted kick and sharp metal for psy, neuro and noise' },
 ];
 
 export const DEFAULT_EXTENDED_SYNTH: {
@@ -175,7 +177,7 @@ export function applyFreeSeedToPatch(
   const ratioPreset = rng.pick(INTERVAL_PRESETS);
   const patterns = generateSeededPatterns(newSeed, base.stepCount, ratioPreset.ratios.length);
   const automataRules: Array<30 | 90 | 110 | 184> = [30, 90, 110, 184];
-  const kitChoices: DrumKitId[] = ['synth', '707', '808', '909', '404'];
+  const kitChoices: DrumKitId[] = ['synth', '707', '808', '909', '404', 'break', 'hard'];
   const percModes = ['tom', 'cowbell', 'conga', 'stab'] as const;
   const leadWaves = ['sine', 'triangle', 'sawtooth'] as const;
   const arpWaves = ['sawtooth', 'square', 'triangle'] as const;

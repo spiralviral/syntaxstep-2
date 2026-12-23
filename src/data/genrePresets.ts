@@ -6,7 +6,7 @@ import {
   buildPattern,
   createEmptySteps,
 } from './constants';
-import { applyRecipe } from './genreRecipes';
+import { applyBand, applyRecipe } from './genreRecipes';
 import { GENRES_A } from './genresA';
 import { GENRES_B } from './genresB';
 import type { GenreProfile } from './genreTypes';
@@ -129,7 +129,7 @@ export function generateGenrePatch(
     },
     exportConfig: { ...DEFAULT_EXPORT_SETTINGS },
   };
-  const grooved = applyRecipe(patch, profile.id, meta.index);
+  const grooved = applyBand(applyRecipe(patch, profile.id, meta.index), profile.id, meta.index);
   const [low, high] = profile.bpmRange;
   return { ...grooved, bpm: meta.lockBpm ?? Math.max(low, Math.min(high, grooved.bpm)) };
 }

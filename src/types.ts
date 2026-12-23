@@ -13,7 +13,7 @@ export type ChannelId =
   | 'arp'
   | 'sfx';
 
-export type DrumKitId = 'synth' | '707' | '808' | '909' | '404';
+export type DrumKitId = 'synth' | '707' | '808' | '909' | '404' | 'break' | 'hard';
 
 export type PercMode = 'tom' | 'cowbell' | 'conga' | 'stab';
 export type LeadWave = 'sine' | 'triangle' | 'sawtooth';
@@ -52,6 +52,8 @@ export interface BaseVoiceParams {
   muted: boolean;
   solo: boolean;
   probability: number;
+  /** Named instrument from audio/instruments for perc, lead, arp and texture lanes */
+  instrument?: string;
 }
 
 export interface SubParams extends BaseVoiceParams {
