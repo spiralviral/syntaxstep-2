@@ -24,6 +24,9 @@ for (const source of [
   assert.equal(plan.cycleBars, source.stepCount / 16);
   assert.equal(plan.bpm, source.bpm);
   assert.deepEqual(plan.harmony, source.harmony, 'Harmony must be represented in the composition plan.');
+  assert.equal(plan.songBars, plan.sections.reduce((total, section) => total + section.bars, 0));
+  assert.equal(plan.songTicks, plan.songBars * 384);
+  assert.equal(plan.clips.length, plan.sections.reduce((total, section) => total + section.clipIds.length, 0));
   assert.ok(plan.sections.length > 0, 'Default genre arrangement should be expanded into planned sections.');
 
   const compiled = compileCompositionPlan(plan, clonePatch(source));
@@ -55,6 +58,9 @@ const loopOnly: StudioPatch = { ...clonePatch(GENRE_PRESETS[0]), arrangement: []
 const loopPlan = createCompositionPlan(loopOnly);
 assert.deepEqual(loopPlan.sections, []);
 assert.deepEqual(compileCompositionPlan(loopPlan, clonePatch(loopOnly)).arrangement, []);
+assert.equal(loopPlan.songBars, 0);
+assert.equal(loopPlan.songTicks, 0);
+assert.deepEqual(loopPlan.clips, []);
 
 const malformed = createCompositionPlan(GENRE_PRESETS[0]);
 malformed.parts.sub.events[0] = {

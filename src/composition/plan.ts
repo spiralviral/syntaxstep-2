@@ -7,6 +7,7 @@ export const COMPOSITION_PLAN_VERSION = 1 as const;
 export const COMPOSITION_PPQ = 96;
 export const TICKS_PER_STEP = COMPOSITION_PPQ / 4;
 export const STEPS_PER_BAR = 16;
+export const TICKS_PER_BAR = TICKS_PER_STEP * STEPS_PER_BAR;
 
 export interface CompositionNote {
   id: string;
@@ -34,6 +35,23 @@ export interface CompositionSection {
   startBar: number;
   bars: number;
   mutedChannels: ChannelId[];
+  clipIds: string[];
+}
+
+export interface CompositionClipEvent extends CompositionNote {
+  sourceEventId: string;
+  sourceBar: number;
+  sectionBar: number;
+  fill: boolean;
+}
+
+export interface CompositionClip {
+  id: string;
+  sectionId: string;
+  channel: ChannelId;
+  startTick: number;
+  durationTicks: number;
+  events: CompositionClipEvent[];
 }
 
 export interface CompositionPlan {
@@ -48,10 +66,13 @@ export interface CompositionPlan {
   stepCount: 16 | 32;
   cycleBars: 1 | 2;
   cycleTicks: number;
+  songBars: number;
+  songTicks: number;
   intervalRatios: number[];
   parts: Record<ChannelId, CompositionPart>;
   harmony: HarmonicPlan | null;
   sections: CompositionSection[];
+  clips: CompositionClip[];
   /** null preserves the legacy meaning: use the genre's default arrangement. */
   arrangementOverride: Array<{ name: string; bars: number; off: ChannelId[] }> | null;
 }
@@ -112,6 +133,110 @@ function createPart(patch: StudioPatch, channel: ChannelId): CompositionPart {
   };
 }
 
+
+type ArrangementMood = 'intro' | 'outro' | 'build' | 'break' | 'verse' | 'full';
+
+function arrangementMood(name: string): ArrangementMood {
+  const value = name.toLowerCase();
+  if (/intro|open/.test(value)) return 'intro';
+  if (/outro|fade/.test(value)) return 'outro';
+  if (/build|lift|switch/.test(value)) return 'build';
+  if (/break|bridge/.test(value)) return 'break';
+  if (/verse/.test(value)) return 'verse';
+  return 'full';
+}
+
+function includeArrangementEvent(mood: ArrangementMood, channel: ChannelId, step: number): boolean {
+  if (mood === 'intro' || mood === 'outro') {
+    if (['lead', 'arp', 'sfx', 'grain', 'noise'].includes(channel)) return false;
+    if ((channel === 'tone' || channel === 'perc') && step % 2 === 1) return false;
+  }
+  if (mood === 'verse') {
+    if (channel === 'sfx') return false;
+    if (channel === 'tone' && step % 4 === 3) return false;
+  }
+  if (mood === 'break' && channel === 'sfx' && step % 2 === 1) return false;
+  return true;
+}
+
+function arrangementVelocity(mood: ArrangementMood, sectionBar: number, sectionBars: number): number {
+  const progress = (sectionBar + 1) / Math.max(1, sectionBars);
+  if (mood === 'intro') return 0.58 + progress * 0.3;
+  if (mood === 'outro') return 0.92 - progress * 0.28;
+  if (mood === 'build') return 0.6 + progress * 0.4;
+  if (mood === 'break') return 0.76;
+  if (mood === 'verse') return 0.88;
+  return 1;
+}
+
+function createArrangementClips(
+  parts: Record<ChannelId, CompositionPart>,
+  sections: CompositionSection[],
+  cycleBars: 1 | 2
+): { sections: CompositionSection[]; clips: CompositionClip[] } {
+  const clips: CompositionClip[] = [];
+  const plannedSections = sections.map((section) => {
+    const mood = arrangementMood(section.name);
+    const clipIds: string[] = [];
+
+    for (const channel of ALL_CHANNELS) {
+      if (section.mutedChannels.includes(channel)) continue;
+      const events: CompositionClipEvent[] = [];
+      const sourceEvents = parts[channel].events;
+
+      for (let sectionBar = 0; sectionBar < section.bars; sectionBar++) {
+        const sourceBar = sectionBar % cycleBars;
+        const velocityScale = arrangementVelocity(mood, sectionBar, section.bars);
+        const fillBar = (mood === 'build' || mood === 'full') &&
+          ((sectionBar + 1) % 4 === 0 || sectionBar === section.bars - 1);
+
+        for (const event of sourceEvents) {
+          if (Math.floor(event.startTick / TICKS_PER_BAR) !== sourceBar) continue;
+          const localTick = event.startTick % TICKS_PER_BAR;
+          const localStep = Math.floor(localTick / TICKS_PER_STEP);
+          if (!includeArrangementEvent(mood, channel, localStep)) continue;
+
+          const fill = fillBar &&
+            (channel === 'click' || channel === 'perc') &&
+            localStep >= 12;
+          const ratchet: StepCell['ratchet'] = fill
+            ? (localStep >= 14 ? 3 : 2)
+            : event.ratchet;
+
+          events.push({
+            ...event,
+            id: `${section.id}:bar${sectionBar}:${event.id}`,
+            sourceEventId: event.id,
+            sourceBar,
+            sectionBar,
+            fill,
+            startTick: (section.startBar + sectionBar) * TICKS_PER_BAR + localTick,
+            velocity: Math.max(0.1, Math.min(1, event.velocity * velocityScale)),
+            ratchet,
+          });
+        }
+      }
+
+      if (events.length === 0) continue;
+      events.sort((left, right) => left.startTick - right.startTick);
+      const id = `${section.id}:${channel}`;
+      clipIds.push(id);
+      clips.push({
+        id,
+        sectionId: section.id,
+        channel,
+        startTick: section.startBar * TICKS_PER_BAR,
+        durationTicks: section.bars * TICKS_PER_BAR,
+        events,
+      });
+    }
+
+    return { ...section, clipIds };
+  });
+
+  return { sections: plannedSections, clips };
+}
+
 export function createCompositionPlan(patch: StudioPatch): CompositionPlan {
   let startBar = 0;
   const sections = getArrangement(patch).map((section, index) => {
@@ -121,6 +246,7 @@ export function createCompositionPlan(patch: StudioPatch): CompositionPlan {
       startBar,
       bars: section.bars,
       mutedChannels: [...section.off],
+      clipIds: [],
     };
     startBar += section.bars;
     return planned;
@@ -129,6 +255,8 @@ export function createCompositionPlan(patch: StudioPatch): CompositionPlan {
   const parts = Object.fromEntries(
     ALL_CHANNELS.map((channel) => [channel, createPart(patch, channel)])
   ) as Record<ChannelId, CompositionPart>;
+  const arrangement = createArrangementClips(parts, sections, patch.stepCount === 32 ? 2 : 1);
+  const songBars = sections.reduce((total, section) => total + section.bars, 0);
 
   return {
     format: COMPOSITION_PLAN_FORMAT,
@@ -142,6 +270,8 @@ export function createCompositionPlan(patch: StudioPatch): CompositionPlan {
     stepCount: patch.stepCount,
     cycleBars: patch.stepCount === 32 ? 2 : 1,
     cycleTicks: patch.stepCount * TICKS_PER_STEP,
+    songBars,
+    songTicks: songBars * TICKS_PER_BAR,
     intervalRatios: [...patch.intervalRatios],
     parts,
     harmony: patch.harmony ? {
@@ -151,7 +281,8 @@ export function createCompositionPlan(patch: StudioPatch): CompositionPlan {
         chordToneRatioIndices: [...chord.chordToneRatioIndices] as [number, number, number],
       })),
     } : null,
-    sections,
+    sections: arrangement.sections,
+    clips: arrangement.clips,
     arrangementOverride: patch.arrangement === undefined
       ? null
       : patch.arrangement.map((section) => ({ ...section, off: [...section.off] })),
@@ -186,6 +317,54 @@ function assertPlan(plan: CompositionPlan): void {
       throw new Error(`Invalid section position or length for ${section.id}.`);
     }
     expectedStartBar += section.bars;
+  }
+  const expectedSongBars = plan.sections.reduce((total, section) => total + section.bars, 0);
+  if (
+    plan.songBars !== expectedSongBars ||
+    plan.songTicks !== plan.songBars * TICKS_PER_BAR
+  ) {
+    throw new Error('Composition song timeline length does not match its sections.');
+  }
+  const clipById = new Map<string, CompositionClip>();
+  for (const clip of plan.clips) {
+    if (clipById.has(clip.id)) throw new Error(`Duplicate arrangement clip ${clip.id}.`);
+    clipById.set(clip.id, clip);
+    const section = plan.sections.find((item) => item.id === clip.sectionId);
+    if (
+      !section ||
+      !section.clipIds.includes(clip.id) ||
+      section.mutedChannels.includes(clip.channel) ||
+      clip.startTick !== section.startBar * TICKS_PER_BAR ||
+      clip.durationTicks !== section.bars * TICKS_PER_BAR ||
+      clip.events.length === 0
+    ) {
+      throw new Error(`Invalid arrangement clip ${clip.id}.`);
+    }
+    for (const event of clip.events) {
+      if (
+        event.channel !== clip.channel ||
+        event.startTick < clip.startTick ||
+        event.startTick >= clip.startTick + clip.durationTicks ||
+        !Number.isInteger(event.sourceBar) ||
+        event.sourceBar < 0 ||
+        event.sourceBar >= plan.cycleBars ||
+        !Number.isInteger(event.sectionBar) ||
+        event.sectionBar < 0 ||
+        event.sectionBar >= section.bars ||
+        typeof event.fill !== 'boolean' ||
+        !event.sourceEventId
+      ) {
+        throw new Error(`Invalid event in arrangement clip ${clip.id}.`);
+      }
+    }
+  }
+  for (const section of plan.sections) {
+    if (
+      new Set(section.clipIds).size !== section.clipIds.length ||
+      section.clipIds.some((id) => clipById.get(id)?.sectionId !== section.id)
+    ) {
+      throw new Error(`Invalid clip references in section ${section.id}.`);
+    }
   }
   if (plan.harmony !== null) {
     if (
