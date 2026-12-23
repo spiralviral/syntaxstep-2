@@ -37,6 +37,7 @@ for (const profile of GENRE_PROFILES) {
 
   for (const preset of presets) {
     validateStudioPatch(preset, `genre preset ${preset.id}`);
+    assert.equal(preset.masterVolume, 1, `New genre preset ${preset.id} must start at 100% master volume.`);
     assert.ok(kitIds.has(preset.kit ?? 'synth'), `Valid kit required on ${preset.id}`);
     assert.ok(
       preset.bpm >= profile.bpmRange[0] && preset.bpm <= profile.bpmRange[1],
@@ -56,6 +57,7 @@ const rolledLocked = applySeedToPatch(gfunkBase, 'GFUNK-ROLL-01', false, true);
 assert.equal(rolledLocked.genre, 'g-funk');
 assert.equal(rolledLocked.kit, gfunkBase.kit);
 assert.equal(rolledLocked.seed, 'GFUNK-ROLL-01');
+assert.equal(rolledLocked.masterVolume, 1, 'A newly seeded composition must start at 100% master volume.');
 assert.ok(rolledLocked.bpm >= gfunkProfile.bpmRange[0] && rolledLocked.bpm <= gfunkProfile.bpmRange[1]);
 assert.notDeepEqual(rolledLocked.patterns, gfunkBase.patterns, 'New seed should change patterns.');
 
