@@ -8,7 +8,7 @@ import {
 import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
 
-export const DEFAULT_TRACK_SETTINGS: TrackReactiveSettings = {
+export interface ReactiveAudioPlayer {\n  getIsPlaying(): boolean;\n  syncReactivePulses(nowMs?: number): TrackBeatState | null;\n}\n\nexport const DEFAULT_TRACK_SETTINGS: TrackReactiveSettings = {
   gain: 0.95,
   sensitivity: 1.15,
   loopEnabled: true,
