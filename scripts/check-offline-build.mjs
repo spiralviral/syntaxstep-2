@@ -27,25 +27,25 @@ const files = await walk(dist);
 const html = await readFile(path.join(dist, 'index.html'), 'utf8');
 const failures = [];
 
-if (/(?:src|href)\\s*=\\s*["'](?:https?:)?\\/\\//i.test(html)) {
+if (/(?:src|href)\s*=\s*["'](?:https?:)?\/\//i.test(html)) {
   failures.push('The production HTML references a remote script, stylesheet, or asset.');
 }
 
-const assetAttributes = [...html.matchAll(/(?:src|href)\\s*=\\s*["']([^"']+)["']/gi)];
+const assetAttributes = [...html.matchAll(/(?:src|href)\s*=\s*["']([^"']+)["']/gi)];
 for (const match of assetAttributes) {
   const value = match[1];
-  if (/^(?:https?:)?\\/\\//i.test(value)) continue;
+  if (/^(?:https?:)?\/\//i.test(value)) continue;
   if (/^(?:data:|blob:|#|mailto:)/i.test(value)) continue;
   const pathname = new URL(value, 'file:///syntaxstep/index.html').pathname;
-  const target = path.resolve(dist, `.${decodeURIComponent(pathname)}`);
-  if (target !== dist && !target.startsWith(`${dist}${path.sep}`)) {
-    failures.push(`An HTML asset escapes the dist directory: ${value}`);
+  const target = path.resolve(dist, \`.\${decodeURIComponent(pathname)}\`);
+  if (target !== dist && !target.startsWith(\`\${dist}\${path.sep}\`)) {
+    failures.push(\`An HTML asset escapes the dist directory: \${value}\`);
     continue;
   }
   try {
     await stat(target);
   } catch {
-    failures.push(`A referenced production asset is missing: ${value}`);
+    failures.push(\`A referenced production asset is missing: \${value}\`);
   }
 }
 
@@ -53,28 +53,28 @@ for (const file of files) {
   const extension = path.extname(file).toLowerCase();
   if (extension === '.css') {
     const css = await readFile(file, 'utf8');
-    if (/@import\\s+(?:url\\()?\\s*["']?https?:/i.test(css) || /url\\(\\s*["']?https?:/i.test(css)) {
-      failures.push(`A stylesheet still imports a remote resource: ${path.relative(dist, file)}`);
+    if (/@import\s+(?:url\()?\s*["']?https?:/i.test(css) || /url\(\s*["']?https?:/i.test(css)) {
+      failures.push(\`A stylesheet still imports a remote resource: \${path.relative(dist, file)}\`);
     }
   }
 
   if (extension === '.js' || extension === '.mjs') {
     const source = await readFile(file, 'utf8');
     const remoteCalls = [
-      /\\bfetch\\s*\\(\\s*['\x22`]https?:\\/\\//i,
-      /\\bnew\\s+WebSocket\\s*\\(\\s*['\x22`]wss?:\\/\\//i,
-      /\\bnew\\s+EventSource\\s*\\(\\s*['\x22`]https?:\\/\\//i,
+      /\bfetch\s*\(\s*['"\x60]https?:\/\//i,
+      /\bnew\s+WebSocket\s*\(\s*['"\x60]wss?:\/\//i,
+      /\bnew\s+EventSource\s*\(\s*['"\x60]https?:\/\//i,
     ];
     if (remoteCalls.some((pattern) => pattern.test(source))) {
-      failures.push(`A bundled script contains a hard-coded remote network request: ${path.relative(dist, file)}`);
+      failures.push(\`A bundled script contains a hard-coded remote network request: \${path.relative(dist, file)}\`);
     }
   }
 }
 
 if (failures.length) {
   console.error('Offline build check failed:');
-  for (const failure of failures) console.error(`- ${failure}`);
+  for (const failure of failures) console.error(\`- \${failure}\`);
   process.exit(1);
 }
 
-console.log(`Offline build check passed: ${files.length} production assets, no remote HTML/CSS assets or hard-coded remote fetches.`);
+console.log(\`Offline build check passed: \${files.length} production assets, no remote HTML/CSS assets or hard-coded remote fetches.\`);
