@@ -1,10 +1,8 @@
-import type { CompositionProfile, PartRole, ScaleId, TransitionType } from './types';
+import type { CompositionProfile } from './types';
 import type { GrooveGrammar, GrooveRole } from './groove/types';
 import type { ProgressionProfile } from './harmony/types';
 import type { GenreSoundProfile } from './orchestration/profiles';
 import type { FormSlot } from './arrangement/forms';
-import type { SectionRole } from './arrangement/types';
-import type { DrumKitId } from '../types';
 
 import { IDENTITY_SPECS } from './genreIdentityCatalog';
 import type { IdentitySpec } from './genreIdentityTypes';
@@ -181,24 +179,9 @@ export function buildIdentitySoundProfile(spec: IdentitySpec): GenreSoundProfile
   };
 }
 
-function roleForSection(name: string, role: SectionRole): SectionRole {
-  const lower = name.toLowerCase();
-  if (lower.includes('intro') || lower.includes('open') || lower.includes('count')) return 'introduction';
-  if (lower.includes('verse')) return 'verse';
-  if (lower.includes('hook') || lower.includes('chorus') || lower.includes('peak') || lower.includes('drop')) return 'hook';
-  if (lower.includes('break') || lower.includes('pause') || lower.includes('void') || lower.includes('cut')) return 'breakdown';
-  if (lower.includes('build') || lower.includes('rebuild') || lower.includes('pressure') || lower.includes('lift')) return 'lift';
-  if (lower.includes('outro') || lower.includes('fade') || lower.includes('shutdown') || lower.includes('power off')) return 'outro';
-  if (lower.includes('final') || lower.includes('return') || lower.includes('2') || lower.includes('full')) return 'climax';
-  return role;
-}
-
 export function buildIdentityArrangementForm(spec: IdentitySpec): FormSlot[] {
-  return spec.sections.map(([role, name, bars]) => ({
-    role: roleForSection(name, role),
-    name,
-    bars,
-  }));
+  // The identity catalog's role is authoritative; section names are presentation only.
+  return spec.sections.map(([role, name, bars]) => ({ role, name, bars }));
 }
 
 export function listExplicitGenreIdentityIds(): string[] {

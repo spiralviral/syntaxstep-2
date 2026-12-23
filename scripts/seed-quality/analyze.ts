@@ -7,12 +7,14 @@ import { renderTimelineOffline } from '../../src/audio/render/offlineRenderer';
 import type { FullSongBundle } from '../../src/composer/arrangement';
 import { ensureDir, loadCorpus, resolveRunDir } from './manifest';
 import { listBenchmarkSeeds } from '../../src/benchmark/corpus';
+import { loadSampleBankFromDisk } from './sampleBank';
 
 const corpus = loadCorpus();
 const runDir = resolveRunDir(process.argv[2]);
 const seeds = listBenchmarkSeeds(corpus);
 const audioReports = [];
 const musicalReports = [];
+const sampleBank = loadSampleBankFromDisk();
 
 for (const spec of seeds) {
   const planPath = join(runDir, 'plans', spec.genreId, `${spec.seed}.json`);
@@ -25,6 +27,7 @@ for (const spec of seeds) {
     maxDurationSec: secondsPerBar * corpus.conditions.excerptBars,
     tailSec: 1.0,
     seed: spec.seed,
+    sampleBank,
   });
   audioReports.push({
     genreId: spec.genreId,

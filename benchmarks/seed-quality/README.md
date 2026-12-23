@@ -8,7 +8,7 @@ This directory defines the frozen seed corpus used to compare SYNTAXSTEP generat
 - Groove excerpt: eight bars per seed.
 - Full arrangements: two seeds per genre (001 and 011), for 70 full arrangements total.
 - Current-main 35-genre reference audio: not yet captured.
-- Human listening scores: not yet recorded.
+- Human listening scores: not yet recorded. `benchmark:review` generates a blind browser-based review surface for all 700 eight-bar excerpts; scores must be entered by a human listener.
 - The historical `baselineCommit` field in the corpus is provenance metadata only; no WAV baseline exists for that commit. The first auditable reference run is captured from the exact commit that runs the benchmark workflow.
 
 A corpus manifest is not evidence that audio was generated, checked, or listened to. Do not report a baseline pass rate or quality score until the workflow has completed and the WAVs have been auditioned.
@@ -39,7 +39,9 @@ npm run benchmark:generate
 npm run benchmark:render
 npm run benchmark:analyze
 npm run benchmark:scorecard
+npm run benchmark:review
+npm run benchmark:score -- <runId>
 npm run benchmark:report
 ```
 
-These commands generate and technically analyze the corpus; they do not perform human listening or prove musical quality. Blind A/B scoring is a separate step after there are two actual generator-version renders for identical seeds.
+These commands generate and technically analyze the corpus; they do not perform human listening or prove musical quality. `benchmark:review` creates a blind browser-based score sheet for all 700 eight-bar excerpts. Open `benchmark-output/<runId>/listening-review.html`, listen to each excerpt, score all eight dimensions and overall quality, then export `human-scores.json` into the run folder. `benchmark:score -- <runId>` validates and summarizes the completed human scores. The human release gate remains pending until all 700 seeds have actually been heard and scored. Blind A/B scoring is a separate step after there are two actual generator-version renders for identical seeds.

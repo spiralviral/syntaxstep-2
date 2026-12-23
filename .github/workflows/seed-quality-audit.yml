@@ -30,6 +30,7 @@ jobs:
       - run: npm run benchmark:render -- "${BENCHMARK_RUN_ID}"
       - run: npm run benchmark:analyze -- "${BENCHMARK_RUN_ID}"
       - run: npm run benchmark:scorecard -- "${BENCHMARK_RUN_ID}"
+      - run: npm run benchmark:review -- "${BENCHMARK_RUN_ID}"
       - run: npm run benchmark:report -- "${BENCHMARK_RUN_ID}"
       - run: npx tsx scripts/seed-quality/summarize.ts "${BENCHMARK_RUN_ID}"
       - uses: actions/upload-artifact@v4

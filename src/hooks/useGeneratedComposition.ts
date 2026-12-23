@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { renderTimelineOffline } from '../audio/render/offlineRenderer';
+import { loadLocalSampleBank } from '../audio/samples/loader';
 import { CompositionAudioPlayer, type CompositionPlayerInfo } from '../audio/compositionPlayer';
 import { generateFullSong } from '../composer/arrangement';
 import { listCompositionGenreIds } from '../composer';
@@ -76,6 +77,13 @@ export function useGeneratedComposition({
       });
       setState((previous) => ({
         ...previous,
+        progress: 0.12,
+        stage: 'Decoding local sample bank',
+      }));
+      const sampleBank = await loadLocalSampleBank();
+      if (signal.aborted || generation !== generationRef.current) return;
+      setState((previous) => ({
+        ...previous,
         progress: 0.18,
         stage: 'Rendering full arrangement',
       }));
@@ -84,6 +92,7 @@ export function useGeneratedComposition({
         sampleRate: 48000,
         tailSec: 1.25,
         seed: requestedSeed,
+        sampleBank,
         signal,
         onProgress: (fraction) => {
           if (signal.aborted || generation !== generationRef.current) return;

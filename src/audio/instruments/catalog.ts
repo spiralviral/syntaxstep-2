@@ -22,6 +22,7 @@ export interface SoundLayer {
   gain: number;
   decaySec: number;
   sampleId?: string;
+  sampleFamily?: InstrumentFamily;
 }
 
 export interface InstrumentDefinition {
@@ -46,6 +47,7 @@ export interface InstrumentDefinition {
   articulation: string[];
   stereoRole: 'mono' | 'narrow' | 'wide';
   tags: string[];
+  drive?: number;
 }
 
 function inferFamilyFromLegacy(id: string): InstrumentFamily {
@@ -62,7 +64,7 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
   if (inst.osc) {
     inst.osc.forEach(([wave, mult, detune = 0], idx) => {
       layers.push({
-        id: `${id}-osc-${idx}`,
+        id: id + '-osc-' + idx,
         role: idx === 0 ? 'body' : 'harmonics',
         sourceType: inst.fm ? 'fm' : 'oscillator',
         waveform: wave,
@@ -75,7 +77,7 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
   }
   if (inst.noise) {
     layers.push({
-      id: `${id}-noise`,
+      id: id + '-noise',
       role: 'transient',
       sourceType: 'noise',
       tuneSemitones: 0,
@@ -97,8 +99,8 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
       release: family === 'pad' ? 0.45 : Math.min(0.25, inst.d * 0.4),
     },
     filter: {
-      type: 'lowpass',
-      cutoffHz: inst.cut ?? 12000,
+      type: inst.noise?.[0] ?? 'lowpass',
+      cutoffHz: inst.noise?.[1] ?? inst.cut ?? 12000,
       resonance: inst.q ?? 0.8,
       envelopeAmount: inst.env ? inst.env - 1 : 0,
     },
@@ -106,6 +108,7 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
     articulation: inst.chord ? ['stab', 'sustained'] : ['normal', 'accent', 'legato'],
     stereoRole: family === 'pad' ? 'wide' : family === 'chord' ? 'narrow' : 'mono',
     tags: ['legacy', family],
+    drive: inst.drive,
   };
 });
 
@@ -120,8 +123,9 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
       { id: 'kick-click', role: 'transient', sourceType: 'noise', tuneSemitones: 0, gain: 0.28, decaySec: 0.018 },
       { id: 'kick-body', role: 'body', sourceType: 'oscillator', waveform: 'triangle', tuneSemitones: 0, gain: 0.72, decaySec: 0.14 },
       { id: 'kick-sub', role: 'sub', sourceType: 'oscillator', waveform: 'sine', tuneSemitones: -12, gain: 0.85, decaySec: 0.24 },
+      { id: 'kick-sample', role: 'sample', sourceType: 'sample', sampleFamily: 'kick', tuneSemitones: 0, gain: 0.5, decaySec: 0.52 },
     ],
-    envelope: { attack: 0.002, decay: 0.24, sustain: 0, release: 0.04 },
+    envelope: { attack: 0.002, decay: 0.52, sustain: 0, release: 0.04 },
     filter: { type: 'lowpass', cutoffHz: 4200, resonance: 0.7, envelopeAmount: 0.3 },
     modulation: [],
     articulation: ['accent', 'normal'],
@@ -153,8 +157,9 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
       { id: 'sn-snap', role: 'transient', sourceType: 'noise', tuneSemitones: 0, gain: 0.36, decaySec: 0.025 },
       { id: 'sn-body', role: 'body', sourceType: 'oscillator', waveform: 'triangle', tuneSemitones: 0, gain: 0.45, decaySec: 0.085 },
       { id: 'sn-wire', role: 'air', sourceType: 'noise', tuneSemitones: 0, gain: 0.52, decaySec: 0.18 },
+      { id: 'sn-sample', role: 'sample', sourceType: 'sample', sampleFamily: 'snare', tuneSemitones: 0, gain: 0.58, decaySec: 0.34 },
     ],
-    envelope: { attack: 0.001, decay: 0.18, sustain: 0, release: 0.03 },
+    envelope: { attack: 0.001, decay: 0.34, sustain: 0, release: 0.03 },
     filter: { type: 'highpass', cutoffHz: 180, resonance: 0.7, envelopeAmount: 0 },
     modulation: [],
     articulation: ['accent', 'normal', 'ghost'],
@@ -165,12 +170,13 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     id: 'hat-crisp',
     label: 'Crisp Metallic Hat',
     family: 'hat',
-    source: 'procedural',
+    source: 'hybrid',
     layers: [
       { id: 'ht-metal', role: 'harmonics', sourceType: 'oscillator', waveform: 'square', tuneSemitones: 0, gain: 0.24, decaySec: 0.05 },
       { id: 'ht-air', role: 'air', sourceType: 'noise', tuneSemitones: 0, gain: 0.34, decaySec: 0.06 },
+      { id: 'ht-sample', role: 'sample', sourceType: 'sample', sampleId: 'hat-closed-01', tuneSemitones: 0, gain: 0.62, decaySec: 0.58 },
     ],
-    envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 },
+    envelope: { attack: 0.001, decay: 0.58, sustain: 0, release: 0.02 },
     filter: { type: 'highpass', cutoffHz: 6800, resonance: 1.0, envelopeAmount: 0 },
     modulation: [],
     articulation: ['closed', 'open', 'accent'],

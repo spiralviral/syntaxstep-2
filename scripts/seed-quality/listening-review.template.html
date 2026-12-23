@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SYNTAXSTEP — Blind Listening Audit</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#101010;color:#f3f3f3}
+*{box-sizing:border-box}body{margin:0;padding:28px;max-width:1050px;margin-inline:auto}
+header{border-bottom:1px solid #555;padding-bottom:18px;margin-bottom:22px}
+h1{font:700 24px/1.1 monospace;letter-spacing:.08em;margin:0 0 10px}
+p{color:#aaa;line-height:1.5}.meta{font:12px monospace;color:#aaa}
+.track{font:700 38px monospace;margin:12px 0 18px}
+audio{width:100%;margin:4px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #444;padding:12px;font:13px monospace}
+select,input,textarea{background:#171717;color:#fff;border:1px solid #555;padding:8px;min-width:96px}
+textarea{width:100%;min-height:78px;margin-top:8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+button{background:#eee;color:#111;border:0;padding:12px 16px;font:700 12px monospace;cursor:pointer}
+button.secondary{background:#292929;color:#eee;border:1px solid #555}
+button:disabled{opacity:.35;cursor:not-allowed}
+.progress{height:6px;background:#333;margin:12px 0 20px}.progress span{display:block;height:100%;background:#eee;width:0}
+small{color:#aaa}.listener{display:flex;gap:12px;align-items:center;margin:14px 0}
+.listener input{min-width:180px}.completion{border:1px solid #777;padding:24px;margin-top:24px}
+@media(max-width:680px){body{padding:16px}.grid{grid-template-columns:1fr}.track{font-size:28px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SYNTAXSTEP — BLIND LISTENING AUDIT</h1>
+  <div class="meta">RUN: @@RUN_ID@@ · BLIND ORDER · 8-BAR EXCERPTS · 35 GENRES · 20 SEEDS EACH</div>
+  <p>Listen to the full excerpt before scoring it. Genre and seed are intentionally hidden. Rate composition quality, not whether you personally like the genre. Scale: 1 = poor, 3 = usable, 5 = excellent.</p>
+  <div class="progress"><span id="bar"></span></div>
+  <div class="meta" id="counter">0 / 700 SCORED</div>
+</header>
+<main id="review">
+  <div class="track" id="track-id">TRACK-001</div>
+  <audio id="audio" controls preload="none"></audio>
+  <div class="listener"><label for="listener">LISTENER ID</label><input id="listener" value="listener-1"></div>
+  <div class="grid" id="scores"></div>
+  <label for="overall">OVERALL</label>
+  <select id="overall"><option value="">Select 1–5</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+  <p class="meta">COMMENTS / SPECIFIC PROBLEMS</p>
+  <textarea id="comments" placeholder="Timing, arrangement, weak melody, sound choices, mix, repetition, or anything notable."></textarea>
+  <div class="actions">
+    <button class="secondary" id="previous">PREVIOUS</button>
+    <button id="save">SAVE SCORE + NEXT</button>
+    <button class="secondary" id="export">EXPORT SCORES JSON</button>
+  </div>
+  <small>Scores autosave in this browser. Export the JSON periodically. The separate review key maps hidden track IDs to genre and seed for scoring.</small>
+</main>
+<section id="done" class="completion" hidden>
+  <h2>700 TRACKS SCORED</h2>
+  <p>Export the scores JSON, then run the scoring command against this benchmark folder. Ratings are human judgments; technical metrics cannot substitute for them.</p>
+  <button id="final-export">EXPORT SCORES JSON</button>
+</section>
+<script>
+const tracks = @@TRACKS@@;
+const dimensions = ['groove','arrangement','harmony','melody','transitions','genreIdentity','soundDesign','production'];
+const labels = {groove:'GROOVE',arrangement:'ARRANGEMENT',harmony:'HARMONY',melody:'MELODY',transitions:'TRANSITIONS',genreIdentity:'GENRE IDENTITY',soundDesign:'SOUND DESIGN',production:'PRODUCTION'};
+const storageKey = 'syntaxstep-blind-review-@@RUN_ID@@';
+let entries = [];
+let index = 0;
+try { entries = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (_) { entries = []; }
+const root = document.getElementById('scores');
+dimensions.forEach((dimension) => {
+  const row = document.createElement('label');
+  row.textContent = labels[dimension];
+  const select = document.createElement('select');
+  select.dataset.dimension = dimension;
+  select.innerHTML = '<option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>';
+  row.appendChild(select);
+  root.appendChild(row);
+});
+function listenerId() {
+  return document.getElementById('listener').value.trim() || 'listener-1';
+}
+function storedFor(track) {
+  return entries.find((entry) => entry.trackId === track.id && entry.listenerId === listenerId());
+}
+function updateCounter() {
+  const completed = new Set(entries.map((entry) => entry.trackId)).size;
+  document.getElementById('counter').textContent = completed + ' / ' + tracks.length + ' SCORED';
+  document.getElementById('bar').style.width = (completed / tracks.length * 100) + '%';
+}
+function persist() {
+  try { localStorage.setItem(storageKey, JSON.stringify(entries)); } catch (_) {}
+  updateCounter();
+}
+function firstUnscored() {
+  return tracks.findIndex((track) => !storedFor(track));
+}
+function render() {
+  if (index >= tracks.length) {
+    document.getElementById('review').hidden = true;
+    document.getElementById('done').hidden = false;
+    updateCounter();
+    return;
+  }
+  document.getElementById('review').hidden = false;
+  document.getElementById('done').hidden = true;
+  const track = tracks[index];
+  document.getElementById('track-id').textContent = track.id;
+  const audio = document.getElementById('audio');
+  audio.pause();
+  audio.src = track.path;
+  audio.load();
+  const previous = storedFor(track);
+  document.querySelectorAll('[data-dimension]').forEach((control) => {
+    control.value = previous ? String(previous.scores[control.dataset.dimension] || '') : '';
+  });
+  document.getElementById('overall').value = previous ? String(previous.overall) : '';
+  document.getElementById('comments').value = previous ? previous.comments || '' : '';
+  document.getElementById('save').textContent = previous ? 'UPDATE SCORE + NEXT' : 'SAVE SCORE + NEXT';
+  document.getElementById('previous').disabled = index === 0;
+  updateCounter();
+}
+function exportScores() {
+  const payload = entries.map((entry) => ({
+    trackId: entry.trackId,
+    listenerId: entry.listenerId,
+    scores: entry.scores,
+    overall: entry.overall,
+    comments: entry.comments || ''
+  }));
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'human-scores.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function saveCurrent() {
+  const track = tracks[index];
+  const scores = {};
+  for (const dimension of dimensions) {
+    const value = Number(document.querySelector('[data-dimension="' + dimension + '"]').value);
+    if (!Number.isInteger(value) || value < 1 || value > 5) {
+      alert('Score all eight dimensions from 1 to 5 before continuing.');
+      return;
+    }
+    scores[dimension] = value;
+  }
+  const overall = Number(document.getElementById('overall').value);
+  if (!Number.isInteger(overall) || overall < 1 || overall > 5) {
+    alert('Choose an overall score from 1 to 5.');
+    return;
+  }
+  const entry = {
+    trackId: track.id,
+    listenerId: listenerId(),
+    scores,
+    overall,
+    comments: document.getElementById('comments').value.trim()
+  };
+  const existing = entries.findIndex((item) => item.trackId === track.id && item.listenerId === entry.listenerId);
+  if (existing >= 0) entries[existing] = entry;
+  else entries.push(entry);
+  persist();
+  index = firstUnscored();
+  if (index < 0) index = tracks.length;
+  render();
+}
+document.getElementById('save').addEventListener('click', saveCurrent);
+document.getElementById('previous').addEventListener('click', () => { index = Math.max(0, index - 1); render(); });
+document.getElementById('export').addEventListener('click', exportScores);
+document.getElementById('final-export').addEventListener('click', exportScores);
+document.getElementById('listener').addEventListener('change', () => { index = firstUnscored(); if (index < 0) index = tracks.length; render(); });
+index = firstUnscored();
+if (index < 0) index = tracks.length;
+render();
+</script>
+</body>
+</html>
