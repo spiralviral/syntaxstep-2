@@ -26,15 +26,44 @@ export interface ArpGenerationOptions {
 function defaultPatternFor(genreId: string, rng: SeededRNG): ArpPhrasePattern {
   switch (genreId) {
     case 'psytrance':
+    case 'darkpsy':
+    case 'forest-psy':
       return rng.pick(['evolving', 'pendulum', 'ascending', 'broken']);
     case 'ukg':
+    case 'two-step':
       return rng.pick(['syncopated', 'broken', 'sparse']);
     case 'house':
+    case 'lofi-house':
       return rng.pick(['broken', 'octave', 'sparse']);
     case 'dnb':
+    case 'neurofunk':
       return rng.pick(['descending', 'evolving', 'sparse']);
     case 'hip-hop':
+    case 'experimental-hip-hop':
       return rng.pick(['sparse', 'broken', 'pendulum']);
+    case 'trap':
+    case 'drill':
+    case 'phonk':
+      return rng.pick(['octave', 'syncopated', 'broken']);
+    case 'breakcore':
+    case 'juke':
+    case 'braindance':
+    case 'hyperpop':
+      return rng.pick(['evolving', 'broken', 'syncopated']);
+    case 'synthpop':
+    case 'trance':
+      return rng.pick(['ascending', 'evolving', 'pendulum']);
+    case 'acid-house':
+    case 'acid-electro':
+      return rng.pick(['evolving', 'ascending', 'broken']);
+    case 'g-funk':
+      return rng.pick(['pendulum', 'ascending', 'sparse']);
+    case 'industrial-hip-hop':
+    case 'noise':
+      return rng.pick(['sparse', 'broken', 'descending']);
+    case 'vaporwave':
+    case 'lofi':
+      return rng.pick(['sparse', 'ascending', 'pendulum']);
     default:
       return rng.pick(['ascending', 'descending', 'broken', 'octave', 'pendulum', 'syncopated', 'sparse', 'evolving']);
   }
