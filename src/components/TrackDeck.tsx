@@ -2,13 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pause, Play, Square, Trash2, Upload, X } from 'lucide-react';
 import { buildEffectiveBeatGrid, getTempoAtTime, getTrackBeatPosition } from '../audio/beatTimeline';
 import { SyntaxstepTrackPlayer } from '../audio/trackPlayer';
-import {
-  AudioSourceMode,
-  BeatsPerBar,
-  TrackAnalysis,
-  TrackReactiveSettings,
-  StudioPatch,
-} from '../types';
+import { AudioSourceMode, BeatsPerBar, TrackAnalysis, TrackReactiveSettings, StudioPatch } from '../types';
 import { formatDuration } from '../utils/exporter';
 import { TrackWaveform } from './TrackWaveform';
 import { TempoMapEditor } from './TempoMapEditor';
@@ -244,14 +238,9 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
       </div>
       {sourceMode === 'composition' && (
         <CompositionDeck
-          status={composition.status}
-          progress={composition.progress}
-          stage={composition.stage}
-          error={composition.error}
-          info={composition.info}
-          isPlaying={isCompositionPlaying}
-          positionSec={compositionPositionSec}
-          onSeek={onSeekComposition}
+          status={composition.status} progress={composition.progress} stage={composition.stage}
+          error={composition.error} info={composition.info} isPlaying={isCompositionPlaying}
+          positionSec={compositionPositionSec} onSeek={onSeekComposition}
         />
       )}
       {/* Analysis progress bar */}
