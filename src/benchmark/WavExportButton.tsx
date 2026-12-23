@@ -7,7 +7,7 @@ function safeFilePart(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'seed';
 }
 
-export function WavExportButton({ patch }: { patch: StudioPatch }) {
+export function WavExportButton({ patch, disabled = false }: { patch: StudioPatch; disabled?: boolean }) {
   const [rendering, setRendering] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
@@ -48,7 +48,7 @@ export function WavExportButton({ patch }: { patch: StudioPatch }) {
         <button
           type="button"
           onClick={handleRender}
-          disabled={rendering}
+          disabled={rendering || disabled}
           className="inline-flex items-center justify-center gap-2 border border-white bg-white px-4 py-2 text-[10px] font-bold text-black hover:border-red-500 hover:bg-red-600 hover:text-white disabled:cursor-wait disabled:opacity-50"
         >
           <Download size={13} /> {rendering ? 'RENDERING…' : 'RENDER 8-BAR WAV'}

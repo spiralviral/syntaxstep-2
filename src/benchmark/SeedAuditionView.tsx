@@ -373,7 +373,7 @@ export default function SeedAuditionView() {
             </button>
           </div>
 
-          <WavExportButton patch={patch} />
+          <WavExportButton patch={patch} disabled={isDirty} />
 
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="border border-white/50 p-3">
@@ -407,8 +407,8 @@ export default function SeedAuditionView() {
           <div className="mt-auto border-t border-white/40 pt-4">
             <p className="text-[10px] leading-relaxed text-white/55">
               LIVE SYNTHESIS · This plays the generated patch through the real SYNTAXSTEP audio engine.
-              It is not a placeholder waveform or a pre-rendered audio file. A/B version comparison,
-              saved audio assets and blind scoring are subsequent implementation steps.
+              A/B candidate playback is available below. The offline export renders the same voices and
+              effects to WAV; the 100-seed baseline audio corpus and blind listening scores are not yet captured.
             </p>
           </div>
         </section>
