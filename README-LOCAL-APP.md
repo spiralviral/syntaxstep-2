@@ -15,11 +15,12 @@ This starts Vite on `127.0.0.1:3000` and launches the Electron development shell
 
 ## Build the Windows installer
 
-Run on Windows:
+Run on Windows. The build step automatically repairs a missing Windows Rolldown native optional dependency when npm has skipped it:
 
 ```powershell
 npm ci
 npm run package:win
+npm run smoke:desktop
 ```
 
 The x64 NSIS installer is written to:
