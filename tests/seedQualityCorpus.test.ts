@@ -34,8 +34,8 @@ const corpus = JSON.parse(
 ) as SeedCorpus;
 
 assert.equal(corpus.schemaVersion, 1);
-assert.equal(corpus.corpusId, 'syntaxstep-seed-quality-v1');
-assert.equal(corpus.baseline.commit, '4effd85f0501ec4fe6eec51e89694f8f39892fc3');
+assert.equal(corpus.corpusId, 'syntaxstep-seed-quality-v2-34genre');
+assert.equal(corpus.baseline.commit, 'e621fbfed0d94205e1fa7b45bccd0b9adf66f587');
 assert.equal(corpus.baseline.status, 'pending-audio-capture');
 assert.equal(corpus.baseline.audioCaptured, false);
 assert.equal(corpus.generation.genreLock, true);
@@ -44,12 +44,12 @@ assert.equal(corpus.excerpts.grooveBars, 8);
 assert.equal(corpus.excerpts.fullArrangementSeedsPerGenre, 2);
 assert.equal(corpus.excerpts.fullArrangementSelection, 'first-and-eleventh-seeds-in-each-genre');
 
-const expectedGenres = ['hip-hop', 'ukg', 'house', 'dnb', 'psytrance'];
+const expectedGenres = ['two-step','juke','ukg','bass-music','breaks','breakbeat','hip-hop','g-funk','trap','drill','dnb','braindance','neurofunk','breakcore','techno','psytrance','darkpsy','psycore','forest-psy','trance','house','electronic','dubstep','phonk','vaporwave','lofi','noise','acid-house','synthpop','hyperpop','experimental-hip-hop','industrial-hip-hop','acid-electro','lofi-house'];
 assert.deepEqual(corpus.genres.map((genre) => genre.id), expectedGenres);
 
 const allSeeds = corpus.genres.flatMap((genre) => genre.seedIds);
-assert.equal(allSeeds.length, 100);
-assert.equal(new Set(allSeeds).size, 100, 'Seed IDs must be unique.');
+assert.equal(allSeeds.length, 680);
+assert.equal(new Set(allSeeds).size, 680, 'Seed IDs must be unique.');
 
 for (const genre of corpus.genres) {
   assert.equal(genre.startingPresetId, `${genre.id}-01`);
@@ -66,5 +66,5 @@ for (const genre of corpus.genres) {
 }
 
 process.stdout.write(
-  'Seed quality corpus manifest passed (100 seeds, 5 genres). Audio baseline remains uncaptured.\n'
+  'Seed quality corpus manifest passed (680 seeds, 34 genres). Audio baseline remains uncaptured.\n'
 );
