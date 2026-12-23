@@ -40,7 +40,7 @@ assert.equal(corpus.baseline.audioCaptured, false);
 assert.equal(corpus.generation.genreLock, true);
 assert.equal(corpus.generation.bpmLock, false);
 assert.equal(corpus.excerpts.grooveBars, 8);
-assert.equal(corpus.excerpts.fullArrangementSeedsPerGenre, 2);
+assert.equal(corpus.excerpts.fullArrangementSeedsPerGenre, 2);\nassert.equal(corpus.excerpts.fullArrangementSelection, 'first-and-eleventh-seeds-in-each-genre');
 
 const expectedGenres = ['hip-hop', 'ukg', 'house', 'dnb', 'psytrance'];
 assert.deepEqual(corpus.genres.map((genre) => genre.id), expectedGenres);
@@ -55,8 +55,8 @@ for (const genre of corpus.genres) {
   assert.equal(genre.fullArrangementSeedIds.length, 2);
   assert.deepEqual(
     genre.fullArrangementSeedIds,
-    genre.seedIds.slice(0, 2),
-    `${genre.id} full-arrangement seeds must be the first two corpus seeds.`
+    [genre.seedIds[0], genre.seedIds[10]],
+    `${genre.id} full-arrangement seeds must be seeds 001 and 011.`
   );
   for (const seedId of genre.seedIds) {
     assert.match(seedId, /^P0-[A-Z]+-\d{3}$/);
