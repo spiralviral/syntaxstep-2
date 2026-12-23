@@ -30,7 +30,9 @@ export function useGeneratedComposition({
   const playerRef = useRef<CompositionAudioPlayer | null>(null);
   if (!playerRef.current) playerRef.current = new CompositionAudioPlayer(audioEngine);
 
-  const generationRef = useRef(0);\n  const masterGainRef = useRef(patch.masterVolume * 0.84);\n  masterGainRef.current = patch.masterVolume * 0.84;
+  const generationRef = useRef(0);
+  const masterGainRef = useRef(patch.masterVolume * 0.84);
+  masterGainRef.current = patch.masterVolume * 0.84;
   const activeSignalRef = useRef<{ aborted: boolean } | null>(null);
   const [state, setState] = useState<GeneratedCompositionState>({
     status: 'rendering',
