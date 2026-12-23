@@ -20,21 +20,14 @@ import {
   clonePatch,
 } from './data/presets';
 import { useTrackController } from './hooks/useTrackController';
+import { useStudioProjectIO } from './hooks/useStudioProjectIO';
+import { useStudioKeyboardShortcuts } from './hooks/useStudioKeyboardShortcuts';
 import { useOutputFolder } from './hooks/useOutputFolder';
 import { useAudioMeter } from './hooks/useAudioMeter';
 import { AppView, ChannelId, ExportSettings, StudioPatch, VisualMode } from './types';
 import { generateSeedCode } from './utils/prng';
-import {
-  createEmbeddedTrackAsset,
-  createSchemataProject,
-  restoreEmbeddedTrackAsset,
-  serializeSchemataProject,
-} from './utils/schemataProject';
-import type { SchemataProject } from './utils/schemataProject';
-import { normalizePatch } from './utils/normalizePatch';
 import { useStudioSession } from './hooks/useStudioSession';
 import { SIDE_WIDTH_MAX, SIDE_WIDTH_MIN, useLayoutSizes } from './hooks/useLayoutSizes';
-import { VISUAL_STYLES } from './visuals/catalog';
 
 const NAV_ITEMS: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
@@ -78,37 +71,21 @@ export default function App() {
 
   const outputFolder = useOutputFolder();
 
-  const handleSaveProjectFile = useCallback(async () => {
-    const trackAsset = track.trackFile && track.trackAnalysis
-      ? await createEmbeddedTrackAsset(track.trackFile, track.trackAnalysis)
-      : undefined;
-    const project = createSchemataProject({
-      patch: clonePatch(patch),
-      customPresets: customPresets.map(clonePatch),
-      bpmLocked,
-      trackSettings: { ...track.trackSettings },
-      ...(trackAsset ? { trackAsset } : {}),
-    });
-    const content = serializeSchemataProject(project);
-    const blob = new Blob([content], { type: 'application/vnd.schemata+json' });
-    const stem = patch.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
-    return outputFolder.saveBlob(blob, `${stem}.schemata`);
-  }, [patch, customPresets, bpmLocked, track.trackSettings, track.trackFile, track.trackAnalysis, outputFolder.saveBlob]);
-
-  const handleLoadProjectFile = useCallback(async (projectFile: SchemataProject) => {
-    engineRef.current?.stop();
-    track.handleClearTrack();
-    setCustomPresets(projectFile.project.customPresets.map(normalizePatch));
-    setPatch(normalizePatch(projectFile.project.patch));
-    setBpmLocked(projectFile.project.bpmLocked);
-    track.handleUpdateTrackSettings(projectFile.project.trackSettings);
-    setView('stage');
-
-    if (projectFile.project.trackAsset) {
-      const restored = restoreEmbeddedTrackAsset(projectFile.project.trackAsset);
-      await track.handleRestoreTrack(restored.file, restored.analysis);
-    }
-  }, [track.handleClearTrack, track.handleUpdateTrackSettings, track.handleRestoreTrack]);
+  const {
+    handleSaveProjectFile,
+    handleLoadProjectFile,
+  } = useStudioProjectIO({
+    patch,
+    customPresets,
+    bpmLocked,
+    track,
+    engineRef,
+    saveBlob: outputFolder.saveBlob,
+    setPatch,
+    setCustomPresets,
+    setBpmLocked,
+    setView,
+  });
 
   useEffect(() => {
     setSeedInput(patch.seed);
@@ -203,38 +180,13 @@ export default function App() {
     engineRef.current?.audition(channel, ratioIndex);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const tag = el?.tagName;
-      const interactive = el?.closest('input, textarea, select, button, a, [role="button"], [role="switch"], [role="slider"], [role="checkbox"], [role="radio"], [contenteditable="true"], [tabindex]:not([tabindex="-1"])');
-      if (interactive || el?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      if (e.code === 'Space') {
-        if (tag === 'BUTTON' || tag === 'A' || el?.getAttribute('role') === 'button') return;
-        e.preventDefault();
-        track.togglePlay();
-      } else if (e.key === 'i' || e.key === 'I') {
-        handleVisualChange({ inverted: !patch.visual.inverted });
-      } else if (e.key === 'r' || e.key === 'R') {
-        handleApplySeed(generateSeedCode());
-      } else if (e.key === '1') handleVisualChange({ mode: 'composite' });
-      else if (e.key === '2') handleVisualChange({ mode: 'barcode' });
-      else if (e.key === '3') handleVisualChange({ mode: 'vector' });
-      else if (e.key === '4') handleVisualChange({ mode: 'helix' });
-      else if (e.key === '5') handleVisualChange({ mode: 'automata' });
-      else if (e.key === '6') handleVisualChange({ mode: 'spectrogram' });
-      else if (e.key === '[') {
-        const idx = VISUAL_STYLES.findIndex((st) => st.id === patch.visual.mode);
-        handleVisualChange({ mode: VISUAL_STYLES[(idx - 1 + VISUAL_STYLES.length) % VISUAL_STYLES.length].id });
-      } else if (e.key === ']') {
-        const idx = VISUAL_STYLES.findIndex((st) => st.id === patch.visual.mode);
-        handleVisualChange({ mode: VISUAL_STYLES[(idx + 1) % VISUAL_STYLES.length].id });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [track.togglePlay, handleVisualChange, handleApplySeed, patch.visual.inverted, patch.visual.mode]);
+  useStudioKeyboardShortcuts({
+    togglePlay: track.togglePlay,
+    onVisualChange: handleVisualChange,
+    onApplySeed: handleApplySeed,
+    inverted: patch.visual.inverted,
+    visualMode: patch.visual.mode,
+  });
 
   const isStage = view === 'stage';
 
