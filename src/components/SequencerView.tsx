@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
   Dices,
+  ListMusic,
   Lock,
   Play,
   RotateCcw,
@@ -10,6 +11,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import { getArrangement, sectionAt, totalBars } from '../audio/arrangement';
 import {
   ALL_CHANNELS,
   CHANNEL_META,
@@ -18,13 +20,14 @@ import {
 } from '../data/presets';
 import { ChannelId, StudioPatch } from '../types';
 import { generateSeedCode } from '../utils/prng';
+import { ArrangementPanel } from './ArrangementPanel';
+import { GenreStudiesList } from './GenreStudiesList';
 import { KitSelector } from './KitSelector';
 import { SequencerTools } from './SequencerTools';
 
-import { ArrangementPanel } from './ArrangementPanel';
-
 interface SequencerViewProps {
   patch: StudioPatch;
+  allPresets: StudioPatch[];
   currentStep: number;
   bpmLocked: boolean;
   genreLocked: boolean;
@@ -32,12 +35,15 @@ interface SequencerViewProps {
   onToggleGenreLock: () => void;
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onApplySeed: (seed: string) => void;
+  onLoadPreset: (preset: StudioPatch) => void;
+  onDeleteCustomPreset: (id: string) => void;
   onAudition: (channel: ChannelId, ratioIndex?: number) => void;
   onSavePreset: (name: string) => void;
 }
 
 export const SequencerView: React.FC<SequencerViewProps> = ({
   patch,
+  allPresets,
   currentStep,
   bpmLocked,
   genreLocked,
@@ -45,11 +51,31 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
   onToggleGenreLock,
   onPatchChange,
   onApplySeed,
+  onLoadPreset,
+  onDeleteCustomPreset,
   onAudition,
   onSavePreset,
 }) => {
   const [editMode, setEditMode] = useState<'trigger' | 'ratchet' | 'ratio'>('trigger');
+  const [showCompositions, setShowCompositions] = useState(true);
+  const [songStep, setSongStep] = useState(-1);
   const stepCount = patch.stepCount;
+
+  useEffect(() => {
+    const onSong = (e: Event) => setSongStep((e as CustomEvent<number>).detail);
+    window.addEventListener('syntaxstep-song', onSong);
+    return () => window.removeEventListener('syntaxstep-song', onSong);
+  }, []);
+
+  const sections = getArrangement(patch);
+  const activeSection = songStep >= 0 && totalBars(sections) ? sectionAt(sections, songStep) : null;
+
+  const getChannelTag = (ch: ChannelId): string => {
+    const v = patch.synth[ch];
+    if (ch === 'byte' && v && 'bass' in v && v.bass) return `${CHANNEL_META[ch].shortName} · ${v.bass.type.toUpperCase()}`;
+    if (v && 'instrument' in v && v.instrument) return `${CHANNEL_META[ch].shortName} · ${v.instrument.toUpperCase()}`;
+    return CHANNEL_META[ch].shortName;
+  };
 
   const handleStepClick = (channel: ChannelId, idx: number, shiftKey: boolean) => {
     onPatchChange((prev) => {
@@ -107,18 +133,48 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
   };
 
   return (
-    <div className="space-y-8 py-6">
+    <div className="space-y-6 py-6">
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/30 pb-6">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#ffffff]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-wider text-[#ff0000]">
+            <span>{patch.genre ? patch.genre.replace(/-/g, ' ') : 'Studio Study'}</span>
+            <span className="text-white/60">·</span>
+            <span className="text-[#ffffff]">{patch.name}</span>
+            <span className="text-white/60">·</span>
+            <span className="tabular-nums text-[#ffffff]">{patch.bpm} BPM</span>
+            <span className="text-white/60">·</span>
+            <span className="text-[#ff0000]">{(patch.kit ?? 'synth').toUpperCase()} KIT</span>
+            {activeSection && (
+              <>
+                <span className="text-white/60">·</span>
+                <span className="text-[#000000] bg-[#ff0000] px-1.5 py-0.5 font-semibold">
+                  {activeSection.section.name}
+                </span>
+              </>
+            )}
+          </div>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#ffffff]">
             10-Channel Drum Kit &amp; Synth Matrix
           </h2>
           <p className="mt-1 text-sm text-[#ffffff]">
-            Modeled 707 / 808 / 909 / 404 kits with Kit Perc, G-Funk Lead, Arpeggiator, FX, Grain Cloud, Bytebeat &amp; live Turing mutation.
+            {patch.subtitle}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            aria-pressed={showCompositions}
+            onClick={() => setShowCompositions((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border cursor-pointer whitespace-nowrap transition-colors ${
+              showCompositions
+                ? 'bg-[#ff0000] border-[#ff0000] text-[#000000] font-semibold'
+                : 'bg-[#000000] border-[#ffffff] text-[#ffffff] hover:border-[#ff0000] hover:text-[#ff0000]'
+            }`}
+          >
+            <ListMusic className="w-3.5 h-3.5" />
+            <span>Compositions ({allPresets.length})</span>
+          </button>
           <KitSelector
             value={patch.kit ?? 'synth'}
             onChange={(kit) => onPatchChange((p) => ({ ...p, kit }))}
@@ -241,10 +297,26 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
         </div>
       </div>
 
-      {/* Step Grid */}
+      {/* Compositions Sidebar + 10-Channel Step Grid */}
+      <div className={showCompositions ? 'grid grid-cols-1 xl:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start' : 'block'}>
+        {showCompositions && (
+          <aside
+            aria-label="Composition studies browser"
+            className="flex flex-col border border-[#ffffff] bg-[#000000] h-[380px] xl:h-[760px] xl:sticky xl:top-16"
+          >
+            <GenreStudiesList
+              patch={patch}
+              allPresets={allPresets}
+              onLoadPreset={onLoadPreset}
+              onDeleteCustomPreset={onDeleteCustomPreset}
+            />
+          </aside>
+        )}
+
+      <div className="min-w-0 space-y-8">
       <div className="overflow-x-auto pb-2">
-        <div className="min-w-[840px] space-y-2.5">
-          <div className="grid grid-cols-[210px_1fr_92px] gap-4 items-center">
+        <div className="min-w-[780px] space-y-2.5">
+          <div className="grid grid-cols-[200px_1fr_84px] gap-4 items-center">
             <div className="text-[11px] font-mono text-[#ff0000]">Channel / Actions</div>
             <div
               className="grid gap-[3px]"
@@ -276,19 +348,21 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
             const voice = patch.synth[ch];
             const meta = CHANNEL_META[ch];
             const steps = patch.patterns[ch].slice(0, stepCount);
+            const mutedInSection = Boolean(activeSection?.section.off.includes(ch));
 
             return (
               <div
                 key={ch}
-                className="grid grid-cols-[210px_1fr_92px] gap-4 items-center py-2.5 border-t border-white/20"
+                className={`grid grid-cols-[200px_1fr_84px] gap-4 items-center py-2.5 border-t border-white/20 ${mutedInSection ? 'opacity-50' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-sm font-medium text-[#ffffff] truncate block">
                       {meta.name}
                     </span>
-                    <div className="text-[11px] text-[#ff0000] font-mono">
-                      {meta.shortName}
+                    <div className="flex items-center gap-1.5 text-[10px] text-[#ff0000] font-mono truncate">
+                      <span>{getChannelTag(ch)}</span>
+                      {mutedInSection && <span className="text-white/80">OFF</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -405,6 +479,8 @@ export const SequencerView: React.FC<SequencerViewProps> = ({
         onPatchChange={onPatchChange}
         onSavePreset={onSavePreset}
       />
+      </div>
+      </div>
     </div>
   );
 };

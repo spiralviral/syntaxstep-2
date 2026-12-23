@@ -436,7 +436,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-[8px] tracking-wider text-white">SIG</span>
-              <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIGNAL" width={9} height={24} showReadout={false} />
+              <VintageMeter value={meterRms} peak={meterPeak} type="led" label="SIGNAL" width={14} height={24} showReadout={false} />
             </div>
             <VintageIndicator color="red" state={meterPeak > 0.96 ? 'on' : 'off'} label="PEAK" size="sm" />
           </div>

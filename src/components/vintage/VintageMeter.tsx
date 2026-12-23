@@ -15,19 +15,32 @@ export interface VintageMeterProps {
 const clamp = (value: number) => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
 const LEDColumn: React.FC<{ value: number; peak: number; label: string; width: number; height: number }> = ({ value, peak, label, width, height }) => {
-  const count = 14;
-  const activeCount = Math.round(clamp(value) * count);
-  const peakIndex = Math.min(count - 1, Math.floor(clamp(peak) * count));
+  const compact = height <= 36;
+  const count = compact ? 6 : 14;
+  const safeVal = clamp(value);
+  const safePeak = clamp(peak);
+  const activeCount = Math.round(safeVal * count);
+  const peakIndex = Math.min(count - 1, Math.floor(safePeak * count));
+  const redFrom = compact ? count - 1 : 12;
   return (
-    <div className="vintage-led-meter" style={{ width, height, minHeight: height }} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamp(value) * 100)}>
+    <div
+      className={['vintage-led-meter', compact ? 'is-compact' : ''].filter(Boolean).join(' ')}
+      style={{ width, height }}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(safeVal * 100)}
+    >
       {Array.from({ length: count }, (_, index) => {
         const level = count - index;
         const lit = level <= activeCount;
-        const tone = level >= 12 ? 'red' : 'white';
+        const tone = level >= redFrom ? 'red' : 'white';
+        const isPeak = safePeak > 0.02 && index === count - 1 - peakIndex;
         return (
           <span
             key={index}
-            className={['vintage-led-meter__segment', `is-${tone}`, lit ? 'is-lit' : '', peak > 0.02 && index === count - 1 - peakIndex ? 'is-peak' : ''].join(' ')}
+            className={['vintage-led-meter__segment', `is-${tone}`, lit ? 'is-lit' : '', isPeak ? 'is-peak' : ''].filter(Boolean).join(' ')}
           />
         );
       })}

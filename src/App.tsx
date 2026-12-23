@@ -239,11 +239,7 @@ export default function App() {
   const isStage = view === 'stage';
 
   return (
-    <div
-      className={`vintage-console bg-[#000000] text-[#ffffff] flex flex-col ${
-        isStage ? 'min-h-screen' : 'min-h-screen'
-      }`}
-    >
+    <div className="vintage-console bg-[#000000] text-[#ffffff] flex flex-col min-h-screen">
       {/* Strict 3-Zone Top Bar — pure black, white, red */}
       <header className="vintage-console__header sticky top-0 z-30 min-h-11 shrink-0 px-3 sm:px-4 lg:px-5 py-2 border-b border-[#ffffff] bg-[#000000] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <a
@@ -431,16 +427,12 @@ export default function App() {
 
         {view === 'sequencer' && (
           <SequencerView
-            patch={patch}
-            currentStep={currentStep}
-            bpmLocked={bpmLocked}
-            genreLocked={genreLocked}
-            onToggleBpmLock={handleToggleBpmLock}
-            onToggleGenreLock={handleToggleGenreLock}
-            onPatchChange={handlePatchChange}
-            onApplySeed={handleApplySeed}
-            onAudition={handleAudition}
-            onSavePreset={handleSavePreset}
+            patch={patch} allPresets={allPresets} currentStep={currentStep}
+            bpmLocked={bpmLocked} genreLocked={genreLocked}
+            onToggleBpmLock={handleToggleBpmLock} onToggleGenreLock={handleToggleGenreLock}
+            onPatchChange={handlePatchChange} onApplySeed={handleApplySeed}
+            onLoadPreset={loadPreset} onDeleteCustomPreset={handleDeleteCustomPreset}
+            onAudition={handleAudition} onSavePreset={handleSavePreset}
           />
         )}
 

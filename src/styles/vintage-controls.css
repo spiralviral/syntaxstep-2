@@ -194,14 +194,15 @@
 .vintage-vu__face { display: block; width: 100%; height: 100%; }
 .vintage-meter__footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
 .vintage-meter__readout { color: #e8b66e; font: 9px var(--font-mono); font-variant-numeric: tabular-nums; }
-.vintage-meter__led-wrap { display: flex; justify-content: center; padding: 3px; min-width: 22px; }
+.vintage-meter__led-wrap { display: flex; justify-content: center; padding: 1px; }
 .vintage-meter__stereo { display: flex; gap: 5px; }
-.vintage-led-meter { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 16px; min-height: 98px; padding: 3px; border: 1px solid #080c0c; border-radius: 3px; background: #050808; }
-.vintage-led-meter__segment { display: block; flex: 1; min-height: 4px; border-radius: 1px; opacity: .16; background: #354238; }
+.vintage-led-meter { box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; justify-content: stretch; gap: 2px; width: 16px; height: 98px; padding: 3px; border: 1px solid #080c0c; border-radius: 3px; background: #050808; }
+.vintage-led-meter.is-compact { gap: 1px; padding: 2px; }
+.vintage-led-meter__segment { display: block; flex: 1 1 0; min-height: 1px; border-radius: 1px; opacity: .16; background: #354238; }
 .vintage-led-meter__segment.is-green.is-lit { opacity: 1; background: #4bcb78; box-shadow: 0 0 5px #4bcb78; }
 .vintage-led-meter__segment.is-amber.is-lit { opacity: 1; background: #f3bf54; box-shadow: 0 0 5px #e8a942; }
 .vintage-led-meter__segment.is-red.is-lit { opacity: 1; background: #e45d4a; box-shadow: 0 0 5px #e45d4a; }
-.vintage-led-meter__segment.is-peak { outline: 1px solid #fff1c5; outline-offset: 1px; }
+.vintage-led-meter__segment.is-peak { outline: none; box-shadow: inset 0 0 0 1px #fff1c5; opacity: .85; }
 
 .vintage-indicator-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
 .vintage-indicator {

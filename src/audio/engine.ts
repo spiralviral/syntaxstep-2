@@ -34,7 +34,7 @@ export class SyntaxstepAudioEngine {
   private currentStep = 0;
   /** 16th steps since the song began, across pattern repeats */
   private songStep = 0;
-  private jumpListening = false;
+  private jumpListener: ((e: Event) => void) | null = null;
   private activeVisualStep = -1;
   private nextNoteTime = 0;
   private timerId: number | null = null;
@@ -214,25 +214,20 @@ export class SyntaxstepAudioEngine {
 
   public start(resetToStart = false): void {
     const ctx = this.ensureContext();
-    if (!this.jumpListening && typeof window !== 'undefined') {
-      this.jumpListening = true;
-      window.addEventListener('syntaxstep-jump', (e) => {
+    if (!this.jumpListener && typeof window !== 'undefined') {
+      this.jumpListener = (e) => {
         this.songStep = (e as CustomEvent<number>).detail;
         this.currentStep = this.songStep % this.patch.stepCount;
-      });
+      };
+      window.addEventListener('syntaxstep-jump', this.jumpListener);
     }
-    if (resetToStart) this.songStep = 0;
     if (resetToStart) {
+      this.songStep = 0; this.currentStep = 0; this.activeVisualStep = 0;
       this.rng = new SeededRNG(this.patch.seed).fork('audio');
-      this.currentStep = 0;
-      this.activeVisualStep = 0;
-      this.pendingSteps.length = 0;
-      this.drainedStepEvents.length = 0;
-      this.pendingPulses.length = 0;
+      this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
       this.pulses.sub = 0; this.pulses.click = 0; this.pulses.tone = 0;
       this.pulses.noise = 0; this.pulses.grain = 0; this.pulses.byte = 0;
-      this.lastLeadFreq = 0;
-      this.arpStepCounter = 0;
+      this.lastLeadFreq = 0; this.arpStepCounter = 0;
     }
     if (this.isPlaying) {
       if (resetToStart) this.nextNoteTime = ctx.currentTime + 0.03;
@@ -253,23 +248,11 @@ export class SyntaxstepAudioEngine {
   public pause(): void { const step = this.currentStep; const song = this.songStep; this.stop(); this.songStep = song; this.currentStep = step; this.activeVisualStep = step % this.patch.stepCount; this.onStepChange?.(this.activeVisualStep); }
 
   public stop(): void {
-    this.isPlaying = false;
-    this.songStep = 0;
-    this.currentStep = 0;
-    if (this.timerId !== null) {
-      clearInterval(this.timerId);
-      this.timerId = null;
-    }
-    if (this.dustTimerId !== null) {
-      clearInterval(this.dustTimerId);
-      this.dustTimerId = null;
-    }
-    this.pendingSteps.length = 0;
-    this.drainedStepEvents.length = 0;
-    this.pendingPulses.length = 0;
-    this.activeVisualStep = -1;
-    this.syncDrone();
-    this.onStepChange?.(-1);
+    this.isPlaying = false; this.songStep = 0; this.currentStep = 0;
+    if (this.timerId !== null) { clearInterval(this.timerId); this.timerId = null; }
+    if (this.dustTimerId !== null) { clearInterval(this.dustTimerId); this.dustTimerId = null; }
+    this.pendingSteps.length = 0; this.drainedStepEvents.length = 0; this.pendingPulses.length = 0;
+    this.activeVisualStep = -1; this.syncDrone(); this.onStepChange?.(-1);
   }
 
   public getIsPlaying(): boolean {
@@ -495,6 +478,10 @@ export class SyntaxstepAudioEngine {
 
   public dispose(): void {
     this.stop();
+    if (this.jumpListener && typeof window !== 'undefined') {
+      window.removeEventListener('syntaxstep-jump', this.jumpListener);
+      this.jumpListener = null;
+    }
     this.cachedVoiceCtx = null;
     this.cachedExtCtx = null;
     try {

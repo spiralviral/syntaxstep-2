@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getArrangement, sectionAt, Section, totalBars } from '../audio/arrangement';
 import { ChannelFx, getFx } from '../audio/fxBus';
-import { ALL_CHANNELS } from '../data/presets';
+import { ALL_CHANNELS, CHANNEL_META } from '../data/presets';
 import type { ChannelId, StudioPatch } from '../types';
 
 const SLIDERS: [keyof ChannelFx, string, number, number, number][] = [
@@ -44,7 +44,7 @@ export const ArrangementPanel: React.FC<{ patch: StudioPatch; onPatchChange: (fn
               setPicked(i);
               window.dispatchEvent(new CustomEvent('syntaxstep-jump', { detail: totalBars(sections.slice(0, i)) * 16 }));
             }}
-            className={`min-w-14 border border-[#ff0000] py-2 text-xs cursor-pointer ${now?.index === i ? 'bg-[#ff0000]' : picked === i ? 'bg-[#ffffff] text-[#000000]' : 'bg-[#000000]'}`}
+            className={`min-w-14 border border-[#ff0000] py-2 text-xs cursor-pointer ${now?.index === i ? 'bg-[#ff0000] text-[#000000] font-semibold' : picked === i ? 'bg-[#ffffff] text-[#000000] font-semibold' : 'bg-[#000000] text-[#ffffff]'}`}
           >
             {s.name}<br />{s.bars}
           </button>
@@ -52,22 +52,33 @@ export const ArrangementPanel: React.FC<{ patch: StudioPatch; onPatchChange: (fn
       </div>
       {section && (
         <div className="flex flex-wrap items-center gap-1">
-          <label className="text-xs">
+          <label className="text-xs mr-1">
             Bars{' '}
-            <select value={section.bars} onChange={(e) => edit({ bars: Number(e.target.value) })} className="bg-[#000000] border border-[#ff0000]">
+            <select value={section.bars} onChange={(e) => edit({ bars: Number(e.target.value) })} className="bg-[#000000] border border-[#ff0000] px-1">
               {[2, 4, 8].filter((n) => bars - section.bars + n >= 16 && bars - section.bars + n <= 32 || n === section.bars).map((n) => <option key={n}>{n}</option>)}
             </select>
           </label>
-          {ALL_CHANNELS.map((c) => (
-            <button key={c} type="button" aria-pressed={!section.off.includes(c)} className={`${button} ${section.off.includes(c) ? 'opacity-40' : 'bg-[#ff0000]'}`}
-              onClick={() => edit({ off: section.off.includes(c) ? section.off.filter((x) => x !== c) : [...section.off, c] })}>{c}</button>
-          ))}
+          {ALL_CHANNELS.map((c) => {
+            const muted = section.off.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={!muted}
+                title={`${CHANNEL_META[c].name} ${muted ? 'off' : 'on'} in ${section.name}`}
+                className={`${button} font-mono ${muted ? 'opacity-45 bg-[#000000] text-[#ffffff]' : 'bg-[#ff0000] text-[#000000] font-semibold'}`}
+                onClick={() => edit({ off: muted ? section.off.filter((x) => x !== c) : [...section.off, c] })}
+              >
+                {CHANNEL_META[c].shortName}
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="flex items-center gap-2">
         <h4 className="text-sm font-semibold">Sound and effects</h4>
-        <select aria-label="Effects channel" value={channel} onChange={(e) => setChannel(e.target.value as ChannelId)} className="bg-[#000000] border border-[#ff0000] text-xs">
-          {ALL_CHANNELS.map((c) => <option key={c}>{c}</option>)}
+        <select aria-label="Effects channel" value={channel} onChange={(e) => setChannel(e.target.value as ChannelId)} className="bg-[#000000] border border-[#ff0000] text-xs px-1.5 py-0.5">
+          {ALL_CHANNELS.map((c) => <option key={c} value={c}>{CHANNEL_META[c].shortName} · {CHANNEL_META[c].name}</option>)}
         </select>
         <button type="button" className={button} onClick={() => onPatchChange((p) => ({ ...p, channelFx: { ...p.channelFx, [channel]: undefined } }))}>Reset</button>
       </div>
