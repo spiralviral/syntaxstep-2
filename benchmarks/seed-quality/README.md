@@ -4,39 +4,42 @@ This directory defines the frozen seed corpus used to compare SYNTAXSTEP generat
 
 ## Current state
 
-- Baseline source commit: `4effd85f0501ec4fe6eec51e89694f8f39892fc3`.
 - Corpus: 100 seeds across five genres.
 - Groove excerpt: eight bars per seed.
-- Full arrangements: two seeds per genre.
-- Baseline audio: **not captured**.
-- Listening scores: **not recorded**.
+- Full arrangements: two seeds per genre (001 and 011).
+- Current-main reference audio: not yet captured.
+- Human listening scores: not yet recorded.
+- The historical `baselineCommit` field in the corpus is provenance metadata only; no WAV baseline exists for that commit. The first auditable reference run is captured from the exact commit that runs the benchmark workflow.
 
-The presence of a corpus manifest does not mean that the audio benchmark has been run. Do not report a baseline pass rate or quality score until real audio has been rendered and listened to.
+A corpus manifest is not evidence that audio was generated, checked, or listened to. Do not report a baseline pass rate or quality score until the workflow has completed and the WAVs have been auditioned.
 
 ## Frozen generation conditions
 
-For each genre, start from the first built-in preset (`<genre>-01`), enable genre lock, disable BPM lock, preserve the base preset's kit and export settings, and apply the exact seed ID in `corpus.seed-lab.v1.json`.
+For each genre, start from the first built-in preset (`<genre>-01`), enable genre lock, disable BPM lock, preserve the base preset's kit and export settings, and apply the exact seed ID as written in `corpus.v1.json`.
 
-The baseline commit must be checked out when the original corpus audio is captured. Keep baseline renders immutable. Candidate versions must use the same seed IDs, excerpt boundaries, sample rate, render configuration and starting presets.
+Keep candidate runs on the same seed IDs, excerpt boundaries, sample rate, bit depth, render configuration, and starting presets. The workflow records the exact source commit, BPM, kit, duration, and checksum in `manifest.json`. Review the BPM distribution in the manifest to verify tempo coverage rather than assuming the seed list guarantees it.
 
 ## Storage
 
-Keep manifests, scoring rubrics and metric definitions in Git. Keep rendered WAV/PCM assets and listening-session exports outside the source tree in the local `benchmark-output/` directory. Do not commit large rendered audio files.
+Keep manifests, scoring rubrics, metric definitions, and the blank CSV scorecard in Git. Keep rendered WAV/PCM assets and run reports in the local `benchmark-output/` directory (or the matching CI artifact). Do not commit large rendered audio files.
 
-Each captured asset must have a manifest entry containing at minimum:
+Each audio asset records:
 - corpus ID and seed ID
 - source commit and generator version
-- starting preset ID and resolved patch settings
-- render format, sample rate, channel count and duration
-- checksum
-- capture timestamp and renderer version
+- starting preset ID via the corpus definition and resolved kit/BPM
+- render format, sample rate, bit depth, channels, and duration
+- SHA checksum and capture timestamp
 
-A missing, failed or invalid render is not a comparison candidate.
+A missing, failed, or invalid render is not a comparison candidate.
 
-## Running the corpus definition test
+## Running the corpus
 
 ```bash
-npm test
+npm run benchmark:generate
+npm run benchmark:render
+npm run benchmark:analyze
+npm run benchmark:scorecard
+npm run benchmark:report
 ```
 
-This validates only the corpus manifest. It does not generate audio, score compositions or prove musical quality.
+These commands generate and technically analyze the corpus; they do not perform human listening or prove musical quality. Blind A/B scoring is a separate step after there are two actual generator-version renders for identical seeds.

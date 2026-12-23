@@ -32,6 +32,7 @@
     "benchmark:analyze": "tsx scripts/seed-quality/analyze.ts",
     "benchmark:report": "tsx scripts/seed-quality/report.ts",
     "benchmark:compare": "tsx scripts/seed-quality/compare.ts",
+    "benchmark:scorecard": "tsx scripts/seed-quality/scorecard.ts",
     "predev": "node scripts/ensure-native-bundler.mjs",
     "predev:vintage": "node scripts/ensure-native-bundler.mjs",
     "prelint": "node scripts/ensure-native-bundler.mjs",

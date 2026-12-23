@@ -19,7 +19,7 @@
   "excerpts": {
     "grooveBars": 8,
     "fullArrangementSeedsPerGenre": 2,
-    "fullArrangementSelection": "first-two-seeds-in-each-genre"
+    "fullArrangementSelection": "first-and-eleventh-seeds-in-each-genre"
   },
   "genres": [
     {
@@ -49,7 +49,7 @@
       ],
       "fullArrangementSeedIds": [
         "P0-HIPHOP-001",
-        "P0-HIPHOP-002"
+        "P0-HIPHOP-011"
       ]
     },
     {
@@ -79,7 +79,7 @@
       ],
       "fullArrangementSeedIds": [
         "P0-UKG-001",
-        "P0-UKG-002"
+        "P0-UKG-011"
       ]
     },
     {
@@ -109,7 +109,7 @@
       ],
       "fullArrangementSeedIds": [
         "P0-HOUSE-001",
-        "P0-HOUSE-002"
+        "P0-HOUSE-011"
       ]
     },
     {
@@ -139,7 +139,7 @@
       ],
       "fullArrangementSeedIds": [
         "P0-DNB-001",
-        "P0-DNB-002"
+        "P0-DNB-011"
       ]
     },
     {
@@ -169,7 +169,7 @@
       ],
       "fullArrangementSeedIds": [
         "P0-PSYTRANCE-001",
-        "P0-PSYTRANCE-002"
+        "P0-PSYTRANCE-011"
       ]
     }
   ]
