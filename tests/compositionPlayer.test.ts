@@ -7,6 +7,13 @@ const song = generateFullSong('house', 'STUDIO-COMPOSITION-TRANSPORT-001', {
   playbackMode: 'one-shot',
 });
 const timeline = song.timeline;
+
+const fixedTempoSong = generateFullSong('house', 'STUDIO-COMPOSITION-MANUAL-BPM', {
+  lengthMode: 'standard',
+  playbackMode: 'one-shot',
+  bpm: 140,
+});
+assert.equal(fixedTempoSong.timeline.bpm, 140, 'A user-locked BPM is used by the generated composition.');
 const secondsPerBar = (60 / timeline.bpm) * timeline.meter.beatsPerBar;
 
 const start = createCompositionBeatState(timeline, 0);

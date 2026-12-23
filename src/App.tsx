@@ -67,6 +67,8 @@ export default function App() {
     setPatch((prev) => ({ ...prev, bpm: Math.max(40, Math.min(240, bpm)) }));
   }, []);
 
+  const lockBpm = useCallback(() => setBpmLocked(true), []);
+
   const composition = useGeneratedComposition({ audioEngine: engineRef.current!, patch, bpmLocked });
   const track = useTrackController({
     engineRef,
@@ -405,6 +407,7 @@ export default function App() {
                 onSeekTrack={track.handleSeekTrack}
                 onUpdateTrackSettings={track.handleUpdateTrackSettings}
                 onSyncPatchBpm={syncPatchBpm}
+                onLockBpm={lockBpm}
               />
               <StageSideRack
                 patch={patch}

@@ -31,8 +31,6 @@ export function useGeneratedComposition({
   if (!playerRef.current) playerRef.current = new CompositionAudioPlayer(audioEngine);
 
   const generationRef = useRef(0);
-  const masterGainRef = useRef(patch.masterVolume * 0.84);
-  masterGainRef.current = patch.masterVolume * 0.84;
   const activeSignalRef = useRef<{ aborted: boolean } | null>(null);
   const [state, setState] = useState<GeneratedCompositionState>({
     status: 'rendering',
@@ -100,7 +98,7 @@ export function useGeneratedComposition({
       if (signal.aborted || generation !== generationRef.current) return;
       if (rendered.cancelled) throw new Error('Composition render was cancelled.');
 
-      playerRef.current!.load(song, rendered, masterGainRef.current);
+      playerRef.current!.load(song, rendered);
       const info = playerRef.current!.getInfo();
       if (!info) throw new Error('Composition render completed without a playable timeline.');
 
@@ -134,9 +132,6 @@ export function useGeneratedComposition({
     };
   }, [renderComposition]);
 
-  useEffect(() => {
-    playerRef.current?.setMasterGain(patch.masterVolume * 0.84);
-  }, [patch.masterVolume]);
 
   useEffect(() => () => {
     if (activeSignalRef.current) activeSignalRef.current.aborted = true;

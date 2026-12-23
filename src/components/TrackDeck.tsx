@@ -38,6 +38,7 @@ interface TrackDeckProps {
   onSeekTrack: (sec: number) => void;
   onUpdateTrackSettings: (next: Partial<TrackReactiveSettings>) => void;
   onSyncPatchBpm: (bpm: number) => void;
+  onLockBpm: () => void;
 }
 const SOURCE_MODES: { id: AudioSourceMode; label: string }[] = [
   { id: 'composition', label: 'Compose' },
@@ -74,6 +75,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   onSeekTrack,
   onUpdateTrackSettings,
   onSyncPatchBpm,
+  onLockBpm,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [draggingFile, setDraggingFile] = useState(false);
@@ -151,10 +153,10 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
         </div>
       )}
       <div className="grid grid-cols-4 gap-1 border-t border-[#ffffff] pt-2">
-        <VintageKnob label="Master" helpText="Sets the overall output loudness." value={Math.round(patch.masterVolume * 100)} min={0} max={100} step={1} defaultValue={80} displayValue={Math.round(patch.masterVolume * 100) + '%'} size={36} variant="chrome" onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))} />
+        <VintageKnob label="Master" helpText="Sets the overall output loudness. 100% is unity gain; the shared limiter controls peaks." value={Math.round(patch.masterVolume * 100)} min={0} max={100} step={1} defaultValue={100} displayValue={Math.round(patch.masterVolume * 100) + '%'} size={36} variant="chrome" onChange={(v) => onPatchChange((p) => ({ ...p, masterVolume: v / 100 }))} />
         <VintageKnob label="Density" helpText="Controls how busy or detailed the visual becomes. Higher means more visual elements." value={Math.round(patch.visual.complexity * 100)} min={0} max={100} step={1} defaultValue={65} displayValue={Math.round(patch.visual.complexity * 100) + '%'} size={36} variant="roland" onChange={(v) => onVisualChange({ complexity: v / 100 })} />
         <VintageKnob label="Zoom" helpText="Makes the visual elements appear larger or smaller." value={Math.round(patch.visual.vectorScale * 100)} min={45} max={140} step={1} defaultValue={85} displayValue={Math.round(patch.visual.vectorScale * 100) + '%'} size={36} variant="bakelite" onChange={(v) => onVisualChange({ vectorScale: v / 100 })} />
-        <VintageKnob label="Tempo" helpText="Sets the synthesizer beat speed. Dynamic track sync follows the uploaded song's tempo changes." value={patch.bpm} min={40} max={240} step={0.1} defaultValue={128} displayValue={formatBpm(patch.bpm)} size={36} variant="moog" lockedBadge={bpmLocked} onChange={(v) => onPatchChange((p) => ({ ...p, bpm: v }))} />
+        <VintageKnob label="Tempo" helpText={sourceMode === 'composition' ? 'Sets the generated composition tempo. Editing it locks this BPM while changing the seed; unlock BPM to let a new seed choose its own tempo.' : 'Sets the synthesizer beat speed. Dynamic track sync follows the uploaded song tempo changes.'} value={patch.bpm} min={40} max={240} step={sourceMode === 'composition' ? 1 : 0.1} defaultValue={128} displayValue={formatBpm(patch.bpm)} size={36} variant="moog" lockedBadge={bpmLocked} onChange={(v) => { if (sourceMode === 'composition') onLockBpm(); onPatchChange((p) => ({ ...p, bpm: v })); }} />
       </div>
     </div>
   );

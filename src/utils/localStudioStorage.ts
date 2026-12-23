@@ -6,6 +6,16 @@ import { validateStudioPatch } from './validateStudioPatch';
 const STORAGE_CUSTOM_PRESETS = 'syntaxstep_custom_presets_v2';
 const STORAGE_ACTIVE_PATCH = 'syntaxstep_active_patch_v2';
 
+// Migrate untouched built-in levels to the new unity-gain default. Preserve
+// user-adjusted values and custom presets exactly as saved.
+const LEGACY_BUILTIN_MASTER_DEFAULTS: Record<string, number> = {
+  'syntaxstep-prime': 0.58,
+  'cyclo-id-00': 0.56,
+  'raster-scan': 0.56,
+  'bytebeat-reel': 0.56,
+  'sc-1-5i2': 0.6,
+};
+
 export function loadCustomPresets(): StudioPatch[] {
   try {
     const raw = localStorage.getItem(STORAGE_CUSTOM_PRESETS);
@@ -31,6 +41,10 @@ export function loadInitialPatch(): StudioPatch {
     const raw = localStorage.getItem(STORAGE_ACTIVE_PATCH);
     if (raw) {
       const patch = normalizePatch(JSON.parse(raw) as Partial<StudioPatch>);
+      const legacyDefault = LEGACY_BUILTIN_MASTER_DEFAULTS[patch.id];
+      if (legacyDefault !== undefined && Math.abs(patch.masterVolume - legacyDefault) < 0.0001) {
+        patch.masterVolume = 1;
+      }
       validateStudioPatch(patch, 'stored active patch');
       return patch;
     }

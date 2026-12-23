@@ -48,7 +48,7 @@ export const STUDIO_PRESETS: StudioPatch[] = [
     bpm: 132,
     swing: 0,
     stepCount: 32,
-    masterVolume: 0.58,
+    masterVolume: 1,
     intervalRatios: [1, 1.0417, 1.1875, 1.375, 1.625, 2.0833, 2.75, 3.125],
     patterns: {
       sub: buildPattern([
@@ -113,7 +113,7 @@ export const STUDIO_PRESETS: StudioPatch[] = [
     bpm: 120,
     swing: 0,
     stepCount: 32,
-    masterVolume: 0.56,
+    masterVolume: 1,
     intervalRatios: [1, 1.5, 2, 3, 4, 1.333, 2.5, 0.75],
     patterns: {
       sub: buildPattern([
@@ -174,7 +174,7 @@ export const STUDIO_PRESETS: StudioPatch[] = [
     bpm: 150,
     swing: 0,
     stepCount: 32,
-    masterVolume: 0.56,
+    masterVolume: 1,
     intervalRatios: [0.5, 1, 1.5, 2, 2.5, 3, 4, 5],
     patterns: {
       sub: buildPattern([
@@ -242,7 +242,7 @@ export const STUDIO_PRESETS: StudioPatch[] = [
     bpm: 140,
     swing: 0,
     stepCount: 32,
-    masterVolume: 0.56,
+    masterVolume: 1,
     intervalRatios: [1, 1.333, 1.5, 2, 2.667, 3, 1.2, 1.8],
     patterns: {
       sub: buildPattern([
@@ -304,7 +304,7 @@ export const STUDIO_PRESETS: StudioPatch[] = [
     bpm: 112,
     swing: 0,
     stepCount: 16,
-    masterVolume: 0.6,
+    masterVolume: 1,
     intervalRatios: [1, 1.125, 1.25, 1.5, 1.75, 2, 2.25, 2.5],
     patterns: {
       sub: buildPattern([[0, 1.0, 1, 0], [4, 0.88, 1, 0], [8, 1.0, 1, 0], [12, 0.9, 1, 0]]),

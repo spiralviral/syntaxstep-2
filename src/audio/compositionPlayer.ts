@@ -140,7 +140,7 @@ export class CompositionAudioPlayer {
     return Math.min(this.buffer.duration, raw);
   }
 
-  public load(song: FullSongBundle, rendered: OfflineRenderResult, masterGain = 0.65): void {
+  public load(song: FullSongBundle, rendered: OfflineRenderResult): void {
     if (rendered.cancelled) throw new Error('Composition render was cancelled.');
     if (rendered.left.length === 0 || rendered.right.length === 0) {
       throw new Error('Composition render returned an empty audio buffer.');
@@ -156,22 +156,15 @@ export class CompositionAudioPlayer {
       this.gainNode = ctx.createGain();
       this.gainNode.connect(dest);
     }
-    this.gainNode.gain.setTargetAtTime(
-      Math.max(0, Math.min(1.5, masterGain)),
-      ctx.currentTime,
-      0.02
-    );
+    // Composition audio enters the shared engine limiter at unity. The engine's
+    // master fader is the single source of output-volume control for every source.
+    this.gainNode.gain.setValueAtTime(1, ctx.currentTime);
     this.buffer = buffer;
     this.song = song;
     this.pausedOffsetSec = 0;
     this.resetReactiveCursors(0);
   }
 
-  public setMasterGain(gain: number): void {
-    if (!this.gainNode) return;
-    const { ctx } = this.audioEngine.getTrackRouting();
-    this.gainNode.gain.setTargetAtTime(Math.max(0, Math.min(1.5, gain)), ctx.currentTime, 0.02);
-  }
 
   public setLoop(enabled: boolean): void {
     this.loopEnabled = enabled;

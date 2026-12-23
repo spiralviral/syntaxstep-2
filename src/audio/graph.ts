@@ -68,7 +68,7 @@ export function createMasterAudioGraph(
   limiter.release.value = 0.09;
 
   const masterGain = ctx.createGain();
-  masterGain.gain.value = patch.masterVolume * 0.84;
+  masterGain.gain.value = patch.masterVolume;
 
   const splitter = ctx.createChannelSplitter(2);
   const analyserLeft = ctx.createAnalyser();
