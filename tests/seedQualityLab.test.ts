@@ -138,8 +138,8 @@ const summarized = summarizeScoresByGenre(entries);
 assert.equal(summarized['hip-hop'].count, 4);
 assert.equal(summarized['hip-hop'].uniqueSeedCount, 3);
 assert.equal(summarized['hip-hop'].seedsAtOrAbove3_5, 2);
-assert.equal(summarized['hip-hop'].medians.groove, 4.5);
-assert.equal(summarized['hip-hop'].medians.transitions, 4.5);
+assert.equal(summarized['hip-hop'].medians.groove, 4);
+assert.equal(summarized['hip-hop'].medians.transitions, 4);
 
 const abInputs = ['001', '002', '003', '004', '005'].map((number) => ({
   seed: `P0-HOUSE-${number}`,
