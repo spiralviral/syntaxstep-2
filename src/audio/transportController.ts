@@ -24,6 +24,7 @@ export interface TransportCompositionPort {
   pause(): void;
   stop(): void;
   seek(positionSec: number): void;
+  setOnEnded?(callback?: () => void): void;
 }
 
 export interface TransportSnapshot {
