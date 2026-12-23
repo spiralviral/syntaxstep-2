@@ -26,9 +26,9 @@ const corpusPath = join(process.cwd(), 'benchmarks', 'seed-quality', 'corpus.v1.
 const corpus = JSON.parse(readFileSync(corpusPath, 'utf8')) as BenchmarkCorpus;
 const corpusCheck = validateBenchmarkCorpus(corpus);
 assert.equal(corpusCheck.valid, true, `Corpus validation failed: ${corpusCheck.errors.join('; ')}`);
-assert.equal(corpus.genres.length, 34);
-assert.equal(listBenchmarkSeeds(corpus).length, 680);
-assert.equal(listFullArrangementSeeds(corpus).length, 68);
+assert.equal(corpus.genres.length, 35);
+assert.equal(listBenchmarkSeeds(corpus).length, 700);
+assert.equal(listFullArrangementSeeds(corpus).length, 70);
 for (const genre of corpus.genres) {
   assert.equal(genre.seeds.length, 20);
   assert.equal(genre.fullArrangementSeeds.length, 2);

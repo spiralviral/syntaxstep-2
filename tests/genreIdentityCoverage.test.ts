@@ -10,10 +10,10 @@ import { listExplicitGenreIdentityIds } from '../src/composer/genreIdentities';
 import { SeededRNG } from '../src/utils/prng';
 
 const genreIds = listCompositionGenreIds();
-assert.equal(genreIds.length, 34, 'The catalogue must contain 34 musical identities.');
+assert.equal(genreIds.length, 35, 'The catalogue must contain 35 musical identities.');
 assert.equal(new Set(genreIds).size, 34, 'Genre IDs must be unique.');
-assert.equal(GENRE_PROFILES.length, 34);
-assert.equal(GENRE_PRESETS.length, 340);
+assert.equal(GENRE_PROFILES.length, 35);
+assert.equal(GENRE_PRESETS.length, 350);
 
 const expectedExplicit = genreIds.filter((id) => !BENCHMARK_PROFILES[id]).sort();
 assert.deepEqual(listExplicitGenreIdentityIds().sort(), expectedExplicit,
@@ -73,4 +73,4 @@ assert.throws(
   'Unknown genres must fail loudly rather than silently borrowing Hip-Hop.'
 );
 
-process.stdout.write('Genre identity coverage passed (34 genres; dedicated groove, harmony, sound, arrangement and deterministic composition checks).\\n');
+process.stdout.write('Genre identity coverage passed (35 genres; dedicated groove, harmony, sound, arrangement and deterministic composition checks).\\n');

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "corpusId": "syntaxstep-golden-v2-34genre",
+  "corpusId": "syntaxstep-golden-v2-35genre",
   "baselineCommit": "e621fbfed0d94205e1fa7b45bccd0b9adf66f587",
   "conditions": {
     "genreLocked": true,
@@ -1037,34 +1037,65 @@
       ]
     },
     {
-      "genreId": "lofi-house",
-      "label": "Lo-Fi House",
-      "prefix": "P0-LOFIHOUSE",
+      "genreId": "left-field-house",
+      "label": "Left-Field House",
+      "prefix": "P0-LEFTFIELDHOUSE",
       "seeds": [
-        "P0-LOFIHOUSE-001",
-        "P0-LOFIHOUSE-002",
-        "P0-LOFIHOUSE-003",
-        "P0-LOFIHOUSE-004",
-        "P0-LOFIHOUSE-005",
-        "P0-LOFIHOUSE-006",
-        "P0-LOFIHOUSE-007",
-        "P0-LOFIHOUSE-008",
-        "P0-LOFIHOUSE-009",
-        "P0-LOFIHOUSE-010",
-        "P0-LOFIHOUSE-011",
-        "P0-LOFIHOUSE-012",
-        "P0-LOFIHOUSE-013",
-        "P0-LOFIHOUSE-014",
-        "P0-LOFIHOUSE-015",
-        "P0-LOFIHOUSE-016",
-        "P0-LOFIHOUSE-017",
-        "P0-LOFIHOUSE-018",
-        "P0-LOFIHOUSE-019",
-        "P0-LOFIHOUSE-020"
+        "P0-LEFTFIELDHOUSE-001",
+        "P0-LEFTFIELDHOUSE-002",
+        "P0-LEFTFIELDHOUSE-003",
+        "P0-LEFTFIELDHOUSE-004",
+        "P0-LEFTFIELDHOUSE-005",
+        "P0-LEFTFIELDHOUSE-006",
+        "P0-LEFTFIELDHOUSE-007",
+        "P0-LEFTFIELDHOUSE-008",
+        "P0-LEFTFIELDHOUSE-009",
+        "P0-LEFTFIELDHOUSE-010",
+        "P0-LEFTFIELDHOUSE-011",
+        "P0-LEFTFIELDHOUSE-012",
+        "P0-LEFTFIELDHOUSE-013",
+        "P0-LEFTFIELDHOUSE-014",
+        "P0-LEFTFIELDHOUSE-015",
+        "P0-LEFTFIELDHOUSE-016",
+        "P0-LEFTFIELDHOUSE-017",
+        "P0-LEFTFIELDHOUSE-018",
+        "P0-LEFTFIELDHOUSE-019",
+        "P0-LEFTFIELDHOUSE-020"
       ],
       "fullArrangementSeeds": [
-        "P0-LOFIHOUSE-001",
-        "P0-LOFIHOUSE-011"
+        "P0-LEFTFIELDHOUSE-001",
+        "P0-LEFTFIELDHOUSE-011"
+      ]
+    },
+    {
+      "genreId": "microsound",
+      "label": "Microsound",
+      "prefix": "P0-MICROSOUND",
+      "seeds": [
+        "P0-MICROSOUND-001",
+        "P0-MICROSOUND-002",
+        "P0-MICROSOUND-003",
+        "P0-MICROSOUND-004",
+        "P0-MICROSOUND-005",
+        "P0-MICROSOUND-006",
+        "P0-MICROSOUND-007",
+        "P0-MICROSOUND-008",
+        "P0-MICROSOUND-009",
+        "P0-MICROSOUND-010",
+        "P0-MICROSOUND-011",
+        "P0-MICROSOUND-012",
+        "P0-MICROSOUND-013",
+        "P0-MICROSOUND-014",
+        "P0-MICROSOUND-015",
+        "P0-MICROSOUND-016",
+        "P0-MICROSOUND-017",
+        "P0-MICROSOUND-018",
+        "P0-MICROSOUND-019",
+        "P0-MICROSOUND-020"
+      ],
+      "fullArrangementSeeds": [
+        "P0-MICROSOUND-001",
+        "P0-MICROSOUND-011"
       ]
     }
   ]

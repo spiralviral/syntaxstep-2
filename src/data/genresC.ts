@@ -5,6 +5,7 @@ const DORIAN = [1, 1.1225, 1.1892, 1.3348, 1.4983, 1.6818, 1.7818, 2];
 const MAJOR = [1, 1.1225, 1.2599, 1.3348, 1.4983, 1.6818, 1.8877, 2];
 const PHRYGIAN = [1, 1.0595, 1.1892, 1.3348, 1.4983, 1.5874, 1.7818, 2];
 const BLUES = [1, 1.1892, 1.3348, 1.4142, 1.4983, 1.7818, 2, 2.3784];
+const PARTIALS = [1, 1.0625, 1.125, 1.25, 1.3333, 1.5, 1.6667, 2];
 
 const DEFAULT_VOICE: GenreProfile['voice'] = {
   subHz: [40, 54], subDecay: [180, 360], subDrop: [42, 84], subDrive: [0.16, 0.42],
@@ -40,12 +41,7 @@ function defineGenre(spec: NewGenre): GenreProfile {
   };
 }
 
-/**
- * Six additions to the original catalogue. Artist references are translated
- * into broad production vocabularies, not copied arrangements or melodies:
- * acid/braindance electro; sample-led lo-fi house; experimental and industrial
- * hip-hop; plus synthpop and hyperpop.
- */
+/** Additional catalogue identities with distinct tempo, rhythm, harmony and sound profiles. */
 export const GENRES_C: GenreProfile[] = [
   defineGenre({
     id: 'synthpop', label: 'Synthpop', family: 'Pop & Songcraft',
@@ -145,7 +141,7 @@ export const GENRES_C: GenreProfile[] = [
     titles: ['Infinite Summer', 'Pitteurs FM', 'Melancholy Circuit', 'Acid Postcard', 'Monomachine Diary', 'Soft Voltage', 'Low Orbit', 'Summer Logic', 'Pattern 5', 'Tape Weather'],
   }),
   defineGenre({
-    id: 'lofi-house', label: 'Lo-Fi House', family: 'House & Left-Field Club',
+    id: 'left-field-house', label: 'Left-Field House', family: 'House & Left-Field Club',
     note: 'Dusty self-sampled loops, swing, soulful chords & emotional lift',
     bpmRange: [116, 128], swingRange: [8, 24], kits: ['707', '404', '909'],
     ratios: DORIAN, visuals: ['flow_ribbons', 'vector', 'mo_liquid', 'pin_tide'],
@@ -163,5 +159,26 @@ export const GENRES_C: GenreProfile[] = [
       droneLevel: 0.22, bitcrush: [8, 13], delayMix: 0.3, reverbMix: 0.4, mutation: 1, hatRatchetProb: 0.06,
     },
     titles: ['Self Sample', 'Window Light', 'Tread Marks', 'Warm Circuit', 'Love Divide', 'Memory Foam', 'Soft Focus', 'Tape Bloom', 'The Daisy', 'Home Video'],
+  }),
+
+  defineGenre({
+    id: 'microsound', label: 'Microsound', family: 'Experimental & Minimal',
+    note: 'Pure-tone pulses, data-like sequences, clicks & sparse micro-events',
+    bpmRange: [108, 168], swingRange: [0, 0], kits: ['synth', '707', '404'],
+    ratios: PARTIALS, visuals: ['barcode', 'vector', 'automata', 'tx_spiral'],
+    percModes: ['stab', 'rim'], leadWaves: ['sine', 'triangle'], arpWaves: ['sine', 'triangle'],
+    skeleton: {
+      kick: [0, 8], snare: [4, 12], hat: [0, 3, 5, 8, 11, 13],
+      noise: [0, 8], perc: [2, 6, 10, 14], lead: [0, 8],
+      arp: [0, 1, 4, 6, 8, 9, 12, 14], sfx: [15], grain: [1, 5, 9, 13], byte: [3, 7, 11, 15],
+    },
+    voice: {
+      subHz: [58, 70], subDecay: [70, 150], subDrop: [22, 45], subDrive: [0.02, 0.12],
+      hatRate: 0.46, percHz: [1400, 4800], leadHz: [760, 2200], leadGlide: [0, 4],
+      leadCut: [6000, 12000], leadLevel: 0.16, arpHz: [880, 2400], arpRate: 4,
+      arpCut: [6000, 12000], arpLevel: 0.12, sfxLevel: 0.06, grainLevel: 0.4, byteLevel: 0.3,
+      droneLevel: 0.16, bitcrush: [12, 16], delayMix: 0.05, reverbMix: 0.15, mutation: 1, hatRatchetProb: 0.18,
+    },
+    titles: ['Pure Signal', 'Zero Crossing', 'Frequency Table', 'Null Set', 'White Grid', 'Pulse Width', 'Fixed Point', 'Phase Error', 'No Carrier', 'Bit Depth'],
   }),
 ];

@@ -97,14 +97,14 @@ export interface GrooveGrammar {
   kickMaxPerBar: number;
   snareAnchors: number[];
   snareOptionalPool: number[];
-  hatStyle: 'swung-8' | 'shuffled-16' | 'offbeat-house' | 'rolling-dnb' | 'rolling-psy' | 'footwork-grid' | 'breakcore-chopped' | 'electro-syncopated' | 'trap-ratchet' | 'straight-pop' | 'industrial-stutter' | 'acid-electro' | 'lofi-house' | 'sparse-organic' | 'four-on-floor-tight';
+  hatStyle: 'swung-8' | 'shuffled-16' | 'offbeat-house' | 'rolling-dnb' | 'rolling-psy' | 'footwork-grid' | 'breakcore-chopped' | 'electro-syncopated' | 'trap-ratchet' | 'straight-pop' | 'industrial-stutter' | 'acid-electro' | 'lofi-house' | 'sparse-organic' | 'four-on-floor-tight' | 'microsound-pulse';
   openHatPool: number[];
   openHatMaxPerBar: number;
   ghostPool: number[];
   ghostDensity: number;
   percPool: number[];
   percMaxPerBar: number;
-  bassMode: 'syncopated-gaps' | 'ukg-skip' | 'offbeat-house' | 'reese-space' | 'rolling-16th' | 'footwork-bounce' | 'trap-808-slide' | 'breakcore-chop' | 'electro-sequence' | 'synthpop-rooted' | 'industrial-pulse' | 'wobble-sustain' | 'acid-16th' | 'lofi-root-fifth' | 'funk-glide' | 'vaporwave-sustain' | 'phonk-cowbell';
+  bassMode: 'syncopated-gaps' | 'ukg-skip' | 'offbeat-house' | 'reese-space' | 'rolling-16th' | 'footwork-bounce' | 'trap-808-slide' | 'breakcore-chop' | 'electro-sequence' | 'synthpop-rooted' | 'industrial-pulse' | 'wobble-sustain' | 'acid-16th' | 'lofi-root-fifth' | 'funk-glide' | 'vaporwave-sustain' | 'phonk-cowbell' | 'microsound-pulse';
   suppressBassOnKick: boolean;
   timing: TimingFeel;
   /** Velocity ranges [min, max] by role. */

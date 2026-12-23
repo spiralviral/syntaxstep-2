@@ -192,6 +192,20 @@ function buildModeDrafts(
       }
       break;
     }
+    case 'microsound-pulse': {
+      // Isolated low-frequency impulses rather than a conventional bass riff.
+      for (const s of [0, 5, 8, 13]) {
+        if ((!grammar.suppressBassOnKick || !kickSteps.has(s)) && rng.chance(s === 0 || s === 8 ? 0.72 : 0.34)) {
+          drafts.push({
+            step: s,
+            lengthSteps: 1,
+            articulation: s === 0 || s === 8 ? 'accent' : 'normal',
+            vel: s === 0 || s === 8 ? 0.68 : 0.48,
+          });
+        }
+      }
+      break;
+    }
     case 'funk-glide': {
       // G-funk: rounded bass phrase with occasional connected slides into the next bar.
       for (const s of [0, 3, 6, 10, 14]) {

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "corpusId": "syntaxstep-seed-quality-v2-34genre",
-  "title": "SYNTAXSTEP Seed Quality Benchmark — 34-Genre Expansion",
+  "corpusId": "syntaxstep-seed-quality-v2-35genre",
+  "title": "SYNTAXSTEP Seed Quality Benchmark — 35-Genre Expansion",
   "baseline": {
     "commit": "e621fbfed0d94205e1fa7b45bccd0b9adf66f587",
     "status": "pending-audio-capture",
     "audioCaptured": false,
-    "note": "34-genre corpus frozen. The merged main generator is the baseline target; no reference WAVs or human scores have been recorded yet."
+    "note": "35-genre corpus frozen. The merged main generator is the baseline target; no reference WAVs or human scores have been recorded yet."
   },
   "generation": {
     "startingPreset": "first-built-in-preset-for-each-genre",
@@ -1013,33 +1013,63 @@
       ]
     },
     {
-      "id": "lofi-house",
-      "startingPresetId": "lofi-house-01",
+      "id": "left-field-house",
+      "startingPresetId": "left-field-house-01",
       "seedIds": [
-        "P0-LOFIHOUSE-001",
-        "P0-LOFIHOUSE-002",
-        "P0-LOFIHOUSE-003",
-        "P0-LOFIHOUSE-004",
-        "P0-LOFIHOUSE-005",
-        "P0-LOFIHOUSE-006",
-        "P0-LOFIHOUSE-007",
-        "P0-LOFIHOUSE-008",
-        "P0-LOFIHOUSE-009",
-        "P0-LOFIHOUSE-010",
-        "P0-LOFIHOUSE-011",
-        "P0-LOFIHOUSE-012",
-        "P0-LOFIHOUSE-013",
-        "P0-LOFIHOUSE-014",
-        "P0-LOFIHOUSE-015",
-        "P0-LOFIHOUSE-016",
-        "P0-LOFIHOUSE-017",
-        "P0-LOFIHOUSE-018",
-        "P0-LOFIHOUSE-019",
-        "P0-LOFIHOUSE-020"
+        "P0-LEFTFIELDHOUSE-001",
+        "P0-LEFTFIELDHOUSE-002",
+        "P0-LEFTFIELDHOUSE-003",
+        "P0-LEFTFIELDHOUSE-004",
+        "P0-LEFTFIELDHOUSE-005",
+        "P0-LEFTFIELDHOUSE-006",
+        "P0-LEFTFIELDHOUSE-007",
+        "P0-LEFTFIELDHOUSE-008",
+        "P0-LEFTFIELDHOUSE-009",
+        "P0-LEFTFIELDHOUSE-010",
+        "P0-LEFTFIELDHOUSE-011",
+        "P0-LEFTFIELDHOUSE-012",
+        "P0-LEFTFIELDHOUSE-013",
+        "P0-LEFTFIELDHOUSE-014",
+        "P0-LEFTFIELDHOUSE-015",
+        "P0-LEFTFIELDHOUSE-016",
+        "P0-LEFTFIELDHOUSE-017",
+        "P0-LEFTFIELDHOUSE-018",
+        "P0-LEFTFIELDHOUSE-019",
+        "P0-LEFTFIELDHOUSE-020"
       ],
       "fullArrangementSeedIds": [
-        "P0-LOFIHOUSE-001",
-        "P0-LOFIHOUSE-011"
+        "P0-LEFTFIELDHOUSE-001",
+        "P0-LEFTFIELDHOUSE-011"
+      ]
+    },
+    {
+      "id": "microsound",
+      "startingPresetId": "microsound-01",
+      "seedIds": [
+        "P0-MICROSOUND-001",
+        "P0-MICROSOUND-002",
+        "P0-MICROSOUND-003",
+        "P0-MICROSOUND-004",
+        "P0-MICROSOUND-005",
+        "P0-MICROSOUND-006",
+        "P0-MICROSOUND-007",
+        "P0-MICROSOUND-008",
+        "P0-MICROSOUND-009",
+        "P0-MICROSOUND-010",
+        "P0-MICROSOUND-011",
+        "P0-MICROSOUND-012",
+        "P0-MICROSOUND-013",
+        "P0-MICROSOUND-014",
+        "P0-MICROSOUND-015",
+        "P0-MICROSOUND-016",
+        "P0-MICROSOUND-017",
+        "P0-MICROSOUND-018",
+        "P0-MICROSOUND-019",
+        "P0-MICROSOUND-020"
+      ],
+      "fullArrangementSeedIds": [
+        "P0-MICROSOUND-001",
+        "P0-MICROSOUND-011"
       ]
     }
   ]

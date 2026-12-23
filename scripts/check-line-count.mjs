@@ -7,6 +7,10 @@ const REPORT_LIMIT = 10;
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.html', '.json', '.yml', '.yaml']);
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage', '.vite', 'build']);
 const IGNORED_FILES = new Set(['package-lock.json']);
+const GENERATED_LINE_HEAVY_MANIFESTS = new Set([
+  'benchmarks/seed-quality/corpus.v1.json',
+  'benchmarks/seed-quality/corpus.seed-lab.v1.json',
+]);
 const root = process.cwd();
 const inspected = [];
 
@@ -21,6 +25,7 @@ async function inspect(directory) {
     const file = join(directory, entry.name);
     const extension = entry.name.slice(entry.name.lastIndexOf('.'));
     if (!EXTENSIONS.has(extension)) continue;
+    if (GENERATED_LINE_HEAVY_MANIFESTS.has(relative(root, file))) continue;
     const content = await readFile(file, 'utf8');
     const lines = content.split(/\r?\n/);
     if (lines.at(-1) === '') lines.pop();

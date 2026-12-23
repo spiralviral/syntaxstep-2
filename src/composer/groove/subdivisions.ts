@@ -169,6 +169,21 @@ export function generateBarSubdivisions(
       }
       break;
     }
+    case 'microsound-pulse': {
+      // Sparse clocked ticks with mathematically regular gaps and occasional micro-bursts.
+      const cells = [0, 2, 3, 5, 7, 8, 10, 11, 13, 15];
+      for (const s of cells) {
+        const probability = s % 4 === 0 ? 0.86 : 0.32;
+        if (rng.chance(probability)) {
+          closedSteps.push({
+            step: s,
+            vel: s % 4 === 0 ? 0.52 : 0.28 + rng.range(0, 0.1),
+            ratchet: rng.chance(0.16) ? 2 : 1,
+          });
+        }
+      }
+      break;
+    }
     case 'sparse-organic': {
       // Forest psy: small, irregular high-frequency details around the straight pulse.
       for (const s of [2, 6, 10, 14]) {
