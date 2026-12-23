@@ -12,9 +12,9 @@ import { normalizePatch } from '../src/utils/normalizePatch';
 import { validateStudioPatch } from '../src/utils/validateStudioPatch';
 import type { StudioPatch } from '../src/types';
 
-assert.equal(GENRE_PROFILES.length, 28, 'Expected 28 genre profiles.');
-assert.equal(GENRE_PRESETS.length, 280, 'Expected 280 genre presets (10 per genre).');
-assert.equal(BUILTIN_PRESETS.length, 285, 'Expected 5 studio studies + 280 genre presets.');
+assert.equal(GENRE_PROFILES.length, 34, 'Expected 34 genre profiles.');
+assert.equal(GENRE_PRESETS.length, 340, 'Expected 340 genre presets (10 per genre).');
+assert.equal(BUILTIN_PRESETS.length, 345, 'Expected 5 studio studies + 340 genre presets.');
 
 const kitIds = new Set(DRUM_KITS.map((k) => k.id));
 assert.deepEqual(
