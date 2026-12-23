@@ -13,6 +13,8 @@ import { formatDuration } from '../utils/exporter';
 import { TrackWaveform } from './TrackWaveform';
 import { TempoMapEditor } from './TempoMapEditor';
 import { VintageKnob, VintageToggle } from './VintageControls';
+import { CompositionDeck } from './CompositionDeck';
+import type { GeneratedCompositionState } from '../hooks/useGeneratedComposition';
 interface TrackDeckProps {
   sourceMode: AudioSourceMode;
   trackPlayer: SyntaxstepTrackPlayer;
@@ -24,6 +26,10 @@ interface TrackDeckProps {
   onPatchChange: (updater: (prev: StudioPatch) => StudioPatch) => void;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   isTrackPlaying: boolean;
+  isCompositionPlaying: boolean;
+  compositionPositionSec: number;
+  composition: GeneratedCompositionState;
+  onSeekComposition: (sec: number) => void;
   isAnalyzing: boolean;
   analysisProgress: number;
   analysisStage: string;
@@ -40,6 +46,7 @@ interface TrackDeckProps {
   onSyncPatchBpm: (bpm: number) => void;
 }
 const SOURCE_MODES: { id: AudioSourceMode; label: string }[] = [
+  { id: 'composition', label: 'Compose' },
   { id: 'synth', label: 'Synth' },
   { id: 'track', label: 'Track' },
   { id: 'hybrid', label: 'Hybrid' },
@@ -55,6 +62,10 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   onPatchChange,
   onVisualChange,
   isTrackPlaying,
+  isCompositionPlaying,
+  compositionPositionSec,
+  composition,
+  onSeekComposition,
   isAnalyzing,
   analysisProgress,
   analysisStage,
@@ -95,7 +106,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     : 0;
   const lastDynamicSyncRef = useRef<string | null>(null);
   React.useEffect(() => {
-    if (!analysis || !isTrackPlaying || sourceMode === 'synth' || trackSettings.tempoMode !== 'dynamic') {
+    if (!analysis || !isTrackPlaying || (sourceMode !== 'track' && sourceMode !== 'hybrid') || trackSettings.tempoMode !== 'dynamic') {
       lastDynamicSyncRef.current = null;
       return;
     }
@@ -171,17 +182,19 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     >
       {/* Top row: Source Mode Switcher + Upload Trigger */}
       <div className="vintage-rack-section__header flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 min-w-0" title="Choose what drives the sound: Synth is generated sound, Track is only your uploaded song, and Hybrid plays both together.">
+        <div className="flex items-center gap-1 min-w-0" title="Choose the main audio source: Compose plays a complete generated song, Synth plays the live step engine, Track plays an uploaded file, and Hybrid layers the legacy synth with an uploaded file.">
           <span className="font-mono text-[8px] tracking-wider text-[#ff0000]">SOURCE</span>
           <div className="flex items-center border border-[#ffffff]" role="group" aria-label="Audio source">
             {SOURCE_MODES.map((mode) => {
               const selected = sourceMode === mode.id;
-              const disabled = mode.id !== 'synth' && !analysis;
-              const description = mode.id === 'synth'
-                ? 'Play the generated synthesizer only.'
-                : mode.id === 'track'
-                  ? 'Play your uploaded song only. Its beats and tempo drive the visual response.'
-                  : 'Play the uploaded song and synthesizer together. Track beats can drive the synth and visuals.';
+              const disabled = (mode.id === 'track' || mode.id === 'hybrid') && !analysis;
+              const description = mode.id === 'composition'
+                ? 'Play the complete seeded composition: groove, harmony, bass, melody, sections and transitions.'
+                : mode.id === 'synth'
+                  ? 'Play the editable legacy step sequencer and synthesizer.'
+                  : mode.id === 'track'
+                    ? 'Play your uploaded song only. Its beats and tempo drive the visual response.'
+                    : 'Play the uploaded song and legacy synthesizer together.';
               return (
                 <button key={mode.id} type="button" disabled={disabled} aria-pressed={selected}
                   title={description} onClick={() => onSourceModeChange(mode.id)}
@@ -229,7 +242,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           )}
         </div>
       </div>
-      {/* Analysis progress bar */}
+      {sourceMode === 'composition' && (\n        <CompositionDeck\n          status={composition.status}\n          progress={composition.progress}\n          stage={composition.stage}\n          error={composition.error}\n          info={composition.info}\n          isPlaying={isCompositionPlaying}\n          positionSec={compositionPositionSec}\n          onSeek={onSeekComposition}\n        />\n      )}\n      {/* Analysis progress bar */}
       {isAnalyzing && (
         <div className="relative overflow-hidden border border-[#ffffff] bg-[#000000] px-2.5 py-2 space-y-2">
           <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em]">
