@@ -89,7 +89,7 @@ export const GENRES_C: GenreProfile[] = [
     note: 'Sample collisions, abrasive edits, odd pockets & hard cuts',
     bpmRange: [78, 116], swingRange: [0, 24], kits: ['404', '808', 'synth'],
     ratios: BLUES, visuals: ['barcode', 'scrawl', 'automata', 'sandpile'],
-    percModes: ['cowbell', 'rim', 'stab'], leadWaves: ['sawtooth', 'square'],
+    percModes: ['cowbell', 'conga', 'stab'], leadWaves: ['sawtooth', 'square'],
     skeleton: {
       kick: [0, 3, 7, 10, 14], snare: [4, 11, 14], hat: [0, 2, 3, 6, 8, 9, 12, 14, 15],
       noise: [1, 5, 9, 13], perc: [2, 5, 10, 15], lead: [0, 5, 9, 13],
