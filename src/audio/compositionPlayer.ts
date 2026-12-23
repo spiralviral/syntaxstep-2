@@ -29,7 +29,7 @@ export function createCompositionBeatState(
   timeline: CompiledArrangementTimeline,
   positionSec: number
 ): TrackBeatState {
-  const safeTime = Math.max(0, positionSec);
+  const safeTime = Math.max(0, Math.min(timeline.totalDurationSec, positionSec));
   const ticksPerSecond = (PPQ * timeline.bpm) / 60;
   const tick = Math.min(timeline.totalTicks, safeTime * ticksPerSecond);
   const ticksPerBeat = timeline.barTicks / Math.max(1, timeline.meter.beatsPerBar);
