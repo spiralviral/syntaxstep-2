@@ -29,6 +29,14 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        input: {
+          studio: path.resolve(ROOT_DIR, 'index.html'),
+          seedLab: path.resolve(ROOT_DIR, 'seed-lab.html'),
+        },
+      },
+    },
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
