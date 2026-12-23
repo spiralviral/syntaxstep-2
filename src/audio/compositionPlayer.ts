@@ -18,6 +18,8 @@ export interface CompositionPlayerInfo {
   genreId: string;
   seed: string;
   bpm: number;
+  beatsPerBar: number;
+  secondsPerBar: number;
   totalBars: number;
   durationSec: number;
   sections: CompositionSectionInfo[];
@@ -103,6 +105,8 @@ export class CompositionAudioPlayer {
       genreId: this.song.timeline.genreId,
       seed: this.song.arrangement.seed,
       bpm: this.song.timeline.bpm,
+      beatsPerBar: this.song.timeline.meter.beatsPerBar,
+      secondsPerBar: (60 / this.song.timeline.bpm) * this.song.timeline.meter.beatsPerBar,
       totalBars: this.song.timeline.totalBars,
       durationSec: this.song.timeline.totalDurationSec,
       sections: this.song.timeline.sections.map((section) => ({
