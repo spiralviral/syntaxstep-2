@@ -18,6 +18,21 @@ async function readPackage(name) {
   return JSON.parse(await readFile(packagePath, 'utf8'));
 }
 
+function isBindingInstalled(name) {
+  try {
+    // Some native compiler packages expose only ./package.json, not a bare entry point.
+    require.resolve(name + '/package.json');
+    return true;
+  } catch {
+    try {
+      require.resolve(name);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 const requirements = [
   {
     name: '@rolldown/binding-win32-x64-msvc',
@@ -31,14 +46,7 @@ const requirements = [
   },
 ];
 
-const missing = requirements.filter(({ name }) => {
-  try {
-    require.resolve(name);
-    return false;
-  } catch {
-    return true;
-  }
-});
+const missing = requirements.filter(({ name }) => !isBindingInstalled(name));
 
 if (missing.length === 0) {
   console.log('Native toolchain check: Windows x64 Rolldown and TypeScript bindings are installed.');
@@ -79,9 +87,7 @@ if (result.status !== 0) {
 }
 
 for (const { name, label } of missing) {
-  try {
-    require.resolve(name);
-  } catch {
+  if (!isBindingInstalled(name)) {
     throw new Error(`${label} native binding is still missing after npm repair: ${name}.`);
   }
 }
