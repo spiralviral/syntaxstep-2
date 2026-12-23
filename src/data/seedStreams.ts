@@ -2,7 +2,7 @@ import type { ChannelId } from '../types';
 import { SeededRNG } from '../utils/prng';
 
 /** Bump when the seeded composition algorithm changes in a way that changes output. */
-export const GENRE_GENERATOR_VERSION = 3;
+export const GENRE_GENERATOR_VERSION = 4;
 
 const CHANNELS: ChannelId[] = [
   'sub', 'click', 'tone', 'noise', 'grain', 'byte', 'perc', 'lead', 'arp', 'sfx',
@@ -15,6 +15,7 @@ export interface GenreSeedStreams {
   groove: Record<ChannelId, SeededRNG>;
   sound: Record<ChannelId, SeededRNG> & { drone: SeededRNG; fx: SeededRNG };
   visual: SeededRNG;
+  harmony: SeededRNG;
 }
 
 /**
@@ -39,5 +40,6 @@ export function createGenreSeedStreams(seed: string, genre: string): GenreSeedSt
     groove,
     sound,
     visual: root.fork('visual'),
+    harmony: root.fork('harmony'),
   };
 }

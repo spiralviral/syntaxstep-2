@@ -1,4 +1,4 @@
-import type { ChannelId, StepCell, StudioPatch } from '../types';
+import type { ChannelId, HarmonicPlan, StepCell, StudioPatch } from '../types';
 import { ALL_CHANNELS, createEmptySteps } from '../data/constants';
 import { getArrangement } from '../audio/arrangement';
 
@@ -50,6 +50,7 @@ export interface CompositionPlan {
   cycleTicks: number;
   intervalRatios: number[];
   parts: Record<ChannelId, CompositionPart>;
+  harmony: HarmonicPlan | null;
   sections: CompositionSection[];
   /** null preserves the legacy meaning: use the genre's default arrangement. */
   arrangementOverride: Array<{ name: string; bars: number; off: ChannelId[] }> | null;
@@ -143,6 +144,13 @@ export function createCompositionPlan(patch: StudioPatch): CompositionPlan {
     cycleTicks: patch.stepCount * TICKS_PER_STEP,
     intervalRatios: [...patch.intervalRatios],
     parts,
+    harmony: patch.harmony ? {
+      ...patch.harmony,
+      progression: patch.harmony.progression.map((chord) => ({
+        ...chord,
+        chordToneRatioIndices: [...chord.chordToneRatioIndices] as [number, number, number],
+      })),
+    } : null,
     sections,
     arrangementOverride: patch.arrangement === undefined
       ? null
@@ -178,6 +186,31 @@ function assertPlan(plan: CompositionPlan): void {
       throw new Error(`Invalid section position or length for ${section.id}.`);
     }
     expectedStartBar += section.bars;
+  }
+  if (plan.harmony !== null) {
+    if (
+      plan.harmony.version !== 1 ||
+      !Number.isFinite(plan.harmony.rootFrequencyHz) ||
+      plan.harmony.rootFrequencyHz <= 0 ||
+      plan.harmony.progression.length !== plan.cycleBars
+    ) {
+      throw new Error('Invalid harmony plan metadata.');
+    }
+    for (const [index, chord] of plan.harmony.progression.entries()) {
+      const tones = chord.chordToneRatioIndices;
+      if (
+        chord.bar !== index ||
+        !Number.isInteger(chord.rootRatioIndex) ||
+        chord.rootRatioIndex < 0 ||
+        chord.rootRatioIndex >= plan.intervalRatios.length ||
+        tones.length !== 3 ||
+        new Set(tones).size !== 3 ||
+        !tones.includes(chord.rootRatioIndex) ||
+        tones.some((tone) => !Number.isInteger(tone) || tone < 0 || tone >= plan.intervalRatios.length)
+      ) {
+        throw new Error(`Invalid harmony chord at bar ${index}.`);
+      }
+    }
   }
   if (plan.arrangementOverride !== null) {
     for (const section of plan.arrangementOverride) {
@@ -253,6 +286,13 @@ export function compileCompositionPlan(plan: CompositionPlan, template: StudioPa
     stepCount: plan.stepCount,
     intervalRatios: [...plan.intervalRatios],
     patterns,
+    harmony: plan.harmony ? {
+      ...plan.harmony,
+      progression: plan.harmony.progression.map((chord) => ({
+        ...chord,
+        chordToneRatioIndices: [...chord.chordToneRatioIndices] as [number, number, number],
+      })),
+    } : undefined,
     arrangement: plan.arrangementOverride === null
       ? undefined
       : plan.arrangementOverride.map((section) => ({ ...section, off: [...section.off] })),

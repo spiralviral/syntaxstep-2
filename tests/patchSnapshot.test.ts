@@ -12,6 +12,22 @@ assert.equal(restored.patch.genre, sourcePatch.genre);
 assert.equal(restored.patch.seed, sourcePatch.seed);
 assert.equal(restored.patch.bpm, sourcePatch.bpm);
 assert.deepEqual(restored.patch.patterns, sourcePatch.patterns);
+assert.deepEqual(restored.patch.harmony, sourcePatch.harmony, 'Patch snapshots must preserve generated harmony.');
+
+const invalidHarmony = JSON.parse(serialized) as {
+  format: string;
+  version: number;
+  patch: { harmony?: unknown };
+};
+invalidHarmony.patch.harmony = {
+  version: 1,
+  rootFrequencyHz: 110,
+  progression: [{ bar: 0, rootRatioIndex: 0, chordToneRatioIndices: [0, 0, 2] }],
+};
+assert.throws(
+  () => parsePatchSnapshot(JSON.stringify(invalidHarmony)),
+  /invalid harmony chord/
+);
 
 assert.throws(() => parsePatchSnapshot('not json'), /not valid JSON/);
 assert.throws(

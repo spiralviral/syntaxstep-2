@@ -51,6 +51,41 @@ export function parsePatchSnapshot(source: string): PatchSnapshot {
   if (!isRecord(value.patch)) throw new Error('The snapshot does not contain a patch.');
 
   const raw = value.patch;
+  if (raw.harmony !== undefined) {
+    const harmony = raw.harmony;
+    if (
+      !isRecord(harmony) ||
+      harmony.version !== 1 ||
+      typeof harmony.rootFrequencyHz !== 'number' ||
+      !Number.isFinite(harmony.rootFrequencyHz) ||
+      harmony.rootFrequencyHz <= 0 ||
+      !Array.isArray(harmony.progression) ||
+      (raw.stepCount !== 16 && raw.stepCount !== 32) ||
+      harmony.progression.length !== raw.stepCount / 16
+    ) {
+      throw new Error('The snapshot contains an invalid harmony plan.');
+    }
+    for (const [bar, chord] of harmony.progression.entries()) {
+      if (
+        !isRecord(chord) ||
+        chord.bar !== bar ||
+        !Number.isInteger(chord.rootRatioIndex) ||
+        !Array.isArray(chord.chordToneRatioIndices) ||
+        chord.chordToneRatioIndices.length !== 3 ||
+        new Set(chord.chordToneRatioIndices).size !== 3 ||
+        !chord.chordToneRatioIndices.includes(chord.rootRatioIndex) ||
+        chord.chordToneRatioIndices.some((tone) =>
+          !Number.isInteger(tone) || Number(tone) < 0 ||
+          !Array.isArray(raw.intervalRatios) || Number(tone) >= raw.intervalRatios.length
+        ) ||
+        Number(chord.rootRatioIndex) < 0 ||
+        !Array.isArray(raw.intervalRatios) ||
+        Number(chord.rootRatioIndex) >= raw.intervalRatios.length
+      ) {
+        throw new Error(`The snapshot contains an invalid harmony chord at bar ${bar + 1}.`);
+      }
+    }
+  }
   if (
     typeof raw.seed !== 'string' ||
     !raw.seed.trim() ||

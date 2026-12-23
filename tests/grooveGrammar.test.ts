@@ -3,7 +3,7 @@ import { generateGenrePatch, GENRE_PROFILES } from '../src/data/genrePresets';
 import { GENRE_GENERATOR_VERSION } from '../src/data/seedStreams';
 import { ALL_CHANNELS } from '../src/data/constants';
 
-assert.equal(GENRE_GENERATOR_VERSION, 3);
+assert.equal(GENRE_GENERATOR_VERSION, 4);
 
 function profile(id: string) {
   const found = GENRE_PROFILES.find((item) => item.id === id);

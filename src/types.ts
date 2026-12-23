@@ -181,6 +181,18 @@ export interface VisualParams {
   pointerMod: boolean;
 }
 
+export interface HarmonicChordPlan {
+  bar: number;
+  rootRatioIndex: number;
+  chordToneRatioIndices: [number, number, number];
+}
+
+export interface HarmonicPlan {
+  version: 1;
+  rootFrequencyHz: number;
+  progression: HarmonicChordPlan[];
+}
+
 export interface StudioPatch {
   id: string;
   name: string;
@@ -191,6 +203,8 @@ export interface StudioPatch {
   seed: string;
   /** Generator implementation used to create this patch; absent on legacy projects. */
   generatorVersion?: number;
+  /** Seeded chord progression generated for this patch; absent on legacy projects. */
+  harmony?: HarmonicPlan;
   bpm: number;
   swing: number;
   stepCount: 16 | 32;

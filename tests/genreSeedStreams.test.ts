@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createGenreSeedStreams, GENRE_GENERATOR_VERSION } from '../src/data/seedStreams';
 import { generateGenrePatch, GENRE_PROFILES } from '../src/data/genrePresets';
 
-assert.equal(GENRE_GENERATOR_VERSION, 3);
+assert.equal(GENRE_GENERATOR_VERSION, 4);
 
 const first = createGenreSeedStreams('STREAM-ISOLATION-01', 'house');
 const repeat = createGenreSeedStreams('STREAM-ISOLATION-01', 'house');
@@ -19,6 +19,14 @@ assert.deepEqual(actualKick, expectedKick, 'Sound and visual draws must not pert
 const expectedSnare = Array.from({ length: 8 }, () => first.groove.click.next());
 const actualSnare = Array.from({ length: 8 }, () => otherSeed.groove.click.next());
 assert.notDeepEqual(actualSnare, expectedSnare, 'Different seed identities must produce different stream sequences.');
+
+const harmonyA = createGenreSeedStreams('STREAM-ISOLATION-01', 'house');
+const harmonyB = createGenreSeedStreams('STREAM-ISOLATION-01', 'house');
+assert.deepEqual(
+  Array.from({ length: 8 }, () => harmonyA.harmony.next()),
+  Array.from({ length: 8 }, () => harmonyB.harmony.next()),
+  'Harmony stream must be deterministic and independent.'
+);
 
 const profile = GENRE_PROFILES.find((item) => item.id === 'house');
 assert.ok(profile, 'House profile must exist.');

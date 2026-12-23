@@ -12,6 +12,7 @@ import { GENRES_B } from './genresB';
 import type { GenreProfile } from './genreTypes';
 import { createGenreSeedStreams, GENRE_GENERATOR_VERSION } from './seedStreams';
 import { applyGrooveGrammar } from './grooveGrammar';
+import { applyHarmonyToPatch } from './harmonyEngine';
 
 export const GENRE_PROFILES: GenreProfile[] = [...GENRES_A, ...GENRES_B];
 
@@ -134,8 +135,9 @@ export function generateGenrePatch(
   };
   const arranged = applyBand(applyRecipe(patch, profile.id, meta.index), profile.id, meta.index);
   const grooved = applyGrooveGrammar(arranged, profile, streams);
+  const harmonized = applyHarmonyToPatch(grooved, profile, streams.harmony);
   const [low, high] = profile.bpmRange;
-  return { ...grooved, bpm: meta.lockBpm ?? Math.max(low, Math.min(high, grooved.bpm)) };
+  return { ...harmonized, bpm: meta.lockBpm ?? Math.max(low, Math.min(high, harmonized.bpm)) };
 }
 
 export const GENRE_PRESETS: StudioPatch[] = GENRE_PROFILES.flatMap((profile) =>

@@ -23,6 +23,7 @@ for (const source of [
   assert.equal(plan.cycleTicks, source.stepCount * TICKS_PER_STEP);
   assert.equal(plan.cycleBars, source.stepCount / 16);
   assert.equal(plan.bpm, source.bpm);
+  assert.deepEqual(plan.harmony, source.harmony, 'Harmony must be represented in the composition plan.');
   assert.ok(plan.sections.length > 0, 'Default genre arrangement should be expanded into planned sections.');
 
   const compiled = compileCompositionPlan(plan, clonePatch(source));
@@ -31,6 +32,7 @@ for (const source of [
   assert.equal(compiled.bpm, source.bpm);
   assert.deepEqual(compiled.patterns, source.patterns, 'Plan compilation must preserve every sequencer cell.');
   assert.deepEqual(compiled.intervalRatios, source.intervalRatios);
+  assert.deepEqual(compiled.harmony, source.harmony, 'Harmony metadata must survive plan compilation.');
   assert.equal(compiled.arrangement, undefined, 'Default arrangement semantics must stay implicit.');
 }
 
