@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const executablePath = path.join(root, 'release', 'win-unpacked', 'SYNTAXSTEP.exe');
+const executablePath = process.env.SYNTAXSTEP_EXE || path.join(root, 'release', 'win-unpacked', 'SYNTAXSTEP.exe');
 const persistenceKey = 'syntaxstep_desktop_smoke_persistence';
 const persistenceValue = 'local-profile-survives-relaunch';
 const externalRequests = [];
@@ -79,6 +79,7 @@ try {
   await second.window.evaluate((key) => localStorage.removeItem(key), persistenceKey);
   await second.app.close();
   app = undefined;
+  assert.deepEqual(externalRequests, [], 'The packaged renderer must not request remote HTTP or WebSocket resources after relaunch.');
 
   console.log('Windows desktop smoke test passed: packaged EXE launched without Vite, secure local assets loaded, OPFS writes worked, local storage survived relaunch, and no remote requests occurred.');
 } finally {
