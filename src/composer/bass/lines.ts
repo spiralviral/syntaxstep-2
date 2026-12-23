@@ -117,7 +117,10 @@ export function generateBassline(
       if (!isPhraseBoundary && rng.chance(0.12)) {
         pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, rng.chance(0.5) ? 1 : -1, register);
       }
-    } else if (genreId === 'acid-house' || genreId === 'acid-electro') {
+    } else if (genreId === 'acid-electro') {
+      // Keep the acid sequence in the lead/arp; anchor the low end to harmony.
+      pitchMidi = rng.chance(0.14) ? fifthBass : chordRootBass;
+    } else if (genreId === 'acid-house') {
       const acidSteps = [1, 3, 5, 6, 8, 10, 11];
       const degreeMove = rng.pick(acidSteps) % 7;
       pitchMidi = stepAlongScale(chordRootBass, harmony.tonicMidi, harmony.scale, degreeMove, register);
