@@ -24,7 +24,7 @@ protocol.registerSchemesAsPrivileged([
 app.setName('SYNTAXSTEP');
 app.setPath('userData', path.join(app.getPath('appData'), 'SYNTAXSTEP'));
 
-const useProductionRenderer = app.isPackaged || process.env.SYNTAXSTEP_SMOKE_TEST === '1';
+const useProductionRenderer = app.isPackaged;
 
 let mainWindow = null;
 
