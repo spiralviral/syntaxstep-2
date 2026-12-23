@@ -331,7 +331,7 @@ const S: Record<string, IdentitySpec> = {
     transitions:['cut','silence','fill'],energy:[0.16,0.58,0.72,0.22,0.9,0.12],parts:{essential:['drums','chords'],optional:['bass','lead','texture','perc'],max:6},production:[0.78,0.55,0.16,0.72],
   },
   noise: {
-    id:'noise',label:'Noise',family:'Heavy & Raw',bpm:[80,160],swing:[0,16],kit:'synth',kits:['synth','404'],scales:['locrian','phrygian','chromatic' as ScaleId,'minor'],
+    id:'noise',label:'Noise',family:'Heavy & Raw',bpm:[80,160],swing:[0,16],kit:'synth',kits:['synth','404'],scales:['locrian','phrygian','minor','blues'],
     rhythm:{backbeat:'broken',syncopation:1,subdivision:32,hatFeel:'sparse',ghost:0.5},
     bass:{style:'wobble',root:0.58,passing:0.54,sync:0.88,register:[28,60]},
     harmony:{behaviour:'dark-modal',tonic:[45,58],cycles:[1,2,4],rates:[0.5,1,2],weights:[2.2,1.4,1.2,1.7,1.5,1.6,1.9],extensions:['dim','aug','power','sus2'],pedal:0.22,register:[45,78],articulation:'pluck'},
