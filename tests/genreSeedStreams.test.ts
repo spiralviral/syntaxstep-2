@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createGenreSeedStreams, GENRE_GENERATOR_VERSION } from '../src/data/seedStreams';
 import { generateGenrePatch, GENRE_PROFILES } from '../src/data/genrePresets';
 
-assert.equal(GENRE_GENERATOR_VERSION, 2);
+assert.equal(GENRE_GENERATOR_VERSION, 3);
 
 const first = createGenreSeedStreams('STREAM-ISOLATION-01', 'house');
 const repeat = createGenreSeedStreams('STREAM-ISOLATION-01', 'house');
