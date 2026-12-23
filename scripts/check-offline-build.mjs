@@ -37,15 +37,15 @@ for (const match of assetAttributes) {
   if (/^(?:https?:)?\/\//i.test(value)) continue;
   if (/^(?:data:|blob:|#|mailto:)/i.test(value)) continue;
   const pathname = new URL(value, 'file:///syntaxstep/index.html').pathname;
-  const target = path.resolve(dist, \`.\${decodeURIComponent(pathname)}\`);
-  if (target !== dist && !target.startsWith(\`\${dist}\${path.sep}\`)) {
-    failures.push(\`An HTML asset escapes the dist directory: \${value}\`);
+  const target = path.resolve(dist, '.' + decodeURIComponent(pathname));
+  if (target !== dist && !target.startsWith(dist + path.sep)) {
+    failures.push('An HTML asset escapes the dist directory: ' + value);
     continue;
   }
   try {
     await stat(target);
   } catch {
-    failures.push(\`A referenced production asset is missing: \${value}\`);
+    failures.push('A referenced production asset is missing: ' + value);
   }
 }
 
@@ -54,7 +54,7 @@ for (const file of files) {
   if (extension === '.css') {
     const css = await readFile(file, 'utf8');
     if (/@import\s+(?:url\()?\s*["']?https?:/i.test(css) || /url\(\s*["']?https?:/i.test(css)) {
-      failures.push(\`A stylesheet still imports a remote resource: \${path.relative(dist, file)}\`);
+      failures.push('A stylesheet still imports a remote resource: ' + path.relative(dist, file));
     }
   }
 
@@ -66,15 +66,15 @@ for (const file of files) {
       /\bnew\s+EventSource\s*\(\s*['"\x60]https?:\/\//i,
     ];
     if (remoteCalls.some((pattern) => pattern.test(source))) {
-      failures.push(\`A bundled script contains a hard-coded remote network request: \${path.relative(dist, file)}\`);
+      failures.push('A bundled script contains a hard-coded remote network request: ' + path.relative(dist, file));
     }
   }
 }
 
 if (failures.length) {
   console.error('Offline build check failed:');
-  for (const failure of failures) console.error(\`- \${failure}\`);
+  for (const failure of failures) console.error('- ' + failure);
   process.exit(1);
 }
 
-console.log(\`Offline build check passed: \${files.length} production assets, no remote HTML/CSS assets or hard-coded remote fetches.\`);
+console.log('Offline build check passed: ' + files.length + ' production assets, no remote HTML/CSS assets or hard-coded remote fetches.');
