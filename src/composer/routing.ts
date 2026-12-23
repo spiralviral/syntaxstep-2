@@ -1,4 +1,5 @@
 import type { ChannelId } from '../types';
+import { getGenreSoundProfile } from './orchestration/profiles';
 
 export type LogicalPartRole =
   | 'kick'
@@ -31,25 +32,8 @@ export interface RoutingConflict {
  * reassigned cleanly without hardcoding composition logic to channel IDs.
  */
 export function buildDefaultPartRouting(genreId: string): PartRoutingEntry[] {
-  const chordInstrument =
-    genreId === 'house'
-      ? 'piano'
-      : genreId === 'dnb'
-      ? 'pad'
-      : genreId === 'psytrance'
-      ? 'pluck'
-      : genreId === 'ukg'
-      ? 'organ'
-      : 'rhodes';
-
-  const leadInstrument =
-    genreId === 'hip-hop' || genreId === 'g-funk'
-      ? 'whistle'
-      : genreId === 'psytrance'
-      ? 'squelch'
-      : genreId === 'dnb'
-      ? 'supersaw'
-      : 'pluck';
+  const sound = getGenreSoundProfile(genreId);
+  const first = (items: string[], fallback: string) => items[0] ?? fallback;
 
   return [
     { role: 'kick', channel: 'sub', register: [28, 48] },
@@ -57,10 +41,10 @@ export function buildDefaultPartRouting(genreId: string): PartRoutingEntry[] {
     { role: 'hats', channel: 'tone', register: [60, 88] },
     { role: 'perc', channel: 'noise', register: [48, 84] },
     { role: 'bass', channel: 'byte', register: [28, 52] },
-    { role: 'chords', channel: 'perc', instrument: chordInstrument, register: [48, 79] },
-    { role: 'melody', channel: 'lead', instrument: leadInstrument, register: [57, 86] },
-    { role: 'arp', channel: 'arp', instrument: 'bell', register: [57, 88] },
-    { role: 'texture', channel: 'grain', instrument: 'pad', register: [48, 84] },
+    { role: 'chords', channel: 'perc', instrument: first(sound.preferredInstruments.chord, 'rhodes'), register: [48, 79] },
+    { role: 'melody', channel: 'lead', instrument: first(sound.preferredInstruments.lead, 'pluck'), register: [57, 86] },
+    { role: 'arp', channel: 'arp', instrument: first(sound.preferredInstruments.arp, 'bell'), register: [57, 88] },
+    { role: 'texture', channel: 'grain', instrument: first(sound.preferredInstruments.texture, 'pad'), register: [48, 84] },
   ];
 }
 
