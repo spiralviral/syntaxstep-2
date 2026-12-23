@@ -137,27 +137,23 @@ test('Style Browser modal focus trap, return focus, lazy thumbnails, and favouri
   await expect(trigger).toBeFocused();
 });
 
-test('StageExportBar collapsible drawer and clear Manual label', async ({ page }) => {
+test('StageExportBar exposes Manual duration and export configuration', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const toggle = page.getByRole('button', { name: /Export ·/i });
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('#stage-export-drawer')).toBeHidden();
+  const panel = page.locator('.vintage-export-panel');
+  await expect(panel).toBeVisible();
 
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  const drawer = page.locator('#stage-export-drawer');
-  await expect(drawer).toBeVisible();
-
-  // Human-readable duration label replaces cryptic 'Man'
-  const manualBtn = drawer.getByRole('button', { name: 'Manual', exact: true });
+  // Human-readable duration label remains visible in the direct export controls.
+  const manualBtn = panel.getByRole('button', { name: 'Manual', exact: true });
   await expect(manualBtn).toBeVisible();
-  await expect(drawer.getByRole('button', { name: 'Man', exact: true })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Man', exact: true })).toHaveCount(0);
 
-  // Switching resolution updates aria-pressed
-  const fourK = drawer.getByRole('button', { name: '4K', exact: true });
+  const exportBtn = panel.getByRole('button', { name: /Export 60fps/i });
+  await expect(exportBtn).toBeVisible();
+
+  // Switching resolution updates the selected state without starting an export.
+  const fourK = panel.getByRole('button', { name: '4K', exact: true });
   await fourK.click();
   await expect(fourK).toHaveAttribute('aria-pressed', 'true');
-  await expect(toggle).toContainText('4K');
 });
