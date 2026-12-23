@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { generateGenrePatch, GENRE_PROFILES } from '../src/data/genrePresets';
+import type { HarmonicChordPlan } from '../src/types';
 
 const meta = { id: 'harmony-test', name: 'Harmony Test', subtitle: 'Regression', index: 3 };
 function profile(id: string) {
@@ -18,7 +19,9 @@ for (const genre of ['hip-hop', 'ukg', 'house', 'dnb', 'psytrance']) {
   assert.ok((first.harmony?.rootFrequencyHz ?? 0) > 0);
 
   for (let step = 0; step < first.stepCount; step++) {
-    const chord = first.harmony!.progression[Math.floor(step / 16)];
+    const harmony = first.harmony;
+    assert.ok(harmony, `${genre} must produce a harmonic plan.`);
+    const chord: HarmonicChordPlan = harmony.progression[Math.floor(step / 16)];
     const tones = chord.chordToneRatioIndices;
     const bass = first.patterns.byte[step];
     if (bass.active) {
