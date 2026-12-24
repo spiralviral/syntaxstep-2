@@ -10,7 +10,8 @@ function makeFrame(): AudioFrameData {
   return {
     leftTime: new Float32Array(256),
     rightTime: new Float32Array(256),
-    spectrum: new Uint8Array(256),
+    spectrum: new Uint8Array(1024),
+    spectrumBinHz: 48000 / 2048,
     peakLevel: 0,
     rmsLevel: 0,
     subEnergy: 0,
@@ -35,16 +36,17 @@ function fillBand(frame: AudioFrameData, start: number, end: number, value: numb
 }
 
 const quiet = makeFrame();
-fillBand(quiet, 0, 210, 12);
+fillBand(quiet, 0, 768, 12);
 const quietState = createAudioMotionState();
 for (let i = 0; i < 48; i++) advanceAudioMotion(quietState, quiet, 1);
 const quietTransform = getAudioMotionTransform(quietState, 1920, 1080);
 
 const bass = makeFrame();
-fillBand(bass, 0, 12, 224);
-fillBand(bass, 12, 32, 70);
-fillBand(bass, 32, 72, 30);
-fillBand(bass, 72, 144, 18);
+fillBand(bass, 2, 6, 224);
+fillBand(bass, 6, 18, 70);
+fillBand(bass, 18, 107, 30);
+fillBand(bass, 107, 384, 18);
+fillBand(bass, 384, 768, 10);
 bass.subEnergy = 0.82;
 bass.rmsLevel = 0.36;
 bass.spectralCentroid = 0.12;
@@ -55,10 +57,11 @@ assert.ok(bassState.bass > quietState.bass + 0.2, 'Bass envelope must track sust
 assert.ok(bassTransform.scaleY > quietTransform.scaleY + 0.025, 'Bass pressure must visibly expand the render vertically.');
 
 const mids = makeFrame();
-fillBand(mids, 0, 12, 18);
-fillBand(mids, 12, 32, 60);
-fillBand(mids, 32, 72, 218);
-fillBand(mids, 72, 144, 105);
+fillBand(mids, 2, 6, 18);
+fillBand(mids, 6, 18, 60);
+fillBand(mids, 18, 107, 218);
+fillBand(mids, 107, 384, 105);
+fillBand(mids, 384, 768, 20);
 mids.midEnergy = 0.76;
 mids.rmsLevel = 0.28;
 mids.spectralCentroid = 0.62;
@@ -69,10 +72,11 @@ assert.ok(midState.mid > quietState.mid + 0.2, 'Midrange envelope must track sus
 assert.ok(midTransform.scaleX > quietTransform.scaleX + 0.025, 'Midrange pressure must alter horizontal geometry.');
 
 const shifted = makeFrame();
-fillBand(shifted, 0, 12, 14);
-fillBand(shifted, 12, 32, 22);
-fillBand(shifted, 32, 72, 40);
-fillBand(shifted, 72, 144, 236);
+fillBand(shifted, 2, 6, 14);
+fillBand(shifted, 6, 18, 22);
+fillBand(shifted, 18, 107, 40);
+fillBand(shifted, 107, 384, 236);
+fillBand(shifted, 384, 768, 28);
 shifted.highEnergy = 0.8;
 shifted.spectralCentroid = 0.88;
 advanceAudioMotion(bassState, shifted, 1);
