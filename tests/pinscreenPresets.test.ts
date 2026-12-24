@@ -38,7 +38,7 @@ const makeMotion = (band?: typeof bandNames[number]): AudioMotion => ({
   phase: 0.37,
 });
 const makeEnv = (motion: AudioMotion): Env => ({
-  w: 420, h: 420, u: 420, t: 0.73, hits: [], drive: 0,
+  w: 420, h: 420, u: 420, t: 0.73, hits: samplePoints.map(([x, y]) => ({ x, y, age: 18 })), drive: 0,
   bass: motion.bass, motion,
 });
 const responseFunctions = [...PINS_AUDIO_HEIGHTS, ...PINS_EXTRA_AUDIO_HEIGHTS];
