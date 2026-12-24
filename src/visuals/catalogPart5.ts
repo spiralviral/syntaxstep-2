@@ -134,4 +134,5 @@ export const VISUAL_STYLES_PART_5: VisualStyleMeta[] = [
   { id: 'dp_displacement_grid', index: '359', label: 'Relief Warp', category: 'Depth', description: 'Perspective-warped wire grid bowed over moving sculptural depth peaks.' },
   { id: 'dp_ambient_stipple', index: '360', label: 'Crevice Grain', category: 'Depth', description: 'Ambient-occlusion stipple packed into concave valleys with red specular crests.' },
   { id: 'dp_refract_lens', index: '361', label: 'Refract Depth', category: 'Depth', description: 'Moiré line screens bent through a depth-map gradient with red caustic rims.' },
+  { id: 'life_simulation', index: '362', label: 'LIFE SIMULATION', category: 'Build Arc', description: 'A 55-second branching evolutionary film from early cells to Homo sapiens, with endosymbiosis, multicellularity, animal body plans, tetrapod limbs, mammals and primates. Bass, mids, highs and transients animate the living lineage.' },
 ];
