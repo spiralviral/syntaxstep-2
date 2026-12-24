@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 
 /** ATC Airspace Radar — sector wedges, flight altitude tags & moving vectors */
 export function drawAtcSectorRadar(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.46;
@@ -42,7 +43,8 @@ export function drawAtcSectorRadar(rc: StyleRenderCtx): void {
 
 /** Satellite Ground-Track — sinusoidal orbital swath paths across world grid */
 export function drawSatelliteTrack(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const fg = new Path2D();
   const red = new Path2D();
   for (let x = 0; x <= 12; x++) {
@@ -86,7 +88,8 @@ export function drawSatelliteTrack(rc: StyleRenderCtx): void {
 
 /** Optical Telegraph Semaphore — rotating dual-arm signal tower matrix */
 export function drawSemaphoreGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cols = Math.round(7 + complexity * 6);
   const rows = Math.max(4, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
@@ -119,7 +122,8 @@ export function drawSemaphoreGrid(rc: StyleRenderCtx): void {
 
 /** Magnetic Stripe Head — dense horizontal flux transition stripes */
 export function drawMagstripeFlux(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const tracks = 3;
   const trackH = (h * 0.72) / tracks;
   const yStart = my + h * 0.14;
@@ -147,7 +151,8 @@ export function drawMagstripeFlux(rc: StyleRenderCtx): void {
 
 /** Sonar Waterfall Arc — downward sweeping submarine bathymetry ping */
 export function drawSonarPingArc(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const oy = my + 18 * s;
   const maxR = Math.min(w * 0.55, h * 0.94);
@@ -173,7 +178,8 @@ export function drawSonarPingArc(rc: StyleRenderCtx): void {
 
 /** Split-Flap Departure Board — mechanical grid tiles snapping to audio pulses */
 export function drawSplitFlapBoard(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cols = Math.round(12 + complexity * 10);
   const rows = Math.round(6 + complexity * 5);
   const cw = w / cols;
@@ -243,7 +249,8 @@ export function drawRegistrationSheet(rc: StyleRenderCtx): void {
 
 /** Braillescope Matrix — crisp 2×3 tactile dot-cell audio transcript */
 export function drawBrailleMatrix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cellW = Math.max(16, (28 - complexity * 8) * s);
   const cellH = cellW * 1.45;
   const cols = Math.floor(w / cellW);
