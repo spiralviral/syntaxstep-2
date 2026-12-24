@@ -39,6 +39,28 @@ export function getExportDimensions(
   };
 }
 
+/** Fit a frame inside a viewport without ever changing its source aspect ratio. */
+export interface ContainedFrameSize {
+  width: number;
+  height: number;
+}
+
+export function getContainedFrameSize(
+  availableWidth: number,
+  availableHeight: number,
+  aspectRatio: number
+): ContainedFrameSize {
+  if (
+    !Number.isFinite(availableWidth) || !Number.isFinite(availableHeight) ||
+    !Number.isFinite(aspectRatio) || availableWidth <= 0 ||
+    availableHeight <= 0 || aspectRatio <= 0
+  ) {
+    return { width: 0, height: 0 };
+  }
+  const width = Math.min(availableWidth, availableHeight * aspectRatio);
+  return { width, height: width / aspectRatio };
+}
+
 export function getAspectNumeric(aspectRatio: AspectRatioId): number {
   switch (aspectRatio) {
     case '16:9':
