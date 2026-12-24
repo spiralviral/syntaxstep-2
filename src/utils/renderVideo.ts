@@ -9,8 +9,6 @@ import { buildStepEventTimeline, FULL_WAVE_SAMPLES, expandAudioFrame, takeStepEv
 import { getAudioAlignmentPlan, getAudioSampleCountForDuration } from './exportAudioAlignment';
 import { getExportFrameCount, getExportFrameTimeMs } from './exportTiming';
 
-export const CAPTURE_WAVE_SAMPLES = 512;
-export const FULL_WAVE_SAMPLES = 1024;
 export const MAX_CAPTURE_SECONDS = 600; // 10 min hard safety cap for manual capture
 export const MAX_LOGGED_FRAMES = 42_000; // ~93 MB max raw sample buffers at 60 fps
 
