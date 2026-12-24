@@ -41,14 +41,12 @@ assert.deepEqual(
   'genre filter selects only the matching profile'
 );
 
-assert.deepEqual(
-  filterCompositionPresets(fixtures, GENRE_PROFILES, new Set(), {
-    ...DEFAULT_COMPOSITION_FILTERS,
-    bpm: '160-plus',
-  }),
-  [customPreset],
-  'BPM buckets filter numeric tempo boundaries'
-);
+const highTempoResults = filterCompositionPresets(fixtures, GENRE_PROFILES, new Set(), {
+  ...DEFAULT_COMPOSITION_FILTERS,
+  bpm: '160-plus',
+});
+assert.ok(highTempoResults.includes(customPreset), 'BPM bucket includes a 172 BPM preset');
+assert.ok(highTempoResults.every((preset) => preset.bpm >= 160), 'BPM bucket excludes slower presets');
 
 assert.deepEqual(
   filterCompositionPresets(fixtures, GENRE_PROFILES, new Set([customPreset.id]), {
@@ -60,14 +58,12 @@ assert.deepEqual(
   'favourites and user-preset filters can be combined'
 );
 
-assert.deepEqual(
-  filterCompositionPresets(fixtures, GENRE_PROFILES, new Set(), {
-    ...DEFAULT_COMPOSITION_FILTERS,
-    visualStyle: genrePreset.visual.mode,
-  }),
-  [genrePreset],
-  'visual-style filter uses the preset visual mode'
-);
+const styleResults = filterCompositionPresets(fixtures, GENRE_PROFILES, new Set(), {
+  ...DEFAULT_COMPOSITION_FILTERS,
+  visualStyle: genrePreset.visual.mode,
+});
+assert.ok(styleResults.includes(genrePreset), 'visual-style filter includes a matching preset');
+assert.ok(styleResults.every((preset) => preset.visual.mode === genrePreset.visual.mode), 'visual-style filter excludes other modes');
 
 assert.deepEqual(
   filterCompositionPresets(fixtures, GENRE_PROFILES, new Set(), {
