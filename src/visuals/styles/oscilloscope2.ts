@@ -2,7 +2,8 @@ import { StyleRenderCtx, project3D, specAt, waveAt } from './types';
 
 /** Maurer Rose — sharp chord network connecting petal vertices by integer step d */
 export function drawMaurerRose(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.42 * vectorScale;
@@ -37,7 +38,8 @@ export function drawMaurerRose(rc: StyleRenderCtx): void {
 
 /** Lorenz Strange Attractor — real RK/Euler chaos orbit warped by sub/mid energy */
 export function drawLorenzOrbit(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.52;
   const scale = Math.min(w, h) * 0.017 * vectorScale;
@@ -75,7 +77,8 @@ export function drawLorenzOrbit(rc: StyleRenderCtx): void {
 
 /** Fourier Epicycles — chained rotating harmonic wheels drawing waveform crest */
 export function drawFourierEpicycles(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   let x = mx + w * 0.28;
   let y = my + h * 0.5;
   const baseR = Math.min(w, h) * 0.16;
@@ -160,7 +163,8 @@ export function drawDualTraceScope(rc: StyleRenderCtx): void {
 
 /** Z-Modulated XY Ring — dot-cloud circle whose brightness/size reflects amplitude */
 export function drawZModRing(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const baseR = Math.min(w, h) * 0.34 * vectorScale;
@@ -183,7 +187,8 @@ export function drawZModRing(rc: StyleRenderCtx): void {
 
 /** ECG Cardiac Telemetry — sharp P-QRS-T heartbeat spikes locked to sub pulses */
 export function drawEcgTelemetry(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const leads = 4;
   const lh = h / leads;
   const fg = new Path2D();
@@ -217,7 +222,8 @@ export function drawEcgTelemetry(rc: StyleRenderCtx): void {
 
 /** Rössler Attractor — sweeping spiral folded ribbon projection */
 export function drawRosslerRibbon(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.025 * vectorScale;
@@ -254,7 +260,8 @@ export function drawRosslerRibbon(rc: StyleRenderCtx): void {
 
 /** Butterfly Transcendental Curve — Fay's trigonometric wing plot */
 export function drawButterflyCurve(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.095 * vectorScale * (1 + frame.subPulse * 0.14);
@@ -326,7 +333,8 @@ export function drawCorrelationArc(rc: StyleRenderCtx): void {
 
 /** 3D Torus Knot Oscilloscope — twisting p/q coil modulated by waveform */
 export function drawTorusKnotScope(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.14 * vectorScale;
