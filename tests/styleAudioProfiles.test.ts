@@ -81,6 +81,8 @@ const breakdown = resolveStyleAudioControls(styleId, { ...base, choreography: ph
 assert.ok((build.geometry?.growth ?? 0) > (neutral.geometry?.growth ?? 0), 'Build sections should emphasise growth.');
 assert.ok((drop.geometry?.splitting ?? 0) > (neutral.geometry?.splitting ?? 0), 'Drop sections should emphasise splitting.');
 assert.ok((drop.geometry?.reconfiguration ?? 0) > (build.geometry?.reconfiguration ?? 0), 'Drop sections should trigger stronger reconfiguration than builds.');
+assert.ok(build.motion.low > neutral.motion.low, 'Build sections must affect the frequency band consumed by branching renderers.');
+assert.ok(drop.motion.transient > build.motion.transient, 'Drop sections must affect the transient band consumed by renderer functions.');
 assert.ok(breakdown.density < neutral.density, 'Breakdowns should thin the visual field.');
 
 console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 410 styles.');
