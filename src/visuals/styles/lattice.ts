@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt } from './types';
 
 /** 30: Seeded Voronoi Field — audio-warped cellular partition grid with red nuclei */
 export function drawVoronoiCells(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const siteCount = Math.round(14 + complexity * 14);
   const sites: Array<{ x: number; y: number; e: number }> = [];
   for (let i = 0; i < siteCount; i++) {
@@ -63,7 +64,8 @@ export function drawVoronoiCells(rc: StyleRenderCtx): void {
 
 /** 31: Halftone Screen — 45°-angled circular dot matrix sized by FFT waves */
 export function drawHalftoneDots(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const step = Math.max(12, Math.round((34 - complexity * 14) * s));
   const cols = Math.ceil(w / step) + 1;
   const rows = Math.ceil(h / step) + 1;
@@ -94,7 +96,8 @@ export function drawHalftoneDots(rc: StyleRenderCtx): void {
 
 /** 32: Hexagonal Honeycomb — flat-top hex lattice toggling solid cores per band */
 export function drawHexHoneycomb(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rHex = Math.max(16, (44 - complexity * 16) * s);
   const dx = rHex * 1.5;
   const dy = rHex * Math.sqrt(3);
@@ -182,7 +185,8 @@ export function drawConwayMatrix(rc: StyleRenderCtx): void {
 
 /** 34: Truchet Labyrinth — seamless quarter-arc tiling flipping on transients */
 export function drawTruchetTiles(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const tile = Math.max(24, Math.round((68 - complexity * 26) * s));
   const cols = Math.ceil(w / tile);
   const rows = Math.ceil(h / tile);
@@ -226,7 +230,8 @@ export function drawTruchetTiles(rc: StyleRenderCtx): void {
 
 /** 35: Copperplate Crosshatch — engraved parallel hatching shifting in 3 tiers */
 export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cols = Math.round(10 + complexity * 8);
   const rows = Math.round(6 + complexity * 6);
   const cw = w / cols;
@@ -265,7 +270,8 @@ export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
 
 /** 36: Stacked Isometric Cubes — Escher-style 3-face cube lattice */
 export function drawIsometricCubes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const size = Math.max(22, (58 - complexity * 22) * s);
   const dx = size * Math.sqrt(3);
   const dy = size * 1.5;
