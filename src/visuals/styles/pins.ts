@@ -40,23 +40,34 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   const e: Env = { w, h, u, t: m.t, hits: m.hits, drive, bass: motion.bass, motion };
   const step = (u / (48 + complexity * 26)) * (v.gap ?? 1);
   const white = new Path2D(), red = new Path2D(), shafts = new Path2D();
+  // Each band owns a different physical behaviour, large enough to read at preview size.
   const heightAt = (px: number, py: number): number => {
-    const baseHeight = v.z(px, py, e);
-    const spectralWave = Math.sin((px / u) * 11 + (py / u) * 7 + e.t * 1.7) * (motion.mid - 0.3) * 0.085
-      + Math.cos((py / u) * 17 - (px / u) * 5 - e.t * 2.2) * (motion.high - 0.28) * 0.055
-      + Math.sin(((px - py) / u) * 15 + e.t * 2.8) * motion.flux * 0.14;
-    const audioGrowth = 0.78 + motion.energy * 0.34 + motion.bass * 0.08;
-    return Math.max(0, Math.min(1.4, baseHeight * audioGrowth + spectralWave + (motion.bass - 0.3) * 0.14));
+    const nx = px / u, ny = py / u;
+    const lowWarp = Math.sin(ny * 17 + motion.phase * 1.7) * motion.low * 0.075 * u;
+    const midWarp = Math.sin(nx * 13 - ny * 9 + motion.phase * 2.4) * motion.mid * 0.052 * u;
+    const wx = px + lowWarp + midWarp;
+    const wy = py + Math.cos(nx * 15 + motion.phase * 1.9) * motion.low * 0.045 * u;
+    const baseHeight = v.z(wx, wy, e);
+    const midRidge = Math.sin(nx * 22 + ny * 8 - motion.phase * 3.1) * motion.mid * 0.24;
+    const highGrain = Math.sin(nx * 71 - ny * 59 + motion.phase * 8) * motion.high * 0.15;
+    const fluxFront = Math.sin((nx + ny) * 31 - motion.phase * 5.5) * motion.flux * 0.30;
+    const bassLift = 0.42 + motion.bass * 1.05;
+    return Math.max(0, Math.min(1.4, baseHeight * bassLift + midRidge + highGrain + fluxFront));
   };
   for (let row = 0, y = step / 2; y < h; y += step * 0.866, row++)
     for (let x = row % 2 ? step : step / 2; x < w; x += step) {
       const z = heightAt(x, y);
       const slopeX = heightAt(x + step, y) - z, slopeY = heightAt(x, y + step) - z;
       const lit = Math.max(0.1, Math.min(1, 0.22 + z * 0.3 + (slopeX + slopeY) * 1.8));
-      const [lx, ly] = v.lean?.(x, y, e) ?? [-0.9, -1.3];
+      const [baseLx, baseLy] = v.lean?.(x, y, e) ?? [-0.9, -1.3];
+      const lowAngle = Math.sin((x + y) / u * 18 + motion.phase * 1.8) * motion.low * 0.9;
+      const midAngle = Math.cos(x / u * 27 - y / u * 19 + motion.phase * 2.6) * motion.mid * 0.72;
+      const highJitter = Math.sin((x * 0.17 + y * 0.13) + motion.phase * 11) * motion.high * 0.55;
+      const lx = baseLx + lowAngle + midAngle + highJitter;
+      const ly = baseLy - lowAngle * 0.7 + midAngle * 0.55 - highJitter;
       const bx = mx + x, by = my + y, tx = bx + lx * z * step, ty = by + ly * z * step;
-      const path = z > 0.92 ? red : white;
-      const r = step * 0.55 * lit;
+      const path = z > 0.72 + motion.bass * 0.12 || (motion.air > 0.72 && z > 0.48) ? red : white;
+      const r = step * (0.42 + motion.high * 0.28 + motion.air * 0.16) * lit;
       if (v.head === 'hair') {
         path.moveTo(bx, by);
         path.lineTo(tx + lit * step * 0.4, ty + lit * step * 0.4);
