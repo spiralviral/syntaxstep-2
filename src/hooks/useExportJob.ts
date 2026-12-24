@@ -97,6 +97,11 @@ export function useExportJob({
     }
   }, [clearStopTimer]);
 
+  const cancelVideoExport = useCallback(() => {
+    cancelRef.current = true;
+    stopVideoExport();
+  }, [stopVideoExport]);
+
   useEffect(() => {
     return () => {
       // Unmounting must abort both an active capture and any offline render.
@@ -234,8 +239,8 @@ export function useExportJob({
       );
 
       try {
+        if (cancelRef.current) return;
         if (recordingErrorRef.current) throw new Error(recordingErrorRef.current);
-        if (cancelRef.current) throw new Error('Export was cancelled.');
         if (captured.length === 0 || captureDurationSec <= 0) {
           throw new Error('No video frames were captured. Start playback and try again.');
         }
@@ -301,7 +306,7 @@ export function useExportJob({
           warnings,
         });
       } catch (error) {
-        setExportError(error instanceof Error ? error.message : 'Render failed.');
+        if (!cancelRef.current) setExportError(error instanceof Error ? error.message : 'Render failed.');
       } finally {
         logRef.current = [];
         lastLoggedPatchRef.current = null;
@@ -405,6 +410,7 @@ export function useExportJob({
     startVideoExport,
     logFrame,
     stopVideoExport,
+    cancelVideoExport,
     dismissExported,
   };
 }
