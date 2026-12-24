@@ -1,6 +1,5 @@
-import { C, PixelCtx, cubicPixels, ditherEllipse, dot, ellipse, label, line, panel, poly, rect, ring } from './lifeSimulationPixelPrimitives';
+import { C, PixelCtx, arrow, cubicPixels, ditherEllipse, dot, ellipse, label, line, panel, poly, rect, ring } from './lifeSimulationPixelPrimitives';
 
-const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 
 function drawFlagellum(ctx: PixelCtx, x: number, y: number, length: number, phase: number): void {
