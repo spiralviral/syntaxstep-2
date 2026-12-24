@@ -1,4 +1,4 @@
-import { C, PixelCtx, arrow, cubicPixels, dot, ellipse, label, line, panel, poly, rect, ring } from './lifeSimulationPixelPrimitives';
+import { C, PixelCtx, cubicPixels, ditherEllipse, dot, ellipse, label, line, panel, poly, rect, ring } from './lifeSimulationPixelPrimitives';
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
@@ -16,6 +16,7 @@ function drawFlagellum(ctx: PixelCtx, x: number, y: number, length: number, phas
 function drawBacterium(ctx: PixelCtx, cx: number, cy: number, rx: number, ry: number, phase: number, energy: number): void {
   ring(ctx, cx, cy, rx + 4, ry + 4, 3, C.ink, C.teal0);
   ring(ctx, cx, cy, rx, ry, 3, C.mint, C.teal1);
+  ditherEllipse(ctx, cx, cy, rx - 3, ry - 3, [C.teal0, C.teal2, C.mint], 0.46);
   ellipse(ctx, cx - rx * 0.18, cy - ry * 0.18, rx * 0.56, ry * 0.56, C.teal2);
   // Nucleoid is a coiled chromosome, not a nucleus.
   for (let i = 0; i < 5; i++) {
@@ -67,6 +68,7 @@ function drawMitochondrion(ctx: PixelCtx, x: number, y: number, w: number, h: nu
 function drawEndosymbiosis(ctx: PixelCtx, cx: number, cy: number, size: number, p: number, phase: number): void {
   const hostX = cx - size * 0.08, hostY = cy;
   ring(ctx, hostX, hostY, size * 0.78, size * 0.61, 5, C.mint, C.teal0);
+  ditherEllipse(ctx, hostX, hostY, size * 0.70, size * 0.53, [C.teal0, C.teal1, C.teal2], 0.40);
   ring(ctx, hostX - size * 0.14, hostY - size * 0.08, size * 0.22, size * 0.25, 3, C.blue1, C.blue0);
   label(ctx, 'HOST CELL', hostX - size * 0.1, hostY - size * 0.77, 8, C.mint, 'center');
   const enter = 1 - smooth((p - 0.12) / 0.7);
@@ -91,6 +93,7 @@ function drawMulticellularity(ctx: PixelCtx, cx: number, cy: number, size: numbe
   const count = Math.round(4 + smooth(p) * 16);
   const outer = size * 0.82, inner = size * 0.26;
   ellipse(ctx, cx, cy, outer, outer * 0.78, C.ink);
+  ditherEllipse(ctx, cx, cy, outer * 0.92, outer * 0.70, [C.navy, C.teal0, C.teal1], 0.34);
   for (let i = 0; i < count; i++) {
     const a = i * Math.PI * 2 / count + phase * 0.035;
     const x = cx + Math.cos(a) * outer * 0.72;
@@ -173,6 +176,7 @@ function drawAmniote(ctx: PixelCtx, cx: number, cy: number, size: number, p: num
   const eggX = cx - size * 0.35, eggY = cy;
   ring(ctx, eggX, eggY, size * 0.52, size * 0.70, 5, C.cream, C.gold0);
   ring(ctx, eggX, eggY, size * 0.43, size * 0.61, 2, C.orange, C.navy);
+  ditherEllipse(ctx, eggX, eggY, size * 0.40, size * 0.58, [C.navy, C.blue0, C.blue1], 0.30);
   ellipse(ctx, eggX - size * 0.05, eggY + size * 0.25, size * 0.27, size * 0.19, C.gold1);
   // Embryo remains inside the amnion; membranes are separate nested layers.
   ring(ctx, eggX + size * 0.03, eggY - size * 0.03, size * 0.24, size * 0.30, 2, C.blue1, C.navy2);
@@ -273,6 +277,7 @@ function drawHuman(ctx: PixelCtx, cx: number, cy: number, size: number, p: numbe
   // Silhouette first, then the internal landmarks in a contrasting bone palette.
   ellipse(ctx, cx, headY, size * 0.16 * pulse, size * 0.18 * pulse, C.mint);
   ellipse(ctx, cx + 2, headY - 3, size * 0.12, size * 0.13, C.gold1);
+  ditherEllipse(ctx, cx + 2, headY - 3, size * 0.105, size * 0.115, [C.gold0, C.gold1, C.cream], 0.42);
   poly(ctx, [
     [cx - size * 0.12, cy - size * 0.48], [cx - size * 0.27, cy - size * 0.34],
     [cx - size * 0.22, cy + size * 0.10], [cx - size * 0.12, cy + size * 0.25],
