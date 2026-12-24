@@ -2,7 +2,8 @@ import { StyleRenderCtx, specAt, waveAt } from './types';
 
 /** 242 — Ndebele Stepped Southern African architectural chevron facade */
 export function drawNdebeleSteppedFacade(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const zoom = Math.max(0.55, Math.min(1.4, vectorScale));
   const tiers = Math.round((4 + complexity * 2.5) / Math.sqrt(zoom));
   const stepH = h / tiers;
@@ -52,7 +53,8 @@ export function drawNdebeleSteppedFacade(rc: StyleRenderCtx): void {
 
 /** 243 — Nazca Linework continuous single-stroke ceremonial spirals & wings */
 export function drawNazcaGeoglyphLoom(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.36 * vectorScale * (0.94 + frame.subPulse * 0.14);
@@ -110,7 +112,8 @@ export function drawNazcaGeoglyphLoom(rc: StyleRenderCtx): void {
 
 /** 244 — Koru Unfurl interlocking logarithmic double-helix fern curls */
 export function drawMaoriKoruSpiral(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const zoom = Math.max(0.55, Math.min(1.4, vectorScale));
   const cols = Math.round((6 + complexity * 4) / Math.sqrt(zoom));
   const rows = Math.round((3 + complexity * 3) / Math.sqrt(zoom));
@@ -150,7 +153,8 @@ export function drawMaoriKoruSpiral(rc: StyleRenderCtx): void {
 
 /** 245 — Ollin Quincunx Mesoamerican stepped-fret arms around a rotating sun-eye */
 export function drawAztecOllinSyntax(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.37 * vectorScale * (0.92 + frame.subPulse * 0.16);
@@ -214,7 +218,8 @@ export function drawAztecOllinSyntax(rc: StyleRenderCtx): void {
 
 /** 246 — Tapa Barkcloth Oceanic serrated grids, hourglass lozenges & comb-dots */
 export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const zoom = Math.max(0.55, Math.min(1.4, vectorScale));
   const cols = Math.round((8 + complexity * 6) / Math.sqrt(zoom));
   const rows = Math.round((5 + complexity * 4) / Math.sqrt(zoom));
