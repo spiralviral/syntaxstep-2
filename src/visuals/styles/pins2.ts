@@ -3,7 +3,7 @@ import { StyleRenderCtx, hash2 } from './types';
 const TAU = Math.PI * 2;
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
-/** Pins tear off the board, swarm, and slam back into a figure on each downbeat */
+/** Pins tear off the board, swarm and reform under continuous spectral pressure */
 export function drawPinExodus(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, beat, pal, phase, motion } = rc;
   const u = Math.min(w, h);
