@@ -7,7 +7,7 @@ type Render = (rc: StyleRenderCtx) => void;
 /** Returns a function that advances the piece by one unit */
 type Sim = (w: number, h: number, g: G, rnd: () => number, c: string[]) => () => void;
 
-/** Endless growth paced by the beat: each beat releases `perBeat` units, eased over the frames after it */
+/** Persistent growth whose branching rate follows spectral structure, not the beat grid. */
 const arc = (make: Sim, perBeat: number, start: number): Render => (rc) => {
   const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0 }));
   const { g, fresh } = layer(m, rc.w, rc.h);
@@ -19,9 +19,12 @@ const arc = (make: Sim, perBeat: number, start: number): Render => (rc) => {
     for (let i = 0; i < start; i++) m.step();
   }
   if (rc.isPlaying && !rc.reducedMotion) {
-    if (rc.beat.newBeat) m.due = Math.min(m.due + perBeat, perBeat * 2);
-    if (rc.beat.kick) m.due += perBeat * 0.3;
-    const release = m.due * (1 - Math.pow(0.88, rc.dtScale));
+    const growth = rc.geometry?.growth ?? 0;
+    const branching = rc.geometry?.branching ?? 0;
+    const reconfigure = rc.geometry?.reconfiguration ?? 0;
+    const spectralBuild = rc.motion.movement * 0.07 + rc.motion.flux * 0.05;
+    m.due += rc.dtScale * perBeat * (growth * 0.035 + branching * 0.024 + reconfigure * 0.012 + spectralBuild);
+    const release = m.due * (1 - Math.pow(0.94, rc.dtScale));
     m.due -= release;
     for (m.acc += release; m.acc >= 1; m.acc--) m.step();
   }
