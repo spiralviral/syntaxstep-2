@@ -2,7 +2,8 @@ import { StyleRenderCtx, specAt, waveAt } from './types';
 
 /** 267 — Form Constant I: Klüver hexagonal honeycomb phosphene tunnel */
 export function drawKluverFormLattice(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const rings = Math.round(9 + complexity * 8);
@@ -52,7 +53,8 @@ export function drawKluverFormLattice(rc: StyleRenderCtx): void {
 
 /** 268 — Form Constant II: logarithmic radial cobweb tunnel twisting with stereo phase */
 export function drawKluverCobwebSpiral(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.hypot(w, h) * 0.46 * vectorScale;
@@ -172,7 +174,8 @@ export function drawYantraSriEngine(rc: StyleRenderCtx): void {
 
 /** 270 — Entoptic Chevrons: counter-sliding zigzag phosphene wave bands */
 export function drawEntopticSerpentBraid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const bands = Math.max(6, Math.round((10 + complexity * 8) / Math.max(0.55, vectorScale)));
   const teeth = Math.max(10, Math.round((16 + complexity * 12) / Math.max(0.55, vectorScale)));
   const bh = h / bands;
@@ -205,7 +208,8 @@ export function drawEntopticSerpentBraid(rc: StyleRenderCtx): void {
 
 /** 271 — Resonance Rim: concentric notched drumhead nodal standing waves */
 export function drawShamanDrumResonance(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.38 * vectorScale * (0.94 + frame.subPulse * 0.12);
@@ -280,7 +284,8 @@ export function drawKaleidoPrismChamber(rc: StyleRenderCtx): void {
 
 /** 273 — Kolam Pulli: unbroken South Indian sikku kolam looping around dot matrix */
 export function drawKolamPulliDance(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const N = Math.round(7 + complexity * 2) | 1;
   const size = Math.min(w, h) * 0.68 * vectorScale;
   const ox = mx + (w - size) * 0.5;
@@ -322,7 +327,8 @@ export function drawKolamPulliDance(rc: StyleRenderCtx): void {
 
 /** 274 — Double Ikat Flame: feathered stepped diamond flame plumes shifted by FFT */
 export function drawIkatFlameIkat(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cols = Math.round(32 + complexity * 24);
   const cw = w / cols;
   const plumes = Math.max(2, Math.round(3 + (1 - Math.min(1, vectorScale)) * 2 + (frame.subPulse > 0.55 ? 1 : 0)));
@@ -349,7 +355,8 @@ export function drawIkatFlameIkat(rc: StyleRenderCtx): void {
 
 /** 275 — Kanaga Matrix: West African double-barred stepped ancestral crosses */
 export function drawDogonKanagaMatrix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, currentStep, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, currentStep, vectorScale, energyFlux } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const z = Math.max(0.55, vectorScale);
   const cols = Math.max(3, Math.round((6 + complexity * 4) / z));
   const rows = Math.max(2, Math.round((4 + complexity * 2) / z));
@@ -395,7 +402,8 @@ export function drawDogonKanagaMatrix(rc: StyleRenderCtx): void {
 
 /** 276 — Vesica Diffraction: seed-of-life arc matrix etched with red interference rings */
 export function drawSacredFlowerDiffract(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.125 * vectorScale * (0.9 + frame.subPulse * 0.2);
