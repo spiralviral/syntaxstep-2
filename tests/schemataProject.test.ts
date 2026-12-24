@@ -31,7 +31,8 @@ const project = createSchemataProject({
 const source = serializeSchemataProject(project);
 const restored = parseSchemataProject(source);
 assert.equal(restored.format, 'schemata-project');
-assert.equal(restored.version, 3);
+assert.equal(restored.version, 4);
+assert.ok(restored.project.editorTimeline, 'the v4 editor timeline is persisted');
 assert.equal(restored.project.patch.id, patch.id);
 assert.equal(restored.project.patch.seed, patch.seed);
 assert.deepEqual(restored.project.patch.patterns, patch.patterns);
@@ -92,11 +93,15 @@ assert.throws(
 
 const legacyV1Project = structuredClone(project);
 legacyV1Project.version = 1;
-assert.equal(parseSchemataProject(JSON.stringify(legacyV1Project)).version, 3, 'Version 1 projects remain readable and migrate to v3.');
+assert.equal(parseSchemataProject(JSON.stringify(legacyV1Project)).version, 4, 'Version 1 projects remain readable and migrate to v4.');
 
 const legacyV2Project = structuredClone(project);
 legacyV2Project.version = 2;
-assert.equal(parseSchemataProject(JSON.stringify(legacyV2Project)).version, 3, 'Version 2 projects remain readable and migrate to v3.');
+assert.equal(parseSchemataProject(JSON.stringify(legacyV2Project)).version, 4, 'Version 2 projects remain readable and migrate to v4.');
+const legacyV3Project = structuredClone(project);
+legacyV3Project.version = 3;
+delete legacyV3Project.project.editorTimeline;
+assert.equal(parseSchemataProject(JSON.stringify(legacyV3Project)).version, 4, 'Version 3 projects receive a default editor timeline.');
 
 const sampleAnalysis = {
   fileName: 'sample.wav',
