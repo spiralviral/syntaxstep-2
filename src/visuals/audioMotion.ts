@@ -35,13 +35,14 @@ export interface AudioMotionTransform {
 }
 
 const SPECTRAL_SAMPLES = 64;
-const SPECTRAL_LIMIT = 210;
+const SPECTRAL_MIN_HZ = 30;
+const SPECTRAL_MAX_HZ = 18000;
 const clamp = (value: number, min = 0, max = 1): number =>
   Math.max(min, Math.min(max, Number.isFinite(value) ? value : 0));
 
-const meanBand = (spectrum: Uint8Array, start: number, end: number): number => {
-  const first = Math.max(0, Math.min(spectrum.length, start));
-  const last = Math.max(first, Math.min(spectrum.length, end));
+const meanBandHz = (spectrum: Uint8Array, binHz: number, minHz: number, maxHz: number): number => {
+  const first = Math.max(0, Math.min(spectrum.length, Math.floor(minHz / Math.max(1e-6, binHz))));
+  const last = Math.max(first, Math.min(spectrum.length, Math.ceil(maxHz / Math.max(1e-6, binHz))));
   if (last <= first) return 0;
   let sum = 0;
   for (let i = first; i < last; i++) sum += spectrum[i] / 255;
@@ -108,17 +109,20 @@ export function advanceAudioMotion(
   if (dt === 0) return state;
 
   const spectrum = frame.spectrum;
-  const bassTarget = normalizeBand(Math.max(frame.subEnergy, meanBand(spectrum, 0, 12)), 0.48);
-  const lowTarget = normalizeBand(meanBand(spectrum, 12, 32), 0.36);
-  const midTarget = normalizeBand(Math.max(frame.midEnergy * 0.55, meanBand(spectrum, 32, 72)), 0.30);
-  const highTarget = normalizeBand(Math.max(frame.highEnergy * 0.55, meanBand(spectrum, 72, 144)), 0.25);
-  const airTarget = normalizeBand(meanBand(spectrum, 144, SPECTRAL_LIMIT), 0.18);
+  const binHz = frame.spectrumBinHz ?? (48000 / 2048);
+  // Frequency-defined bands stay consistent across FFT sizes and sample rates.
+  const bassTarget = normalizeBand(Math.max(frame.subEnergy, meanBandHz(spectrum, binHz, 25, 140)), 0.22);
+  const lowTarget = normalizeBand(meanBandHz(spectrum, binHz, 140, 400), 0.24);
+  const midTarget = normalizeBand(Math.max(frame.midEnergy * 0.55, meanBandHz(spectrum, binHz, 400, 2500)), 0.24);
+  const highTarget = normalizeBand(Math.max(frame.highEnergy * 0.55, meanBandHz(spectrum, binHz, 2500, 9000)), 0.20);
+  const airTarget = normalizeBand(meanBandHz(spectrum, binHz, 9000, 18000), 0.12);
   const rmsTarget = normalizeBand(frame.rmsLevel, 0.42);
 
   let fluxSum = 0;
   if (spectrum.length > 0) {
     for (let i = 0; i < SPECTRAL_SAMPLES; i++) {
-      const index = Math.min(spectrum.length - 1, Math.floor((i / (SPECTRAL_SAMPLES - 1)) * (SPECTRAL_LIMIT - 1)));
+      const hz = SPECTRAL_MIN_HZ * Math.pow(SPECTRAL_MAX_HZ / SPECTRAL_MIN_HZ, i / (SPECTRAL_SAMPLES - 1));
+      const index = Math.min(spectrum.length - 1, Math.max(0, Math.round(hz / Math.max(1e-6, binHz))));
       const value = spectrum[index] / 255;
       if (state.hasSpectrum) fluxSum += Math.max(0, value - state.previousSpectrum[i]);
       state.previousSpectrum[i] = value;
