@@ -75,7 +75,7 @@ export const StylePreview: React.FC<StylePreviewProps> = ({ mode, className = ''
         for (let i = 0; i < steps.length; i++) {
           engine.render(
             ctx, 640, 360, makePreviewFrame(i), patch, steps[i], true, false,
-            { nowMs: 1000 + i * 16 }
+            { nowMs: 1000 + i * 16, previewTimeSec: mode === 'life_simulation' ? 52 : undefined }
           );
         }
         if (!cancelled) setReady(true);
