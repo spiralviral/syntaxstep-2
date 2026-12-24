@@ -92,5 +92,7 @@ assert.equal(getExportFrameTimeMs(30, 30), 1000);
 assert.equal(getExportFrameTimeMs(60, 60), 1000);
 assert.equal(getExportFrameCount(2.01, 30), 60);
 assert.equal(getExportFrameCount(2.01, 60), 121);
+assert.equal(getExportFrameCount(15, 30), 450, 'A 15-second 30fps export is exactly 450 frames');
+assert.equal(getExportFrameCount(15, 60), 900, 'A 15-second 60fps export is exactly 900 frames');
 
 process.stdout.write('Export replay timeline and audio-duration alignment tests passed.\\n');
