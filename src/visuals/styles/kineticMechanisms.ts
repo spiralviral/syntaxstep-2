@@ -3,7 +3,8 @@ import { specAt, waveAt } from './types';
 
 /** 277 — Strandbeest Walk: multi-legged articulated mechanical linkage walker */
 export function drawTheodolitePrismDance(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * (0.44 - frame.subPulse * 0.04);
   const legs = Math.round(4 + complexity * 4);
@@ -62,7 +63,8 @@ export function drawTheodolitePrismDance(rc: StyleRenderCtx): void {
 
 /** 278 — Elliptic Gears: interlocking non-circular harmonic gears along red pitch curves */
 export function drawMoebiusGearTrain(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.21 * vectorScale * (0.94 + frame.subPulse * 0.1);
@@ -106,7 +108,8 @@ export function drawMoebiusGearTrain(rc: StyleRenderCtx): void {
 
 /** 280 — Pantograph Arm: dual-linked drafting arms drawing live stereo Lissajous ink */
 export function drawPantographTraceArm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const rx = Math.min(w, h) * 0.26 * vectorScale * (0.92 + frame.subPulse * 0.16);
@@ -159,7 +162,8 @@ export function drawPantographTraceArm(rc: StyleRenderCtx): void {
 
 /** 281 — Aperture Blades: 12 curved camera iris blades twisting open/shut on sub bass */
 export function drawCaliperIrisShutter(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const outerR = Math.min(w, h) * 0.38 * vectorScale;
@@ -207,7 +211,8 @@ export function drawCaliperIrisShutter(rc: StyleRenderCtx): void {
 
 /** 283 — Acoustic Levitation: ultrasonic emitter arcs trapping droplets at wave nodes */
 export function drawAcousticLevitator(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const emitters = Math.max(4, Math.round((5 + complexity * 4) / Math.max(0.65, vectorScale)));
   const nodes = 7;
 
