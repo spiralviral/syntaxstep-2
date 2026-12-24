@@ -169,7 +169,7 @@ export function drawLifePixelFrame(
   drawBackdrop(ctx, width, height, phase);
   drawHeader(ctx, width, stage.index, elapsed, energy);
 
-  const landscape = width > height * 1.23;
+  const landscape = width > height * 0.92;
   const pullback = stage.index === 7 && elapsed >= 51;
   const headerHeight = 44;
   const footerHeight = 18;
@@ -179,7 +179,7 @@ export function drawLifePixelFrame(
     const areaH = height - headerHeight - footerHeight - treeHeight - 6;
     const margin = 8;
     const gap = 7;
-    const evidenceW = Math.max(126, Math.round(width * 0.29));
+    const evidenceW = Math.max(112, Math.round(width * 0.29));
     const specimenW = width - margin * 2 - gap - evidenceW;
     const specimenX = margin;
     const specimenY = areaY;
@@ -188,9 +188,9 @@ export function drawLifePixelFrame(
       drawFinalHumanInset(ctx, specimenX + specimenW + gap, specimenY, evidenceW, areaH);
     } else {
       panel(ctx, specimenX, specimenY, specimenW, areaH, 'SPECIMEN / ACTIVE TRANSITION');
-      const size = Math.min(specimenW * 0.31, areaH * 0.49) * cameraScale;
+      const size = Math.min(specimenW * 0.29, areaH * 0.41) * cameraScale;
       const cx = specimenX + specimenW * 0.51;
-      const cy = specimenY + areaH * 0.48;
+      const cy = specimenY + areaH * 0.45;
       drawLifeSpecimen(ctx, stage.index, cx, cy, size, stage.progress, phase, energy);
       // Beat energy animates specimen highlights, not evolutionary morphology.
       if (energy > 0.76) {
