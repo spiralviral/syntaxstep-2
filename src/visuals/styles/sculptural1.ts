@@ -2,7 +2,8 @@ import { StyleRenderCtx, project3D, specAt, waveAt } from './types';
 
 /** Klein Bottle — twisted figure-8 immersion in wireframe meridians & parallels */
 export function drawKleinBottle(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.145 * vectorScale * (1 + frame.subPulse * 0.12);
@@ -41,7 +42,8 @@ export function drawKleinBottle(rc: StyleRenderCtx): void {
 
 /** Enneper Saddle — intersecting minimal parabolic saddle surface */
 export function drawEnneperSurface(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.11 * vectorScale;
@@ -89,7 +91,8 @@ export function drawEnneperSurface(rc: StyleRenderCtx): void {
 
 /** Clifford Torus — 4D stereographic flat torus rotating on double planes */
 export function drawCliffordTorus(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.28 * vectorScale * (1 + frame.subPulse * 0.14);
@@ -137,7 +140,8 @@ export function drawCliffordTorus(rc: StyleRenderCtx): void {
 
 /** Boy's Surface — three-fold symmetric immersion of real projective plane */
 export function drawBoySurface(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.34 * vectorScale;
@@ -175,7 +179,8 @@ export function drawBoySurface(rc: StyleRenderCtx): void {
 
 /** Catenoid Helix — morphing minimal soap-film surface between catenoid & helicoid */
 export function drawCatenoidHelix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.17 * vectorScale;
@@ -213,7 +218,8 @@ export function drawCatenoidHelix(rc: StyleRenderCtx): void {
 
 /** Calabi-Yau Fold — complex manifold cross-section with n-fold harmonic petals */
 export function drawCalabiFold(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.28 * vectorScale;
@@ -256,7 +262,8 @@ export function drawCalabiFold(rc: StyleRenderCtx): void {
 
 /** Dini Pseudosphere — twisted constant-negative-curvature logarithmic helix */
 export function drawDiniPseudosphere(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.25 * vectorScale;
@@ -292,7 +299,8 @@ export function drawDiniPseudosphere(rc: StyleRenderCtx): void {
 
 /** Steiner Roman Surface — triple-lobed self-intersecting tetrahedral contour */
 export function drawRomanSteiner(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.4 * vectorScale * (1 + frame.subPulse * 0.12);
@@ -327,7 +335,8 @@ export function drawRomanSteiner(rc: StyleRenderCtx): void {
 
 /** Riley Vortex — Bridget Riley optical checkerboard swirl pulsing to beat */
 export function drawRileyTunnel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.hypot(w, h) * 0.54;
