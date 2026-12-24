@@ -48,7 +48,8 @@ function drawDoubleSteppedKey(
 
 /** 237 — Shipibo Kené double-lined song-line labyrinth lit by live FFT pulses */
 export function drawShipiboKeneMaze(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity, currentStep, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, currentStep, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const zoom = Math.max(0.55, Math.min(1.4, vectorScale));
   const cols = Math.round((6 + complexity * 6) / Math.sqrt(zoom));
   const rows = Math.round((4 + complexity * 3) / Math.sqrt(zoom));
@@ -115,7 +116,8 @@ export function drawShipiboKeneMaze(rc: StyleRenderCtx): void {
 
 /** 238 — Kené Ronin cosmic anaconda braided diamond scales & red acoustic spine */
 export function drawShipiboAnacondaWeb(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const zoom = Math.max(0.55, Math.min(1.4, vectorScale));
   const rows = Math.round((5 + complexity * 5) / Math.sqrt(zoom));
   const cols = Math.round((8 + complexity * 7) / Math.sqrt(zoom));
@@ -188,7 +190,8 @@ export function drawShipiboAnacondaWeb(rc: StyleRenderCtx): void {
 
 /** 239 — Kené Mandala 8-fold rotational stepped-key sanctuary */
 export function drawShipiboRadialCosmos(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale, currentStep } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale, currentStep } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.39 * vectorScale * (0.94 + frame.subPulse * 0.14);
@@ -253,7 +256,8 @@ export function drawShipiboRadialCosmos(rc: StyleRenderCtx): void {
 
 /** 240 — Huichol Nierika concentric yarn-tablet diamond portal & flame spokes */
 export function drawHuicholNierika(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.38 * vectorScale * (0.94 + frame.subPulse * 0.14);
@@ -311,7 +315,8 @@ export function drawHuicholNierika(rc: StyleRenderCtx): void {
 
 /** 241 — Kuba Raffia Congo shoowa velvet interlocking hatched panels */
 export function drawKubaRaffiaWeave(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity, currentStep, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, currentStep, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
   const zoom = Math.max(0.55, Math.min(1.4, vectorScale));
   const cols = Math.round((8 + complexity * 6) / Math.sqrt(zoom));
   const rows = Math.round((5 + complexity * 4) / Math.sqrt(zoom));
