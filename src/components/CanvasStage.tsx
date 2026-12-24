@@ -242,7 +242,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         onExportConfigChange={onExportConfigChange}
         onDisablePointerMod={() => audioEngine.setPointerMod(false, 0.5, 0.5)}
         onToggleExport={
-          exporter.isExportingVideo ? exporter.stopVideoExport : exporter.startVideoExport
+          exporter.isExportingVideo
+            ? shortsMode ? exporter.cancelVideoExport : exporter.stopVideoExport
+            : exporter.startVideoExport
         }
         onDismissExported={exporter.dismissExported}
       />
