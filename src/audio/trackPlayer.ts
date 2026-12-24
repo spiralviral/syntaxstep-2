@@ -7,6 +7,7 @@ import {
 } from './beatTimeline';
 import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
+import { buildMusicalChoreography, getMusicalChoreographyAt, type MusicalChoreographyTimeline } from './musicalChoreography';
 
 export interface ReactiveAudioPlayer {
   getIsPlaying(): boolean;
@@ -38,6 +39,7 @@ export class SyntaxstepTrackPlayer {
   private buffer: AudioBuffer | null = null;
   private analysis: TrackAnalysis | null = null;
   private timeline: EffectiveBeatGrid | null = null;
+  private choreography: MusicalChoreographyTimeline | null = null;
   private settings: TrackReactiveSettings = { ...DEFAULT_TRACK_SETTINGS };
 
   private source: AudioBufferSourceNode | null = null;
@@ -69,6 +71,12 @@ export class SyntaxstepTrackPlayer {
     return this.analysis;
   }
 
+  private rebuildChoreography(): void {
+    this.choreography = this.analysis && this.timeline
+      ? buildMusicalChoreography(this.analysis, this.timeline)
+      : null;
+  }
+
   public updateTempoMap(tempoMap: TrackAnalysis['tempoMap']): void {
     if (!this.analysis) return;
     this.analysis = { ...this.analysis, tempoMap: tempoMap.map((point) => ({ ...point })) };
@@ -79,6 +87,7 @@ export class SyntaxstepTrackPlayer {
       this.settings.tempoMode ?? 'flat',
       this.settings.flatBpm
     );
+    this.rebuildChoreography();
     this.resetEventCursors(this.getCurrentTime());
   }
 
@@ -106,6 +115,7 @@ export class SyntaxstepTrackPlayer {
     this.settings = { ...this.settings, ...next };
     if ((multiplierChanged || meterChanged || tempoModeChanged || flatBpmChanged) && this.analysis) {
       this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
+      this.rebuildChoreography();
       this.resetEventCursors(this.getCurrentTime());
     }
     if (this.gainNode) {
@@ -143,6 +153,7 @@ export class SyntaxstepTrackPlayer {
     this.buffer = decoded;
     this.analysis = analysis;
     this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
+    this.rebuildChoreography();
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
     return analysis;
@@ -169,6 +180,7 @@ export class SyntaxstepTrackPlayer {
       this.settings.tempoMode ?? 'flat',
       this.settings.flatBpm
     );
+    this.rebuildChoreography();
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
   }
@@ -178,6 +190,7 @@ export class SyntaxstepTrackPlayer {
     this.buffer = null;
     this.analysis = null;
     this.timeline = null;
+    this.choreography = null;
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
   }
@@ -315,6 +328,7 @@ export class SyntaxstepTrackPlayer {
       this.timeline = buildEffectiveBeatGrid(a, this.settings.bpmMultiplier);
     }
     const timeline = this.timeline;
+    if (!this.choreography) this.rebuildChoreography();
 
     const nowSec = this.getCurrentTime();
     const pos = getTrackBeatPosition(timeline, nowSec);
@@ -403,6 +417,7 @@ export class SyntaxstepTrackPlayer {
       isDownbeat: pos.isDownbeat,
       isDropActive: this.dropFlashTimer > 0.1,
       effectiveBpm: pos.effectiveBpm,
+      choreography: this.choreography ? getMusicalChoreographyAt(this.choreography, nowSec) : undefined,
     };
   }
 
