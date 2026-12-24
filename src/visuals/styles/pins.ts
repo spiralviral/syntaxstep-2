@@ -164,4 +164,6 @@ const VARIANTS: [string, string, string, Variant][] = [
   }],
 ];
 
+export const PINS_AUDIO_HEIGHTS = VARIANTS.map(([, , , variant]) => variant.audioHeight);
+
 export const PINS = VARIANTS.map(([id, label, description, v]) => [id, label, description, pinStyle(v)] as const);
