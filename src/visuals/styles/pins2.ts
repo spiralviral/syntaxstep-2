@@ -1,15 +1,20 @@
 import { StyleRenderCtx, hash2 } from './types';
 
 const TAU = Math.PI * 2;
+const clamp01 = (value: number): number => Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
 /** Pins tear off the board, swarm, and slam back into a figure on each downbeat */
 export function drawPinExodus(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, beat, pal, phase } = rc;
+  const { ctx, mx, my, w, h, beat, pal, phase, motion } = rc;
   const u = Math.min(w, h);
-  const t = Math.min(1, (beat.beatInBar + beat.phase) / Math.max(1, beat.beatsPerBar));
-  // 0 = locked into the figure, 1 = fully airborne
-  const free = Math.sin(Math.PI * t) ** 1.4;
-  const fig = (beat.bar + (t > 0.5 ? 1 : 0)) % 3;
+  // Continuous spectral pressure controls how much of the pin field breaks loose.
+  // Drum events add a short accent, but bar position no longer drives the motion.
+  const spectralDrive = clamp01(motion.energy * 0.34 + motion.movement * 0.34
+    + motion.flux * 0.22 + motion.transient * 0.10);
+  const hitAccent = beat.kick || beat.snare ? motion.transient * 0.16 : 0;
+  const free = clamp01(0.08 + spectralDrive * 0.86 + hitAccent
+    + Math.sin(motion.phase * 1.1) * motion.movement * 0.045);
+  const fig = Math.floor((motion.phase * 0.18 + motion.centroid * 1.4 + motion.air * 0.35) % 3);
   const step = u / 46;
   ctx.save();
   ctx.beginPath();
@@ -41,14 +46,15 @@ export function drawPinExodus(rc: StyleRenderCtx): void {
 
 /** A tumbling 3D knot pushes through the board from behind */
 export function drawPinCast(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, beat, pal, phase, frame } = rc;
+  const { ctx, mx, my, w, h, pal, phase, motion } = rc;
   const u = Math.min(w, h), step = u / 62;
   const cols = Math.ceil(w / step), rows = Math.ceil(h / step);
   const z = new Float32Array(cols * rows);
-  const ax = phase * 0.6, ay = phase * 0.9;
-  const loops = 2 + (Math.floor(beat.bar / 4) % 3);
-  const size = u * (0.27 + Math.pow(1 - beat.phase, 3) * 0.05);
-  const thick = Math.round(3 + frame.subEnergy * 3);
+  const ax = phase * 0.6 + motion.low * 0.22;
+  const ay = phase * 0.9 + motion.high * 0.28;
+  const loops = 2 + Math.floor(clamp01(motion.centroid * 1.65 + motion.air * 0.75) * 2.99);
+  const size = u * (0.24 + motion.bass * 0.075 + motion.energy * 0.06 + motion.transient * 0.025);
+  const thick = Math.round(3 + motion.bass * 3 + motion.high * 1.5);
   for (let n = 0; n < 700; n++) {
     const a = (n / 700) * TAU, r = 1 + 0.42 * Math.cos((loops + 1) * a);
     const x = r * Math.cos(2 * a), y = r * Math.sin(2 * a), d = 0.55 * Math.sin((loops + 1) * a);
