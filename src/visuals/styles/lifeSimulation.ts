@@ -1,5 +1,5 @@
 import type { StyleRenderCtx } from './types';
-import { drawLifePixelFrame, LifePixelSurface } from './lifeSimulationPixelScene';
+import { drawLifePixelFrame, type LifePixelSurface } from './lifeSimulationPixelScene';
 
 export const LIFE_SIMULATION_DURATION_SEC = 55;
 
