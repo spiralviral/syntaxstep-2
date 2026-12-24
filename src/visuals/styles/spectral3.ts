@@ -112,7 +112,8 @@ export function drawCepstrumBars(rc: StyleRenderCtx): void {
 
 /** Phase Vocoder Grid — 2D lattice of phase-rotating frequency needles */
 export function drawPhaseVocoder(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cols = Math.round(16 + complexity * 12);
   const rows = Math.round(10 + complexity * 8);
   const cw = w / cols;
@@ -206,7 +207,8 @@ export function drawSpecContours(rc: StyleRenderCtx): void {
 
 /** Harmonic Scatter Matrix — frequency/amplitude cloud with red outliers */
 export function drawSpectralScatter(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const count = Math.round(140 + complexity * 140);
   const fg = new Path2D();
   const red = new Path2D();
