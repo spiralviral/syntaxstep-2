@@ -183,10 +183,11 @@ export function getAudioMotionTransform(
   return {
     scaleX: 1 + clamp(scaleXDelta, -0.085, 0.095) * strength,
     scaleY: 1 + clamp(scaleYDelta, -0.095, 0.12) * strength,
-    rotation: clamp((motion.high - motion.bass) * 0.05 + motion.stereo * 0.009, -0.045, 0.045) * strength,
+    rotation: clamp((motion.high - motion.bass) * 0.045 + (motion.air - 0.3) * 0.012
+      + (motion.stereo - 0.25) * 0.008 + (motion.centroid - 0.35) * 0.012, -0.05, 0.05) * strength,
     shearX: clamp((motion.mid - motion.high) * 0.045, -0.04, 0.04) * strength,
-    shearY: clamp((motion.bass - motion.mid) * 0.024, -0.022, 0.022) * strength,
-    translateX: motion.stereo * width * 0.012 * strength,
+    shearY: clamp((motion.bass - motion.mid) * 0.024 + (motion.centroid - 0.35) * 0.006, -0.025, 0.025) * strength,
+    translateX: (motion.centroid - 0.35) * width * 0.012 * strength,
     translateY: clamp(motion.transient - 0.15, -0.15, 0.85) * height * 0.009 * strength,
   };
 }
