@@ -148,62 +148,106 @@ function drawBone(ctx: PixelCtx, x1: number, y1: number, x2: number, y2: number,
 
 function drawFinAndLimb(ctx: PixelCtx, cx: number, cy: number, size: number, p: number): void {
   const leftX = cx - size * 0.47, rightX = cx + size * 0.48;
+  const humerus = smooth(p / 0.2);
+  const paired = smooth((p - 0.18) / 0.24);
+  const wrist = smooth((p - 0.42) / 0.2);
+  const digits = smooth((p - 0.62) / 0.38);
   label(ctx, 'LOBE FIN', leftX, cy - size * 0.7, 8, C.mint, 'center');
   label(ctx, 'TETRAPOD LIMB', rightX, cy - size * 0.7, 8, C.gold1, 'center');
-  // Soft tissue silhouettes frame the endoskeleton without disguising the bone sequence.
   ellipse(ctx, leftX, cy, size * 0.34, size * 0.57, C.teal0);
   ellipse(ctx, rightX, cy, size * 0.30, size * 0.54, C.teal0);
-  // Lobe-fin: one proximal bone, paired distal bones, then multiple radials.
+  // Lobe-fin endpoint: a robust proximal element, paired distal bones and many radials.
   drawBone(ctx, leftX - 5, cy - size * 0.12, leftX + size * 0.04, cy + size * 0.18, 7, C.orange);
   drawBone(ctx, leftX + size * 0.04, cy + size * 0.18, leftX - size * 0.13, cy + size * 0.43, 5, C.cream);
   drawBone(ctx, leftX + size * 0.08, cy + size * 0.18, leftX + size * 0.25, cy + size * 0.40, 5, C.cream);
-  for (let i = 0; i < 7; i++) line(ctx, leftX - size * 0.13 + i * size * 0.06, cy + size * 0.39, leftX - size * 0.28 + i * size * 0.09, cy + size * 0.76, C.mint, 2);
-  // Tetrapod: humerus, radius/ulna, wrist, metacarpals and four digits.
+  for (let i = 0; i < 7; i++) {
+    const startX = leftX - size * 0.13 + i * size * 0.06;
+    line(ctx, startX, cy + size * 0.39, leftX - size * 0.28 + i * size * 0.09, cy + size * 0.76, C.mint, 2);
+  }
+  // Transitional tetrapod limb: each skeletal region appears in sequence.
+  ctx.save();
+  ctx.globalAlpha *= 0.18 + humerus * 0.82;
   drawBone(ctx, rightX - 5, cy - size * 0.23, rightX + size * 0.02, cy + size * 0.08, 7, C.orange);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= paired;
   drawBone(ctx, rightX + size * 0.02, cy + size * 0.08, rightX - size * 0.12, cy + size * 0.38, 4, C.cream);
   drawBone(ctx, rightX + size * 0.07, cy + size * 0.08, rightX + size * 0.23, cy + size * 0.36, 4, C.cream);
-  for (let i = 0; i < 4; i++) {
-    const sx = rightX - size * 0.14 + i * size * 0.09;
-    ellipse(ctx, sx, cy + size * 0.42, 3, 3, C.gold1);
-    drawBone(ctx, sx, cy + size * 0.43, sx + (i - 1.5) * 5, cy + size * 0.66, 3, C.pale);
-    drawBone(ctx, sx + (i - 1.5) * 5, cy + size * 0.66, sx + (i - 1.5) * 8, cy + size * 0.77, 2, C.pale);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= wrist;
+  for (let i = 0; i < 5; i++) {
+    const wx = rightX - size * 0.12 + i * size * 0.055;
+    ellipse(ctx, wx, cy + size * 0.40, 3, 3, C.gold1);
   }
-  arrow(ctx, cx - 4, cy + size * 0.82, cx + 5, cy + size * 0.82, C.gold1);
-  label(ctx, p < 0.5 ? 'FIN ENDOSKELETON' : 'DISTAL SKELETAL ELEMENTS', cx, cy + size * 0.91, 8, C.cream, 'center');
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= digits;
+  for (let i = 0; i < 5; i++) {
+    const sx = rightX - size * 0.14 + i * size * 0.07;
+    const spread = (i - 2) * 5;
+    const length = size * (0.19 + (2 - Math.abs(i - 2)) * 0.025);
+    drawBone(ctx, sx, cy + size * 0.43, sx + spread, cy + size * 0.43 + length, 3, C.pale);
+    drawBone(ctx, sx + spread, cy + size * 0.43 + length, sx + spread * 1.5, cy + size * 0.43 + length + size * 0.08, 2, C.pale);
+  }
+  ctx.restore();
+  arrow(ctx, cx - 5, cy + size * 0.82, cx + 5, cy + size * 0.82, C.gold1);
+  const stepName = p < 0.2 ? 'PROXIMAL ELEMENT' : p < 0.42 ? 'PAIRED DISTAL BONES' : p < 0.62 ? 'WRIST / CARPALS' : 'METACARPALS + DIGITS';
+  label(ctx, stepName, cx, cy + size * 0.91, 7, C.cream, 'center');
 }
 
 function drawAmniote(ctx: PixelCtx, cx: number, cy: number, size: number, p: number): void {
   const eggX = cx - size * 0.35, eggY = cy;
+  const chorion = smooth(p / 0.36), allantois = smooth((p - 0.24) / 0.36);
   ring(ctx, eggX, eggY, size * 0.52, size * 0.70, 5, C.cream, C.gold0);
+  ctx.save();
+  ctx.globalAlpha *= 0.18 + chorion * 0.82;
   ring(ctx, eggX, eggY, size * 0.43, size * 0.61, 2, C.orange, C.navy);
   ditherEllipse(ctx, eggX, eggY, size * 0.40, size * 0.58, [C.navy, C.blue0, C.blue1], 0.30);
+  ctx.restore();
   ellipse(ctx, eggX - size * 0.05, eggY + size * 0.25, size * 0.27, size * 0.19, C.gold1);
-  // Embryo remains inside the amnion; membranes are separate nested layers.
+  // The amnion closes around the embryo; the chorion and allantois appear in sequence.
+  ctx.save();
+  ctx.globalAlpha *= smooth((p - 0.08) / 0.4);
   ring(ctx, eggX + size * 0.03, eggY - size * 0.03, size * 0.24, size * 0.30, 2, C.blue1, C.navy2);
   poly(ctx, [
     [eggX - size * 0.13, eggY - size * 0.12], [eggX - size * 0.05, eggY - size * 0.22],
     [eggX + size * 0.11, eggY - size * 0.14], [eggX + size * 0.10, eggY + size * 0.08],
     [eggX - size * 0.07, eggY + size * 0.13],
   ], C.mint, C.ink);
-  label(ctx, 'AMNIOTIC EGG', eggX, cy + size * 0.86, 8, C.mint, 'center');
+  ctx.restore();
+  if (allantois > 0.1) {
+    ctx.save();
+    ctx.globalAlpha *= allantois;
+    cubicPixels(ctx, [eggX - size * 0.12, eggY + size * 0.08], [eggX - size * 0.28, eggY + size * 0.24], [eggX + size * 0.28, eggY + size * 0.36], [eggX + size * 0.3, eggY + size * 0.08], C.orange, 2);
+    ctx.restore();
+  }
+  label(ctx, 'AMNION / CHORION', eggX, cy + size * 0.86, 7, C.mint, 'center');
 
   const skullX = cx + size * 0.45, skullY = cy + 1;
+  const skullReveal = smooth((p - 0.22) / 0.48);
+  ctx.save();
+  ctx.globalAlpha *= skullReveal;
   label(ctx, 'SKULL WINDOWS', skullX, cy - size * 0.72, 8, C.cream, 'center');
-  // Two comparative skulls: one temporal opening in synapsids, two in diapsid sauropsids.
   for (let i = 0; i < 2; i++) {
     const x = skullX + (i - 0.5) * size * 0.58;
     ring(ctx, x, skullY, size * 0.26, size * 0.18, 2, C.pale, C.teal0);
     ellipse(ctx, x - size * 0.19, skullY + size * 0.08, size * 0.13, size * 0.05, C.ink);
     ellipse(ctx, x + size * 0.03, skullY - size * 0.01, size * 0.07, size * 0.07, C.ink);
     ellipse(ctx, x + size * 0.10, skullY + size * 0.03, size * 0.055, size * 0.055, C.ink);
+    const openingReveal = smooth((p - 0.42) / 0.4);
+    ctx.save();
+    ctx.globalAlpha *= openingReveal;
     if (i === 0) ellipse(ctx, x + size * 0.08, skullY + size * 0.02, size * 0.07, size * 0.07, C.orange);
     else {
       ellipse(ctx, x + size * 0.08, skullY - size * 0.13, size * 0.06, size * 0.06, C.orange);
       ellipse(ctx, x + size * 0.18, skullY + size * 0.04, size * 0.05, size * 0.05, C.orange);
     }
+    ctx.restore();
     label(ctx, i === 0 ? 'SYNAPSID' : 'DIAPSID', x, skullY + size * 0.26, 7, i === 0 ? C.orange : C.blue1, 'center');
   }
-  label(ctx, p > 0.48 ? 'SAUROPSID / SYNAPSID DIVERGENCE' : 'EXTRAEMBRYONIC MEMBRANES', cx, cy + size * 1.02, 7, C.gold1, 'center');
+  ctx.restore();
+  label(ctx, p > 0.62 ? 'SAUROPSID / SYNAPSID DIVERGENCE' : 'EXTRAEMBRYONIC MEMBRANES', cx, cy + size * 1.02, 7, C.gold1, 'center');
 }
 
 function drawMammalSkull(ctx: PixelCtx, x: number, y: number, s: number): void {
