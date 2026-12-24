@@ -172,7 +172,8 @@ export function drawFormantCross(rc: StyleRenderCtx): void {
 
 /** 49: Isometric 3D Waterfall — tilted receding frequency terrain */
 export function drawWaterfallIsometric(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, pal, s, specHistory, specHistoryCols, specHistoryBins, specHistoryPtr, complexity } = rc;
+  const { ctx, mx, my, w, h, pal, s, specHistory, specHistoryCols, specHistoryBins, specHistoryPtr, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const slices = Math.round(22 + complexity * 16);
   const cols = 48;
   const xBase = mx + w * 0.12;
