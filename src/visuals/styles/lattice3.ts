@@ -92,7 +92,8 @@ export function drawDragonFractal(rc: StyleRenderCtx): void {
 
 /** Dynamic Triangle Mesh — perturbed vertex lattice with red hotspot facets */
 export function drawTriangleMesh(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(10 + complexity * 8);
   const rows = Math.round(6 + complexity * 6);
   const cw = w / cols;
@@ -140,7 +141,8 @@ export function drawTriangleMesh(rc: StyleRenderCtx): void {
 
 /** Kagome Lattice — Japanese basket-weave tri-hexagonal grid */
 export function drawKagomeLattice(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const r = Math.max(18, (42 - complexity * 14) * s);
   const dx = r * 2;
   const dy = r * Math.sqrt(3);
@@ -204,7 +206,8 @@ export function drawMoireGrid(rc: StyleRenderCtx): void {
 
 /** Dot Wave Matrix — precision uniform grid shifting dot radius on wave crests */
 export function drawDotWaveMatrix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(28 + complexity * 20);
   const rows = Math.max(14, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
@@ -232,7 +235,8 @@ export function drawDotWaveMatrix(rc: StyleRenderCtx): void {
 
 /** Plus-Cross Registration Field — rotating Swiss crosshair lattice */
 export function drawPlusCrossField(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(14 + complexity * 10);
   const rows = Math.max(8, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
@@ -264,7 +268,8 @@ export function drawPlusCrossField(rc: StyleRenderCtx): void {
 
 /** Herringbone Chevron Weave — rhythmic zigzag parquet flooring pattern */
 export function drawChevronWeave(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(10 + complexity * 10);
   const rows = Math.round(14 + complexity * 14);
   const cw = w / cols;
@@ -296,7 +301,8 @@ export function drawChevronWeave(rc: StyleRenderCtx): void {
 
 /** Organic Cellular Coral — multi-scale binary reaction-like islands */
 export function drawCellularCoral(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const gx = Math.round(48 + complexity * 24);
   const gy = Math.max(26, Math.round(gx * (h / Math.max(1, w))));
   const cw = w / gx;
@@ -323,7 +329,8 @@ export function drawCellularCoral(rc: StyleRenderCtx): void {
 
 /** PCB Circuit Traces — crisp Manhattan/45° copper routing with via pads */
 export function drawCircuitBoard(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const traces = Math.round(28 + complexity * 28);
   const fg = new Path2D();
   const red = new Path2D();
