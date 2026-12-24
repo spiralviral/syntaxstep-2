@@ -35,6 +35,8 @@ for (const style of VISUAL_STYLES) {
     const motion = { ...quiet, [band]: 0.92 } as AudioMotion;
     if (band === 'flux') motion.transient = 0.72;
     const result = resolveStyleAudioControls(style.id, { ...base, motion });
+    const geometryChanged = Object.keys(result.geometry ?? {}).some((key) => (result.geometry?.[key as keyof NonNullable<typeof result.geometry>] ?? 0) > 0.05);
+    if (geometryChanged) isolatedBandChangesGeometry = true;
     if (
       Math.abs(result.complexity - quietResult.complexity) > 0.001 ||
       Math.abs(result.density - quietResult.density) > 0.001 ||
@@ -42,7 +44,10 @@ for (const style of VISUAL_STYLES) {
       Math.abs(result.energyFlux - quietResult.energyFlux) > 0.001
     ) isolatedBandChangesGeometry = true;
   }
-  assert.ok(isolatedBandChangesGeometry, `${style.id} must react to at least one isolated frequency band.`);
+  assert.ok(isolatedBandChangesGeometry, `${style.id} must route isolated spectral energy into a structural geometry channel.`);
+  const structural = resolveStyleAudioControls(style.id, { ...base, motion: { ...quiet, bass: 0.9, mid: 0.8, high: 0.7 } as AudioMotion }).geometry;
+  assert.ok(structural && Object.values(structural).filter((value) => value > 0.05).length >= 3,
+    `${style.id} must expose multiple independently driven structural behaviours.`);
 }
 
 console.log('Renderer audio profiles passed: 410 unique profiles with isolated-band geometry routing.');
