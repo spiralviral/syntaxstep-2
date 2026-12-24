@@ -1,0 +1,1207 @@
+{
+  "title": "SyntaxStep 2 — Part A export evidence",
+  "baselineCommitExpected": "620c20fb2ebe63f055b304e445c9db2910107fee",
+  "startedAt": "2026-12-24T13:47:22.644Z",
+  "url": "http://127.0.0.1:3000",
+  "machine": {
+    "capturedAt": "2026-12-24T13:47:43.375Z",
+    "hostname": "LAPTOP-5NHKF21O",
+    "os": "Windows_NT 10.0.26300 (x64)",
+    "platform": "win32",
+    "node": "v24.22.1",
+    "cpu": "AMD Ryzen 9 5900HS with Radeon Graphics        ",
+    "cpuCores": 16,
+    "totalMemoryBytes": 7951511552,
+    "gpu": "AMD Radeon(TM) Graphics; NVIDIA GeForce RTX 3060 Laptop GPU",
+    "browser": "Chrome 159.0.8154.113",
+    "viewport": {
+      "screenWidth": 1600,
+      "screenHeight": 1000,
+      "innerWidth": 1600,
+      "innerHeight": 1000,
+      "devicePixelRatio": 0.9999999801317827
+    },
+    "sourceCommit": "620c20fb2ebe63f055b304e445c9db2910107fee",
+    "sourceBranch": "",
+    "trackedSourceChangesPresent": true
+  },
+  "inputs": [
+    {
+      "role": "baseline",
+      "fileName": "2016 Blue Moon.wav",
+      "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+      "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+      "sizeBytes": 80524186
+    }
+  ],
+  "exports": [
+    {
+      "label": "matrix-16x9-1080p-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "16:9",
+        "resolution": "1080p",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:48:02.176Z",
+      "jsHeapPeakBytes": 248328230,
+      "wallTimeSeconds": 27.83,
+      "finishedAt": "2026-12-24T13:48:30.007Z",
+      "readyLabel": "Ready · 1920×1080 · 30fps · 15.0s · 7.4 Mbps · 13.2 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-16x9-1080p-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 13878187,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-16x9-1080p-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-16x9-1080p-60fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "16:9",
+        "resolution": "1080p",
+        "fps": 60
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:48:40.224Z",
+      "jsHeapPeakBytes": 470468031,
+      "wallTimeSeconds": 37.2,
+      "finishedAt": "2026-12-24T13:49:17.427Z",
+      "readyLabel": "Ready · 1920×1080 · 60fps · 15.1s · 13.1 Mbps · 23.6 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-16x9-1080p-60fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 24716015,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-16x9-1080p-60fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-16x9-4K-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "16:9",
+        "resolution": "4K",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:49:28.415Z",
+      "jsHeapPeakBytes": 268449888,
+      "wallTimeSeconds": 41.71,
+      "finishedAt": "2026-12-24T13:50:10.125Z",
+      "readyLabel": "Ready · 3840×2160 · 30fps · 15.0s · 18.2 Mbps · 32.6 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-16x9-4k-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 34208853,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-16x9-4k-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-16x9-4K-60fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "16:9",
+        "resolution": "4K",
+        "fps": 60
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:50:20.846Z",
+      "jsHeapPeakBytes": 488547087,
+      "wallTimeSeconds": 172.45,
+      "finishedAt": "2026-12-24T13:53:13.295Z",
+      "readyLabel": "Ready · 3840×2160 · 60fps · 15.0s · 50.0 Mbps · 89.4 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-16x9-4k-60fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 93762277,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-16x9-4k-60fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-9x16-1080p-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "9:16",
+        "resolution": "1080p",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:53:26.391Z",
+      "jsHeapPeakBytes": 472378001,
+      "wallTimeSeconds": 32.99,
+      "finishedAt": "2026-12-24T13:53:59.379Z",
+      "readyLabel": "Ready · 1080×1920 · 30fps · 15.0s · 14.8 Mbps · 26.6 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-9x16-1080p-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 27862013,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-9x16-1080p-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-9x16-1080p-60fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "9:16",
+        "resolution": "1080p",
+        "fps": 60
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:54:10.748Z",
+      "jsHeapPeakBytes": 260883509,
+      "wallTimeSeconds": 45.31,
+      "finishedAt": "2026-12-24T13:54:56.061Z",
+      "readyLabel": "Ready · 1080×1920 · 60fps · 15.1s · 21.1 Mbps · 37.9 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-9x16-1080p-60fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 39746235,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-9x16-1080p-60fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-9x16-4K-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "9:16",
+        "resolution": "4K",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:55:07.479Z",
+      "jsHeapPeakBytes": 473110480,
+      "wallTimeSeconds": 47.18,
+      "finishedAt": "2026-12-24T13:55:54.656Z",
+      "readyLabel": "Ready · 2160×3840 · 30fps · 15.1s · 35.4 Mbps · 63.6 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-9x16-4k-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 66642744,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-9x16-4k-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-9x16-4K-60fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "9:16",
+        "resolution": "4K",
+        "fps": 60
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:56:05.313Z",
+      "jsHeapPeakBytes": 486057132,
+      "wallTimeSeconds": 151.73,
+      "finishedAt": "2026-12-24T13:58:37.041Z",
+      "readyLabel": "Ready · 2160×3840 · 60fps · 15.1s · 97.9 Mbps · 175.6 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-9x16-4k-60fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 184123888,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-9x16-4k-60fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-1x1-1080p-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "1:1",
+        "resolution": "1080p",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:58:49.318Z",
+      "jsHeapPeakBytes": 475572510,
+      "wallTimeSeconds": 24.37,
+      "finishedAt": "2026-12-24T13:59:13.692Z",
+      "readyLabel": "Ready · 1080×1080 · 30fps · 15.0s · 8.1 Mbps · 14.4 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-1x1-1080p-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 15114467,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-1x1-1080p-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-1x1-1080p-60fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "1:1",
+        "resolution": "1080p",
+        "fps": 60
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T13:59:24.115Z",
+      "jsHeapPeakBytes": 480042636,
+      "wallTimeSeconds": 45.93,
+      "finishedAt": "2026-12-24T14:00:10.049Z",
+      "readyLabel": "Ready · 1080×1080 · 60fps · 15.1s · 11.8 Mbps · 21.2 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-1x1-1080p-60fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 22261121,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-1x1-1080p-60fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-1x1-4K-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "1:1",
+        "resolution": "4K",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T14:00:22.423Z",
+      "jsHeapPeakBytes": 483950802,
+      "wallTimeSeconds": 37.28,
+      "finishedAt": "2026-12-24T14:00:59.701Z",
+      "readyLabel": "Ready · 2160×2160 · 30fps · 15.1s · 20.1 Mbps · 36.2 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-1x1-4k-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 37918952,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-1x1-4k-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-1x1-4K-60fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "1:1",
+        "resolution": "4K",
+        "fps": 60
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T14:01:18.844Z",
+      "jsHeapPeakBytes": 480660330,
+      "wallTimeSeconds": 153.62,
+      "finishedAt": "2026-12-24T14:03:52.466Z",
+      "readyLabel": "Ready · 2160×2160 · 60fps · 15.0s · 52.8 Mbps · 94.6 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-1x1-4k-60fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 99187003,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-1x1-4k-60fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-4x3-1080p-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "4:3",
+        "resolution": "1080p",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T14:04:06.932Z",
+      "jsHeapPeakBytes": 469321340,
+      "wallTimeSeconds": 27.7,
+      "finishedAt": "2026-12-24T14:04:34.636Z",
+      "readyLabel": "Ready · 1440×1080 · 30fps · 15.0s · 8.1 Mbps · 14.5 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-4x3-1080p-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 15160105,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-4x3-1080p-30fps-15sec-tesseract-4d.schemata"
+    },
+    {
+      "label": "matrix-4x3-4K-30fps-15sec-tesseract-4d",
+      "profile": {
+        "aspect": "4:3",
+        "resolution": "4K",
+        "fps": 30
+      },
+      "durationMode": "15s",
+      "startedAt": "2026-12-24T14:04:47.194Z",
+      "jsHeapPeakBytes": 457168013,
+      "wallTimeSeconds": 35.77,
+      "finishedAt": "2026-12-24T14:05:22.966Z",
+      "readyLabel": "Ready · 2880×2160 · 30fps · 15.0s · 19.2 Mbps · 34.5 MB · H.264 / AAC",
+      "videoPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\videos\\matrix-4x3-4k-30fps-15sec-tesseract-4d.mp4",
+      "videoSizeBytes": 36170405,
+      "audio": {
+        "fileName": "2016 Blue Moon.wav",
+        "sha256": "a4c0a4afbf784bfb13bc646c1606828ac0fb9cf80dcfb648446bf9e8b0dd45b9",
+        "path": "C:\\Users\\shash\\Music\\music projects\\2016\\2016 Blue Moon.wav",
+        "sizeBytes": 80524186
+      },
+      "projectPath": "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\projects\\matrix-4x3-4k-30fps-15sec-tesseract-4d.schemata"
+    }
+  ],
+  "videoInspections": [
+    {
+      "label": "matrix-16x9-1080p-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.189333,
+        "fileSizeBytes": 13878187,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.000000",
+          "nb_frames": "450",
+          "nb_read_frames": "450"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.189333",
+          "nb_frames": "712",
+          "nb_read_frames": "712"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 450,
+            "startSec": 0,
+            "endSec": 14.966667,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 712,
+            "startSec": 0,
+            "endSec": 15.168,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.20133299999999998,
+        "estimatedEndToEndAvDriftSec": 0.20133299999999998,
+        "audioMinusVideoDurationSec": 0.18933299999999953,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-1080p-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-1080p-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-1080p-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-16x9-1080p-60fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 24716015,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "start_time": "0.000000",
+          "duration": "15.050000",
+          "nb_frames": "903",
+          "nb_read_frames": "903"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 903,
+            "startSec": 0,
+            "endSec": 15.033333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.07066699999999848,
+        "estimatedEndToEndAvDriftSec": 0.07066699999999848,
+        "audioMinusVideoDurationSec": 0.07533299999999876,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-1080p-60fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-1080p-60fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-1080p-60fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-16x9-4K-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 34208853,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 3840,
+          "height": 2160,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.000000",
+          "nb_frames": "450",
+          "nb_read_frames": "450"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 450,
+            "startSec": 0,
+            "endSec": 14.966667,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.13733299999999993,
+        "estimatedEndToEndAvDriftSec": 0.13733299999999993,
+        "audioMinusVideoDurationSec": 0.12533299999999947,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-4k-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-4k-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-4k-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-16x9-4K-60fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.061333,
+        "fileSizeBytes": 93762277,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 3840,
+          "height": 2160,
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "start_time": "0.000000",
+          "duration": "15.000000",
+          "nb_frames": "900",
+          "nb_read_frames": "900"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.061333",
+          "nb_frames": "706",
+          "nb_read_frames": "706"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 900,
+            "startSec": 0,
+            "endSec": 14.983333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 706,
+            "startSec": 0,
+            "endSec": 15.04,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.056666999999999135,
+        "estimatedEndToEndAvDriftSec": 0.056666999999999135,
+        "audioMinusVideoDurationSec": 0.061332999999999416,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-4k-60fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-4k-60fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-16x9-4k-60fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-9x16-1080p-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.189333,
+        "fileSizeBytes": 27862013,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1080,
+          "height": 1920,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.033333",
+          "nb_frames": "451",
+          "nb_read_frames": "451"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.189333",
+          "nb_frames": "712",
+          "nb_read_frames": "712"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 451,
+            "startSec": 0,
+            "endSec": 15,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 712,
+            "startSec": 0,
+            "endSec": 15.168,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.16799999999999926,
+        "estimatedEndToEndAvDriftSec": 0.16799999999999926,
+        "audioMinusVideoDurationSec": 0.1559999999999988,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-1080p-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-1080p-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-1080p-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-9x16-1080p-60fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.189333,
+        "fileSizeBytes": 39746235,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1080,
+          "height": 1920,
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "start_time": "0.000000",
+          "duration": "15.050000",
+          "nb_frames": "903",
+          "nb_read_frames": "903"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.189333",
+          "nb_frames": "712",
+          "nb_read_frames": "712"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 903,
+            "startSec": 0,
+            "endSec": 15.033333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 712,
+            "startSec": 0,
+            "endSec": 15.168,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.13466699999999854,
+        "estimatedEndToEndAvDriftSec": 0.13466699999999854,
+        "audioMinusVideoDurationSec": 0.13933299999999882,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-1080p-60fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-1080p-60fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-1080p-60fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-9x16-4K-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 66642744,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 2160,
+          "height": 3840,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.066667",
+          "nb_frames": "452",
+          "nb_read_frames": "452"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 452,
+            "startSec": 0,
+            "endSec": 15.033333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.07066699999999848,
+        "estimatedEndToEndAvDriftSec": 0.07066699999999848,
+        "audioMinusVideoDurationSec": 0.058665999999998775,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-4k-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-4k-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-4k-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-9x16-4K-60fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 184123888,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 2160,
+          "height": 3840,
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "start_time": "0.000000",
+          "duration": "15.050000",
+          "nb_frames": "903",
+          "nb_read_frames": "903"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 903,
+            "startSec": 0,
+            "endSec": 15.033333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.07066699999999848,
+        "estimatedEndToEndAvDriftSec": 0.07066699999999848,
+        "audioMinusVideoDurationSec": 0.07533299999999876,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-4k-60fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-4k-60fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-9x16-4k-60fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-1x1-1080p-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 15114467,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1080,
+          "height": 1080,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.000000",
+          "nb_frames": "450",
+          "nb_read_frames": "450"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 450,
+            "startSec": 0,
+            "endSec": 14.966667,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.13733299999999993,
+        "estimatedEndToEndAvDriftSec": 0.13733299999999993,
+        "audioMinusVideoDurationSec": 0.12533299999999947,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-1080p-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-1080p-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-1080p-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-1x1-1080p-60fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.061333,
+        "fileSizeBytes": 22261121,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1080,
+          "height": 1080,
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "start_time": "0.000000",
+          "duration": "15.050000",
+          "nb_frames": "903",
+          "nb_read_frames": "903"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.061333",
+          "nb_frames": "706",
+          "nb_read_frames": "706"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 903,
+            "startSec": 0,
+            "endSec": 15.033333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 706,
+            "startSec": 0,
+            "endSec": 15.04,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.006666999999998424,
+        "estimatedEndToEndAvDriftSec": 0.006666999999998424,
+        "audioMinusVideoDurationSec": 0.011332999999998705,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-1080p-60fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-1080p-60fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-1080p-60fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-1x1-4K-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 37918952,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 2160,
+          "height": 2160,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.066667",
+          "nb_frames": "452",
+          "nb_read_frames": "452"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 452,
+            "startSec": 0,
+            "endSec": 15.033333,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.07066699999999848,
+        "estimatedEndToEndAvDriftSec": 0.07066699999999848,
+        "audioMinusVideoDurationSec": 0.058665999999998775,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-4k-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-4k-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-4k-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-1x1-4K-60fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 99187003,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 2160,
+          "height": 2160,
+          "r_frame_rate": "60/1",
+          "avg_frame_rate": "60/1",
+          "start_time": "0.000000",
+          "duration": "15.033333",
+          "nb_frames": "902",
+          "nb_read_frames": "902"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 902,
+            "startSec": 0,
+            "endSec": 15.016667,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.08733299999999922,
+        "estimatedEndToEndAvDriftSec": 0.08733299999999922,
+        "audioMinusVideoDurationSec": 0.09199999999999875,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-4k-60fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-4k-60fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-1x1-4k-60fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-4x3-1080p-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.125333,
+        "fileSizeBytes": 15160105,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1440,
+          "height": 1080,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.033333",
+          "nb_frames": "451",
+          "nb_read_frames": "451"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.125333",
+          "nb_frames": "709",
+          "nb_read_frames": "709"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 451,
+            "startSec": 0,
+            "endSec": 15,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 709,
+            "startSec": 0,
+            "endSec": 15.104,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.1039999999999992,
+        "estimatedEndToEndAvDriftSec": 0.1039999999999992,
+        "audioMinusVideoDurationSec": 0.09199999999999875,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-4x3-1080p-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-4x3-1080p-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-4x3-1080p-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    },
+    {
+      "label": "matrix-4x3-4K-30fps-15sec-tesseract-4d",
+      "inspection": {
+        "available": true,
+        "formatDurationSec": 15.061333,
+        "fileSizeBytes": 36170405,
+        "video": {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 2880,
+          "height": 2160,
+          "r_frame_rate": "30/1",
+          "avg_frame_rate": "30/1",
+          "start_time": "0.000000",
+          "duration": "15.033333",
+          "nb_frames": "451",
+          "nb_read_frames": "451"
+        },
+        "audio": {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "start_time": "0.000000",
+          "duration": "15.061333",
+          "nb_frames": "706",
+          "nb_read_frames": "706"
+        },
+        "decodedFrameTimelines": {
+          "video": {
+            "frameCount": 451,
+            "startSec": 0,
+            "endSec": 15,
+            "nonMonotonicTimestamps": 0
+          },
+          "audio": {
+            "frameCount": 706,
+            "startSec": 0,
+            "endSec": 15.04,
+            "nonMonotonicTimestamps": 0
+          }
+        },
+        "audioVideoStartOffsetSec": 0,
+        "audioVideoEndOffsetSec": 0.03999999999999915,
+        "estimatedEndToEndAvDriftSec": 0.03999999999999915,
+        "audioMinusVideoDurationSec": 0.027999999999998693,
+        "fullDecodePassed": true,
+        "decodeError": null,
+        "extractedFrames": [
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-4x3-4k-30fps-15sec-tesseract-4d-beginning.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-4x3-4k-30fps-15sec-tesseract-4d-middle.png",
+          "C:\\Users\\shash\\Downloads\\syntaxstep-2-part-a-620c20f\\artifacts\\part-a-evidence\\frames\\matrix-4x3-4k-30fps-15sec-tesseract-4d-end.png"
+        ]
+      }
+    }
+  ],
+  "browserErrors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "skipped": [
+    "Style/audio coverage sample bass (Tesseract 4D) — no --bass file supplied.",
+    "Style/audio coverage sample percussion (Boids Swarm) — no --percussion file supplied.",
+    "Style/audio coverage sample bright (Graphic Score) — no --bright file supplied.",
+    "Style/audio coverage sample sparse (Torn Collage) — no --sparse file supplied."
+  ],
+  "notes": [
+    "UI export duration and JavaScript heap samples are measured by this runner.",
+    "ffprobe/ffmpeg results are independent output inspections when those executables are installed.",
+    "GPU utilization and total system peak memory should also be recorded in Task Manager during 4K/60 and long exports.",
+    "This runner does not invent transition controls. Inspect the exported start, middle, end, and audible/visual section changes in the extracted frames and MP4 playback."
+  ],
+  "finishedAt": "2026-12-24T14:13:45.541Z",
+  "durationSeconds": 1582.9
+}
