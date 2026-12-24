@@ -9,6 +9,9 @@ export type Variant = {
   z: (x: number, y: number, e: Env) => number;
   /** Which way a raised pin leans, per unit height, in pin spacings */
   lean?: (x: number, y: number, e: Env) => [number, number];
+  /** Preset-specific spectral deformation; no universal pin-field overlay. */
+  audioHeight?: (x: number, y: number, e: Env) => number;
+  audioLean?: (x: number, y: number, e: Env) => [number, number];
   head: 'dot' | 'square' | 'ring' | 'dash' | 'hair' | 'cross';
   gap?: number;
 };
@@ -40,34 +43,22 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   const e: Env = { w, h, u, t: m.t, hits: m.hits, drive, bass: motion.bass, motion };
   const step = (u / (48 + complexity * 26)) * (v.gap ?? 1);
   const white = new Path2D(), red = new Path2D(), shafts = new Path2D();
-  // Each band owns a different physical behaviour, large enough to read at preview size.
-  const heightAt = (px: number, py: number): number => {
-    const nx = px / u, ny = py / u;
-    const lowWarp = Math.sin(ny * 17 + motion.phase * 1.7) * motion.low * 0.075 * u;
-    const midWarp = Math.sin(nx * 13 - ny * 9 + motion.phase * 2.4) * motion.mid * 0.052 * u;
-    const wx = px + lowWarp + midWarp;
-    const wy = py + Math.cos(nx * 15 + motion.phase * 1.9) * motion.low * 0.045 * u;
-    const baseHeight = v.z(wx, wy, e);
-    const midRidge = Math.sin(nx * 22 + ny * 8 - motion.phase * 3.1) * motion.mid * 0.24;
-    const highGrain = Math.sin(nx * 71 - ny * 59 + motion.phase * 8) * motion.high * 0.15;
-    const fluxFront = Math.sin((nx + ny) * 31 - motion.phase * 5.5) * motion.flux * 0.30;
-    const bassLift = 0.42 + motion.bass * 1.05;
-    return Math.max(0, Math.min(1.4, baseHeight * bassLift + midRidge + highGrain + fluxFront));
-  };
+  // The base relief remains authored by this preset. Only its own response
+  // callback may deform it, so unrelated pin designs do not share one motion.
+  const heightAt = (px: number, py: number): number =>
+    Math.max(0, Math.min(1.4, v.z(px, py, e) + (v.audioHeight?.(px, py, e) ?? 0)));
   for (let row = 0, y = step / 2; y < h; y += step * 0.866, row++)
     for (let x = row % 2 ? step : step / 2; x < w; x += step) {
       const z = heightAt(x, y);
       const slopeX = heightAt(x + step, y) - z, slopeY = heightAt(x, y + step) - z;
       const lit = Math.max(0.1, Math.min(1, 0.22 + z * 0.3 + (slopeX + slopeY) * 1.8));
       const [baseLx, baseLy] = v.lean?.(x, y, e) ?? [-0.9, -1.3];
-      const lowAngle = Math.sin((x + y) / u * 18 + motion.phase * 1.8) * motion.low * 0.9;
-      const midAngle = Math.cos(x / u * 27 - y / u * 19 + motion.phase * 2.6) * motion.mid * 0.72;
-      const highJitter = Math.sin((x * 0.17 + y * 0.13) + motion.phase * 11) * motion.high * 0.55;
-      const lx = baseLx + lowAngle + midAngle + highJitter;
-      const ly = baseLy - lowAngle * 0.7 + midAngle * 0.55 - highJitter;
+      const [audioLx, audioLy] = v.audioLean?.(x, y, e) ?? [0, 0];
+      const lx = baseLx + audioLx;
+      const ly = baseLy + audioLy;
       const bx = mx + x, by = my + y, tx = bx + lx * z * step, ty = by + ly * z * step;
-      const path = z > 0.72 + motion.bass * 0.12 || (motion.air > 0.72 && z > 0.48) ? red : white;
-      const r = step * (0.42 + motion.high * 0.28 + motion.air * 0.16) * lit;
+      const path = z > 0.92 ? red : white;
+      const r = step * 0.55 * lit;
       if (v.head === 'hair') {
         path.moveTo(bx, by);
         path.lineTo(tx + lit * step * 0.4, ty + lit * step * 0.4);
@@ -104,20 +95,30 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
 };
 
 const VARIANTS: [string, string, string, Variant][] = [
-  ['pin_vortex', 'Pin Vortex', 'Spiral arms of pins that lean into the spin.', {
+  ['pin_vortex', 'Pin Vortex'
+    audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); return Math.sin(a * 3 + e.motion.low * 5 + e.t * 0.4) * e.motion.bass * r * 0.42; },
+    audioLean: (x, y, e) => { const [, a] = polar(x, y, e); return [-Math.sin(a) * e.motion.low * 1.1, Math.cos(a) * e.motion.low * 1.1]; },
+    , 'Spiral arms of pins that lean into the spin.', {
     head: 'dot',
     z: (x, y, e) => { const [r, a] = polar(x, y, e); return (0.5 + 0.5 * Math.sin(a * 4 + r * 16 - e.t * 4)) ** 2 * 0.8 + ripples(x, y, e); },
     lean: (x, y, e) => { const [, a] = polar(x, y, e); return [-Math.sin(a) * 2, Math.cos(a) * 2]; },
   }],
-  ['pin_tide', 'Pin Tide', 'A heavy sea of pins swelling with the bass.', {
+  ['pin_tide', 'Pin Tide'
+    audioHeight: (x, y, e) => Math.sin(y / e.u * 8 - e.motion.bass * 5) * e.motion.bass * 0.42,
+    , 'A heavy sea of pins swelling with the bass.', {
     head: 'dot',
     z: (x, y, e) => (0.5 + 0.5 * Math.sin((y / e.u) * 14 + Math.sin((x / e.u) * 5 + e.t) * 2 - e.t * 3)) ** 3 * (0.5 + e.bass * 0.9) + domes(x, y, e),
   }],
-  ['pin_studs', 'Pin Studs', 'Square studs punched up by expanding rings.', {
+  ['pin_studs', 'Pin Studs'
+    audioHeight: (x, y, e) => ripples(x, y, e, 0.008 + e.motion.high * 0.035, 0.035) * (0.25 + e.motion.high * 0.85),
+    , 'Square studs punched up by expanding rings.', {
     head: 'square', gap: 1.15,
     z: (x, y, e) => ripples(x, y, e) + 0.18 + 0.2 * Math.sin((x / e.u) * 7 + e.t) * Math.sin((y / e.u) * 7 - e.t),
   }],
-  ['pin_fur', 'Pin Exodus', 'Pins break loose under spectral pressure, swarm and reform around a moving figure.', {
+  ['pin_fur', 'Pin Exodus'
+    audioHeight: (x, y, e) => Math.sin(x / e.u * 37 + y / e.u * 19 + e.motion.flux * 12) * e.motion.flux * 0.7,
+    audioLean: (x, y, e) => [Math.sin(y / e.u * 24 + e.motion.high * 9) * e.motion.high * 1.8, Math.cos(x / e.u * 21 + e.motion.mid * 8) * e.motion.mid * 1.6],
+    , 'Pins break loose under spectral pressure, swarm and reform around a moving figure.', {
     head: 'hair', gap: 0.85,
     z: (x, y, e) => 0.6 + 0.3 * Math.sin((x + y) / e.u * 6 - e.t * 2) + domes(x, y, e, 0.3) * 0.5,
     lean: (x, y, e) => {
@@ -126,15 +127,21 @@ const VARIANTS: [string, string, string, Variant][] = [
       return [Math.cos(a) * 1.8, Math.sin(a) * 1.8];
     },
   }],
-  ['pin_craters', 'Pin Craters', 'Hollow ring pins cratered by every drum.', {
+  ['pin_craters', 'Pin Craters'
+    audioHeight: (x, y, e) => -domes(x, y, e, 0.12 + e.motion.low * 0.16) * e.motion.bass * 0.85 + ripples(x, y, e, 0.018, 0.025) * e.motion.high * 0.5,
+    , 'Hollow ring pins cratered by every drum.', {
     head: 'ring', gap: 1.3,
     z: (x, y, e) => 0.45 - domes(x, y, e, 0.14) * 0.6 + ripples(x, y, e, 0.012, 0.035) * 1.2,
   }],
-  ['pin_mandala', 'Pin Mandala', 'Six-fold relief that reshapes with changing spectral pressure.', {
+  ['pin_mandala', 'Pin Mandala'
+    audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); return bell((r - 0.28 - e.motion.mid * 0.11 * Math.sin(a * 6 + e.motion.phase * 2)) / 0.035) * e.motion.mid * 0.8; },
+    , 'Six-fold relief that reshapes with changing spectral pressure.', {
     head: 'dot',
     z: (x, y, e) => { const [r, a] = polar(x, y, e); return bell((r - 0.28 - 0.08 * Math.cos(a * 6 + e.t)) / 0.06) + (0.5 + 0.5 * Math.sin(r * 34 - e.t * 5)) * (0.5 + 0.5 * Math.cos(a * 12)) * 0.6 + e.drive * bell(r / 0.12); },
   }],
-  ['pin_eye', 'Pin Eye', 'A giant eye in relief that looks about and blinks.', {
+  ['pin_eye', 'Pin Eye'
+    audioHeight: (x, y, e) => { const dx = (x - e.w / 2) / e.u, dy = (y - e.h / 2) / e.u; return bell(Math.hypot(dx - e.motion.high * 0.08, dy) / 0.045) * e.motion.high * 0.85; },
+    , 'A giant eye in relief that looks about and blinks.', {
     head: 'dot',
     z: (x, y, e) => {
       const dx = (x - e.w / 2) / (e.u * 0.46), dy = (y - e.h / 2) / (e.u * 0.46);
@@ -145,15 +152,22 @@ const VARIANTS: [string, string, string, Variant][] = [
       return rim * 0.85 + ball + ripples(x, y, e) * 0.4;
     },
   }],
-  ['pin_hatch', 'Pin Cast', 'A tumbling 3D knot pushes through the board.', {
+  ['pin_hatch', 'Pin Cast'
+    audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); return Math.sin(a * 9 + e.motion.low * 7) * e.motion.mid * 0.35 + Math.cos(r * 55 - e.motion.high * 12) * e.motion.high * 0.3; },
+    , 'A tumbling 3D knot pushes through the board.', {
     head: 'dash',
     z: (x, y, e) => 0.45 + 0.4 * Math.sin((x / e.u) * 6 + Math.sin((y / e.u) * 4 + e.t) * 2) + domes(x, y, e, 0.22) * 0.8,
   }],
-  ['pin_cross', 'Pin Stitch', 'Raised areas turn into crossed stitches.', {
+  ['pin_cross', 'Pin Stitch'
+    audioHeight: (x, y, e) => Math.sin(x / e.u * 55 + e.motion.high * 18) * Math.sin(y / e.u * 55 - e.motion.high * 18) * e.motion.high * 0.55,
+    , 'Raised areas turn into crossed stitches.', {
     head: 'cross', gap: 1.25,
     z: (x, y, e) => { const [r] = polar(x, y, e); return Math.abs(Math.sin((x / e.u) * 9 + e.t) * Math.sin((y / e.u) * 9)) * (0.4 + e.bass * 0.5) + ripples(x, y, e) + bell((r - 0.33) / 0.05) * 0.5; },
   }],
-  ['pin_tower', 'Pin Towers', 'Tall blocks of pins that rise and fall with low-frequency pressure.', {
+  ['pin_tower', 'Pin Towers'
+    audioHeight: (x, y, e) => { const i = Math.floor(x / (e.u / 7)), j = Math.floor(y / (e.u / 7)); return hash2(i, j, 818) * e.motion.bass * 0.9; },
+    audioLean: (x, y, e) => [0, -e.motion.bass * 2.4],
+    , 'Tall blocks of pins that rise and fall with low-frequency pressure.', {
     head: 'square', gap: 1.4,
     z: (x, y, e) => { const i = Math.floor((x / e.u) * 6), j = Math.floor((y / e.u) * 6); return hash2(i, j, Math.floor(e.t * 0.8)) * (0.4 + e.drive * 0.7) + domes(x, y, e, 0.12) * 0.6; },
     lean: () => [-1.6, -3.2],
