@@ -95,7 +95,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'square', gap: 1.15,
     z: (x, y, e) => ripples(x, y, e) + 0.18 + 0.2 * Math.sin((x / e.u) * 7 + e.t) * Math.sin((y / e.u) * 7 - e.t),
   }],
-  ['pin_fur', 'Iron Fur', 'A pelt of long needles combed toward each hit.', {
+  ['pin_fur', 'Pin Exodus', 'Pins tear off the board, swarm and slam back into a figure on the downbeat.', {
     head: 'hair', gap: 0.85,
     z: (x, y, e) => 0.6 + 0.3 * Math.sin((x + y) / e.u * 6 - e.t * 2) + domes(x, y, e, 0.3) * 0.5,
     lean: (x, y, e) => {
@@ -123,7 +123,7 @@ const VARIANTS: [string, string, string, Variant][] = [
       return rim * 0.85 + ball + ripples(x, y, e) * 0.4;
     },
   }],
-  ['pin_hatch', 'Pin Hatch', 'Dashes follow the contours like an engraving.', {
+  ['pin_hatch', 'Pin Cast', 'A tumbling 3D knot pushes through the board.', {
     head: 'dash',
     z: (x, y, e) => 0.45 + 0.4 * Math.sin((x / e.u) * 6 + Math.sin((y / e.u) * 4 + e.t) * 2) + domes(x, y, e, 0.22) * 0.8,
   }],
