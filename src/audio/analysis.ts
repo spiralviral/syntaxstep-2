@@ -34,6 +34,9 @@ export function computeAudioFrame(
   pulses.byte *= Math.pow(0.8, dtScale);
 
   const { leftTime, rightTime, spectrum } = buffers;
+  const spectrumBinHz = analyserMix
+    ? analyserMix.context.sampleRate / analyserMix.fftSize
+    : 48000 / 2048;
   let peakLevel = 0;
   let rmsSum = 0;
   let subEnergy = 0;
@@ -76,18 +79,22 @@ export function computeAudioFrame(
     let magSum = 0;
     let weightedSum = 0;
     let logSum = 0;
+    let subBins = 0;
+    let midBins = 0;
+    let highBins = 0;
     for (let i = 0; i < sLen; i++) {
       const v = spectrum[i] / 255;
+      const hz = i * spectrumBinHz;
       magSum += v;
       weightedSum += v * i;
       logSum += Math.log(Math.max(1e-4, v));
-      if (i < 12) subEnergy += v;
-      else if (i < 64) midEnergy += v;
-      else if (i < 180) highEnergy += v;
+      if (hz >= 25 && hz < 140) { subEnergy += v; subBins++; }
+      else if (hz >= 250 && hz < 4000) { midEnergy += v; midBins++; }
+      else if (hz >= 4000 && hz < 12000) { highEnergy += v; highBins++; }
     }
-    subEnergy /= 12;
-    midEnergy /= 52;
-    highEnergy /= 116;
+    subEnergy /= Math.max(1, subBins);
+    midEnergy /= Math.max(1, midBins);
+    highEnergy /= Math.max(1, highBins);
     spectralCentroid = magSum > 0.01 ? weightedSum / (magSum * sLen) : 0;
     const geoMean = Math.exp(logSum / sLen);
     const arithMean = Math.max(1e-4, magSum / sLen);
@@ -119,6 +126,7 @@ export function computeAudioFrame(
     leftTime,
     rightTime,
     spectrum,
+    spectrumBinHz,
     peakLevel,
     rmsLevel: Math.sqrt(rmsSum / leftTime.length),
     subEnergy,
