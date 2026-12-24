@@ -147,7 +147,7 @@ const VARIANTS: [string, string, string, Variant][] = [
       const dx = x / e.u - 0.5, dy = y / e.u - 0.5;
       const wheel = gearHeight(x, y, e.w * 0.36, e.h * 0.5, e.u * 0.21, 13, e.t * 1.5);
       const pawl = gaussian(x, y, e.w * (0.5 + 0.12 * Math.sin(e.t * 1.5)), e.h * 0.32, e.u * 0.035, e.u * 0.12);
-      return wheel + pawl * 0.85 + bell((dx + dy * 0.4) * 18) * e.beat * 0.25;
+      return wheel + pawl * 0.85 + bell((dx + dy * 0.4) * 18) * e.drive * 0.25;
     },
   }],
   ['pin_warp_weft', 'Warp / Weft', 'Interlaced pin rows alternate lift at every crossing like a living Jacquard loom.', {
@@ -316,7 +316,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'dot',
     z: (x, y, e) => {
       const [r] = polar(x, y, e);
-      const pulse = 0.035 * Math.sin(e.t * 1.6) + e.beat * 0.08;
+      const pulse = 0.035 * Math.sin(e.t * 1.6) + e.drive * 0.08;
       return 0.18 + bell((r - 0.28 - pulse) / 0.035) * 1.1 + bell((r - 0.44 + pulse) / 0.028) * 0.62;
     },
   }],
@@ -428,7 +428,7 @@ const VARIANTS: [string, string, string, Variant][] = [
       const col = Math.floor(x / (e.u / 14)), row = Math.floor(y / (e.u / 14));
       const block = hash2(col, row, 313);
       const street = (x % (e.u / 14) < e.u * 0.012) || (y % (e.u / 14) < e.u * 0.012);
-      return street ? 0.04 : 0.18 + block * (0.65 + e.beat * 0.55);
+      return street ? 0.04 : 0.18 + block * (0.65 + e.drive * 0.55);
     },
     lean: () => [-0.7, -2.2],
   }],
@@ -457,7 +457,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'dot',
     z: (x, y, e) => {
       const [r] = polar(x, y, e);
-      const displacement = 0.22 + e.bass * 0.58 + e.beat * 0.24;
+      const displacement = 0.22 + e.bass * 0.58 + e.drive * 0.24;
       return Math.max(0, 1 - r / 0.56) * displacement + bell((r - 0.5) / 0.035) * 0.5;
     },
     lean: (x, y, e) => { const [, a] = polar(x, y, e); return [-Math.sin(a), -Math.cos(a) * 1.8]; },
