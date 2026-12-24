@@ -1,6 +1,7 @@
 import { AudioFrameData, StudioPatch } from '../../types';
 import { VisualPalette } from '../types';
 import type { AudioMotion } from '../audioMotion';
+import type { MusicalChoreographyFrame } from '../../types';
 
 export interface BeatInfo {
   phase: number; // 0..1 within the beat
@@ -39,6 +40,8 @@ export interface StyleRenderCtx {
   frame: AudioFrameData;
   /** Continuous spectrum/waveform-derived motion, independent of BPM and beat events. */
   motion: AudioMotion;
+  /** Four-bar section role and local intensity, captured for deterministic export replay. */
+  choreography?: MusicalChoreographyFrame;
   patch: StudioPatch;
   currentStep: number;
   phase: number;
