@@ -15,6 +15,7 @@ interface StageViewportProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   fillHeight: boolean;
   compact: boolean;
+  shortsMode?: boolean;
   isFullscreen: boolean;
   inverted: boolean;
   aspectNumeric: number;
@@ -39,7 +40,7 @@ interface StageViewportProps {
 }
 
 export const StageViewport: React.FC<StageViewportProps> = ({
-  stageWrapperRef, frameRef, canvasRef, fillHeight, compact, isFullscreen, inverted,
+  stageWrapperRef, frameRef, canvasRef, fillHeight, compact, shortsMode = false, isFullscreen, inverted,
   aspectNumeric, aspectRatio, maxStageHeight, customHeight = null, frameScale = 100,
   pointer, isExportingVideo, exportElapsed, targetDuration, dimsLabel,
   onPointerMove, onPointerLeave, onSnapshot, snapshotStatus, onToggleFullscreen,
@@ -47,6 +48,7 @@ export const StageViewport: React.FC<StageViewportProps> = ({
 }) => {
   const [frameSize, setFrameSize] = useState<FrameSize>({ width: 0, height: 0 });
   const [draggingCorner, setDraggingCorner] = useState(false);
+  const [showSafeZones, setShowSafeZones] = useState(true);
   const cornerDragRef = useRef<{
     pointerId: number;
     centerX: number;
@@ -178,6 +180,12 @@ export const StageViewport: React.FC<StageViewportProps> = ({
           }
         >
           <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full" />
+          {shortsMode && showSafeZones && (
+            <div className="pointer-events-none absolute inset-0 z-10" aria-label="Safe-zone guide, preview only">
+              <div className="absolute inset-x-[8%] top-[10%] bottom-[22%] border border-dashed border-[#ff0000]/80" />
+              <span className="absolute top-[11%] left-1/2 -translate-x-1/2 bg-black/80 px-1.5 py-0.5 text-[8px] font-mono tracking-wider text-white">SAFE AREA · PREVIEW ONLY</span>
+            </div>
+          )}
           {pointer.inside && !draggingCorner && (
             <div className="pointer-events-none absolute inset-0">
               <div
@@ -242,6 +250,14 @@ export const StageViewport: React.FC<StageViewportProps> = ({
           )}
 
           <div className="absolute bottom-2.5 right-3 flex items-center gap-1">
+            {shortsMode && (
+              <button type="button" aria-label="Safe-zone guide" aria-pressed={showSafeZones}
+                onClick={() => setShowSafeZones((visible) => !visible)}
+                title="Toggle generic safe zones. These guides are preview-only and never appear in the exported video."
+                className="px-1.5 py-1 border border-[#ffffff] bg-[#000000] text-[8px] font-mono text-white hover:border-[#ff0000] hover:text-[#ff0000] cursor-pointer">
+                SAFE
+              </button>
+            )}
             <button
               type="button"
               onClick={onSnapshot}
