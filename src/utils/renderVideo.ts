@@ -262,14 +262,20 @@ export async function renderVideo(opts: {
   let output: Output | null = null;
   let outputStarted = false;
   let finalized = false;
+  const readEstimate = () => {
+    const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
+    return storage && typeof storage.estimate === 'function'
+      ? storage.estimate()
+      : Promise.resolve({});
+  };
 
   try {
-      if (!log.length) throw new Error('Nothing was captured.');
-      if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) {
-        throw new Error('Large video export requires Origin Private File System support. Use current Chrome or Edge.');
-      }
+    if (!log.length) throw new Error('Nothing was captured.');
+    if (typeof navigator === 'undefined' || !navigator.storage?.getDirectory) {
+      throw new Error('Large video export requires Origin Private File System support. Use current Chrome or Edge.');
+    }
 
-      const canvas = document.createElement('canvas');
+    const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d', { alpha: false })!;
@@ -298,8 +304,6 @@ export async function renderVideo(opts: {
     diagnostics.durationSec = durationSec;
     diagnostics.totalFrames = total;
     diagnostics.estimatedOutputBytes = estimateExportBytes(bitrate, durationSec, Boolean(opts.audio?.size));
-    const readEstimate = () =>
-      typeof navigator.storage.estimate === 'function' ? navigator.storage.estimate() : Promise.resolve({});
     diagnostics.preflightStorage = await captureExportStorageSnapshot(readEstimate);
     const available = diagnostics.preflightStorage?.availableBytes;
     if (typeof available === 'number' && diagnostics.estimatedOutputBytes > available) {
@@ -321,151 +325,151 @@ export async function renderVideo(opts: {
       chunked: true,
     });
     target.onwrite = (start, end) => recordExportWrite(diagnostics.writeStats, start, end);
-      output = new Output({
-        format: new Mp4OutputFormat({ fastStart: false }),
-        target,
+    output = new Output({
+      format: new Mp4OutputFormat({ fastStart: false }),
+      target,
+    });
+    const video = new CanvasSource(canvas, {
+      codec: videoCodec,
+      bitrate,
+      fullCodecString: videoCodec === 'avc' ? avc : undefined,
+    });
+    output.addVideoTrack(video, { frameRate: fps });
+
+    let audioBuffers: AudioBuffer[] = [];
+    let audio: AudioBufferSource | null = null;
+    let audioCodec: string | null = null;
+    let audioDropped = false;
+    if (opts.audio?.size) {
+      diagnostics.stage = 'audio-codec-selection';
+      const codec = await getFirstEncodableAudioCodec(['aac', 'opus']);
+      if (codec) {
+        diagnostics.stage = 'audio-decoding';
+        audioCodec = codec === 'aac' ? 'AAC' : codec === 'opus' ? 'Opus' : codec.toUpperCase();
+        diagnostics.audioCodec = audioCodec;
+        audio = new AudioBufferSource({ codec, bitrate: 192_000 });
+        output.addAudioTrack(audio);
+        const decoder = new AudioContext();
+        try {
+          const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
+          audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
+        } finally {
+          if (decoder.state !== 'closed') {
+            await decoder.close().catch(() => {});
+          }
+        }
+      } else {
+        audioDropped = true;
+      }
+    }
+    diagnostics.stage = 'output-start';
+    await output.start();
+    outputStarted = true;
+    if (audio) {
+      diagnostics.stage = 'audio-writing';
+      for (const audioBuffer of audioBuffers) await audio.add(audioBuffer);
+    }
+    audioBuffers.length = 0;
+
+    // Deterministic start matching the exact reset performed on recorder.onstart
+    const initSeed = opts.initialSeed ?? log[0].patch.seed;
+    const initRule = opts.initialAutomataRule ?? log[0].patch.visual.automataRule;
+    const engine = new SyntaxstepVisualEngine(initSeed, initRule);
+    engine.resetLoop(initSeed, initRule);
+
+    const scratchLeft = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
+    const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
+    const scratchSpec = new Uint8Array(new ArrayBuffer(256));
+
+    const stepEventTimeline = buildStepEventTimeline(log);
+    let stepEventCursor = 0;
+    let prevHits: [number, number, number] = [0, 0, 0];
+    let sampleCursor = -1;
+    diagnostics.stage = 'video-frame-writing';
+    for (let i = 0, j = 0; i < total; i++) {
+      if (opts.cancelled()) {
+        throw new Error('Render cancelled.');
+      }
+      const t = (i * 1000) / fps;
+      const jStart = j;
+      while (j < log.length - 1 && log[j + 1].t <= t) j++;
+      const e = log[j];
+      // Detect rising edges across every logged sample since the previous video frame
+      let kick = false;
+      let snare = false;
+      let hat = false;
+      for (let k = sampleCursor + 1; k <= j; k++) {
+        const res = detectDrumHits(log[k].frame, prevHits);
+        prevHits = res.nextPrev;
+        if (res.hits.kick) kick = true;
+        if (res.hits.snare) snare = true;
+        if (res.hits.hat) hat = true;
+      }
+      sampleCursor = j;
+
+      // Replay every captured synthesizer transition at the first output frame at/after its timestamp.
+      const dueStepEvents = takeStepEventsThrough(stepEventTimeline, stepEventCursor, t);
+      stepEventCursor = dueStepEvents.nextCursor;
+      const eventFrameCache = new Map<CompactAudioFrame, AudioFrameData>();
+      const pendingStepEvents = dueStepEvents.events.map((event) => {
+        let eventFrame = eventFrameCache.get(event.frame);
+        if (!eventFrame) {
+          eventFrame = expandAudioFrame(
+            event.frame,
+            new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4)),
+            new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4)),
+            new Uint8Array(new ArrayBuffer(256))
+          );
+          eventFrameCache.set(event.frame, eventFrame);
+        }
+        return { step: event.step, timeMs: event.t, frame: eventFrame };
       });
-      const video = new CanvasSource(canvas, {
-        codec: videoCodec,
-        bitrate,
-        fullCodecString: videoCodec === 'avc' ? avc : undefined,
+
+      const frame = expandAudioFrame(e.frame, scratchLeft, scratchRight, scratchSpec);
+      // Keep peak-hold only for continuous level fields across coalesced samples
+      if (j > jStart) {
+        for (let k = jStart + 1; k < j; k++) {
+          const kf = log[k].frame;
+          if (kf.subPulse > frame.subPulse) frame.subPulse = kf.subPulse;
+          if (kf.clickPulse > frame.clickPulse) frame.clickPulse = kf.clickPulse;
+          if (kf.grainPulse > frame.grainPulse) frame.grainPulse = kf.grainPulse;
+          if (kf.bytePulse > frame.bytePulse) frame.bytePulse = kf.bytePulse;
+          if (kf.noisePulse > frame.noisePulse) frame.noisePulse = kf.noisePulse;
+          if (kf.tonePulse > frame.tonePulse) frame.tonePulse = kf.tonePulse;
+        }
+      }
+      ctx.setTransform(width / baseWidth, 0, 0, height / baseHeight, 0, 0);
+      ctx.globalAlpha = 1;
+      engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, {
+        showFrameOverlay: e.patch.exportConfig.showFrameOverlay,
+        exportLabel: opts.label,
+        nowMs: t,
+        track: e.track,
+        hits: { kick, snare, hat },
+        pendingStepEvents,
       });
-      output.addVideoTrack(video, { frameRate: fps });
-
-      let audioBuffers: AudioBuffer[] = [];
-      let audio: AudioBufferSource | null = null;
-      let audioCodec: string | null = null;
-      let audioDropped = false;
-      if (opts.audio?.size) {
-        diagnostics.stage = 'audio-codec-selection';
-        const codec = await getFirstEncodableAudioCodec(['aac', 'opus']);
-        if (codec) {
-          diagnostics.stage = 'audio-decoding';
-          audioCodec = codec === 'aac' ? 'AAC' : codec === 'opus' ? 'Opus' : codec.toUpperCase();
-          diagnostics.audioCodec = audioCodec;
-          audio = new AudioBufferSource({ codec, bitrate: 192_000 });
-          output.addAudioTrack(audio);
-          const decoder = new AudioContext();
-          try {
-            const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-            audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
-          } finally {
-            if (decoder.state !== 'closed') {
-              await decoder.close().catch(() => {});
-            }
-          }
-        } else {
-          audioDropped = true;
-        }
+      await video.add(i / fps, 1 / fps);
+      diagnostics.completedFrames++;
+      if (i % 15 === 0) {
+        opts.onProgress(i / fps);
+        await new Promise((r) => setTimeout(r));
       }
-      diagnostics.stage = 'output-start';
-      await output.start();
-      outputStarted = true;
-      if (audio) {
-        diagnostics.stage = 'audio-writing';
-        for (const audioBuffer of audioBuffers) await audio.add(audioBuffer);
-      }
-      audioBuffers.length = 0;
-
-      // Deterministic start matching the exact reset performed on recorder.onstart
-      const initSeed = opts.initialSeed ?? log[0].patch.seed;
-      const initRule = opts.initialAutomataRule ?? log[0].patch.visual.automataRule;
-      const engine = new SyntaxstepVisualEngine(initSeed, initRule);
-      engine.resetLoop(initSeed, initRule);
-
-      const scratchLeft = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
-      const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
-      const scratchSpec = new Uint8Array(new ArrayBuffer(256));
-
-      const stepEventTimeline = buildStepEventTimeline(log);
-      let stepEventCursor = 0;
-      let prevHits: [number, number, number] = [0, 0, 0];
-      let sampleCursor = -1;
-      diagnostics.stage = 'video-frame-writing';
-      for (let i = 0, j = 0; i < total; i++) {
-        if (opts.cancelled()) {
-          throw new Error('Render cancelled.');
-        }
-        const t = (i * 1000) / fps;
-        const jStart = j;
-        while (j < log.length - 1 && log[j + 1].t <= t) j++;
-        const e = log[j];
-        // Detect rising edges across every logged sample since the previous video frame
-        let kick = false;
-        let snare = false;
-        let hat = false;
-        for (let k = sampleCursor + 1; k <= j; k++) {
-          const res = detectDrumHits(log[k].frame, prevHits);
-          prevHits = res.nextPrev;
-          if (res.hits.kick) kick = true;
-          if (res.hits.snare) snare = true;
-          if (res.hits.hat) hat = true;
-        }
-        sampleCursor = j;
-
-        // Replay every captured synthesizer transition at the first output frame at/after its timestamp.
-        const dueStepEvents = takeStepEventsThrough(stepEventTimeline, stepEventCursor, t);
-        stepEventCursor = dueStepEvents.nextCursor;
-        const eventFrameCache = new Map<CompactAudioFrame, AudioFrameData>();
-        const pendingStepEvents = dueStepEvents.events.map((event) => {
-          let eventFrame = eventFrameCache.get(event.frame);
-          if (!eventFrame) {
-            eventFrame = expandAudioFrame(
-              event.frame,
-              new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4)),
-              new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4)),
-              new Uint8Array(new ArrayBuffer(256))
-            );
-            eventFrameCache.set(event.frame, eventFrame);
-          }
-          return { step: event.step, timeMs: event.t, frame: eventFrame };
-        });
-
-        const frame = expandAudioFrame(e.frame, scratchLeft, scratchRight, scratchSpec);
-        // Keep peak-hold only for continuous level fields across coalesced samples
-        if (j > jStart) {
-          for (let k = jStart + 1; k < j; k++) {
-            const kf = log[k].frame;
-            if (kf.subPulse > frame.subPulse) frame.subPulse = kf.subPulse;
-            if (kf.clickPulse > frame.clickPulse) frame.clickPulse = kf.clickPulse;
-            if (kf.grainPulse > frame.grainPulse) frame.grainPulse = kf.grainPulse;
-            if (kf.bytePulse > frame.bytePulse) frame.bytePulse = kf.bytePulse;
-            if (kf.noisePulse > frame.noisePulse) frame.noisePulse = kf.noisePulse;
-            if (kf.tonePulse > frame.tonePulse) frame.tonePulse = kf.tonePulse;
-          }
-        }
-        ctx.setTransform(width / baseWidth, 0, 0, height / baseHeight, 0, 0);
-        ctx.globalAlpha = 1;
-        engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, {
-          showFrameOverlay: e.patch.exportConfig.showFrameOverlay,
-          exportLabel: opts.label,
-          nowMs: t,
-          track: e.track,
-          hits: { kick, snare, hat },
-          pendingStepEvents,
-        });
-        await video.add(i / fps, 1 / fps);
-        diagnostics.completedFrames++;
-        if (i % 15 === 0) {
-          opts.onProgress(i / fps);
-          await new Promise((r) => setTimeout(r));
-        }
-      }
-      diagnostics.stage = 'finalization';
-      await output.finalize();
-      finalized = true;
-      diagnostics.stage = 'file-materialization';
-      const file = await fileHandle.getFile();
-      const codecNames: Record<string, string> = { avc: 'H.264', hevc: 'HEVC', vp9: 'VP9', av1: 'AV1' };
-      return {
-        file,
-        tempFileName,
-        codec: codecNames[videoCodec] ?? videoCodec,
-        videoCodec,
-        audioCodec,
-        audioDropped,
-        seconds: total / fps,
-      };
+    }
+    diagnostics.stage = 'finalization';
+    await output.finalize();
+    finalized = true;
+    diagnostics.stage = 'file-materialization';
+    const file = await fileHandle.getFile();
+    const codecNames: Record<string, string> = { avc: 'H.264', hevc: 'HEVC', vp9: 'VP9', av1: 'AV1' };
+    return {
+      file,
+      tempFileName,
+      codec: codecNames[videoCodec] ?? videoCodec,
+      videoCodec,
+      audioCodec,
+      audioDropped,
+      seconds: total / fps,
+    };
   } catch (err) {
     const diagnosticError = await createExportDiagnosticError(err, diagnostics, readEstimate);
     // Snapshot first: output cancellation and OPFS deletion can reduce reported usage.
