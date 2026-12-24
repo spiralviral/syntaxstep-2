@@ -57,6 +57,7 @@ for (const style of VISUAL_STYLES) {
       controls.density.toFixed(3),
       controls.phase.toFixed(3),
       controls.energyFlux.toFixed(3),
+      ...Object.values(controls.geometry ?? {}).map((value) => value.toFixed(3)),
     ].join('/'));
   }
   assert.ok(new Set(trace).size > 12, `${style.id} must evolve through the full spectral passage, not remain a BPM loop.`);
