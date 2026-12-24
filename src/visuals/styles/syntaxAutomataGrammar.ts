@@ -3,7 +3,8 @@ import { specAt, waveAt } from './types';
 
 /** 257 — L-System Dance: self-rewriting branching grammar swaying with red axioms */
 export function drawLsystemSyntaxTree(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const baseY = my + h * 0.92;
   const maxDepth = Math.min(8, Math.round(5 + complexity * 3));
@@ -44,7 +45,8 @@ export function drawLsystemSyntaxTree(rc: StyleRenderCtx): void {
 
 /** 258 — AST Choreography: dancing syntax tree firing red signal packets along edges */
 export function drawParseAstChoreography(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, currentStep, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, currentStep, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const levels = Math.round(4 + complexity * 1.5);
   const edgeP = new Path2D();
   const activeStep = Math.max(0, currentStep);
@@ -102,7 +104,8 @@ export function drawParseAstChoreography(rc: StyleRenderCtx): void {
 
 /** 263 — BNF Railroad Syntax tracks switching live token marbles through red gates */
 export function drawBnfRailroadSyntax(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const lanes = Math.max(4, Math.round((5 + complexity * 4) / Math.max(0.65, vectorScale)));
   const gap = h / (lanes + 1);
 
@@ -143,7 +146,8 @@ export function drawBnfRailroadSyntax(rc: StyleRenderCtx): void {
 
 /** 265 — Artin 6-Braid: mathematical 6-strand over/under crossings weaving on beats */
 export function drawBraidGroupDance(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const strands = 6;
   const segs = Math.round(7 + complexity * 5);
   const segW = w / segs;
