@@ -5,7 +5,10 @@ import type { AudioMotion } from './audioMotion';
 import type { StyleRenderCtx } from './styles/types';
 
 type Band = 'bass' | 'low' | 'mid' | 'high' | 'air' | 'flux' | 'transient';
+type Structure = 'branching' | 'splitting' | 'layering' | 'erosion' | 'growth' | 'deformation' | 'reconfiguration';
 type Profile = {
+  structureBands: Record<Structure, Band>;
+  structureGains: Record<Structure, number>;
   id: VisualMode;
   category: VisualCategory;
   growthBand: Band;
@@ -88,13 +91,20 @@ function makeProfile(id: VisualMode, category: VisualCategory): Profile {
     return BANDS[(index + (hash % 3) + offset) % BANDS.length];
   };
   const growthBand = base.growthBand;
+  const structureNames: Structure[] = ['branching', 'splitting', 'layering', 'erosion', 'growth', 'deformation', 'reconfiguration'];
+  const structureBands = Object.fromEntries(structureNames.map((name, index) => [
+    name, BANDS[(hash + index * 2 + Math.floor(hash / 7)) % BANDS.length]
+  ])) as Record<Structure, Band>;
+  const structureGains = Object.fromEntries(structureNames.map((name, index) => [
+    name, 0.32 + unit((index * 7) % 22) * 0.92
+  ])) as Record<Structure, number>;
   const detailBand = rotate(base.detailBand, 1);
   const phaseBand = rotate(base.phaseBand, 2);
   const spreadBand = rotate(base.spreadBand, 3);
   const eventBand = base.eventBand;
   const unit = (shift: number): number => ((hash >>> shift) & 1023) / 1023;
   return {
-    id, category, growthBand, detailBand, phaseBand, spreadBand, eventBand,
+    id, category, growthBand, detailBand, phaseBand, spreadBand, eventBand, structureBands, structureGains,
     growthGain: 0.34 + unit(0) * 0.34,
     detailGain: 0.24 + unit(10) * 0.38,
     phaseGain: 0.62 + unit(20) * 0.72,
@@ -122,7 +132,8 @@ export function getStyleAudioProfileSignatures(): string[] {
   return [...PROFILES.values()].map((profile) =>
     [profile.growthBand, profile.detailBand, profile.phaseBand, profile.spreadBand, profile.eventBand,
       profile.growthGain.toFixed(4), profile.detailGain.toFixed(4), profile.phaseGain.toFixed(4),
-      profile.spreadGain.toFixed(4), profile.eventGain.toFixed(4)].join('|')
+      profile.spreadGain.toFixed(4), profile.eventGain.toFixed(4),
+      ...Object.entries(profile.structureBands).flatMap(([key, band]) => [key, band, profile.structureGains[key as Structure].toFixed(4)])].join('|')
   );
 }
 
@@ -142,9 +153,15 @@ export function resolveStyleAudioControls<T extends StyleRenderCtx>(id: VisualMo
   const event = Math.max(motion[profile.eventBand], motion.flux * 0.55, motion.transient * 0.7);
   const structuralBuild = growth * profile.growthGain + detail * profile.detailGain * 0.72;
   const microStructure = detail * profile.detailGain + spread * profile.spreadGain;
+  const geometry = Object.fromEntries(
+    (Object.keys(profile.structureBands) as Structure[]).map((name) => [
+      name, Math.max(0, Math.min(1.6, motion[profile.structureBands[name]] * profile.structureGains[name]))
+    ])
+  ) as Record<Structure, number>;
   const phaseOffset = (phaseDrive * 0.42 + motion.flux * 0.3 + motion.movement * 0.2) * profile.phaseGain;
   return {
     ...rc,
+    geometry,
     complexity: clamp(rc.complexity + structuralBuild * 0.62 + event * profile.eventGain * 0.16, 0, 1.8),
     density: clamp(rc.density + microStructure * 0.36 + event * profile.eventGain * 0.12, 0, 1.8),
     phase: rc.phase + phaseOffset,
