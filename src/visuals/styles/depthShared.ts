@@ -229,6 +229,16 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
   g.clip();
   g.lineCap = 'butt';
   g.lineJoin = 'miter';
+  const geometryRc: StyleRenderCtx = {
+    ...rc,
+    complexity: Math.min(1.8, rc.complexity
+      + (rc.geometry?.layering ?? 0) * 0.34
+      + (rc.geometry?.growth ?? 0) * 0.22
+      + (rc.geometry?.erosion ?? 0) * 0.18),
+    phase: rc.phase + (rc.geometry?.deformation ?? 0) * 0.32
+      + (rc.geometry?.reconfiguration ?? 0) * 0.18,
+    energyFlux: Math.min(1, rc.energyFlux + (rc.geometry?.splitting ?? 0) * 0.22),
+  };
   draw({
     g,
     w,
@@ -238,7 +248,7 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
     rad,
     u: Math.min(w, h) / 1000,
     t,
-    rc,
+    rc: geometryRc,
     st,
     beats: beat.bar * beat.beatsPerBar + beat.beatInBar + step * step * (3 - 2 * step),
     ink: rc.pal.fgHigh,
