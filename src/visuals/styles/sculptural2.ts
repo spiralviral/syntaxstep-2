@@ -2,7 +2,8 @@ import { StyleRenderCtx, project3D, specAt } from './types';
 
 /** Kinetic Louvers — 3D architectural wave wall of pivoting specular blades */
 export function drawKineticLouvers(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cols = Math.round(18 + complexity * 14);
   const rows = Math.round(14 + complexity * 10);
   const cw = w / cols;
@@ -32,7 +33,8 @@ export function drawKineticLouvers(rc: StyleRenderCtx): void {
 
 /** Möbius Diamond Lattice — perforated topological belt twisting inside horizon */
 export function drawMoebiusLattice(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.23 * vectorScale;
@@ -127,7 +129,8 @@ export function drawGeodesicCrown(rc: StyleRenderCtx): void {
 
 /** Anamorphic Horizon Grid — curved perspective lattice snapping flat on drops */
 export function drawAnomorphicGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const cols = Math.round(20 + complexity * 14);
@@ -172,7 +175,8 @@ export function drawAnomorphicGrid(rc: StyleRenderCtx): void {
 
 /** Young's Multi-Slit Diffraction — crisp interference fringes across spectrum */
 export function drawSlitDiffraction(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cols = Math.round(96 + complexity * 80);
   const cw = w / cols;
   const nSlits = 3 + Math.round(frame.midEnergy * 4);
@@ -199,7 +203,8 @@ export function drawSlitDiffraction(rc: StyleRenderCtx): void {
 
 /** Cardioid Caustic Envelope — optical mirror reflection chords forming sharp caustics */
 export function drawCausticEnvelope(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.44 * vectorScale;
@@ -269,7 +274,8 @@ export function drawApollonianGasket(rc: StyleRenderCtx): void {
 
 /** Trefoil Tube Braid — thick 3-strand cross-hatched torus braid in 3D */
 export function drawTrefoilBraid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.15 * vectorScale;
@@ -304,7 +310,8 @@ export function drawTrefoilBraid(rc: StyleRenderCtx): void {
 
 /** Shukhov Hyperboloid Tower — straight ruled struts twisting into curved waist */
 export function drawHyperboloidTower(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.29 * vectorScale;
@@ -337,7 +344,8 @@ export function drawHyperboloidTower(rc: StyleRenderCtx): void {
 
 /** Hopf Fibration — stereographic projection of linked Villarceau fiber circles */
 export function drawHopfFibration(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.21 * vectorScale;
