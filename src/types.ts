@@ -238,6 +238,8 @@ export interface AudioFrameData {
   leftTime: Float32Array<ArrayBuffer>;
   rightTime: Float32Array<ArrayBuffer>;
   spectrum: Uint8Array<ArrayBuffer>;
+  /** Frequency spacing between adjacent FFT bins, in Hz. */
+  spectrumBinHz?: number;
   peakLevel: number;
   rmsLevel: number;
   subEnergy: number;
