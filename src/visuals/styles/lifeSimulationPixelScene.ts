@@ -219,7 +219,7 @@ export function drawLifePixelFrame(
       panel(ctx, margin, specimenY + specimenH + gap, specimenW, evidenceHeight, 'ANATOMY DETAIL');
       drawEvidencePanel(ctx, margin + 4, specimenY + specimenH + gap + 18, specimenW - 8, evidenceHeight - 22, stage.index, stage.progress);
     }
-    drawBranchStrip(ctx, margin + 76, specimenY + specimenH + gap + evidenceHeight + gap, specimenW - 76, treeHeight - 2, stage.index, elapsed);
+    drawBranchStrip(ctx, margin, specimenY + specimenH + gap + evidenceHeight + gap, specimenW, treeHeight - 2, stage.index, elapsed);
   }
   drawFooter(ctx, width, height, elapsed, energy, rc.isPlaying);
   // Ordered Bayer conversion to RGB565 is the actual 16-bit colour pass.
