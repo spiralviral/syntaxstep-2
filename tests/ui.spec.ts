@@ -280,3 +280,45 @@ test('Shorts & Reels presets a vertical 15-second export and keeps higher resolu
   await expect(nav.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-current', 'page');
   await expect(panel.getByRole('button', { name: 'Manual', exact: true })).toBeVisible();
 });
+
+
+test('Discover opens in both studios and visual style selection updates the active patch', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await nav.getByRole('button', { name: 'Discover' }).click();
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'VISUAL STYLES' })).toHaveAttribute('aria-selected', 'true');
+
+  const search = page.getByRole('textbox', { name: 'Search visual styles' });
+  await search.fill('contour');
+  const firstStyle = page.getByRole('button', { name: /^Select visual style / }).first();
+  await expect(firstStyle).toBeVisible();
+  await firstStyle.click();
+  await expect(firstStyle).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
+  await page.getByRole('navigation', { name: 'Studio views' }).getByRole('button', { name: 'Discover' }).click();
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
+});
+
+test('composition discovery filters presets and loads into Music Studio Compose mode', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
+
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await nav.getByRole('button', { name: 'Discover' }).click();
+  await page.getByRole('tab', { name: 'COMPOSITIONS' }).click();
+
+  const search = page.getByRole('textbox', { name: 'Search compositions' });
+  await search.fill('automata reel');
+  const load = page.getByRole('button', { name: 'Load automata reel' });
+  await expect(load).toBeVisible();
+  await load.click();
+
+  await expect(page.getByRole('button', { name: 'MUSIC STUDIO' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Generated composition' })).toContainText('READY', { timeout: 30000 });
+});
