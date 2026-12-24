@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 
 /** Pixel Sort Columns — vertical brightness-sorted streak columns warped by FFT */
 export function drawPixelSortCols(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(48 + complexity * 48);
   const cw = w / cols;
   const fg = new Path2D();
@@ -36,7 +37,8 @@ export function drawPixelSortCols(rc: StyleRenderCtx): void {
 
 /** Datamosh Macroblocks — shifting codec motion-vector blocks & vector arrows */
 export function drawDatamoshBlocks(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(10 + complexity * 8);
   const rows = Math.round(6 + complexity * 6);
   const cw = w / cols;
@@ -76,7 +78,8 @@ export function drawDatamoshBlocks(rc: StyleRenderCtx): void {
 
 /** Static Snow — high-contrast binary RF static field with live sync bands */
 export function drawStaticSnow(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(52 + complexity * 44);
   const rows = Math.round(30 + complexity * 26);
   const cw = w / cols;
@@ -113,7 +116,8 @@ export function drawStaticSnow(rc: StyleRenderCtx): void {
 
 /** Scan Tear Split — horizontal raster slices displaced around a live audio wave */
 export function drawScanTearSplit(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const slices = Math.round(28 + complexity * 24);
   const sh = h / slices;
   const fg = new Path2D();
@@ -143,7 +147,8 @@ export function drawScanTearSplit(rc: StyleRenderCtx): void {
 
 /** Block Element Bars — Unicode-style stepped density columns (full/half/quarter) */
 export function drawBlockElementBars(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(24 + complexity * 24);
   const rows = 20;
   const cw = w / cols;
@@ -209,7 +214,8 @@ export function drawAsciiDensity(rc: StyleRenderCtx): void {
 
 /** Memory Heap Blocks — live allocator grid with red freed/fragmented spans */
 export function drawMemHeapBlocks(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const rows = Math.round(10 + complexity * 8);
   const rh = h / rows;
   const fg = new Path2D();
@@ -298,7 +304,8 @@ export function drawPacketSniffer(rc: StyleRenderCtx): void {
 
 /** Chroma Shift Bands — red/white stereo-misaligned bar pairs locked to phase */
 export function drawChromaShiftBands(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const bands = Math.round(14 + complexity * 14);
   const bh = h / bands;
   const shift = (8 + Math.abs(frame.phaseCorrelation) * 18 + frame.subPulse * 34) * s;
