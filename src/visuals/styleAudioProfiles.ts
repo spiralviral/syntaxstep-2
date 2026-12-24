@@ -90,6 +90,7 @@ function makeProfile(id: VisualMode, category: VisualCategory): Profile {
     const index = BANDS.indexOf(band);
     return BANDS[(index + (hash % 3) + offset) % BANDS.length];
   };
+  const unit = (shift: number): number => ((hash >>> shift) & 1023) / 1023;
   const growthBand = base.growthBand;
   const structureNames: Structure[] = ['branching', 'splitting', 'layering', 'erosion', 'growth', 'deformation', 'reconfiguration'];
   const structureBands = Object.fromEntries(structureNames.map((name, index) => [
@@ -102,7 +103,6 @@ function makeProfile(id: VisualMode, category: VisualCategory): Profile {
   const phaseBand = rotate(base.phaseBand, 2);
   const spreadBand = rotate(base.spreadBand, 3);
   const eventBand = base.eventBand;
-  const unit = (shift: number): number => ((hash >>> shift) & 1023) / 1023;
   return {
     id, category, growthBand, detailBand, phaseBand, spreadBand, eventBand, structureBands, structureGains,
     growthGain: 0.34 + unit(0) * 0.34,
