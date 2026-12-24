@@ -25,7 +25,7 @@ const polar = (x: number, y: number, e: Env) => {
 };
 
 export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
-  const { ctx, mx, my, w, h, frame, beat, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, beat, pal, complexity } = rc;
   const motion = rc.motion;
   const m = rc.memory(() => ({ hits: [] as Hit[], n: 0, t: 0, seed: rc.seedOffset }));
   if (beat.kick || beat.snare) {
@@ -39,15 +39,18 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   const e: Env = { w, h, u, t: m.t, hits: m.hits, beat: Math.pow(1 - beat.phase, 3), bass: motion.bass, motion };
   const step = (u / (48 + complexity * 26)) * (v.gap ?? 1);
   const white = new Path2D(), red = new Path2D(), shafts = new Path2D();
+  const heightAt = (px: number, py: number): number => {
+    const baseHeight = v.z(px, py, e);
+    const spectralWave = Math.sin((px / u) * 11 + (py / u) * 7 + e.t * 1.7) * (motion.mid - 0.3) * 0.085
+      + Math.cos((py / u) * 17 - (px / u) * 5 - e.t * 2.2) * (motion.high - 0.28) * 0.055
+      + Math.sin(((px - py) / u) * 15 + e.t * 2.8) * motion.flux * 0.14;
+    const audioGrowth = 0.78 + motion.energy * 0.34 + motion.bass * 0.08;
+    return Math.max(0, Math.min(1.4, baseHeight * audioGrowth + spectralWave + (motion.bass - 0.3) * 0.14));
+  };
   for (let row = 0, y = step / 2; y < h; y += step * 0.866, row++)
     for (let x = row % 2 ? step : step / 2; x < w; x += step) {
-      const baseHeight = v.z(x, y, e);
-      const spectralWave = Math.sin((x / u) * 11 + (y / u) * 7 + e.t * 1.7) * (motion.mid - 0.3) * 0.085
-        + Math.cos((y / u) * 17 - (x / u) * 5 - e.t * 2.2) * (motion.high - 0.28) * 0.055
-        + Math.sin(((x - y) / u) * 15 + e.t * 2.8) * motion.flux * 0.14;
-      const audioGrowth = 0.78 + motion.energy * 0.34 + motion.bass * 0.08;
-      const z = Math.max(0, Math.min(1.4, baseHeight * audioGrowth + spectralWave + (motion.bass - 0.3) * 0.14));
-      const slopeX = v.z(x + step, y, e) - z, slopeY = v.z(x, y + step, e) - z;
+      const z = heightAt(x, y);
+      const slopeX = heightAt(x + step, y) - z, slopeY = heightAt(x, y + step) - z;
       const lit = Math.max(0.1, Math.min(1, 0.22 + z * 0.3 + (slopeX + slopeY) * 1.8));
       const [lx, ly] = v.lean?.(x, y, e) ?? [-0.9, -1.3];
       const bx = mx + x, by = my + y, tx = bx + lx * z * step, ty = by + ly * z * step;
