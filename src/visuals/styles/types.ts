@@ -48,7 +48,6 @@ export interface StyleRenderCtx {
   /** Elapsed time in 60fps frames (1.0 at 60fps, 2.0 at 30fps, 0 when frozen) */
   dtScale: number;
   /** Fixed presentation time used only by catalogue previews. */
-  previewTimeSec?: number;
 }
 
 /** Deterministic fast hash returning 0..1 */
