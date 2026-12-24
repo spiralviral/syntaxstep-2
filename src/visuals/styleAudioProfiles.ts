@@ -157,6 +157,69 @@ export function getStyleAudioProfileSignatures(): string[] {
   return [...PROFILES.values()].map((profile) => profile.archetype);
 }
 
+function applyPhraseToMotion(
+  profile: Profile,
+  motion: AudioMotion,
+  phrase: NonNullable<StyleRenderCtx['choreography']>
+): void {
+  const add = (axis: Structure, amount: number) => {
+    const band = profile.bands[axis];
+    motion[band] = clamp(motion[band] + amount, 0, 1);
+  };
+  const reduce = (axis: Structure, factor: number) => {
+    const band = profile.bands[axis];
+    motion[band] = clamp(motion[band] * factor, 0, 1);
+  };
+  const energy = phrase.intensity * 0.12 + phrase.tension * 0.14;
+  switch (phrase.kind) {
+    case 'build':
+      add('growth', 0.14 + energy);
+      add('branching', 0.08 + energy * 0.65);
+      add('layering', energy * 0.45);
+      motion.movement = clamp(motion.movement + 0.08 + phrase.tension * 0.10);
+      break;
+    case 'drop':
+      add('splitting', 0.18 + phrase.transientDensity * 0.20);
+      add('reconfiguration', 0.18 + phrase.contrast * 0.16);
+      add('deformation', 0.10 + energy * 0.55);
+      motion.flux = clamp(motion.flux + 0.12 + phrase.contrast * 0.16);
+      motion.transient = clamp(motion.transient + 0.16 + phrase.transientDensity * 0.18);
+      motion.movement = clamp(motion.movement + 0.16 + phrase.tension * 0.12);
+      break;
+    case 'peak':
+      add('layering', 0.12 + energy * 0.5);
+      add('growth', energy * 0.35);
+      motion.energy = clamp(motion.energy + 0.08);
+      break;
+    case 'breakdown':
+      add('erosion', 0.12 + (1 - phrase.intensity) * 0.14);
+      reduce('growth', 0.58);
+      reduce('layering', 0.66);
+      motion.movement = clamp(motion.movement * 0.62);
+      break;
+    case 'release':
+      add('erosion', 0.10 + phrase.contrast * 0.14);
+      reduce('growth', 0.76);
+      reduce('splitting', 0.68);
+      motion.transient = clamp(motion.transient * 0.72);
+      break;
+    case 'intro':
+      reduce('growth', 0.72);
+      reduce('layering', 0.76);
+      motion.movement = clamp(motion.movement * 0.72);
+      break;
+    case 'outro':
+      add('erosion', 0.10);
+      reduce('growth', 0.62);
+      reduce('layering', 0.72);
+      motion.movement = clamp(motion.movement * 0.65);
+      break;
+    default:
+      motion.movement = clamp(motion.movement + 0.02);
+      break;
+  }
+}
+
 function applyPhraseChoreography(
   geometry: AudioGeometryControls,
   rc: StyleRenderCtx
@@ -213,7 +276,8 @@ export function resolveStyleAudioControls<T extends StyleRenderCtx>(id: VisualMo
   const profile = PROFILES.get(id);
   if (!profile) return rc;
 
-  const motion: AudioMotion = rc.motion;
+  const motion: AudioMotion = { ...rc.motion };
+  if (rc.choreography) applyPhraseToMotion(profile, motion, rc.choreography);
   const geometry = Object.fromEntries(
     (Object.keys(profile.bands) as Structure[]).map((axis) => [
       axis,
@@ -229,6 +293,7 @@ export function resolveStyleAudioControls<T extends StyleRenderCtx>(id: VisualMo
 
   return {
     ...rc,
+    motion,
     geometry,
     complexity: clamp(rc.complexity + structuralBuild * 0.34 + sustained * 0.12 + phrase.complexity, 0, 1.8),
     density: clamp(rc.density + microStructure * 0.30 + transient * 0.08 + phrase.density, 0, 1.8),
