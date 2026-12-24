@@ -1,4 +1,5 @@
 import type { StyleRenderCtx } from './types';
+import { ARCS } from './arcs';
 
 export const LIFE_SIMULATION_DURATION_SEC = 55;
 
@@ -41,7 +42,22 @@ export function getLifeSimulationCamera(timeSec: number) {
 }
 
 type G = CanvasRenderingContext2D;
-interface LifeMemory { elapsedSec: number; }
+interface LifeMemory { elapsedSec: number; presetMemory: Record<string, unknown>; }
+
+
+const PRESET_GROWTH_LAYERS = new Map(ARCS.map(([id, , , render]) => [id, render]));
+function drawPresetGrowthLayer(rc: StyleRenderCtx, state: LifeMemory, id: string, alpha: number) {
+  const render = PRESET_GROWTH_LAYERS.get(id);
+  if (!render || alpha <= 0) return;
+  const memory = <T,>(init: () => T): T => {
+    if (!(id in state.presetMemory)) state.presetMemory[id] = init();
+    return state.presetMemory[id] as T;
+  };
+  rc.ctx.save();
+  rc.ctx.globalAlpha *= alpha;
+  render({ ...rc, memory });
+  rc.ctx.restore();
+}
 
 function stroke(ctx: G, color: string, width: number, alpha = 1) {
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha *= alpha;
@@ -542,7 +558,7 @@ function drawHud(ctx: G, rc: StyleRenderCtx, elapsed: number, stage: ReturnType<
 }
 
 export function drawLifeSimulation(rc: StyleRenderCtx): void {
-  const state = rc.memory<LifeMemory>(() => ({ elapsedSec: 0 }));
+  const state = rc.memory<LifeMemory>(() => ({ elapsedSec: 0, presetMemory: {} }));
   if (rc.previewTimeSec !== undefined) state.elapsedSec = clamp(rc.previewTimeSec,0,LIFE_SIMULATION_DURATION_SEC);
   else if (rc.isPlaying && rc.dtScale>0) state.elapsedSec=Math.min(LIFE_SIMULATION_DURATION_SEC,state.elapsedSec+rc.dtScale/60);
 
@@ -552,6 +568,11 @@ export function drawLifeSimulation(rc: StyleRenderCtx): void {
   const phase=elapsed*0.9, scale=u*camera.scale;
   ctx.save();
   ctx.fillStyle=rc.pal.bg; ctx.fillRect(mx,my,w,h);
+  // Reuse three existing growth presets as a restrained substrate. Their
+  // independent memories let them accumulate deterministically with the beat.
+  if (elapsed >= 0) drawPresetGrowthLayer(rc,state,'differential_growth',0.075);
+  if (elapsed >= 12) drawPresetGrowthLayer(rc,state,'frost_bloom',0.085);
+  if (elapsed >= 32) drawPresetGrowthLayer(rc,state,'leaf_venation',0.09);
   // Fine calibrated grid and accumulated branches form one continuous scientific plate.
   ctx.translate(mx+w*0.5,my+h*0.51);
   ctx.scale(scale,scale);
