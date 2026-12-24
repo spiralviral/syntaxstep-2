@@ -405,7 +405,7 @@ export default function App() {
           showStageWorkspace ? 'flex lg:hidden' : 'flex'
         }`}
       >
-        <span>{studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS &amp; VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
+        <span>{studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
         {studio === 'music' && <button type="button" onClick={() => setView('references')} className="text-[#ff0000] hover:text-white cursor-pointer">50 source repositories</button>}
       </footer>
     </div>
