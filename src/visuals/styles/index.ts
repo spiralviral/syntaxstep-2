@@ -45,6 +45,7 @@ import { DEPTH } from './depth';
 import { DEPTH_EXTRA } from './depthExtra';
 import { drawPinExodus, drawPinCast } from './pins2';
 import { setLayerScale } from './material2';
+import { getAudioMotionTransform } from '../audioMotion';
 import { StyleRenderCtx } from './types';
 
 type StyleRenderer = (rc: StyleRenderCtx) => void;
@@ -383,6 +384,27 @@ export function renderExtendedStyle(mode: VisualMode, rc: StyleRenderCtx): boole
   if (!fn) return false;
   const tf = rc.ctx.getTransform();
   setLayerScale(Math.min(2, Math.hypot(tf.a, tf.b)));
-  drawForFormat(mode, fn, rc);
+
+  // Apply a continuous, frequency-dependent deformation around the composition
+  // itself. This is independent of beat phase; the renderer still receives the
+  // full motion envelope and an audio-driven morph clock for internal geometry.
+  const transform = getAudioMotionTransform(rc.motion, rc.w, rc.h, rc.reducedMotion);
+  const renderWithMotion = (target: StyleRenderCtx): void => {
+    const c = target.ctx;
+    c.save();
+    c.beginPath();
+    c.rect(target.mx, target.my, target.w, target.h);
+    c.clip();
+    const cx = target.mx + target.w * 0.5;
+    const cy = target.my + target.h * 0.5;
+    c.translate(cx + transform.translateX, cy + transform.translateY);
+    c.rotate(transform.rotation);
+    c.transform(1, transform.shearY, transform.shearX, 1, 0, 0);
+    c.scale(transform.scaleX, transform.scaleY);
+    c.translate(-cx, -cy);
+    fn(target);
+    c.restore();
+  };
+  drawForFormat(mode, renderWithMotion, rc);
   return true;
 }
