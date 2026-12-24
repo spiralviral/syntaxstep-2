@@ -456,7 +456,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
           <button
             type="button"
             onClick={onToggleExport}
-            title={isExportingVideo ? 'Stop recording the preview and render the video file.' : 'Record the animation and render an MP4 using the selected size, frame rate and duration.'}
+            title={isExportingVideo ? (shortsMode ? 'Cancel this fixed 15-second Shorts export.' : 'Stop recording the preview and render the video file.') : 'Record the animation and render an MP4 using the selected size, frame rate and duration.'}
             className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-mono font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               isExportingVideo
                 ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'
@@ -466,7 +466,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
             {isExportingVideo ? (
               <>
                 <Square className="w-3 h-3 fill-current" />
-                <span>Stop</span>
+                <span>{shortsMode ? 'Cancel' : 'Stop'}</span>
               </>
             ) : (
               <>
