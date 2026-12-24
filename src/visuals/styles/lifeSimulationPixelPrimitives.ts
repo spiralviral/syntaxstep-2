@@ -137,6 +137,35 @@ export function drawBackdrop(ctx: PixelCtx, width: number, height: number, phase
   rect(ctx, 0, scanY, width, 1, '#24404b');
 }
 
+export function ditherEllipse(
+  ctx: PixelCtx,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  ramp: readonly [string, string, string],
+  lightBias = 0.48,
+): void {
+  const matrix = [
+    [0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5],
+  ];
+  const left = Math.floor(cx - rx), right = Math.ceil(cx + rx);
+  const top = Math.floor(cy - ry), bottom = Math.ceil(cy + ry);
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const nx = (x - cx) / Math.max(1, rx), ny = (y - cy) / Math.max(1, ry);
+      const radius = nx * nx + ny * ny;
+      if (radius > 1) continue;
+      const illumination = Math.max(0, Math.min(1,
+        lightBias - nx * 0.17 - ny * 0.24 + (1 - radius) * 0.13
+      ));
+      const threshold = (matrix[y & 3][x & 3] + 0.5) / 16;
+      const shade = Math.max(0, Math.min(2, Math.floor(illumination * 2 + threshold)));
+      if (shade > 0) rect(ctx, x, y, 1, 1, ramp[shade]);
+    }
+  }
+}
+
 export function cubicPixels(ctx: PixelCtx, p0: [number, number], p1: [number, number], p2: [number, number], p3: [number, number], color: string, thickness = 2): void {
   let previous = p0;
   for (let i = 1; i <= 24; i++) {
