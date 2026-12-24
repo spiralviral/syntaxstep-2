@@ -440,6 +440,17 @@ function drawWorldGrid(ctx: G, scale: number, w: string, r: string, energy: numb
   }
   void scale;
 }
+const STAGE_READOUT = [
+  ['STRUCTURE', 'Membrane-bound cells', 'Replication + variation', 'DIVERGING CELLULAR LINES'],
+  ['STRUCTURE', 'Host + bacterial partner', 'Mitochondrial endosymbiosis', 'TWO DOMAINS / ONE CELL'],
+  ['STRUCTURE', 'Adhesion + polarity', 'Specialised cell roles', 'MULTICELLULAR LINEAGES'],
+  ['STRUCTURE', 'Body axis + notochord', 'Dorsal neural tube', 'CHORDATE ANATOMY'],
+  ['STRUCTURE', 'Paired fin endoskeleton', 'Joints + distal digits', 'TETRAPOD LIMBS'],
+  ['STRUCTURE', 'Amniotic membranes', 'Temporal skull openings', 'TWO AMNIOTE LINEAGES'],
+  ['STRUCTURE', 'Mammalian body plan', 'Grasping + bipedal traits', 'HOMININ BRANCH'],
+  ['STRUCTURE', 'Pelvis + arched foot', 'Expanded braincase', 'HOMO SAPIENS'],
+] as const;
+
 function drawHud(ctx: G, rc: StyleRenderCtx, elapsed: number, stage: ReturnType<typeof getLifeSimulationStage>, w: string, r: string, energy: number) {
   const {mx,my,w:width,h} = rc, u=Math.min(width,h), x0=mx+u*0.035, x1=mx+width-u*0.035;
   const top=my+u*0.04, bottom=my+h-u*0.045;
@@ -476,6 +487,26 @@ function drawHud(ctx: G, rc: StyleRenderCtx, elapsed: number, stage: ReturnType<
     segment(ctx,waveX+i/48*waveW,waveY-hh,waveX+i/48*waveW,waveY+hh,i%8===0?r:w,Math.max(1,u*0.0012),0.45+v*0.35);
   }
   caption(ctx,'A BRANCHING HISTORY  /  NOT A LADDER',x1,bottom-u*0.035,u*0.011,w,'right',0.42);
+
+  // A compact field readout explains what the active specimen is adding to the story.
+  const panelW=u*0.285, panelH=u*0.315, panelX=x1-panelW, panelY=top+u*0.16;
+  ctx.save();
+  ctx.globalAlpha *= 0.88;
+  ctx.fillStyle=rc.pal.bg;
+  ctx.fillRect(panelX,panelY,panelW,panelH);
+  ctx.strokeStyle=w; ctx.lineWidth=Math.max(1,u*0.0012); ctx.strokeRect(panelX,panelY,panelW,panelH);
+  segment(ctx,panelX,panelY,panelX+panelW,panelY,r,Math.max(1.2,u*0.0024),0.95);
+  caption(ctx,'ANATOMICAL READOUT',panelX+u*0.016,panelY+u*0.027,u*0.012,r,'left',0.95);
+  caption(ctx,'NODE '+String(stage.index+1).padStart(2,'0'),panelX+panelW-u*0.015,panelY+u*0.027,u*0.010,w,'right',0.66);
+  const rows=STAGE_READOUT[stage.index];
+  caption(ctx,rows[0],panelX+u*0.016,panelY+u*0.075,u*0.0095,w,'left',0.48);
+  caption(ctx,rows[1],panelX+u*0.016,panelY+u*0.115,u*0.012,w,'left',0.92);
+  segment(ctx,panelX+u*0.016,panelY+u*0.15,panelX+panelW-u*0.016,panelY+u*0.15,w,Math.max(1,u*0.0008),0.24);
+  caption(ctx,rows[0],panelX+u*0.016,panelY+u*0.184,u*0.0095,w,'left',0.48);
+  caption(ctx,rows[2],panelX+u*0.016,panelY+u*0.224,u*0.012,w,'left',0.92);
+  segment(ctx,panelX+u*0.016,panelY+u*0.26,panelX+panelW-u*0.016,panelY+u*0.26,w,Math.max(1,u*0.0008),0.24);
+  caption(ctx,rows[3],panelX+u*0.016,panelY+u*0.292,u*0.0095,r,'left',0.72);
+  ctx.restore();
   ctx.restore();
 }
 
