@@ -30,7 +30,6 @@ export interface VisualRenderOptions {
   exportLabel?: string;
   nowMs?: number;
   freezeTime?: boolean;
-  /** Fixed presentation time used only by catalogue previews. */
   track?: TrackBeatState | null;
   hits?: DrumHits;
   pendingSteps?: number[];
