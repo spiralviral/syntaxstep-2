@@ -123,7 +123,8 @@ export function drawTarotDiagram(rc: StyleRenderCtx): void {
 
 /** Runic Glyph Matrix — procedurally synthesized angular sigils mutating to beat */
 export function drawRunicGlyphs(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, currentStep, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, currentStep, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(8 + complexity * 6);
   const rows = Math.round(4 + complexity * 4);
   const cw = w / cols;
@@ -299,7 +300,8 @@ export function drawBauhausClock(rc: StyleRenderCtx): void {
 
 /** Cyber Mandala — 16-fold radial PCB trace mandala with red capacitor vias */
 export function drawCyberMandala(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.45 * vectorScale;
