@@ -22,7 +22,7 @@ const poly = (g: G, c: string, pts: number[]) => {
 
 /** Accumulating styles: one mark per drum hit on a layer that persists */
 const paint = (start: number, mark: (g: G, w: number, h: number, r: R, size: number, n: number, c: string[]) => void): Fn => (rc) => {
-  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, n: 0, seed: rc.seedOffset }));
+  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, n: 0, acc: 0, seed: rc.seedOffset }));
   const { g, fresh } = layer(m, rc.w, rc.h);
   const add = (size: number) => {
     const n = m.n++;
@@ -35,6 +35,17 @@ const paint = (start: number, mark: (g: G, w: number, h: number, r: R, size: num
   if (rc.beat.snare) add(1);
   if (rc.beat.hat) add(0.4);
   if (rc.beat.newBeat) add(0.8);
+  if (rc.isPlaying && !rc.reducedMotion) {
+    const build = (rc.geometry?.growth ?? 0) * 0.42
+      + (rc.geometry?.layering ?? 0) * 0.3
+      + rc.motion.movement * 0.18
+      + rc.motion.flux * 0.12;
+    m.acc = (m.acc ?? 0) + build * rc.dtScale * 0.32;
+    while (m.acc >= 1) {
+      m.acc -= 1;
+      add(0.55 + (rc.geometry?.branching ?? 0) * 0.7);
+    }
+  }
   rc.ctx.drawImage(m.c!, rc.mx, rc.my, rc.w, rc.h);
 };
 
@@ -45,8 +56,12 @@ const live = (draw: (g: G, w: number, h: number, t: number, pulse: (x: number, y
   if (beat.kick) m.hits.push([hash2(++m.n, 1, 5) * w, hash2(m.n, 2, 5) * h, 0]);
   if (m.hits.length > 5) m.hits.shift();
   for (const p of m.hits) p[2] += rc.dtScale;
+  if (rc.isPlaying && !rc.reducedMotion && (rc.motion.flux > 0.42 || rc.motion.transient > 0.5)) {
+    m.hits.push([w * (0.12 + rc.motion.mid * 0.76), h * (0.12 + rc.motion.high * 0.76), 0]);
+    if (m.hits.length > 7) m.hits.shift();
+  }
   const pulse = (x: number, y: number) =>
-    m.hits.reduce((z, [hx, hy, age]) => z + Math.exp(-(((Math.hypot(x - hx, y - hy) - age * h * 0.025) / (h * 0.09)) ** 2) - age / 50), 0);
+    m.hits.reduce((z, [hx, hy, age]) => z + Math.exp(-(((Math.hypot(x - hx, y - hy) - age * h * (0.018 + rc.motion.bass * 0.018)) / (h * (0.06 + rc.motion.low * 0.05))) ** 2) - age / 50), 0);
   ctx.save();
   ctx.translate(rc.mx, rc.my);
   ctx.beginPath();
