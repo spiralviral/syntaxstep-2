@@ -205,8 +205,8 @@ export function drawLifePixelFrame(
   } else {
     const margin = 8;
     const specimenY = headerHeight;
-    const treeHeight = Math.max(76, Math.round(height * 0.19));
-    const evidenceHeight = Math.max(86, Math.round(height * 0.19));
+    const treeHeight = Math.max(54, Math.round(height * 0.16));
+    const evidenceHeight = Math.max(66, Math.round(height * 0.17));
     const gap = 5;
     const specimenH = height - specimenY - footerHeight - treeHeight - evidenceHeight - gap * 2;
     const specimenW = width - margin * 2;
@@ -219,7 +219,6 @@ export function drawLifePixelFrame(
       panel(ctx, margin, specimenY + specimenH + gap, specimenW, evidenceHeight, 'ANATOMY DETAIL');
       drawEvidencePanel(ctx, margin + 4, specimenY + specimenH + gap + 18, specimenW - 8, evidenceHeight - 22, stage.index, stage.progress);
     }
-    if (!pullback) drawFinalHumanInset(ctx, margin, specimenY + specimenH + gap + evidenceHeight + gap, 70, 28);
     drawBranchStrip(ctx, margin + 76, specimenY + specimenH + gap + evidenceHeight + gap, specimenW - 76, treeHeight - 2, stage.index, elapsed);
   }
   drawFooter(ctx, width, height, elapsed, energy, rc.isPlaying);
