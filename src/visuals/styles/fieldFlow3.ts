@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt } from './types';
 
 /** Neural Synaptic Graph — interconnected node web firing on transients */
 export function drawNeuralWeb(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const nodes = Math.round(24 + complexity * 20);
   const pts: Array<{ x: number; y: number; e: number }> = [];
   for (let i = 0; i < nodes; i++) {
@@ -38,7 +39,8 @@ export function drawNeuralWeb(rc: StyleRenderCtx): void {
 
 /** Flock Boids Vectors — schooling arrow triangles steering around center */
 export function drawBoidsSwarm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const count = Math.round(48 + complexity * 54);
   const fg = new Path2D();
   const red = new Path2D();
@@ -94,7 +96,8 @@ export function drawLightningArcs(rc: StyleRenderCtx): void {
 
 /** Seismic Fault Waves — horizontal tectonic strata buckling cleanly */
 export function drawTectonicStrata(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const strata = Math.round(14 + complexity * 14);
   const gap = h / strata;
   const fg = new Path2D();
@@ -268,7 +271,8 @@ export function drawFerrofluidCrown(rc: StyleRenderCtx): void {
 
 /** Streamline Rain — slanted diagonal velocity streaks modulated by highEnergy */
 export function drawVelocityRain(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const drops = Math.round(90 + complexity * 140);
   const fg = new Path2D();
   const red = new Path2D();
