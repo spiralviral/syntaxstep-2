@@ -23,6 +23,7 @@ interface CanvasStageProps {
   currentStep: number;
   isPlaying: boolean;
   compact?: boolean;
+  shortsMode?: boolean;
   fillHeight?: boolean;
   onStartAudioForExport: () => void;
   onSaveFile: (blob: Blob, fileName: string) => Promise<'folder' | 'downloads'>;
@@ -50,6 +51,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   currentStep,
   isPlaying,
   compact = false,
+  shortsMode = false,
   fillHeight = false,
   onStartAudioForExport,
   onSaveFile,
@@ -197,6 +199,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         canvasRef={canvasRef}
         fillHeight={fillHeight}
         compact={compact}
+        shortsMode={shortsMode}
         isFullscreen={isFullscreen}
         inverted={inverted}
         aspectNumeric={aspectNumeric}
@@ -222,6 +225,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       <StageExportBar
         patch={patch}
         compact={compact}
+        shortsMode={shortsMode}
         stageTight={fillHeight}
         dimsLabel={dims.label}
         bitrateLabel={`${targetMbps} Mbps target`}
