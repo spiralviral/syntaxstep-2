@@ -3,7 +3,7 @@ import type { AudioMotion } from '../audioMotion';
 
 const TAU = Math.PI * 2;
 export type Hit = { x: number; y: number; age: number };
-export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; beat: number; bass: number; motion: AudioMotion };
+export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; drive: number; bass: number; motion: AudioMotion };
 export type Variant = {
   /** Surface height 0..~1.4 at a point */
   z: (x: number, y: number, e: Env) => number;
@@ -36,7 +36,8 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   m.t += (0.008 + motion.energy * 0.014 + motion.movement * 0.021 + motion.flux * 0.018) * rc.dtScale;
   for (const p of m.hits) p.age += rc.dtScale;
   const u = Math.min(w, h);
-  const e: Env = { w, h, u, t: m.t, hits: m.hits, beat: Math.pow(1 - beat.phase, 3), bass: motion.bass, motion };
+  const drive = Math.max(0, Math.min(1, motion.energy * 0.34 + motion.movement * 0.30 + motion.flux * 0.22 + motion.transient * 0.14));
+  const e: Env = { w, h, u, t: m.t, hits: m.hits, drive, bass: motion.bass, motion };
   const step = (u / (48 + complexity * 26)) * (v.gap ?? 1);
   const white = new Path2D(), red = new Path2D(), shafts = new Path2D();
   const heightAt = (px: number, py: number): number => {
@@ -120,13 +121,13 @@ const VARIANTS: [string, string, string, Variant][] = [
   }],
   ['pin_mandala', 'Pin Mandala', 'Six-fold relief that reshapes on the beat.', {
     head: 'dot',
-    z: (x, y, e) => { const [r, a] = polar(x, y, e); return bell((r - 0.28 - 0.08 * Math.cos(a * 6 + e.t)) / 0.06) + (0.5 + 0.5 * Math.sin(r * 34 - e.t * 5)) * (0.5 + 0.5 * Math.cos(a * 12)) * 0.6 + e.beat * bell(r / 0.12); },
+    z: (x, y, e) => { const [r, a] = polar(x, y, e); return bell((r - 0.28 - 0.08 * Math.cos(a * 6 + e.t)) / 0.06) + (0.5 + 0.5 * Math.sin(r * 34 - e.t * 5)) * (0.5 + 0.5 * Math.cos(a * 12)) * 0.6 + e.drive * bell(r / 0.12); },
   }],
   ['pin_eye', 'Pin Eye', 'A giant eye in relief that looks about and blinks.', {
     head: 'dot',
     z: (x, y, e) => {
       const dx = (x - e.w / 2) / (e.u * 0.46), dy = (y - e.h / 2) / (e.u * 0.46);
-      const open = Math.max(0.08, 0.62 - e.beat * 0.25);
+      const open = Math.max(0.08, 0.62 - e.drive * 0.25);
       const lid = open * (1 - dx * dx), rim = bell((Math.abs(dy) - Math.max(0, lid)) * 14) * (Math.abs(dx) < 1 ? 1 : 0);
       const iris = Math.hypot(dx - Math.sin(e.t * 0.7) * 0.22, dy);
       const ball = Math.abs(dy) < lid ? bell((iris - 0.3) * 8) + (iris < 0.14 ? 1.2 : 0.25) : 0;
@@ -143,7 +144,7 @@ const VARIANTS: [string, string, string, Variant][] = [
   }],
   ['pin_tower', 'Pin Towers', 'Tall blocks of pins that leap on the downbeat.', {
     head: 'square', gap: 1.4,
-    z: (x, y, e) => { const i = Math.floor((x / e.u) * 6), j = Math.floor((y / e.u) * 6); return hash2(i, j, Math.floor(e.t * 0.8)) * (0.4 + e.beat * 0.7) + domes(x, y, e, 0.12) * 0.6; },
+    z: (x, y, e) => { const i = Math.floor((x / e.u) * 6), j = Math.floor((y / e.u) * 6); return hash2(i, j, Math.floor(e.t * 0.8)) * (0.4 + e.drive * 0.7) + domes(x, y, e, 0.12) * 0.6; },
     lean: () => [-1.6, -3.2],
   }],
 ];
