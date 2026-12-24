@@ -5,7 +5,7 @@ import {
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import type { AudioFrameData } from '../types';
 import { ExportVideoCodec, getAvcCodecString, getBitrate } from './exporter';
-import { buildStepEventTimeline, FULL_WAVE_SAMPLES, expandAudioFrame, takeStepEventsThrough, type CompactAudioFrame, type LoggedFrame } from './exportReplay';
+import { advanceReplayFrameCursor, buildStepEventTimeline, FULL_WAVE_SAMPLES, expandAudioFrame, takeStepEventsThrough, type CompactAudioFrame, type LoggedFrame } from './exportReplay';
 import { getAudioAlignmentPlan, getAudioSampleCountForDuration } from './exportAudioAlignment';
 import { getExportFrameCount, getExportFrameTimeMs } from './exportTiming';
 
@@ -210,8 +210,9 @@ export async function renderVideo(opts: {
       }
       const t = getExportFrameTimeMs(i, fps);
       const jStart = j;
-      while (j < log.length - 1 && log[j + 1].t <= t) j++;
-      const e = log[j];
+      const sample = advanceReplayFrameCursor(log, j, t);
+      j = sample.nextCursor;
+      const e = log[sample.frameIndex];
       // Detect rising edges across every logged sample since the previous video frame
       let kick = false;
       let snare = false;

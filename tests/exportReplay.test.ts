@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  advanceReplayFrameCursor,
   buildStepEventTimeline,
   compactAudioFrame,
   takeStepEventsThrough,
@@ -52,6 +53,12 @@ const captureLog = [
     ],
   },
 ];
+const beforeFirstSample = advanceReplayFrameCursor(captureLog, 0, 47.9);
+assert.deepEqual(beforeFirstSample, { frameIndex: 0, nextCursor: 0 });
+const laterSample = advanceReplayFrameCursor(captureLog, beforeFirstSample.nextCursor, 116.7);
+assert.deepEqual(laterSample, { frameIndex: 1, nextCursor: 1 });
+assert.equal(advanceReplayFrameCursor([], 0, 0).frameIndex, -1);
+
 const timeline = buildStepEventTimeline(captureLog);
 assert.deepEqual(timeline.map((event) => [event.step, event.t]), [
   [1, 48], [2, 96], [3, 112],

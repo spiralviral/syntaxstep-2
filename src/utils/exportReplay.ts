@@ -43,6 +43,18 @@ export interface ReplayStepEvent extends LoggedStepEvent {
   frame: CompactAudioFrame;
 }
 
+/** Advance the captured-audio cursor to the latest sample at or before an output-frame time. */
+export function advanceReplayFrameCursor(
+  log: readonly LoggedFrame[],
+  cursor: number,
+  timeMs: number
+): { frameIndex: number; nextCursor: number } {
+  if (log.length === 0) return { frameIndex: -1, nextCursor: 0 };
+  let next = Math.max(0, Math.min(log.length - 1, Math.floor(cursor)));
+  while (next < log.length - 1 && log[next + 1].t <= timeMs) next++;
+  return { frameIndex: next, nextCursor: next };
+}
+
 /** Flatten captured step transitions while retaining their source audio snapshots. */
 export function buildStepEventTimeline(log: readonly LoggedFrame[]): ReplayStepEvent[] {
   const events: ReplayStepEvent[] = [];
