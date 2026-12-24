@@ -400,7 +400,7 @@ export function renderExtendedStyle(mode: VisualMode, rc: StyleRenderCtx): boole
       const cy = target.my + target.h * 0.5;
       c.translate(cx + transform.translateX, cy + transform.translateY);
       c.rotate(transform.rotation);
-      c.transform(1, transform.shearY, transform.shearX, 1, 0, 0);
+      if (typeof c.transform === 'function') c.transform(1, transform.shearY, transform.shearX, 1, 0, 0);
       c.scale(transform.scaleX, transform.scaleY);
       c.translate(-cx, -cy);
       fn(target);
