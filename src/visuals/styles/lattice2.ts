@@ -9,7 +9,8 @@ const BAYER_4X4 = [
 
 /** Ordered Bayer 4×4 Dither Field — retro printmaking audio density map */
 export function drawBayerDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const px = Math.max(6, Math.round((14 - complexity * 6) * s));
   const cols = Math.floor(w / px);
   const rows = Math.floor(h / px);
@@ -36,7 +37,8 @@ export function drawBayerDither(rc: StyleRenderCtx): void {
 
 /** Cairo Pentagonal Tiling — architectural interlocking basketweave grid */
 export function drawCairoPentagons(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const tile = Math.max(28, (64 - complexity * 22) * s);
   const cols = Math.ceil(w / tile) + 1;
   const rows = Math.ceil(h / tile) + 1;
@@ -74,7 +76,8 @@ export function drawCairoPentagons(rc: StyleRenderCtx): void {
 
 /** Warp & Weft Loom — woven binary textile grid driven by FFT bands */
 export function drawWeaveWarpWeft(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cols = Math.round(18 + complexity * 14);
   const rows = Math.round(12 + complexity * 10);
   const cw = w / cols;
@@ -101,7 +104,8 @@ export function drawWeaveWarpWeft(rc: StyleRenderCtx): void {
 
 /** Bridget Riley Op-Art Waves — sinuous high-contrast optical zebra bands */
 export function drawOpartWaves(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const stripes = Math.round(18 + complexity * 18);
   const sh = h / stripes;
   const fg = new Path2D();
@@ -187,7 +191,8 @@ export function drawVasarelySphere(rc: StyleRenderCtx): void {
 
 /** Staggered Brick Bond — rhythmic masonry grid pulsing width with FFT */
 export function drawBrickMasonry(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rows = Math.round(14 + complexity * 14);
   const cols = Math.round(10 + complexity * 8);
   const rh = h / rows;
@@ -216,7 +221,8 @@ export function drawBrickMasonry(rc: StyleRenderCtx): void {
 
 /** Kinetic Diagonal Hazard Stripes — sweeping architectural slash field */
 export function drawDiagonalStripes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const gap = Math.max(16, (44 - complexity * 16) * s);
   const scroll = (phase * 70) % (gap * 2);
   const fg = new Path2D();
@@ -291,7 +297,8 @@ export function drawCheckerPerspective(rc: StyleRenderCtx): void {
 
 /** Industrial Diamond Plate — alternating stamped metallic tread grid */
 export function drawDiamondPlate(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const step = Math.max(18, (40 - complexity * 14) * s);
   const cols = Math.ceil(w / step) + 1;
   const rows = Math.ceil(h / step) + 1;
@@ -321,7 +328,8 @@ export function drawDiamondPlate(rc: StyleRenderCtx): void {
 
 /** Audio Labyrinth Maze — diagonal wall field flipping corridors on flux */
 export function drawPixelMaze(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cell = Math.max(14, Math.round((32 - complexity * 12) * s));
   const cols = Math.ceil(w / cell);
   const rows = Math.ceil(h / cell);
