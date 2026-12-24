@@ -141,7 +141,7 @@ const PROFILES = new Map<VisualMode, Profile>(
   VISUAL_STYLES.map((style) => [style.id, makeProfile(style.id, style.category)])
 );
 
-const clamp = (value: number, min: number, max: number): number =>
+const clamp = (value: number, min = 0, max = 1): number =>
   Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 
 export function getStyleAudioProfile(id: VisualMode): Readonly<Profile> | undefined {
@@ -283,7 +283,7 @@ export function resolveStyleAudioControls<T extends StyleRenderCtx>(id: VisualMo
       axis,
       clamp(motion[profile.bands[axis]] * profile.gains[axis], 0, 1.6),
     ])
-  ) as AudioGeometryControls;
+  ) as unknown as AudioGeometryControls;
 
   const phrase = applyPhraseChoreography(geometry, rc);
   const sustained = motion.energy * 0.18 + motion.movement * 0.10;
