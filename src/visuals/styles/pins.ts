@@ -1,8 +1,9 @@
 import { StyleRenderCtx, hash2 } from './types';
+import type { AudioMotion } from '../audioMotion';
 
 const TAU = Math.PI * 2;
 export type Hit = { x: number; y: number; age: number };
-export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; beat: number; bass: number };
+export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; beat: number; bass: number; motion: AudioMotion };
 export type Variant = {
   /** Surface height 0..~1.4 at a point */
   z: (x: number, y: number, e: Env) => number;
@@ -24,22 +25,28 @@ const polar = (x: number, y: number, e: Env) => {
 };
 
 export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
-  const { ctx, mx, my, w, h, frame, beat, pal, complexity, isPlaying } = rc;
+  const { ctx, mx, my, w, h, frame, beat, pal, complexity } = rc;
+  const motion = rc.motion;
   const m = rc.memory(() => ({ hits: [] as Hit[], n: 0, t: 0, seed: rc.seedOffset }));
   if (beat.kick || beat.snare) {
     const i = m.n++;
     m.hits.push({ x: w * (0.12 + 0.76 * hash2(i, 1, m.seed)), y: h * (0.12 + 0.76 * hash2(i, 2, m.seed)), age: 0 });
     if (m.hits.length > 6) m.hits.shift();
   }
-  if (isPlaying) m.t += (0.02 + frame.rmsLevel * 0.03) * rc.dtScale;
+  m.t += (0.008 + motion.energy * 0.014 + motion.movement * 0.021 + motion.flux * 0.018) * rc.dtScale;
   for (const p of m.hits) p.age += rc.dtScale;
   const u = Math.min(w, h);
-  const e: Env = { w, h, u, t: m.t, hits: m.hits, beat: Math.pow(1 - beat.phase, 3), bass: frame.subEnergy };
+  const e: Env = { w, h, u, t: m.t, hits: m.hits, beat: Math.pow(1 - beat.phase, 3), bass: motion.bass, motion };
   const step = (u / (48 + complexity * 26)) * (v.gap ?? 1);
   const white = new Path2D(), red = new Path2D(), shafts = new Path2D();
   for (let row = 0, y = step / 2; y < h; y += step * 0.866, row++)
     for (let x = row % 2 ? step : step / 2; x < w; x += step) {
-      const z = Math.max(0, Math.min(1.4, v.z(x, y, e)));
+      const baseHeight = v.z(x, y, e);
+      const spectralWave = Math.sin((x / u) * 11 + (y / u) * 7 + e.t * 1.7) * (motion.mid - 0.3) * 0.085
+        + Math.cos((y / u) * 17 - (x / u) * 5 - e.t * 2.2) * (motion.high - 0.28) * 0.055
+        + Math.sin(((x - y) / u) * 15 + e.t * 2.8) * motion.flux * 0.14;
+      const audioGrowth = 0.78 + motion.energy * 0.34 + motion.bass * 0.08;
+      const z = Math.max(0, Math.min(1.4, baseHeight * audioGrowth + spectralWave + (motion.bass - 0.3) * 0.14));
       const slopeX = v.z(x + step, y, e) - z, slopeY = v.z(x, y + step, e) - z;
       const lit = Math.max(0.1, Math.min(1, 0.22 + z * 0.3 + (slopeX + slopeY) * 1.8));
       const [lx, ly] = v.lean?.(x, y, e) ?? [-0.9, -1.3];
