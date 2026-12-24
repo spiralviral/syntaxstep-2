@@ -2,115 +2,139 @@ import type { VisualMode } from '../types';
 import { VISUAL_STYLES } from './catalog';
 import type { VisualCategory } from './catalogTypes';
 import type { AudioMotion } from './audioMotion';
-import type { StyleRenderCtx } from './styles/types';
+import type { StyleRenderCtx, AudioGeometryControls } from './styles/types';
 
 type Band = 'bass' | 'low' | 'mid' | 'high' | 'air' | 'flux' | 'transient';
-type Structure = 'branching' | 'splitting' | 'layering' | 'erosion' | 'growth' | 'deformation' | 'reconfiguration';
-type Profile = {
-  structureBands: Record<Structure, Band>;
-  structureGains: Record<Structure, number>;
+type Structure = keyof AudioGeometryControls;
+type Archetype =
+  | 'radial'
+  | 'branching'
+  | 'grid'
+  | 'flow'
+  | 'oscillatory'
+  | 'fractured'
+  | 'kinetic'
+  | 'sculptural'
+  | 'symbolic'
+  | 'material'
+  | 'scan'
+  | 'dither';
+
+interface Profile {
   id: VisualMode;
   category: VisualCategory;
-  growthBand: Band;
-  detailBand: Band;
-  phaseBand: Band;
-  spreadBand: Band;
-  eventBand: Band;
-  growthGain: number;
-  detailGain: number;
-  phaseGain: number;
-  spreadGain: number;
-  eventGain: number;
-};
-
-const BANDS: Band[] = ['bass', 'low', 'mid', 'high', 'air', 'flux', 'transient'];
-const BASE: Record<VisualCategory, Pick<Profile, 'growthBand' | 'detailBand' | 'phaseBand' | 'spreadBand' | 'eventBand'>> = {
-  Core: { growthBand: 'bass', detailBand: 'high', phaseBand: 'mid', spreadBand: 'air', eventBand: 'flux' },
-  'Scan & Code': { growthBand: 'mid', detailBand: 'high', phaseBand: 'air', spreadBand: 'low', eventBand: 'flux' },
-  Oscilloscope: { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'air', eventBand: 'transient' },
-  Geometric: { growthBand: 'bass', detailBand: 'mid', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  'Lattice & Grid': { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  'Field & Flow': { growthBand: 'low', detailBand: 'mid', phaseBand: 'bass', spreadBand: 'air', eventBand: 'transient' },
-  Spectral: { growthBand: 'high', detailBand: 'mid', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  'Glitch & Data': { growthBand: 'high', detailBand: 'flux', phaseBand: 'mid', spreadBand: 'low', eventBand: 'transient' },
-  Sculptural: { growthBand: 'bass', detailBand: 'mid', phaseBand: 'low', spreadBand: 'high', eventBand: 'flux' },
-  Symbolic: { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'air', eventBand: 'transient' },
-  'Kené & Tribal': { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  Dither: { growthBand: 'high', detailBand: 'mid', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  Syntax: { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'bass', eventBand: 'transient' },
-  Entheo: { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  Kinetic: { growthBand: 'low', detailBand: 'high', phaseBand: 'mid', spreadBand: 'air', eventBand: 'transient' },
-  Material: { growthBand: 'bass', detailBand: 'mid', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  'Build Arc': { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'bass', eventBand: 'flux' },
-  'Moiré': { growthBand: 'mid', detailBand: 'high', phaseBand: 'low', spreadBand: 'air', eventBand: 'flux' },
-  Texture: { growthBand: 'low', detailBand: 'high', phaseBand: 'mid', spreadBand: 'air', eventBand: 'transient' },
-  Depth: { growthBand: 'bass', detailBand: 'high', phaseBand: 'mid', spreadBand: 'low', eventBand: 'flux' },
-};
-
-function hashId(id: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
+  archetype: Archetype;
+  bands: Record<Structure, Band>;
+  gains: Record<Structure, number>;
 }
 
-function includesAny(id: string, words: string[]): boolean {
-  return words.some((word) => id.includes(word));
+const ARCHETYPES: Record<Archetype, Record<Structure, Band>> = {
+  radial: {
+    branching: 'mid', splitting: 'high', layering: 'mid', erosion: 'low',
+    growth: 'bass', deformation: 'high', reconfiguration: 'flux',
+  },
+  branching: {
+    branching: 'mid', splitting: 'transient', layering: 'high', erosion: 'flux',
+    growth: 'low', deformation: 'bass', reconfiguration: 'mid',
+  },
+  grid: {
+    branching: 'mid', splitting: 'high', layering: 'mid', erosion: 'flux',
+    growth: 'low', deformation: 'air', reconfiguration: 'transient',
+  },
+  flow: {
+    branching: 'low', splitting: 'high', layering: 'air', erosion: 'mid',
+    growth: 'low', deformation: 'bass', reconfiguration: 'flux',
+  },
+  oscillatory: {
+    branching: 'mid', splitting: 'transient', layering: 'high', erosion: 'low',
+    growth: 'mid', deformation: 'low', reconfiguration: 'air',
+  },
+  fractured: {
+    branching: 'high', splitting: 'flux', layering: 'low', erosion: 'transient',
+    growth: 'high', deformation: 'mid', reconfiguration: 'transient',
+  },
+  kinetic: {
+    branching: 'low', splitting: 'transient', layering: 'mid', erosion: 'low',
+    growth: 'bass', deformation: 'high', reconfiguration: 'flux',
+  },
+  sculptural: {
+    branching: 'mid', splitting: 'high', layering: 'mid', erosion: 'low',
+    growth: 'bass', deformation: 'high', reconfiguration: 'air',
+  },
+  symbolic: {
+    branching: 'mid', splitting: 'transient', layering: 'high', erosion: 'low',
+    growth: 'mid', deformation: 'air', reconfiguration: 'flux',
+  },
+  material: {
+    branching: 'low', splitting: 'high', layering: 'mid', erosion: 'flux',
+    growth: 'bass', deformation: 'mid', reconfiguration: 'air',
+  },
+  scan: {
+    branching: 'high', splitting: 'transient', layering: 'high', erosion: 'flux',
+    growth: 'mid', deformation: 'low', reconfiguration: 'air',
+  },
+  dither: {
+    branching: 'high', splitting: 'flux', layering: 'mid', erosion: 'high',
+    growth: 'low', deformation: 'transient', reconfiguration: 'air',
+  },
+};
+
+const CATEGORY_ARCHETYPES: Record<VisualCategory, Archetype> = {
+  Core: 'radial',
+  'Scan & Code': 'scan',
+  Oscilloscope: 'oscillatory',
+  Geometric: 'radial',
+  'Lattice & Grid': 'grid',
+  'Field & Flow': 'flow',
+  Spectral: 'oscillatory',
+  'Glitch & Data': 'fractured',
+  Sculptural: 'sculptural',
+  Symbolic: 'symbolic',
+  'Kené & Tribal': 'grid',
+  Dither: 'dither',
+  Syntax: 'branching',
+  Entheo: 'radial',
+  Kinetic: 'kinetic',
+  Material: 'material',
+  'Build Arc': 'branching',
+  'Moiré': 'radial',
+  Texture: 'material',
+  Depth: 'sculptural',
+};
+
+function hasAny(id: string, terms: string[]): boolean {
+  return terms.some((term) => id.includes(term));
+}
+
+/** Prefer structural meaning in a style ID; otherwise use its authored catalogue family. */
+function resolveArchetype(id: string, category: VisualCategory): Archetype {
+  if (hasAny(id, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
+  if (hasAny(id, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper'])) return 'kinetic';
+  if (hasAny(id, ['branch', 'tree', 'leaf', 'venation', 'network', 'coral', 'filament', 'bough', 'lsystem', 'neural'])) return 'branching';
+  if (hasAny(id, ['radial', 'orbit', 'spiral', 'rose', 'orrery', 'vortex', 'ring', 'rosette', 'mandala', 'yantra'])) return 'radial';
+  if (hasAny(id, ['grid', 'matrix', 'mesh', 'lattice', 'tile', 'board', 'weave', 'maze', 'kene', 'jacquard'])) return 'grid';
+  if (hasAny(id, ['flow', 'ripple', 'wave', 'tide', 'dune', 'stream', 'river', 'wind', 'curl', 'swarm'])) return 'flow';
+  if (hasAny(id, ['fft', 'spectrum', 'sonogram', 'waveform', 'scope', 'eq', 'cepstrum', 'lissajous', 'phase'])) return 'oscillatory';
+  if (hasAny(id, ['monolith', 'tower', 'column', 'terrain', 'voxel', 'relief', 'canyon', 'surface', 'bottle'])) return 'sculptural';
+  if (hasAny(id, ['tarot', 'rune', 'zodiac', 'astrolabe', 'alchemical', 'isotype', 'graphic_score'])) return 'symbolic';
+  if (hasAny(id, ['ink', 'sandpile', 'scratch', 'paint', 'paper', 'collage', 'stitch', 'marble', 'material'])) return 'material';
+  if (hasAny(id, ['scan', 'radar', 'barcode', 'qr_', 'film', 'telegraph', 'microfilm', 'reticle'])) return 'scan';
+  if (hasAny(id, ['dither', 'halftone', 'bayer', 'noise', 'mezzotint', 'woodcut', 'atkinson'])) return 'dither';
+  return CATEGORY_ARCHETYPES[category];
 }
 
 function makeProfile(id: VisualMode, category: VisualCategory): Profile {
-  const hash = hashId(id);
-  const base = { ...BASE[category] };
-  // Semantic geometry wins over category defaults: growth systems branch,
-  // fractured systems split, radial systems accrete, and mechanisms articulate.
-  if (includesAny(id, ['branch', 'tree', 'leaf', 'venation', 'network', 'coral', 'filament', 'bough'])) {
-    base.growthBand = 'mid'; base.detailBand = 'high'; base.phaseBand = 'low'; base.eventBand = 'flux';
-  } else if (includesAny(id, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault'])) {
-    base.growthBand = 'high'; base.detailBand = 'flux'; base.phaseBand = 'mid'; base.eventBand = 'transient';
-  } else if (includesAny(id, ['radial', 'orbit', 'spiral', 'rose', 'orrery', 'vortex', 'ring', 'rosette'])) {
-    base.growthBand = 'bass'; base.detailBand = 'mid'; base.phaseBand = 'low'; base.spreadBand = 'air';
-  } else if (includesAny(id, ['grid', 'matrix', 'mesh', 'lattice', 'tile', 'board', 'weave', 'maze'])) {
-    base.growthBand = 'mid'; base.detailBand = 'high'; base.phaseBand = 'low'; base.spreadBand = 'air';
-  } else if (includesAny(id, ['gear', 'clock', 'pendulum', 'shutter', 'kinetic', 'escapement'])) {
-    base.growthBand = 'low'; base.detailBand = 'high'; base.phaseBand = 'mid'; base.eventBand = 'transient';
-  } else if (includesAny(id, ['tower', 'monolith', 'column', 'terrain', 'voxel', 'relief', 'canyon'])) {
-    base.growthBand = 'bass'; base.detailBand = 'mid'; base.phaseBand = 'low'; base.spreadBand = 'air';
-  } else if (includesAny(id, ['fft', 'spectrum', 'sonogram', 'waveform', 'scope', 'eq', 'cepstrum'])) {
-    base.growthBand = 'high'; base.detailBand = 'mid'; base.phaseBand = 'low'; base.eventBand = 'flux';
-  } else if (includesAny(id, ['flow', 'ripple', 'wave', 'tide', 'dune', 'stream', 'river', 'wind'])) {
-    base.growthBand = 'low'; base.detailBand = 'mid'; base.phaseBand = 'bass'; base.spreadBand = 'air';
-  }
-
-  // A small per-design rotation prevents same-category presets from sharing a
-  // fixed band assignment. Keep semantic primary roles while varying secondary
-  // channels and the amount of structural response.
-  const rotate = (band: Band, offset: number): Band => {
-    const index = BANDS.indexOf(band);
-    return BANDS[(index + (hash % 3) + offset) % BANDS.length];
+  const archetype = resolveArchetype(id, category);
+  const gains: Record<Structure, number> = {
+    branching: 0.82,
+    splitting: 0.76,
+    layering: 0.78,
+    erosion: 0.64,
+    growth: 0.88,
+    deformation: 0.72,
+    reconfiguration: 0.80,
   };
-  const unit = (shift: number): number => ((hash >>> shift) & 1023) / 1023;
-  const growthBand = base.growthBand;
-  const structureNames: Structure[] = ['branching', 'splitting', 'layering', 'erosion', 'growth', 'deformation', 'reconfiguration'];
-  const structureBands = Object.fromEntries(structureNames.map((name, index) => [
-    name, BANDS[(hash + index * 2 + Math.floor(hash / 7)) % BANDS.length]
-  ])) as Record<Structure, Band>;
-  const structureGains = Object.fromEntries(structureNames.map((name, index) => [
-    name, 0.32 + unit((index * 7) % 22) * 0.92
-  ])) as Record<Structure, number>;
-  const detailBand = rotate(base.detailBand, 1);
-  const phaseBand = rotate(base.phaseBand, 2);
-  const spreadBand = rotate(base.spreadBand, 3);
-  const eventBand = base.eventBand;
-  return {
-    id, category, growthBand, detailBand, phaseBand, spreadBand, eventBand, structureBands, structureGains,
-    growthGain: 0.34 + unit(0) * 0.34,
-    detailGain: 0.24 + unit(10) * 0.38,
-    phaseGain: 0.62 + unit(20) * 0.72,
-    spreadGain: 0.18 + unit(5) * 0.32,
-    eventGain: 0.22 + unit(15) * 0.46,
-  };
+  return { id, category, archetype, bands: ARCHETYPES[archetype], gains };
 }
 
 const PROFILES = new Map<VisualMode, Profile>(
@@ -128,43 +152,87 @@ export function getStyleAudioProfileCount(): number {
   return PROFILES.size;
 }
 
+/** Useful for diagnostics; shared signatures are intentional for shared archetypes. */
 export function getStyleAudioProfileSignatures(): string[] {
-  return [...PROFILES.values()].map((profile) =>
-    [profile.growthBand, profile.detailBand, profile.phaseBand, profile.spreadBand, profile.eventBand,
-      profile.growthGain.toFixed(4), profile.detailGain.toFixed(4), profile.phaseGain.toFixed(4),
-      profile.spreadGain.toFixed(4), profile.eventGain.toFixed(4),
-      ...Object.entries(profile.structureBands).flatMap(([key, band]) => [key, band, profile.structureGains[key as Structure].toFixed(4)])].join('|')
-  );
+  return [...PROFILES.values()].map((profile) => profile.archetype);
+}
+
+function applyPhraseChoreography(
+  geometry: AudioGeometryControls,
+  rc: StyleRenderCtx
+): { complexity: number; density: number; energyFlux: number; phaseOffset: number } {
+  const phrase = rc.choreography;
+  if (!phrase) return { complexity: 0, density: 0, energyFlux: 0, phaseOffset: 0 };
+
+  const amount = phrase.intensity * 0.22 + phrase.tension * 0.28;
+  const boundary = phrase.boundary * (0.35 + phrase.contrast * 0.45);
+  switch (phrase.kind) {
+    case 'build':
+      geometry.growth += 0.22 + amount * 0.35;
+      geometry.branching += 0.16 + amount * 0.28;
+      geometry.layering += amount * 0.20;
+      return { complexity: amount * 0.12, density: amount * 0.10, energyFlux: boundary * 0.2, phaseOffset: boundary * 0.12 };
+    case 'drop':
+      geometry.splitting += 0.28 + boundary * 0.34;
+      geometry.reconfiguration += 0.30 + amount * 0.32;
+      geometry.deformation += 0.18 + phrase.transientDensity * 0.24;
+      return { complexity: 0.10 + amount * 0.16, density: 0.08 + phrase.transientDensity * 0.12, energyFlux: 0.18 + boundary * 0.40, phaseOffset: boundary * 0.32 };
+    case 'peak':
+      geometry.layering += 0.22 + amount * 0.24;
+      geometry.growth += amount * 0.14;
+      return { complexity: amount * 0.13, density: amount * 0.16, energyFlux: phrase.flux * 0.16, phaseOffset: 0 };
+    case 'breakdown':
+      geometry.erosion += 0.22 + (1 - phrase.intensity) * 0.28;
+      geometry.growth *= 0.60;
+      geometry.layering *= 0.72;
+      return { complexity: -0.12, density: -0.14, energyFlux: 0, phaseOffset: -0.08 };
+    case 'release':
+      geometry.erosion += 0.14 + phrase.contrast * 0.24;
+      geometry.splitting *= 0.72;
+      return { complexity: -0.06, density: -0.08, energyFlux: 0, phaseOffset: -0.05 };
+    case 'intro':
+      geometry.growth *= 0.72;
+      geometry.layering *= 0.76;
+      return { complexity: -0.08, density: -0.08, energyFlux: 0, phaseOffset: boundary * 0.08 };
+    case 'outro':
+      geometry.erosion += 0.12;
+      geometry.growth *= 0.62;
+      return { complexity: -0.10, density: -0.12, energyFlux: 0, phaseOffset: -0.08 };
+    default:
+      geometry.deformation += amount * 0.08;
+      return { complexity: 0, density: 0, energyFlux: 0, phaseOffset: 0 };
+  }
 }
 
 /**
- * Route independent spectral bands into each renderer's own structural controls.
- * No canvas-wide transform is applied: each preset consumes these values through
- * its existing subdivision, strand-count, spacing, and phase geometry.
+ * Route spectral bands through semantic style archetypes, then apply the current
+ * musical passage as a second layer of structural intent. No arbitrary per-ID
+ * hash rotation: related designs may share the same authored response family.
  */
 export function resolveStyleAudioControls<T extends StyleRenderCtx>(id: VisualMode, rc: T): T {
   const profile = PROFILES.get(id);
   if (!profile) return rc;
+
   const motion: AudioMotion = rc.motion;
-  const growth = motion[profile.growthBand];
-  const detail = motion[profile.detailBand];
-  const phaseDrive = motion[profile.phaseBand];
-  const spread = motion[profile.spreadBand];
-  const event = Math.max(motion[profile.eventBand], motion.flux * 0.55, motion.transient * 0.7);
-  const structuralBuild = growth * profile.growthGain + detail * profile.detailGain * 0.72;
-  const microStructure = detail * profile.detailGain + spread * profile.spreadGain;
   const geometry = Object.fromEntries(
-    (Object.keys(profile.structureBands) as Structure[]).map((name) => [
-      name, Math.max(0, Math.min(1.6, motion[profile.structureBands[name]] * profile.structureGains[name]))
+    (Object.keys(profile.bands) as Structure[]).map((axis) => [
+      axis,
+      clamp(motion[profile.bands[axis]] * profile.gains[axis], 0, 1.6),
     ])
-  ) as Record<Structure, number>;
-  const phaseOffset = (phaseDrive * 0.42 + motion.flux * 0.3 + motion.movement * 0.2) * profile.phaseGain;
+  ) as AudioGeometryControls;
+
+  const phrase = applyPhraseChoreography(geometry, rc);
+  const sustained = motion.energy * 0.18 + motion.movement * 0.10;
+  const transient = Math.max(motion.flux * 0.55, motion.transient * 0.72);
+  const structuralBuild = geometry.growth * 0.30 + geometry.branching * 0.18 + geometry.layering * 0.20;
+  const microStructure = geometry.deformation * 0.16 + geometry.splitting * 0.16 + geometry.reconfiguration * 0.12;
+
   return {
     ...rc,
     geometry,
-    complexity: clamp(rc.complexity + structuralBuild * 0.62 + event * profile.eventGain * 0.16, 0, 1.8),
-    density: clamp(rc.density + microStructure * 0.36 + event * profile.eventGain * 0.12, 0, 1.8),
-    phase: rc.phase + phaseOffset,
-    energyFlux: clamp(rc.energyFlux + event * profile.eventGain * 0.35, 0, 1),
+    complexity: clamp(rc.complexity + structuralBuild * 0.34 + sustained * 0.12 + phrase.complexity, 0, 1.8),
+    density: clamp(rc.density + microStructure * 0.30 + transient * 0.08 + phrase.density, 0, 1.8),
+    phase: rc.phase + motion.phase * 0.18 + motion.movement * 0.08 + phrase.phaseOffset,
+    energyFlux: clamp(rc.energyFlux + transient * 0.18 + sustained * 0.08 + phrase.energyFlux, 0, 1),
   };
 }
