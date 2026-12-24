@@ -16,6 +16,7 @@ import { ProjectToolbar } from './components/ProjectToolbar';
 import { StudioHeader } from './components/StudioHeader';
 import { ShortsWorkflow } from './components/ShortsWorkflow';
 import { DiscoveryView } from './components/DiscoveryView';
+import { VideoEditor } from './components/VideoEditor';
 import type { StudioMode } from './components/StudioSwitcher';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
@@ -36,6 +37,7 @@ import { generateSeedCode } from './utils/prng';
 import { normalizePatch } from './utils/normalizePatch';
 import { useStudioSession } from './hooks/useStudioSession';
 import { SIDE_WIDTH_MAX, SIDE_WIDTH_MIN, useLayoutSizes } from './hooks/useLayoutSizes';
+import { useVideoEditorSession } from './hooks/useVideoEditorSession';
 
 export default function App() {
   const [view, setView] = useState<AppView>('stage');
@@ -66,6 +68,7 @@ export default function App() {
   const lockBpm = useCallback(() => setBpmLocked(true), []);
 
   const composition = useGeneratedComposition({ audioEngine: engineRef.current!, patch, bpmLocked });
+  const editor = useVideoEditorSession(patch);
   const track = useTrackController({
     engineRef,
     compositionPlayerRef: composition.playerRef,
@@ -107,6 +110,10 @@ export default function App() {
     setView(next);
   }, [studio]);
 
+  useEffect(() => {
+    if (track.trackAnalysis) editor.attachSourceAudio(track.trackAnalysis.durationSec);
+  }, [track.trackAnalysis, editor.attachSourceAudio]);
+
   const visualAudioPlayer = track.sourceMode === 'composition'
     ? composition.playerRef.current!
     : track.trackPlayerRef.current!;
@@ -125,12 +132,14 @@ export default function App() {
     patch,
     customPresets,
     bpmLocked,
+    editorTimeline: editor.timeline,
     track,
     engineRef,
     saveBlob: outputFolder.saveBlob,
     setPatch,
     setCustomPresets,
     setBpmLocked,
+    setEditorTimeline: editor.setTimeline,
     setView,
   });
 
@@ -276,6 +285,7 @@ export default function App() {
   const isVideoStudio = studio === 'video';
   const isShortsWorkflow = isVideoStudio && view === 'shorts';
   const isDiscover = view === 'discover';
+  const isEditor = isVideoStudio && view === 'editor';
   const showStageWorkspace = !isDiscover && (isStage || isVideoStudio);
 
   return (
@@ -305,7 +315,7 @@ export default function App() {
       <main
         className={`vintage-console__main flex-1 min-h-0 w-full ${
           showStageWorkspace
-            ? 'overflow-visible lg:h-[calc(100dvh-56px)] lg:min-h-0 lg:overflow-hidden flex flex-col'
+            ? (isEditor ? 'overflow-visible flex flex-col' : 'overflow-visible lg:h-[calc(100dvh-56px)] lg:min-h-0 lg:overflow-hidden flex flex-col')
             : isDiscover
             ? 'max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
@@ -323,7 +333,7 @@ export default function App() {
 
         {showStageWorkspace && (
           <div
-            className={`flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 ${isVideoStudio ? "lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]" : "lg:grid-cols-[minmax(0,1fr)_10px_var(--side-rack-width)]"}`}
+            className={`flex-1 min-h-0 ${isEditor ? 'shrink-0 lg:h-[470px]' : 'lg:overflow-hidden'} grid grid-cols-1 ${isVideoStudio ? "lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]" : "lg:grid-cols-[minmax(0,1fr)_10px_var(--side-rack-width)]"}`}
             style={{ ['--side-rack-width' as string]: `${layout.sizes.sideWidth}px` }}
           >
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
@@ -345,6 +355,7 @@ export default function App() {
                 currentStep={currentStep}
                 isPlaying={track.isPlaying || track.isTrackPlaying}
                 shortsMode={isShortsWorkflow}
+                editorTimeline={isEditor ? editor.timeline : undefined}
                 fillHeight
                 onStartAudioForExport={track.startAudioForExport}
                 onSaveFile={outputFolder.saveBlob}
@@ -414,6 +425,12 @@ export default function App() {
           </div>
         )}
 
+        {isEditor && <VideoEditor timeline={editor.timeline} patch={patch} analysis={track.trackAnalysis}
+          currentTimeSec={track.trackPlayerRef.current?.getCurrentTime() ?? 0} getCurrentTime={() => track.trackPlayerRef.current?.getCurrentTime() ?? 0}
+          isPlaying={track.isTrackPlaying} hasAudio={Boolean(track.trackAnalysis)} onTimelineChange={editor.setTimeline}
+          onSeek={track.handleSeekTrack} onPlay={track.playPlayback} onPause={track.pausePlayback}
+          onSetExportDuration={(durationSec) => setPatch((previous) => ({ ...previous, exportConfig: { ...previous.exportConfig, durationSec } }))} />}
+
         {studio === 'music' && view === 'sequencer' && (
           <SequencerView
             patch={patch} allPresets={allPresets} currentStep={currentStep}
@@ -468,7 +485,7 @@ export default function App() {
           showStageWorkspace ? 'flex lg:hidden' : 'flex'
         }`}
       >
-        <span>{isDiscover ? 'DISCOVER · VISUAL STYLES & COMPOSITIONS' : isShortsWorkflow ? 'VIDEO STUDIO · 15-SECOND SHORTS / REELS' : studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
+        <span>{isDiscover ? 'DISCOVER · VISUAL STYLES & COMPOSITIONS' : isEditor ? 'VIDEO STUDIO · TIMELINE EDITOR & CHOREOGRAPHY' : isShortsWorkflow ? 'VIDEO STUDIO · 15-SECOND SHORTS / REELS' : studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
         {studio === 'music' && <button type="button" onClick={() => setView('references')} className="text-[#ff0000] hover:text-white cursor-pointer">50 source repositories</button>}
       </footer>
     </div>
