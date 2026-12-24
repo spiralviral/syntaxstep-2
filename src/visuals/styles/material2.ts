@@ -22,7 +22,8 @@ export function layer(m: { c?: HTMLCanvasElement }, w: number, h: number) {
 
 // ---------- 290 Painted Bar ----------
 export function drawPaintedBar(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, beat, pal, complexity, vectorScale, isPlaying, reducedMotion } = rc;
+  const { ctx, mx, my, w, h, frame, beat, pal, complexity: baseComplexity, vectorScale, isPlaying, reducedMotion } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, seed: rc.seedOffset, n: 0, bar: -1, t: 0 }));
   const { g, fresh } = layer(m, w, h);
   const inks = [pal.fgHigh, pal.accent, pal.fgHigh, pal.bg];
@@ -92,7 +93,8 @@ export function drawPaintedBar(rc: StyleRenderCtx): void {
 
 // ---------- 292 Wind Silk ----------
 export function drawWindSilk(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, beat, phase, pal, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, beat, phase, pal, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const m = rc.memory(() => ({ gusts: [] as { age: number; y: number; sharp: boolean }[], n: 0, seed: rc.seedOffset, slash: 0, dropped: false }));
   if (beat.kick || beat.snare) {
     m.gusts.push({ age: 0, y: hash2(m.n++, 21, m.seed), sharp: !beat.kick });
