@@ -3,6 +3,7 @@ import type { SyntaxstepAudioEngine } from '../audio/engine';
 import type { ReactiveAudioPlayer } from '../audio/trackPlayer';
 import type { AudioFrameData, AudioSourceMode, StudioPatch } from '../types';
 import { getExportDimensions } from '../utils/exporter';
+import { audioEventTimeToExportMs, getExportElapsedMs } from '../utils/exportTiming';
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
 import type { useExportJob } from './useExportJob';
 
@@ -132,7 +133,7 @@ export function useCanvasStageLoop({
             pendingStepEvents.length = 0;
             resetPreviewTimerRef.current = false;
           }
-          const relNowMs = Math.max(0, now - exporter.exportStartTimeRef.current);
+          const relNowMs = getExportElapsedMs(now, exporter.exportStartTimeRef.current);
           const exportStepEvents: Array<{ step: number; timeMs: number }> = [];
           // Accumulate rising drum hit edges across every 60 Hz sample between 15 fps preview draws
           const det = detectDrumHits(frame, previewPrevHits);
@@ -151,7 +152,7 @@ export function useCanvasStageLoop({
                 lastQueuedStep = st;
                 const eventTimeMs =
                   ev.time > 0 && audioNowSec > 0
-                    ? Math.max(0, relNowMs - Math.max(0, audioNowSec - ev.time) * 1000)
+                    ? audioEventTimeToExportMs(ev.time, audioNowSec, relNowMs)
                     : relNowMs;
                 exportStepEvents.push({ step: st, timeMs: eventTimeMs });
                 pendingStepEvents.push({ step: st, timeMs: eventTimeMs, frame: snap });

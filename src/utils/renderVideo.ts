@@ -3,185 +3,32 @@ import {
   canEncodeVideo, getFirstEncodableAudioCodec,
 } from 'mediabunny';
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
-import { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
+import type { AudioFrameData } from '../types';
 import { ExportVideoCodec, getAvcCodecString, getBitrate } from './exporter';
+import { buildStepEventTimeline, FULL_WAVE_SAMPLES, expandAudioFrame, takeStepEventsThrough, type CompactAudioFrame, type LoggedFrame } from './exportReplay';
+import { getAudioAlignmentPlan, getAudioSampleCountForDuration } from './exportAudioAlignment';
+import { getExportFrameCount, getExportFrameTimeMs } from './exportTiming';
 
 export const CAPTURE_WAVE_SAMPLES = 512;
 export const FULL_WAVE_SAMPLES = 1024;
 export const MAX_CAPTURE_SECONDS = 600; // 10 min hard safety cap for manual capture
 export const MAX_LOGGED_FRAMES = 42_000; // ~93 MB max raw sample buffers at 60 fps
 
-export interface CompactAudioFrame {
-  leftQ: Int16Array;
-  rightQ: Int16Array;
-  spectrum: Uint8Array;
-  peakLevel: number;
-  rmsLevel: number;
-  subEnergy: number;
-  midEnergy: number;
-  highEnergy: number;
-  spectralCentroid: number;
-  spectralFlatness: number;
-  zeroCrossingRate: number;
-  phaseCorrelation: number;
-  clickPulse: number;
-  tonePulse: number;
-  noisePulse: number;
-  subPulse: number;
-  grainPulse: number;
-  bytePulse: number;
-  lastRatio: number;
-}
-
-export interface LoggedStepEvent {
-  t: number; // ms since capture began
-  step: number;
-}
-
-export interface LoggedFrame {
-  t: number; // ms since capture began
-  frame: CompactAudioFrame;
-  step: number;
-  track: TrackBeatState | null;
-  patch: StudioPatch;
-  stepEvents?: LoggedStepEvent[];
-}
-
-export interface ReplayStepEvent extends LoggedStepEvent {
-  frame: CompactAudioFrame;
-}
-
-/** Flatten captured step transitions while retaining their source audio snapshots. */
-export function buildStepEventTimeline(log: readonly LoggedFrame[]): ReplayStepEvent[] {
-  const events: ReplayStepEvent[] = [];
-  for (const entry of log) {
-    for (const event of entry.stepEvents ?? []) {
-      if (!Number.isFinite(event.t) || !Number.isInteger(event.step) || event.step < 0) continue;
-      events.push({ t: Math.max(0, event.t), step: event.step, frame: entry.frame });
-    }
-  }
-  return events.sort((a, b) => a.t - b.t);
-}
-
-/** Return each event due at or before a render timestamp, advancing a stable cursor. */
-export function takeStepEventsThrough(
-  timeline: readonly ReplayStepEvent[],
-  cursor: number,
-  timeMs: number
-): { events: ReplayStepEvent[]; nextCursor: number } {
-  const start = Math.max(0, Math.min(timeline.length, Math.floor(cursor)));
-  let nextCursor = start;
-  while (nextCursor < timeline.length && timeline[nextCursor].t <= timeMs + 0.001) {
-    nextCursor++;
-  }
-  return { events: timeline.slice(start, nextCursor), nextCursor };
-}
-
-/** Audio sample count required for an exact MP4 video duration. */
-export function getAudioSampleCountForDuration(sampleRate: number, durationSec: number): number {
-  if (!Number.isFinite(sampleRate) || !Number.isFinite(durationSec) ||
-      sampleRate <= 0 || durationSec <= 0) return 0;
-  return Math.max(0, Math.floor(sampleRate * durationSec));
-}
-
-function quantizeWave(src: Float32Array): Int16Array {
-  const out = new Int16Array(CAPTURE_WAVE_SAMPLES);
-  const ratio = src.length / CAPTURE_WAVE_SAMPLES;
-  for (let i = 0; i < CAPTURE_WAVE_SAMPLES; i++) {
-    const v = src[Math.min(src.length - 1, Math.floor(i * ratio))];
-    const clamped = v < -1 ? -1 : v > 1 ? 1 : v;
-    out[i] = Math.round(clamped * 32767);
-  }
-  return out;
-}
-
-function dequantizeWave(src: Int16Array, target: Float32Array<ArrayBuffer>): void {
-  const n = src.length;
-  const maxSrc = n - 1;
-  const scale = 1 / 32767;
-  for (let i = 0; i < target.length; i++) {
-    const pos = (i / (target.length - 1)) * maxSrc;
-    const i0 = Math.floor(pos);
-    const i1 = i0 < maxSrc ? i0 + 1 : maxSrc;
-    const frac = pos - i0;
-    const s0 = src[i0] * scale;
-    const s1 = src[i1] * scale;
-    target[i] = s0 + (s1 - s0) * frac;
-  }
-}
-
-/** Pack an AudioFrameData into a compact quantized snapshot (~2.3 KB vs ~8.45 KB) */
-export function compactAudioFrame(f: AudioFrameData): CompactAudioFrame {
-  return {
-    leftQ: quantizeWave(f.leftTime),
-    rightQ: quantizeWave(f.rightTime),
-    spectrum: f.spectrum.slice(),
-    peakLevel: f.peakLevel,
-    rmsLevel: f.rmsLevel,
-    subEnergy: f.subEnergy,
-    midEnergy: f.midEnergy,
-    highEnergy: f.highEnergy,
-    spectralCentroid: f.spectralCentroid,
-    spectralFlatness: f.spectralFlatness,
-    zeroCrossingRate: f.zeroCrossingRate,
-    phaseCorrelation: f.phaseCorrelation,
-    clickPulse: f.clickPulse,
-    tonePulse: f.tonePulse,
-    noisePulse: f.noisePulse,
-    subPulse: f.subPulse,
-    grainPulse: f.grainPulse,
-    bytePulse: f.bytePulse,
-    lastRatio: f.lastRatio,
-  };
-}
-
-/** Expand a compact frame into reusable Float32/Uint8 scratch buffers for rendering */
-export function expandAudioFrame(
-  c: CompactAudioFrame,
-  leftBuf: Float32Array<ArrayBuffer>,
-  rightBuf: Float32Array<ArrayBuffer>,
-  specBuf: Uint8Array<ArrayBuffer>
-): AudioFrameData {
-  dequantizeWave(c.leftQ, leftBuf);
-  dequantizeWave(c.rightQ, rightBuf);
-  specBuf.set(c.spectrum.subarray(0, specBuf.length));
-  return {
-    leftTime: leftBuf,
-    rightTime: rightBuf,
-    spectrum: specBuf,
-    peakLevel: c.peakLevel,
-    rmsLevel: c.rmsLevel,
-    subEnergy: c.subEnergy,
-    midEnergy: c.midEnergy,
-    highEnergy: c.highEnergy,
-    spectralCentroid: c.spectralCentroid,
-    spectralFlatness: c.spectralFlatness,
-    zeroCrossingRate: c.zeroCrossingRate,
-    phaseCorrelation: c.phaseCorrelation,
-    clickPulse: c.clickPulse,
-    tonePulse: c.tonePulse,
-    noisePulse: c.noisePulse,
-    subPulse: c.subPulse,
-    grainPulse: c.grainPulse,
-    bytePulse: c.bytePulse,
-    lastRatio: c.lastRatio,
-  };
-}
-
 const OPFS_TEMP_PREFIX = 'syntaxstep-export-';
 
-/** Pad a short recorder buffer with silence without copying the full decoded audio. */
-function padAudioBufferToDuration(
-  buffer: AudioBuffer,
-  durationSec: number,
-  context: AudioContext
-): AudioBuffer[] {
-  const missingSamples = getAudioSampleCountForDuration(buffer.sampleRate, durationSec) - buffer.length;
-  if (missingSamples <= 0) return [buffer];
-  return [
-    buffer,
-    context.createBuffer(buffer.numberOfChannels, missingSamples, buffer.sampleRate),
-  ];
+/** Trim or pad decoded recorder audio to the exact frame-derived video duration. */
+function alignAudioBufferToDuration(buffer: AudioBuffer, durationSec: number, context: AudioContext): AudioBuffer[] {
+  const targetSamples = getAudioSampleCountForDuration(buffer.sampleRate, durationSec);
+  const plan = getAudioAlignmentPlan(buffer.length, targetSamples);
+  if (plan.trimmedSamples > 0) {
+    const trimmed = context.createBuffer(buffer.numberOfChannels, targetSamples, buffer.sampleRate);
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+      trimmed.copyToChannel(buffer.getChannelData(channel).subarray(0, plan.copySamples), channel);
+    }
+    return [trimmed];
+  }
+  if (plan.silenceSamples > 0) return [buffer, context.createBuffer(buffer.numberOfChannels, plan.silenceSamples, buffer.sampleRate)];
+  return [buffer];
 }
 
 /** Estimate output MP4 byte size from bitrate, duration, and optional 192 kbps audio with container headroom */
@@ -275,7 +122,7 @@ export async function renderVideo(opts: {
   await cleanupOpfsTempFiles(opts.keepTempFileName);
 
   const requestedDurationSec = Math.max(0.1, opts.durationSec);
-  const total = Math.max(1, Math.round(requestedDurationSec * fps));
+  const total = getExportFrameCount(requestedDurationSec, fps);
   const durationSec = total / fps;
   const estimatedBytes = estimateExportBytes(bitrate, durationSec, Boolean(opts.audio?.size));
   if (typeof navigator.storage.estimate === 'function') {
@@ -328,7 +175,7 @@ export async function renderVideo(opts: {
         const decoder = new AudioContext();
         try {
           const decoded = await decoder.decodeAudioData(await opts.audio.arrayBuffer());
-          audioBuffers = padAudioBufferToDuration(decoded, durationSec, decoder);
+          audioBuffers = alignAudioBufferToDuration(decoded, durationSec, decoder);
         } finally {
           if (decoder.state !== 'closed') {
             await decoder.close().catch(() => {});
@@ -363,7 +210,7 @@ export async function renderVideo(opts: {
       if (opts.cancelled()) {
         throw new Error('Render cancelled.');
       }
-      const t = (i * 1000) / fps;
+      const t = getExportFrameTimeMs(i, fps);
       const jStart = j;
       while (j < log.length - 1 && log[j + 1].t <= t) j++;
       const e = log[j];
