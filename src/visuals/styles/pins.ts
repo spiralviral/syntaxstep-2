@@ -1,9 +1,9 @@
 import { StyleRenderCtx, hash2 } from './types';
 
 const TAU = Math.PI * 2;
-type Hit = { x: number; y: number; age: number };
-type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; beat: number; bass: number };
-type Variant = {
+export type Hit = { x: number; y: number; age: number };
+export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; beat: number; bass: number };
+export type Variant = {
   /** Surface height 0..~1.4 at a point */
   z: (x: number, y: number, e: Env) => number;
   /** Which way a raised pin leans, per unit height, in pin spacings */
@@ -23,7 +23,7 @@ const polar = (x: number, y: number, e: Env) => {
   return [Math.hypot(dx, dy) / e.u, Math.atan2(dy, dx)];
 };
 
-const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
+export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   const { ctx, mx, my, w, h, frame, beat, pal, complexity, isPlaying } = rc;
   const m = rc.memory(() => ({ hits: [] as Hit[], n: 0, t: 0, seed: rc.seedOffset }));
   if (beat.kick || beat.snare) {
