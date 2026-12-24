@@ -335,7 +335,7 @@ test('Video Studio Editor exposes timeline lanes, editable titles, undo and chor
   await expect(editor.getByRole('heading', { name: 'Timeline & Choreography' })).toBeVisible();
   await expect(editor.getByText('SOURCE AUDIO')).toBeVisible();
   await expect(editor.getByText('VISUAL 01')).toBeVisible();
-  await expect(editor.getByText('AUTOMATION')).toBeVisible();
+  await expect(editor.getByText('AUTOMATION', { exact: true })).toBeVisible();
   await expect(editor.getByRole('button', { name: 'Add visual clip to Visual 02' })).toBeVisible();
   await editor.getByRole('button', { name: 'Add visual clip to Visual 02' }).click();
   await expect(editor.locator('[data-editor-clip]')).toHaveCount(2);
@@ -346,7 +346,7 @@ test('Video Studio Editor exposes timeline lanes, editable titles, undo and chor
   await title.fill('PHASE ELEVEN');
   await expect(title).toHaveValue('PHASE ELEVEN');
   await editor.getByRole('button', { name: 'Undo timeline edit' }).click();
-  await expect(title).toHaveCount(0);
+  await expect(title).toHaveValue('YOUR TITLE');
   await expect(editor.getByRole('button', { name: 'AUTO CHOREOGRAPHY' })).toBeDisabled();
   await expect(editor.getByRole('button', { name: 'USE TIMELINE LENGTH FOR EXPORT' })).toBeVisible();
 });
