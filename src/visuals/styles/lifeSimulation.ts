@@ -3,377 +3,465 @@ import type { StyleRenderCtx } from './types';
 export const LIFE_SIMULATION_DURATION_SEC = 55;
 
 export const LIFE_SIMULATION_STAGES = [
-  { start: 0, end: 6, title: 'THE FIRST CELLS', subtitle: 'ANCESTRAL CELLULAR POPULATIONS DIVERSIFY' },
-  { start: 6, end: 12, title: 'THE MITOCHONDRIAL EVENT', subtitle: 'ARCHAEAL-RELATED HOST + BACTERIAL ENDOSYMBIONT' },
-  { start: 12, end: 18, title: 'CELLS THAT STAY TOGETHER', subtitle: 'MULTICELLULARITY ARISES INDEPENDENTLY IN DIFFERENT LINEAGES' },
-  { start: 18, end: 24, title: 'THE ANIMAL AXIS', subtitle: 'BILATERAL SYMMETRY, BODY AXIS, DORSAL NERVE CORD' },
-  { start: 24, end: 32, title: 'FROM FIN TO LIMB', subtitle: 'LOBE-FINNED VERTEBRATES GIVE RISE TO TETRAPODS' },
-  { start: 32, end: 40, title: 'THE AMNIOTE SPLIT', subtitle: 'SAUROPSID LINEAGES / SYNAPSID LINEAGES' },
-  { start: 40, end: 48, title: 'CANOPY TO GROUND', subtitle: 'EARLY MAMMALS → PRIMATES → THE HOMININ BRANCH' },
-  { start: 48, end: 55, title: 'ONE HUMAN BRANCH', subtitle: 'HOMO SAPIENS · ONE TIP ON A MUCH LARGER TREE' },
+  { start: 0, end: 6, title: 'CELLULAR ORIGINS', subtitle: 'MEMBRANES · REPLICATION · DIVERGING LINEAGES' },
+  { start: 6, end: 12, title: 'THE EUKARYOTIC CELL', subtitle: 'ARCHAEAL-RELATED HOST + BACTERIAL ENDOSYMBIONT' },
+  { start: 12, end: 18, title: 'MULTICELLULARITY', subtitle: 'ADHESION · POLARITY · DIFFERENTIATED TISSUE' },
+  { start: 18, end: 24, title: 'THE ANIMAL BODY PLAN', subtitle: 'BILATERAL AXIS · NOTOCHORD · DORSAL NERVE CORD' },
+  { start: 24, end: 32, title: 'FIN TO LIMB', subtitle: 'LOBE-FINNED VERTEBRATES · TETRAPOD SKELETON' },
+  { start: 32, end: 40, title: 'THE AMNIOTE SPLIT', subtitle: 'SAUROPSID LINEAGES · SYNAPSID LINEAGES' },
+  { start: 40, end: 48, title: 'MAMMAL TO HOMININ', subtitle: 'EARLY MAMMALS · PRIMATES · BIPEDAL ANCESTORS' },
+  { start: 48, end: 55, title: 'HOMO SAPIENS', subtitle: 'ONE RECENT TIP IN A WIDE BRANCHING TREE' },
 ] as const;
 
-export function getLifeSimulationStage(timeSec: number) {
-  const t = Number.isFinite(timeSec) ? Math.max(0, Math.min(LIFE_SIMULATION_DURATION_SEC, timeSec)) : 0;
-  const found = LIFE_SIMULATION_STAGES.findIndex((stage) => t < stage.end);
-  const index = found < 0 ? LIFE_SIMULATION_STAGES.length - 1 : found;
-  const stage = LIFE_SIMULATION_STAGES[index];
-  return {
-    index,
-    start: stage.start,
-    end: stage.end,
-    progress: Math.max(0, Math.min(1, (t - stage.start) / (stage.end - stage.start))),
-    title: stage.title,
-    subtitle: stage.subtitle,
-  };
-}
-
-interface LifeMemory { elapsedSec: number; }
-
+const NODE_X = [0.72, 1.62, 2.58, 3.55, 4.55, 5.55, 6.52, 7.48];
+const NODE_Y = [2.20, 2.05, 2.23, 2.00, 2.24, 2.06, 2.18, 2.02];
+const TAU = Math.PI * 2;
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
+const easeOut = (v: number) => 1 - Math.pow(1 - clamp(v), 3);
 
-function stroke(ctx: CanvasRenderingContext2D, color: string, width: number, alpha = 1) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.globalAlpha *= alpha;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+export function getLifeSimulationStage(timeSec: number) {
+  const t = Number.isFinite(timeSec) ? clamp(timeSec, 0, LIFE_SIMULATION_DURATION_SEC) : 0;
+  const found = LIFE_SIMULATION_STAGES.findIndex((stage) => t < stage.end);
+  const index = found < 0 ? LIFE_SIMULATION_STAGES.length - 1 : found;
+  const stage = LIFE_SIMULATION_STAGES[index];
+  return { index, start: stage.start, end: stage.end, progress: clamp((t - stage.start) / (stage.end - stage.start)), title: stage.title, subtitle: stage.subtitle };
 }
-function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
-  ctx.save(); stroke(ctx, color, width, alpha);
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+
+export function getLifeSimulationCamera(timeSec: number) {
+  const t = Number.isFinite(timeSec) ? clamp(timeSec, 0, LIFE_SIMULATION_DURATION_SEC) : 0;
+  const stage = getLifeSimulationStage(t);
+  const next = Math.min(stage.index + 1, NODE_X.length - 1);
+  const progress = stage.index === 7 ? smooth((t - 48) / 7) : stage.progress;
+  const x = mix(NODE_X[stage.index], NODE_X[next], progress);
+  // The view begins at specimen scale and gradually widens into a complete phylogeny.
+  const scale = mix(0.74, 0.132, Math.pow(t / LIFE_SIMULATION_DURATION_SEC, 0.92));
+  return { x: mix(x, 4.12, smooth((t - 43) / 12)), y: 2.12, scale };
 }
-function curve(ctx: CanvasRenderingContext2D, x1: number, y1: number, c1x: number, c1y: number, c2x: number, c2y: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
-  ctx.save(); stroke(ctx, color, width, alpha);
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x2, y2); ctx.stroke(); ctx.restore();
+
+type G = CanvasRenderingContext2D;
+interface LifeMemory { elapsedSec: number; }
+
+function stroke(ctx: G, color: string, width: number, alpha = 1) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha *= alpha;
 }
-function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha = 1) {
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(x, y, Math.max(1, r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+function segment(ctx: G, x1: number, y1: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
+  ctx.save(); stroke(ctx, color, width, alpha); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
 }
-function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', alpha = 1) {
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color;
-  ctx.font = '600 ' + Math.max(8, size) + 'px Arial, sans-serif';
+function curve(ctx: G, x1: number, y1: number, c1x: number, c1y: number, c2x: number, c2y: number, x2: number, y2: number, color: string, width: number, alpha = 1) {
+  ctx.save(); stroke(ctx, color, width, alpha); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x2, y2); ctx.stroke(); ctx.restore();
+}
+function point(ctx: G, x: number, y: number, radius: number, color: string, alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, Math.max(0.001, radius), 0, TAU); ctx.fill(); ctx.restore();
+}
+function caption(ctx: G, value: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', alpha = 1) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.font = '600 ' + Math.max(7, size) + 'px "Courier New", monospace';
   ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(value, x, y); ctx.restore();
 }
-
-function cell(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, white: string, red: string, energy: number, angle = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-  ctx.shadowColor = red; ctx.shadowBlur = 8 + energy * 14;
-  ctx.strokeStyle = white; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.strokeStyle = red; ctx.lineWidth = 1.1;
-  ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.88, ry * 0.82, 0, 0.2, Math.PI * 1.9); ctx.stroke();
-  ctx.strokeStyle = white; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let i = 0; i <= 32; i++) {
-    const a = i / 32 * Math.PI * 2;
-    const px = Math.cos(a * 2.1) * rx * 0.34 + Math.sin(a * 3.2) * rx * 0.09;
-    const py = Math.sin(a * 1.65) * ry * 0.34;
-    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-  for (let i = 0; i < 7; i++) dot(ctx, Math.cos(i * Math.PI / 3.5) * rx * 0.65, Math.sin(i * Math.PI / 3.5) * ry * 0.6, 1.5, red, 0.9);
-  ctx.restore();
-}
-function mitochondrion(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, red: string, white: string, energy: number, alpha = 1) {
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.rotate(-0.16);
-  ctx.shadowColor = red; ctx.shadowBlur = 8 + energy * 12; ctx.strokeStyle = red; ctx.lineWidth = 2.3;
-  ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.strokeStyle = white; ctx.lineWidth = 1.2; ctx.beginPath();
-  for (let i = 0; i <= 64; i++) {
-    const t = i / 64; const px = (t - 0.5) * rx * 1.55;
-    const py = Math.sin(t * Math.PI * 7) * ry * 0.48 + Math.sin(t * Math.PI * 13) * ry * 0.12;
+function organicPath(ctx: G, x: number, y: number, rx: number, ry: number, color: string, width: number, phase = 0, alpha = 1, irregularity = 0.035) {
+  ctx.save(); stroke(ctx, color, width, alpha); ctx.beginPath();
+  for (let i = 0; i <= 96; i++) {
+    const a = i / 96 * TAU;
+    const ripple = 1 + Math.sin(a * 3 + phase) * irregularity + Math.sin(a * 7 - phase * 0.7) * irregularity * 0.34;
+    const px = x + Math.cos(a) * rx * ripple;
+    const py = y + Math.sin(a) * ry * (1 + Math.sin(a * 4 + phase) * irregularity * 0.7);
     if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
   ctx.stroke(); ctx.restore();
 }
-
-function sceneOrigin(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string, e: number) {
-  const split = smooth((p - 0.18) / 0.76);
-  const ax = x - u * 0.12; cell(ctx, ax, y, u * 0.12, u * 0.068, w, r, e, -0.1);
-  const fx = x + u * 0.07;
-  curve(ctx, ax + u * 0.1, y, fx - u * 0.04, y - u * 0.03, fx, y - u * 0.12, fx + u * 0.09, y - u * 0.16, r, 2.2, split);
-  curve(ctx, ax + u * 0.1, y, fx - u * 0.04, y + u * 0.03, fx, y + u * 0.12, fx + u * 0.09, y + u * 0.16, w, 1.6, split * 0.5);
-  dot(ctx, fx, y, u * 0.008, r, split);
-  cell(ctx, fx + u * 0.13, y - u * 0.18, u * 0.08, u * 0.042, w, r, e, 0.18);
-  cell(ctx, fx + u * 0.13, y + u * 0.18, u * 0.08, u * 0.042, w, r, e * 0.4, -0.2);
-  line(ctx, fx + u * 0.2, y - u * 0.18, x + u * 0.39, y - u * 0.28, w, 1.1, 0.2 + split * 0.13);
-  line(ctx, fx + u * 0.2, y + u * 0.18, x + u * 0.39, y + u * 0.28, w, 1.1, 0.1);
-  text(ctx, 'ARCHAEA', x + u * 0.4, y - u * 0.29, u * 0.02, r, 'left', split);
-  text(ctx, 'BACTERIA', x + u * 0.4, y + u * 0.29, u * 0.02, w, 'left', split * 0.38);
-  text(ctx, 'ANCESTRAL CELL', ax, y + u * 0.13, u * 0.016, w, 'center', 0.65);
-}
-
-function sceneSymbiosis(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string, e: number) {
-  const hostX = x - u * 0.02; const enter = smooth(p / 0.68);
-  const bx = mix(x + u * 0.36, x + u * 0.015, enter); const by = mix(y - u * 0.1, y + u * 0.02, enter);
-  ctx.save(); ctx.shadowColor = r; ctx.shadowBlur = 10 + e * 14; ctx.strokeStyle = w; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.ellipse(hostX, y, u * 0.25, u * 0.19, -0.1, 0, Math.PI * 2); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.strokeStyle = r; ctx.lineWidth = 1.1;
-  ctx.beginPath(); ctx.ellipse(hostX, y, u * 0.232, u * 0.176, -0.1, 0.2, Math.PI * 1.9); ctx.stroke();
-  ctx.strokeStyle = w; ctx.beginPath(); ctx.ellipse(hostX - u * 0.04, y + u * 0.02, u * 0.08, u * 0.06, 0.2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.strokeStyle = r; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(bx, by, u * 0.07, u * 0.032, -0.25, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = w; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx - u * 0.04, by); ctx.bezierCurveTo(bx, by - u * 0.025, bx + u * 0.02, by + u * 0.02, bx + u * 0.05, by); ctx.stroke(); ctx.restore();
-  const settled = smooth((p - 0.22) / 0.55);
-  if (settled > 0.01) {
-    mitochondrion(ctx, hostX + u * 0.07, y - u * 0.05, u * 0.07, u * 0.032, r, w, e, settled);
-    mitochondrion(ctx, hostX - u * 0.11, y + u * 0.08, u * 0.05, u * 0.024, r, w, e, settled * 0.72);
+function organicFill(ctx: G, x: number, y: number, rx: number, ry: number, color: string, phase = 0) {
+  ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i <= 96; i++) {
+    const a = i / 96 * TAU, ripple = 1 + Math.sin(a * 3 + phase) * 0.035 + Math.sin(a * 7 - phase) * 0.014;
+    const px = x + Math.cos(a) * rx * ripple, py = y + Math.sin(a) * ry * (1 + Math.sin(a * 4 + phase) * 0.025);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
-  curve(ctx, bx - u * 0.04, by, bx - u * 0.11, by - u * 0.12, hostX + u * 0.2, y - u * 0.18, hostX + u * 0.17, y - u * 0.08, r, 1.7, 1 - settled * 0.4);
-  text(ctx, 'ARCHAEAL-RELATED HOST', hostX, y + u * 0.25, u * 0.018, w, 'center', 0.76);
-  text(ctx, 'BACTERIAL ENDOSYMBIONT', x + u * 0.34, y + u * 0.02, u * 0.015, r, 'center', 1 - settled * 0.5);
-  text(ctx, 'MITOCHONDRION', hostX + u * 0.07, y - u * 0.15, u * 0.015, r, 'center', settled);
-  line(ctx, x - u * 0.39, y + u * 0.28, x - u * 0.28, y + u * 0.17, w, 1, 0.13);
-  text(ctx, 'OTHER BACTERIAL LINEAGES', x - u * 0.38, y + u * 0.33, u * 0.013, w, 'center', 0.13);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function contourGrowth(ctx: G, x: number, y: number, radius: number, w: string, r: string, phase: number, energy: number, alpha = 1) {
+  for (let i = 0; i < 4; i++) organicPath(ctx, x, y, radius * (1 + i * 0.17 + energy * 0.025), radius * (0.62 + i * 0.11), i === 0 ? r : w, 0.0045, phase + i * 0.35, alpha * (0.38 - i * 0.065), 0.018);
+}
+function drawFlagellum(ctx: G, x: number, y: number, length: number, w: string, phase: number, alpha = 1) {
+  curve(ctx, x, y, x + length * 0.3, y - length * 0.35, x + length * 0.62, y + length * 0.42, x + length, y + Math.sin(phase) * length * 0.13, w, 0.006, alpha);
+  curve(ctx, x + length * 0.48, y, x + length * 0.58, y - length * 0.1, x + length * 0.72, y - length * 0.02, x + length * 0.9, y + Math.sin(phase + 1) * length * 0.08, w, 0.003, alpha * 0.5);
 }
 
-function sceneColony(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string, e: number) {
-  const rad = u * 0.18; const lock = smooth(p * 1.2);
-  ctx.save(); ctx.strokeStyle = r; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(x, y, rad * 1.62, rad * 1.34, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  const cells: Array<[number, number, number]> = [];
-  for (let row = -2; row <= 2; row++) for (let col = -2; col <= 2; col++) {
-    const d = Math.hypot(row, col); if (d > 2.25) continue;
-    const px = x + col * rad * 0.53; const py = y + row * rad * 0.43; cells.push([px, py, d]);
-    ctx.save(); ctx.strokeStyle = d < 1 ? r : w; ctx.lineWidth = 1.7;
-    ctx.beginPath(); ctx.arc(px, py, rad * 0.22, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = w; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(px, py, rad * 0.16, 0.3, 5.7); ctx.stroke(); ctx.restore();
-    dot(ctx, px, py, rad * 0.035, r, 0.4 + lock * 0.5 + e * 0.1);
+function drawCell(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number, energy: number, phase: number) {
+  const rx = size * 0.46, ry = size * 0.29;
+  organicFill(ctx, x, y, rx * 0.96, ry * 0.94, 'rgba(255,255,255,0.035)', phase);
+  organicPath(ctx, x, y, rx, ry, w, 0.011, phase, 1, 0.05);
+  organicPath(ctx, x, y, rx * 0.9, ry * 0.82, r, 0.004, phase + 0.4, 0.72, 0.03);
+  curve(ctx, x - rx * 0.38, y, x - rx * 0.28, y - ry * 0.72, x + rx * 0.02, y + ry * 0.64, x + rx * 0.25, y - ry * 0.1, r, 0.006, 0.9);
+  curve(ctx, x + rx * 0.25, y - ry * 0.1, x + rx * 0.4, y - ry * 0.55, x + rx * 0.02, y - ry * 0.8, x - rx * 0.12, y - ry * 0.14, r, 0.004, 0.7);
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.399, rad = 0.1 + (i % 5) * 0.11;
+    point(ctx, x + Math.cos(a) * rx * rad, y + Math.sin(a) * ry * rad, 0.006, i % 6 === 0 ? r : w, 0.65);
   }
-  for (let i = 0; i < cells.length - 1; i++) {
-    const [ax, ay] = cells[i]; const [bx, by] = cells[i + 1];
-    if (Math.hypot(ax - bx, ay - by) < rad * 0.7) line(ctx, ax, ay, bx, by, r, 0.7, 0.08 + lock * 0.18);
+  drawFlagellum(ctx, x + rx * 0.78, y + ry * 0.1, size * 0.48, w, phase);
+  if (p > 0.12) {
+    const split = smooth((p - 0.12) / 0.76);
+    curve(ctx, x + rx * 0.04, y - ry * 0.96, x - rx * 0.2, y - ry * 0.34, x - rx * 0.18, y + ry * 0.34, x + rx * 0.04, y + ry * 0.96, r, 0.012, split);
+    if (split > 0.3) {
+      const separation = smooth((split - 0.3) / 0.7) * rx * 1.18;
+      organicPath(ctx, x + rx * 1.05 + separation, y, rx * 0.31, ry * 0.39, w, 0.009, phase + 1, split * 0.9);
+      organicPath(ctx, x + rx * 1.05 + separation, y, rx * 0.26, ry * 0.31, r, 0.004, phase + 1.2, split * 0.6);
+    }
   }
-  text(ctx, 'SHARED MEMBRANE / CELL ADHESION', x, y + u * 0.25, u * 0.018, w, 'center', lock);
-  text(ctx, 'OTHER EUKARYOTIC PATHS', x + u * 0.35, y - u * 0.25, u * 0.014, w, 'center', 0.15);
+  if (energy > 0.18) contourGrowth(ctx, x, y, size * 0.52, w, r, phase, energy, 0.65);
 }
 
-function sceneAxis(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string, e: number) {
-  const stretch = smooth(p); const bodyH = mix(u * 0.06, u * 0.1, stretch);
-  const left = x - u * 0.34; const right = x + u * 0.34;
-  ctx.save(); ctx.strokeStyle = w; ctx.lineWidth = 2.2; ctx.beginPath();
-  ctx.moveTo(left + u * 0.1, y); ctx.bezierCurveTo(left + u * 0.17, y - bodyH, right - u * 0.14, y - bodyH * 0.8, right, y);
-  ctx.bezierCurveTo(right - u * 0.14, y + bodyH * 0.8, left + u * 0.17, y + bodyH, left + u * 0.1, y); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(left + u * 0.16, y - bodyH * 0.56);
-  ctx.bezierCurveTo(x - u * 0.12, y - bodyH * 0.84, x + u * 0.16, y - bodyH * 0.72, right - u * 0.05, y - bodyH * 0.42); ctx.stroke(); ctx.restore();
-  ctx.strokeStyle = w; ctx.lineWidth = 1.1;
-  for (let i = 0; i < 11; i++) {
-    const px = left + u * 0.18 + i * u * 0.045; ctx.beginPath(); ctx.moveTo(px, y - bodyH * 0.4);
-    ctx.quadraticCurveTo(px - u * 0.015, y, px, y + bodyH * 0.4); ctx.stroke();
+function drawMitochondrion(ctx: G, x: number, y: number, size: number, w: string, r: string, alpha: number, phase: number) {
+  organicPath(ctx, x, y, size * 0.5, size * 0.22, r, 0.012, phase, alpha, 0.04);
+  organicPath(ctx, x, y, size * 0.42, size * 0.15, w, 0.0045, phase + 0.3, alpha * 0.8, 0.025);
+  for (let i = 0; i < 3; i++) {
+    const yy = y + (i - 1) * size * 0.065;
+    curve(ctx, x - size * 0.34, yy, x - size * 0.17, yy - size * 0.06, x + size * 0.15, yy + size * 0.06, x + size * 0.35, yy, w, 0.004, alpha * 0.8);
   }
-  ctx.beginPath(); ctx.arc(left + u * 0.07, y, u * 0.07, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(left + u * 0.1, y - u * 0.02, u * 0.011, 0, Math.PI * 2); ctx.stroke();
-  for (const side of [-1, 1]) {
-    curve(ctx, x - u * 0.13, y + side * bodyH * 0.4, x - u * 0.19, y + side * bodyH * 0.7, x - u * 0.14, y + side * u * 0.12, x - u * 0.1, y + side * u * 0.14, w, 1.3, 0.72);
-    curve(ctx, x + u * 0.11, y + side * bodyH * 0.4, x + u * 0.18, y + side * bodyH * 0.7, x + u * 0.14, y + side * u * 0.12, x + u * 0.1, y + side * u * 0.14, w, 1.3, 0.72);
-  }
-  text(ctx, 'DORSAL NERVE CORD', x + u * 0.05, y - bodyH - u * 0.07, u * 0.018, r, 'center', 0.78 + e * 0.18);
-  text(ctx, 'SPONGE', x - u * 0.37, y - u * 0.3, u * 0.016, w, 'center', 0.14);
-  text(ctx, 'CNIDARIAN', x + u * 0.36, y + u * 0.3, u * 0.016, w, 'center', 0.14);
+}
+function drawSymbiosis(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number, phase: number, energy: number) {
+  const hostRx = size * 0.42, hostRy = size * 0.32, entering = smooth(p / 0.72);
+  const bx = mix(x + size * 0.78, x + size * 0.12, entering), by = mix(y - size * 0.2, y + size * 0.02, entering);
+  organicFill(ctx, x, y, hostRx * 0.95, hostRy * 0.95, 'rgba(255,255,255,0.035)', phase);
+  organicPath(ctx, x, y, hostRx, hostRy, w, 0.012, phase, 1, 0.045);
+  organicPath(ctx, x, y, hostRx * 0.92, hostRy * 0.83, r, 0.004, phase + 0.3, 0.7, 0.03);
+  // An open, bending membrane makes engulfment a continuous event.
+  curve(ctx, x + hostRx * 0.75, y - hostRy * 0.12, x + hostRx * 1.25, y - hostRy * 0.56, bx - size * 0.12, by - size * 0.23, bx - size * 0.08, by, r, 0.012, 1 - entering * 0.3);
+  curve(ctx, x + hostRx * 0.75, y + hostRy * 0.12, x + hostRx * 1.22, y + hostRy * 0.56, bx - size * 0.11, by + size * 0.2, bx - size * 0.08, by, w, 0.008, 1 - entering * 0.3);
+  organicPath(ctx, bx, by, size * 0.14, size * 0.075, r, 0.011, phase + 1, 1 - entering * 0.3, 0.05);
+  curve(ctx, bx - size * 0.08, by, bx - size * 0.02, by - size * 0.07, bx + size * 0.04, by + size * 0.06, bx + size * 0.1, by, w, 0.005, 0.8);
+  const settled = smooth((p - 0.44) / 0.48);
+  drawMitochondrion(ctx, x - size * 0.1, y - size * 0.12, size * 0.24, w, r, settled, phase);
+  drawMitochondrion(ctx, x + size * 0.2, y + size * 0.13, size * 0.19, w, r, settled * 0.8, phase + 0.8);
+  if (energy > 0.12) contourGrowth(ctx, x, y, size * 0.5, w, r, phase, energy, 0.4);
+  caption(ctx, 'HOST CYTOPLASM', x - size * 0.08, y + size * 0.39, size * 0.035, w, 'center', 0.68);
+  caption(ctx, 'BACTERIAL ENDOSYMBIONT', bx + size * 0.22, by - size * 0.18, size * 0.033, r, 'center', 1 - entering * 0.35);
+  caption(ctx, 'MITOCHONDRIA', x + size * 0.08, y + size * 0.26, size * 0.034, r, 'center', settled);
 }
 
-function sceneFinLimb(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string, e: number) {
-  const land = smooth(p); const rx = u * 0.26; const ry = u * 0.1;
-  ctx.save(); ctx.strokeStyle = w; ctx.lineWidth = 2.4; ctx.beginPath();
-  ctx.moveTo(x - rx, y); ctx.quadraticCurveTo(x - u * 0.13, y - ry * 1.5, x + u * 0.14, y - ry * 0.8);
-  ctx.lineTo(x + rx, y); ctx.quadraticCurveTo(x + u * 0.14, y + ry * 0.9, x - u * 0.13, y + ry * 1.1);
-  ctx.quadraticCurveTo(x - rx * 0.9, y + ry * 0.65, x - rx, y); ctx.stroke(); ctx.restore();
-  ctx.beginPath(); ctx.moveTo(x + rx * 0.85, y); ctx.lineTo(x + u * 0.38, y - u * 0.12);
-  ctx.lineTo(x + u * 0.36, y); ctx.lineTo(x + u * 0.38, y + u * 0.12); ctx.closePath(); ctx.strokeStyle = w; ctx.lineWidth = 1.8; ctx.stroke();
-  for (const lx of [x - u * 0.12, x + u * 0.12]) {
-    ctx.save(); ctx.strokeStyle = w; ctx.lineWidth = 1.25; ctx.globalAlpha *= 1 - land * 0.88;
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(lx + u * 0.04, y + ry * 0.5); ctx.lineTo(lx - u * (0.05 + i * 0.012), y + u * (0.1 + i * 0.012)); ctx.stroke(); } ctx.restore();
-    const len = u * (0.04 + land * 0.17); const spread = u * (0.03 + land * 0.04);
-    ctx.save(); ctx.strokeStyle = r; ctx.lineWidth = 2.1; ctx.globalAlpha *= 0.2 + land * 0.8;
-    ctx.beginPath(); ctx.moveTo(lx, y + ry * 0.5); ctx.lineTo(lx - spread * 0.25, y + ry * 0.5 + len * 0.62);
-    ctx.lineTo(lx - spread, y + ry * 0.5 + len); ctx.moveTo(lx - spread * 0.25, y + ry * 0.5 + len * 0.62);
-    ctx.lineTo(lx + spread * 0.7, y + ry * 0.5 + len * 0.96); ctx.stroke();
-    for (let toe = 0; toe < 4; toe++) line(ctx, lx - spread * 0.25, y + ry * 0.5 + len * 0.62, lx - spread + toe * spread * 0.56, y + ry * 0.5 + len * 1.04, w, 1.1, land);
-    ctx.restore();
-  }
-  ctx.beginPath(); ctx.arc(x - rx + u * 0.025, y - u * 0.01, u * 0.027, 0, Math.PI * 2); ctx.strokeStyle = w; ctx.lineWidth = 1.4; ctx.stroke();
-  text(ctx, 'RAY-FINNED LINE', x - u * 0.35, y + u * 0.3, u * 0.015, w, 'center', 0.13 * (1 - land));
-  text(ctx, 'LOBE-FIN → TETRAPOD LIMB', x + u * 0.22, y + u * 0.3, u * 0.015, r, 'center', 0.35 + land * 0.65);
-  text(ctx, 'LAMPREY LINE', x - u * 0.35, y - u * 0.31, u * 0.014, w, 'center', 0.12);
-  text(ctx, 'JAWED VERTEBRATE', x, y - u * 0.22, u * 0.017, w, 'center', 0.62 + e * 0.18);
-}
-
-function mammalSkull(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, w: string, r: string, alpha: number) {
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.strokeStyle = w; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(x, y, u * 0.1, u * 0.078, -0.12, -Math.PI * 0.88, Math.PI * 0.6);
-  ctx.quadraticCurveTo(x + u * 0.12, y + u * 0.06, x + u * 0.19, y + u * 0.035);
-  ctx.lineTo(x + u * 0.15, y + u * 0.085); ctx.lineTo(x + u * 0.02, y + u * 0.09); ctx.quadraticCurveTo(x - u * 0.09, y + u * 0.06, x - u * 0.1, y); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x + u * 0.04, y + u * 0.01, u * 0.035, u * 0.026, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + u * 0.16, y + u * 0.035, u * 0.022, 0.1, Math.PI * 1.7); ctx.stroke();
-  for (let i = 0; i < 4; i++) line(ctx, x + u * (0.05 + i * 0.028), y + u * 0.073, x + u * (0.05 + i * 0.028), y + u * 0.091, w, 1);
-  ctx.restore();
-}
-function sceneAmniote(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string) {
-  const split = smooth((p - 0.18) / 0.72);
-  ctx.save(); ctx.strokeStyle = w; ctx.lineWidth = 2.1; ctx.beginPath(); ctx.ellipse(x - u * 0.02, y, u * 0.16, u * 0.22, 0.16, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x - u * 0.02, y, u * 0.135, u * 0.19, 0.16, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = w; ctx.beginPath(); ctx.ellipse(x, y + u * 0.025, u * 0.075, u * 0.11, -0.35, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  curve(ctx, x + u * 0.1, y - u * 0.11, x + u * 0.23, y - u * 0.25, x + u * 0.29, y - u * 0.27, x + u * 0.37, y - u * 0.28, w, 1.4, split * 0.45);
-  curve(ctx, x + u * 0.1, y + u * 0.11, x + u * 0.23, y + u * 0.25, x + u * 0.29, y + u * 0.27, x + u * 0.37, y + u * 0.28, r, 2, split);
-  ctx.save(); ctx.globalAlpha *= 0.14 * split; ctx.strokeStyle = w; ctx.lineWidth = 1.5; ctx.beginPath();
-  ctx.moveTo(x + u * 0.36, y - u * 0.28); ctx.lineTo(x + u * 0.43, y - u * 0.36); ctx.lineTo(x + u * 0.48, y - u * 0.28); ctx.lineTo(x + u * 0.53, y - u * 0.36); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(x + u * 0.46, y - u * 0.39, u * 0.06, u * 0.028, 0.1, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  mammalSkull(ctx, x + u * 0.37, y + u * 0.25, u * 0.72, w, r, split);
-  for (let i = 0; i < 10; i++) line(ctx, x + u * (0.32 + i * 0.018), y + u * (0.2 + 0.035 * Math.sin(i * 1.4)), x + u * (0.332 + i * 0.018), y + u * (0.17 + 0.035 * Math.sin(i * 1.4) - p * 0.025), r, 1.1, split * (0.25 + p * 0.6));
-  text(ctx, 'SAUROPSID LINE', x + u * 0.43, y - u * 0.45, u * 0.016, w, 'center', 0.13 * split);
-  text(ctx, 'SYNAPSID LINE', x + u * 0.41, y + u * 0.37, u * 0.018, r, 'center', split);
-  text(ctx, 'AMNIOTIC EGG', x - u * 0.02, y + u * 0.29, u * 0.016, w, 'center', 0.8);
-}
-
-function mammal(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, alpha: number, w: string, r: string) {
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.strokeStyle = w; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(x, y, u * 0.09, u * 0.052, -0.15, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + u * 0.085, y - u * 0.025, u * 0.034, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + u * 0.075, y - u * 0.07, u * 0.02, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x - u * 0.07, y + u * 0.02); ctx.quadraticCurveTo(x - u * 0.17, y + u * 0.08, x - u * 0.19, y + u * 0.01); ctx.stroke();
-  for (const lx of [-0.04, 0.055]) { ctx.beginPath(); ctx.moveTo(x + u * lx, y + u * 0.025); ctx.lineTo(x + u * lx - u * 0.02, y + u * 0.095); ctx.lineTo(x + u * lx + u * 0.015, y + u * 0.095); ctx.stroke(); }
-  ctx.restore();
-}
-function human(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, scale: number, w: string, r: string, alpha = 1) {
-  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.scale(scale, scale); ctx.strokeStyle = w; ctx.lineWidth = 2.7;
-  ctx.beginPath(); ctx.arc(0, -u * 0.24, u * 0.066, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-u * 0.025, -u * 0.17); ctx.quadraticCurveTo(-u * 0.09, -u * 0.04, -u * 0.07, u * 0.08);
-  ctx.lineTo(-u * 0.045, u * 0.22); ctx.lineTo(-u * 0.085, u * 0.39);
-  ctx.moveTo(u * 0.025, -u * 0.17); ctx.quadraticCurveTo(u * 0.095, -u * 0.04, u * 0.07, u * 0.08);
-  ctx.lineTo(u * 0.045, u * 0.22); ctx.lineTo(u * 0.09, u * 0.39);
-  ctx.moveTo(-u * 0.07, u * 0.08); ctx.lineTo(-u * 0.16, u * 0.23); ctx.lineTo(-u * 0.18, u * 0.36);
-  ctx.moveTo(u * 0.07, u * 0.08); ctx.lineTo(u * 0.16, u * 0.23); ctx.lineTo(u * 0.18, u * 0.36); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -u * 0.24, u * 0.047, -1.1, 1.6); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, -u * 0.16); ctx.lineTo(0, u * 0.1); ctx.stroke(); ctx.restore();
-}
-function primate(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string) {
-  const upright = smooth(p);
-  curve(ctx, x - u * 0.28, y - u * 0.14, x - u * 0.08, y - u * 0.18, x + u * 0.08, y - u * 0.12, x + u * 0.31, y - u * 0.2, w, 3, 0.8);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(mix(-0.62, 0, upright)); ctx.strokeStyle = w; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.ellipse(0, 0, u * 0.065, u * 0.13, -0.12, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(u * 0.03, -u * 0.16, u * 0.055, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(u * 0.04, -u * 0.16, u * 0.018, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = w; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-u * 0.025, -u * 0.07); ctx.quadraticCurveTo(-u * 0.09, -u * 0.18, -u * 0.15, -u * 0.25); ctx.stroke();
-  for (let i = 0; i < 4; i++) {
-    const fx = -u * 0.15 + (i - 1.5) * u * 0.012;
-    curve(ctx, fx, -u * 0.25, fx - u * 0.02, -u * 0.29, fx + u * 0.008, -u * 0.32, fx + u * 0.024, -u * 0.31, r, 1.25, 0.75);
-  }
-  ctx.beginPath(); ctx.moveTo(u * 0.02, -u * 0.02); ctx.lineTo(u * 0.1, u * 0.1); ctx.lineTo(u * 0.12, u * 0.23);
-  ctx.moveTo(u * 0.02, -u * 0.02); ctx.lineTo(-u * 0.04, u * 0.1); ctx.lineTo(-u * 0.06, u * 0.23); ctx.stroke(); ctx.restore();
-}
-function sceneCanopy(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string) {
-  const humanOn = smooth((p - 0.56) / 0.4);
-  mammal(ctx, x - u * 0.3, y + u * 0.08, u, 1 - smooth((p - 0.2) / 0.4) * 0.7, w, r);
-  primate(ctx, x + u * 0.01, y + u * 0.12, u, p, w, r);
-  human(ctx, x + u * 0.34, y + u * 0.02, u * 0.75, 0.7, w, r, humanOn);
-  curve(ctx, x - u * 0.26, y + u * 0.08, x - u * 0.06, y - u * 0.22, x + u * 0.12, y - u * 0.22, x + u * 0.3, y - u * 0.2, r, 1.3, 0.3);
-  text(ctx, 'EARLY MAMMAL', x - u * 0.3, y + u * 0.22, u * 0.015, w, 'center', 0.7);
-  text(ctx, 'GRASPING HAND', x, y - u * 0.31, u * 0.015, r, 'center', 0.8);
-  text(ctx, 'HOMININ', x + u * 0.36, y + u * 0.27, u * 0.015, w, 'center', humanOn);
-  human(ctx, x + u * 0.42, y - u * 0.05, u * 0.58, 0.66, w, r, 0.11 * (1 - smooth(p)));
-}
-
-function finalTree(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, w: string, r: string, p: number) {
-  const tx = x - u * 0.15; const ty = y + u * 0.11;
-  curve(ctx, x - u * 0.48, y + u * 0.28, x - u * 0.3, y + u * 0.26, tx - u * 0.12, ty + u * 0.13, tx, ty, w, 1.6, 0.58);
-  const branches = [
-    [-0.02, 0.1, -0.1, -0.04, -0.21, -0.08], [-0.03, 0.06, 0.03, -0.1, 0.1, -0.16],
-    [-0.11, 0.13, -0.2, 0.03, -0.31, 0.06], [0.02, 0.01, 0.13, -0.12, 0.22, -0.2],
-    [0.04, -0.01, 0.18, 0.02, 0.28, -0.02], [0.13, -0.11, 0.22, -0.21, 0.34, -0.29],
-    [0.19, -0.16, 0.3, -0.09, 0.4, -0.12], [0.27, -0.23, 0.36, -0.34, 0.47, -0.31],
-    [0.25, -0.2, 0.36, -0.14, 0.47, -0.18], [-0.18, 0.03, -0.28, -0.03, -0.4, -0.11],
-    [-0.14, 0.11, -0.25, 0.2, -0.35, 0.23], [0.1, -0.06, 0.19, 0.1, 0.29, 0.12],
+function drawColony(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number, phase: number) {
+  const cells: Array<[number, number, number]> = [
+    [-0.58,-0.1,0.16],[-0.42,-0.34,0.17],[-0.18,-0.45,0.17],[0.08,-0.45,0.17],[0.34,-0.34,0.17],[0.55,-0.1,0.16],
+    [-0.58,0.14,0.16],[-0.35,0.16,0.17],[-0.12,0.17,0.17],[0.12,0.17,0.17],[0.36,0.16,0.17],[0.57,0.14,0.16],
+    [-0.43,0.39,0.15],[-0.2,0.45,0.15],[0.04,0.46,0.15],[0.28,0.42,0.15],[0.47,0.36,0.15],
   ];
-  for (const b of branches) {
-    const bx = tx + b[0] * u; const by = ty + b[1] * u;
-    curve(ctx, bx, by, bx + b[2] * u, by + b[3] * u, bx + b[4] * u * 0.7, by + b[5] * u * 0.7, bx + b[4] * u, by + b[5] * u, w, 1.1, 0.12);
+  const count = Math.max(2, Math.round(mix(2, cells.length, easeOut(p))));
+  const membrane = size * 0.48;
+  // A continuous outer boundary encloses a hollow, polarised body.
+  organicPath(ctx, x, y, size * 0.43, size * 0.34, w, 0.009, phase, smooth(p * 1.2) * 0.8, 0.05);
+  for (let i = 0; i < count; i++) {
+    const [dx, dy, rr] = cells[i], cx = x + dx * membrane, cy = y + dy * membrane * 0.78;
+    organicFill(ctx, cx, cy, size * rr, size * rr * 0.78, 'rgba(255,255,255,0.025)', phase + i);
+    organicPath(ctx, cx, cy, size * rr, size * rr * 0.78, i % 5 === 0 ? r : w, 0.0065, phase + i * 0.4, 0.92, 0.04);
+    point(ctx, cx, cy, size * 0.012, i % 4 === 0 ? r : w, 0.7);
   }
-  curve(ctx, tx, ty, tx + u * 0.1, ty - u * 0.08, x + u * 0.12, y - u * 0.12, x + u * 0.3, y - u * 0.21, r, 2.5, 0.6 + p * 0.4);
-  curve(ctx, x + u * 0.3, y - u * 0.21, x + u * 0.38, y - u * 0.24, x + u * 0.42, y - u * 0.24, x + u * 0.47, y - u * 0.25, r, 2.5, 0.95);
-  dot(ctx, x + u * 0.47, y - u * 0.25, u * 0.013, r, 1);
-  text(ctx, 'MANY LINEAGES / ONE HIGHLIGHTED PATH', x - u * 0.1, y + u * 0.34, u * 0.015, w, 'center', 0.45);
-}
-function sceneHuman(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, p: number, w: string, r: string) {
-  const zoom = mix(1.12, 0.78, smooth(p));
-  ctx.save(); ctx.translate(x, y); ctx.scale(zoom, zoom); ctx.translate(-x, -y);
-  finalTree(ctx, x, y, u, w, r, p);
-  // Skull profile resolves into the upright human figure as the camera pulls back.
-  const skullAlpha = 1 - smooth((p - 0.12) / 0.42);
-  ctx.save(); ctx.globalAlpha *= skullAlpha; ctx.strokeStyle = w; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(x - u * 0.2, y - u * 0.11);
-  ctx.bezierCurveTo(x - u * 0.29, y - u * 0.23, x - u * 0.19, y - u * 0.38, x - u * 0.05, y - u * 0.35);
-  ctx.bezierCurveTo(x + u * 0.06, y - u * 0.32, x + u * 0.08, y - u * 0.17, x + u * 0.02, y - u * 0.09);
-  ctx.lineTo(x + u * 0.09, y - u * 0.03); ctx.lineTo(x + u * 0.06, y + u * 0.06);
-  ctx.lineTo(x - u * 0.08, y + u * 0.1); ctx.lineTo(x - u * 0.2, y + u * 0.03); ctx.closePath(); ctx.stroke();
-  ctx.strokeStyle = r; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x - u * 0.08, y - u * 0.13, u * 0.05, u * 0.045, 0.2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  human(ctx, x + u * 0.28, y - u * 0.01, u * 0.82, 0.82, w, r, smooth((p - 0.18) / 0.48));
-  ctx.restore();
-  text(ctx, 'HOMO SAPIENS', x + u * 0.34, y + u * 0.31, u * 0.034, r, 'center', smooth((p - 0.28) / 0.45));
+  const lumen = smooth((p - 0.42) / 0.45);
+  organicPath(ctx, x, y - size * 0.02, size * 0.17, size * 0.11, r, 0.008, phase, lumen * 0.8, 0.07);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 7 * Math.PI, px = x - Math.cos(a) * size * 0.28, py = y - Math.sin(a) * size * 0.2 - size * 0.07;
+    curve(ctx, px, py, px - size * 0.025, py - size * 0.08, px + size * 0.02, py - size * 0.1, px, py - size * 0.16, w, 0.009, lumen);
+  }
+  caption(ctx, 'CELL ADHESION → POLARITY → TISSUE', x, y + size * 0.49, size * 0.035, w, 'center', lumen * 0.9);
 }
 
-function renderTimeline(ctx: CanvasRenderingContext2D, rc: StyleRenderCtx, elapsed: number, u: number, w: string, r: string) {
-  const y = rc.my + rc.h - u * 0.04; const x0 = rc.mx + u * 0.025; const x1 = rc.mx + rc.w - u * 0.025;
-  const stageIndex = getLifeSimulationStage(elapsed).index;
-  line(ctx, x0, y, x1, y, w, 1, 0.22);
-  line(ctx, x0, y, mix(x0, x1, clamp(elapsed / LIFE_SIMULATION_DURATION_SEC)), y, r, 2.6, 0.95);
-  LIFE_SIMULATION_STAGES.forEach((stage, i) => {
-    const px = mix(x0, x1, stage.start / LIFE_SIMULATION_DURATION_SEC);
-    dot(ctx, px, y, i === stageIndex ? u * 0.012 : u * 0.006, i === stageIndex ? r : w, i <= stageIndex ? 0.95 : 0.3);
-  });
-  text(ctx, '0:00', x0, y - u * 0.03, u * 0.014, w, 'left', 0.45);
-  text(ctx, '0:55', x1, y - u * 0.03, u * 0.014, w, 'right', 0.45);
+function drawChordate(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number, phase: number) {
+  const left = x - size * 0.62, right = x + size * 0.62, bodyH = size * (0.14 + smooth(p) * 0.055);
+  ctx.save(); stroke(ctx, w, 0.012); ctx.beginPath(); ctx.moveTo(left, y);
+  ctx.bezierCurveTo(left + size * 0.06, y - bodyH * 1.3, x - size * 0.35, y - bodyH, x, y - bodyH * 0.72);
+  ctx.bezierCurveTo(x + size * 0.35, y - bodyH, right - size * 0.05, y - bodyH * 0.55, right, y);
+  ctx.bezierCurveTo(right - size * 0.05, y + bodyH * 0.55, x + size * 0.35, y + bodyH, x, y + bodyH * 0.72);
+  ctx.bezierCurveTo(x - size * 0.35, y + bodyH, left + size * 0.06, y + bodyH * 1.3, left, y); ctx.stroke(); ctx.restore();
+  organicPath(ctx, left + size * 0.08, y, size * 0.07, size * 0.085, r, 0.009, phase, 0.9, 0.025);
+  point(ctx, left + size * 0.07, y - size * 0.025, size * 0.014, r);
+  // Notochord and dorsal neural tube are separate, continuous anatomical structures.
+  curve(ctx, left + size * 0.15, y - bodyH * 0.52, x - size * 0.2, y - bodyH * 0.67, x + size * 0.19, y - bodyH * 0.55, right - size * 0.08, y - bodyH * 0.26, r, 0.014, 0.95);
+  curve(ctx, left + size * 0.15, y + bodyH * 0.34, x - size * 0.1, y + bodyH * 0.48, x + size * 0.2, y + bodyH * 0.34, right - size * 0.08, y + bodyH * 0.2, w, 0.008, 0.65);
+  for (let i = 0; i < 13; i++) {
+    const q = i / 12, sx = mix(left + size * 0.23, right - size * 0.16, q), sy = Math.sin(q * Math.PI) * bodyH * 0.16;
+    curve(ctx, sx, y - bodyH * 0.16 + sy, sx - size * 0.035, y, sx - size * 0.02, y + bodyH * 0.08, sx + size * 0.005, y + bodyH * 0.17, w, 0.005, 0.5);
+  }
+  for (let i = 0; i < 5; i++) {
+    const sx = left + size * (0.28 + i * 0.065);
+    curve(ctx, sx, y - bodyH * 0.4, sx + size * 0.03, y - bodyH * 0.22, sx + size * 0.03, y + bodyH * 0.1, sx + size * 0.01, y + bodyH * 0.36, r, 0.006, 0.45);
+  }
+  caption(ctx, 'DORSAL NERVE CORD', x + size * 0.08, y - bodyH - size * 0.14, size * 0.032, r, 'center', 0.9);
+  caption(ctx, 'SOMITES', x + size * 0.06, y + bodyH + size * 0.11, size * 0.03, w, 'center', 0.68);
+}
+
+function drawFish(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number, phase: number) {
+  const bodyL = size * 0.54, bodyH = size * 0.25, tailX = x + bodyL;
+  ctx.save(); stroke(ctx, w, 0.014); ctx.beginPath(); ctx.moveTo(x - bodyL, y);
+  ctx.bezierCurveTo(x - bodyL * 0.62, y - bodyH * 1.2, x + bodyL * 0.45, y - bodyH, x + bodyL * 0.72, y - bodyH * 0.12);
+  ctx.lineTo(tailX + size * 0.22, y - size * 0.26); ctx.lineTo(tailX + size * 0.17, y);
+  ctx.lineTo(tailX + size * 0.22, y + size * 0.26);
+  ctx.bezierCurveTo(x + bodyL * 0.45, y + bodyH, x - bodyL * 0.62, y + bodyH * 1.2, x - bodyL, y); ctx.stroke(); ctx.restore();
+  organicPath(ctx, x - bodyL * 0.73, y, size * 0.055, size * 0.055, r, 0.008, phase, 0.9, 0.02);
+  point(ctx, x - bodyL * 0.75, y - size * 0.014, size * 0.014, r);
+  // Gill arches and a vertebral axis establish a fish-like anatomical plan.
+  for (let i = 0; i < 4; i++) {
+    const gx = x - bodyL * 0.5 + i * size * 0.055;
+    curve(ctx, gx, y - bodyH * 0.6, gx - size * 0.07, y - bodyH * 0.1, gx - size * 0.07, y + bodyH * 0.3, gx, y + bodyH * 0.62, w, 0.006, 0.65);
+  }
+  curve(ctx, x - bodyL * 0.55, y, x - size * 0.08, y - size * 0.04, x + size * 0.2, y + size * 0.04, tailX, y, r, 0.012, 0.9);
+  for (let i = 0; i < 15; i++) point(ctx, x - bodyL * 0.35 + i * size * 0.05, y + Math.sin(i * 0.55) * size * 0.018, 0.0055, w, 0.68);
+  // The paired lobe fin gains a visible internal bone chain, then distal digits.
+  const finX = x + size * 0.02, finY = y + bodyH * 0.3, limb = smooth((p - 0.18) / 0.78);
+  ctx.save(); stroke(ctx, w, 0.008, 1 - limb * 0.25);
+  ctx.beginPath(); ctx.moveTo(finX - size * 0.07, finY); ctx.quadraticCurveTo(finX + size * 0.05, finY + size * 0.12, finX + size * 0.22, finY + size * 0.09);
+  ctx.quadraticCurveTo(finX + size * 0.16, finY + size * 0.27, finX - size * 0.07, finY + size * 0.14); ctx.closePath(); ctx.stroke(); ctx.restore();
+  curve(ctx, finX, finY, finX + size * 0.09, finY + size * 0.04, finX + size * 0.15, finY + size * 0.1, finX + size * 0.2, finY + size * 0.13, r, 0.012, 0.5 + limb * 0.5);
+  curve(ctx, finX + size * 0.2, finY + size * 0.13, finX + size * 0.25, finY + size * 0.13, finX + size * 0.29, finY + size * 0.2, finX + size * 0.3, finY + size * 0.24, w, 0.008, limb);
+  for (let i = 0; i < 4; i++) curve(ctx, finX + size * (0.2 + i * 0.014), finY + size * 0.13, finX + size * (0.25 + i * 0.022), finY + size * 0.18, finX + size * (0.29 + i * 0.02), finY + size * (0.22 + i * 0.035), finX + size * (0.32 + i * 0.018), finY + size * (0.24 + i * 0.04), r, 0.006, limb);
+  caption(ctx, 'INTERNAL FIN SKELETON', finX + size * 0.2, finY + size * 0.38, size * 0.03, r, 'center', 0.45 + limb * 0.5);
+}
+
+function drawAmniote(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
+  const shell = size * 0.45, opening = smooth((p - 0.3) / 0.6);
+  organicPath(ctx, x, y, shell, shell * 0.68, w, 0.012, 0, 1, 0.018);
+  organicPath(ctx, x, y, shell * 0.91, shell * 0.59, r, 0.004, 0, 0.62, 0.015);
+  // Embryonic membranes and yolk are shown as nested structures, not a generic icon.
+  organicPath(ctx, x - size * 0.03, y + size * 0.02, size * 0.22, size * 0.17, w, 0.006, 0, 0.65, 0.02);
+  organicPath(ctx, x - size * 0.07, y + size * 0.08, size * 0.12, size * 0.1, r, 0.007, 0, 0.8, 0.025);
+  curve(ctx, x - size * 0.1, y - size * 0.03, x - size * 0.12, y - size * 0.2, x + size * 0.06, y - size * 0.16, x + size * 0.11, y + size * 0.02, w, 0.012, 0.9);
+  organicPath(ctx, x + size * 0.08, y + size * 0.04, size * 0.045, size * 0.038, r, 0.006, 0, 0.9, 0.02);
+  caption(ctx, 'AMNION', x - size * 0.3, y - size * 0.32, size * 0.034, r);
+  caption(ctx, 'YOLK SAC', x - size * 0.18, y + size * 0.24, size * 0.031, w);
+  const split = smooth((p - 0.58) / 0.38);
+  // Skull roof with orbit and a temporal opening characteristic of the synapsid line.
+  curve(ctx, x + size * 0.03, y + size * 0.32, x + size * 0.13, y + size * 0.22, x + size * 0.32, y + size * 0.2, x + size * 0.42, y + size * 0.29, w, 0.009, split);
+  organicPath(ctx, x + size * 0.24, y + size * 0.28, size * 0.075, size * 0.07, r, 0.008, 0, split, 0.02);
+  organicPath(ctx, x + size * 0.37, y + size * 0.31, size * 0.05, size * 0.045, w, 0.007, 0, split, 0.02);
+  curve(ctx, x + size * 0.16, y + size * 0.36, x + size * 0.28, y + size * 0.45, x + size * 0.42, y + size * 0.44, x + size * 0.49, y + size * 0.37, w, 0.007, split);
+  caption(ctx, 'SYNAPSID / TEMPORAL FENESTRA', x + size * 0.3, y + size * 0.53, size * 0.027, r, 'center', split);
+  caption(ctx, 'SAUROPSID BRANCH', x - size * 0.35, y + size * 0.52, size * 0.028, w, 'center', (1 - split) * 0.55);
+  void opening;
+}
+
+function drawMammalAndPrimate(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
+  const primate = smooth((p - 0.3) / 0.38), upright = smooth((p - 0.68) / 0.3);
+  // A continuous body silhouette shifts from a small quadruped to a grasping climber.
+  const back = mix(0.05, -0.16, primate);
+  curve(ctx, x - size * 0.38, y - size * 0.02, x - size * 0.22, y - size * (0.23 + back), x + size * 0.14, y - size * 0.22, x + size * 0.28, y - size * 0.04, w, 0.018, 1);
+  curve(ctx, x + size * 0.28, y - size * 0.04, x + size * 0.38, y - size * 0.2, x + size * 0.47, y - size * 0.16, x + size * 0.49, y - size * 0.04, w, 0.014, 1);
+  organicPath(ctx, x + size * 0.43, y - size * 0.11, size * 0.075, size * 0.09, r, 0.008, 0, 1, 0.02);
+  point(ctx, x + size * 0.46, y - size * 0.14, size * 0.009, r);
+  curve(ctx, x - size * 0.35, y, x - size * 0.48, y + size * 0.05, x - size * 0.48, y + size * 0.12, x - size * 0.57, y + size * 0.1, r, 0.009, 0.8);
+  // Forelimbs extend and rotate toward grasping; hindlimbs lengthen into a bipedal stride.
+  for (let side of [-1, 1]) {
+    const shoulderX = x + size * (side < 0 ? -0.18 : 0.16), shoulderY = y - size * 0.02;
+    const elbowX = mix(x + size * (side < 0 ? -0.34 : 0.34), x + size * (side < 0 ? -0.42 : 0.42), primate);
+    const elbowY = mix(y + size * 0.14, y + size * (side < 0 ? -0.04 : 0.11), primate);
+    const wristX = mix(elbowX + size * side * 0.02, x + size * (side < 0 ? -0.55 : 0.52), primate);
+    const wristY = mix(y + size * 0.22, y - size * 0.02, primate);
+    curve(ctx, shoulderX, shoulderY, elbowX, elbowY, wristX, wristY, wristX + size * side * 0.08, wristY + size * 0.015, w, 0.012);
+    for (let d = 0; d < 4; d++) curve(ctx, wristX, wristY, wristX + size * side * 0.07, wristY - size * 0.04 + d * size * 0.018, wristX + size * side * (0.12 + d * 0.02), wristY - size * 0.06 + d * size * 0.027, wristX + size * side * (0.15 + d * 0.02), wristY - size * 0.035 + d * size * 0.03, r, 0.0045, primate);
+    const hipX = x + size * side * 0.1, hipY = y + size * 0.08;
+    const kneeX = mix(x + size * side * 0.27, x + size * side * 0.18, upright);
+    const kneeY = mix(y + size * 0.21, y + size * 0.42, upright);
+    const footX = mix(x + size * side * 0.34, x + size * side * 0.2, upright);
+    const footY = mix(y + size * 0.25, y + size * 0.7, upright);
+    curve(ctx, hipX, hipY, hipX + size * side * 0.18, y + size * 0.16, kneeX, kneeY, footX, footY, w, 0.014);
+    curve(ctx, footX, footY, footX + size * 0.04, footY + size * 0.04, footX + size * 0.14, footY + size * 0.035, footX + size * 0.18, footY + size * 0.04, r, 0.007);
+  }
+  // Skull and jaw are added as the mammalian lineage becomes dominant.
+  organicPath(ctx, x + size * 0.41, y - size * 0.1, size * 0.07, size * 0.065, w, 0.009, 0, 0.9, 0.02);
+  curve(ctx, x + size * 0.42, y - size * 0.03, x + size * 0.49, y + size * 0.01, x + size * 0.53, y + size * 0.01, x + size * 0.57, y - size * 0.015, r, 0.006, 0.8);
+  caption(ctx, 'GRASPING HAND', x - size * 0.3, y - size * 0.18, size * 0.03, r, 'center', primate);
+  caption(ctx, 'BIPEDAL PELVIS + LIMB', x + size * 0.08, y + size * 0.78, size * 0.029, r, 'center', upright);
+}
+
+function drawHuman(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
+  const resolve = smooth(p);
+  const headY = y - size * 0.46;
+  organicPath(ctx, x, headY, size * 0.095, size * 0.105, w, 0.012, 0, 1, 0.02);
+  curve(ctx, x + size * 0.055, headY + size * 0.015, x + size * 0.105, headY + size * 0.035, x + size * 0.09, headY + size * 0.09, x + size * 0.035, headY + size * 0.1, r, 0.006, 0.9);
+  // Neck, rib cage and pelvis remain separately readable in the final anatomical plate.
+  curve(ctx, x - size * 0.025, y - size * 0.35, x - size * 0.09, y - size * 0.22, x - size * 0.12, y - size * 0.05, x - size * 0.075, y + size * 0.08, w, 0.019);
+  curve(ctx, x + size * 0.025, y - size * 0.35, x + size * 0.09, y - size * 0.22, x + size * 0.12, y - size * 0.05, x + size * 0.075, y + size * 0.08, w, 0.019);
+  organicPath(ctx, x, y - size * 0.13, size * 0.13, size * 0.18, r, 0.006, 0, 0.7, 0.02);
+  curve(ctx, x - size * 0.075, y + size * 0.08, x - size * 0.14, y + size * 0.12, x - size * 0.12, y + size * 0.2, x, y + size * 0.2, w, 0.014);
+  curve(ctx, x, y + size * 0.2, x + size * 0.12, y + size * 0.2, x + size * 0.14, y + size * 0.12, x + size * 0.075, y + size * 0.08, w, 0.014);
+  // Arms and legs show a stable upright posture; hips and knees articulate on the beat.
+  curve(ctx, x - size * 0.1, y - size * 0.27, x - size * 0.23, y - size * 0.1, x - size * 0.24, y + size * 0.04, x - size * 0.22, y + size * 0.17, w, 0.015);
+  curve(ctx, x + size * 0.1, y - size * 0.27, x + size * 0.23, y - size * 0.1, x + size * 0.24, y + size * 0.04, x + size * 0.22, y + size * 0.17, w, 0.015);
+  curve(ctx, x - size * 0.05, y + size * 0.18, x - size * 0.13, y + size * 0.38, x - size * 0.12, y + size * 0.56, x - size * 0.17, y + size * 0.77, w, 0.02);
+  curve(ctx, x + size * 0.05, y + size * 0.18, x + size * 0.13, y + size * 0.38, x + size * 0.12, y + size * 0.56, x + size * 0.17, y + size * 0.77, w, 0.02);
+  segment(ctx, x - size * 0.17, y + size * 0.77, x - size * 0.03, y + size * 0.79, r, 0.009);
+  segment(ctx, x + size * 0.17, y + size * 0.77, x + size * 0.03, y + size * 0.79, r, 0.009);
+  for (let i = 0; i < 5; i++) segment(ctx, x - size * 0.08 + i * size * 0.04, y - size * 0.18, x - size * 0.06 + i * size * 0.035, y + size * 0.03, r, 0.0035, 0.42);
+  if (resolve > 0.5) contourGrowth(ctx, x, y, size * 0.48, w, r, p * 4, resolve * 0.2, 0.22);
+}
+
+function drawSideBranch(ctx: G, x: number, y: number, dx: number, dy: number, w: string, alpha: number, width: number) {
+  curve(ctx, x, y, x + dx * 0.24, y + dy * 0.08, x + dx * 0.68, y + dy * 0.94, x + dx, y + dy, w, width, alpha);
+  point(ctx, x + dx, y + dy, width * 1.8, w, alpha);
+}
+function drawPhylogeny(ctx: G, elapsed: number, w: string, r: string, scale: number) {
+  const reveal = (from: number) => smooth((elapsed - from) / 4.2);
+  const branch = (x1: number, y1: number, c1x: number, c1y: number, c2x: number, c2y: number, x2: number, y2: number, from: number, alpha = 1) => {
+    const a = reveal(from) * alpha;
+    if (a <= 0) return;
+    curve(ctx, x1, y1, c1x, c1y, c2x, c2y, x2, y2, w, 0.009, a);
+    point(ctx, x2, y2, 0.018, w, a * 0.8);
+  };
+  // A deliberately branching tree: bacterial and archaeal lineages persist beside the highlighted path.
+  branch(0.34,2.18,0.42,2.18,0.55,2.2,0.72,2.2,0,1);
+  branch(0.72,2.2,0.94,1.9,1.0,1.08,1.34,0.88,1,0.7);
+  branch(0.72,2.2,0.92,2.56,1.03,3.2,1.34,3.48,1,0.72);
+  branch(0.72,2.2,1.02,2.14,1.3,2.05,1.62,2.05,0,1);
+  branch(1.62,2.05,1.82,1.72,2.02,1.35,2.25,1.1,7,0.62);
+  branch(1.62,2.05,1.9,2.27,2.08,2.72,2.38,2.98,7,0.65);
+  branch(1.62,2.05,1.95,2.0,2.25,2.02,2.58,2.23,6,1);
+  branch(2.58,2.23,2.82,1.92,3.0,1.54,3.25,1.3,13,0.65);
+  branch(2.58,2.23,2.88,2.48,3.05,2.82,3.28,3.05,13,0.64);
+  branch(2.58,2.23,2.9,2.14,3.2,2.04,3.55,2.0,12,1);
+  branch(3.55,2.0,3.82,1.74,4.0,1.44,4.25,1.24,19,0.65);
+  branch(3.55,2.0,3.82,2.32,4.0,2.65,4.28,2.86,19,0.65);
+  branch(3.55,2.0,3.85,2.08,4.2,2.17,4.55,2.24,18,1);
+  branch(4.55,2.24,4.82,1.98,5.03,1.65,5.25,1.42,26,0.66);
+  branch(4.55,2.24,4.82,2.51,5.03,2.86,5.28,3.08,26,0.66);
+  branch(4.55,2.24,4.88,2.16,5.2,2.08,5.55,2.06,24,1);
+  branch(5.55,2.06,5.84,1.78,6.0,1.48,6.23,1.3,34,0.7);
+  branch(5.55,2.06,5.86,2.34,6.05,2.65,6.3,2.84,34,0.7);
+  branch(5.55,2.06,5.86,2.08,6.17,2.14,6.52,2.18,32,1);
+  branch(6.52,2.18,6.78,1.86,7.0,1.53,7.24,1.33,41,0.62);
+  branch(6.52,2.18,6.82,2.38,7.07,2.66,7.32,2.86,41,0.62);
+  branch(6.52,2.18,6.84,2.12,7.16,2.04,7.48,2.02,40,1);
+  // Fine sub-branches make the bush read as accumulated diversity, not a decorative arrow.
+  const minor = [
+    [1.0,1.08,-0.16,-0.42],[1.05,3.18,-0.13,0.42],[2.04,1.35,0.12,-0.42],[2.08,2.72,0.16,0.4],
+    [3.0,1.54,0.15,-0.34],[3.05,2.82,0.16,0.38],[4.0,1.44,-0.12,-0.34],[4.0,2.65,-0.14,0.36],
+    [5.03,1.65,0.16,-0.3],[5.03,2.86,0.15,0.34],[6.0,1.48,-0.1,-0.3],[6.05,2.65,-0.12,0.32],
+  ];
+  minor.forEach(([x,y,dx,dy],i) => drawSideBranch(ctx,x,y,dx,dy,w,reveal(5+i*2)*0.45,0.0045));
+  // Highlighted route from ancestral cell to the human lineage.
+  for (let i = 0; i < NODE_X.length - 1; i++) {
+    const a = reveal(LIFE_SIMULATION_STAGES[i].start);
+    if (a <= 0) continue;
+    const x1 = NODE_X[i], x2 = NODE_X[i+1], y1 = NODE_Y[i], y2 = NODE_Y[i+1];
+    curve(ctx,x1,y1,x1+(x2-x1)*0.34,y1+(y2-y1)*0.08,x1+(x2-x1)*0.68,y2-(y2-y1)*0.08,x2,y2,r,0.016,a);
+  }
+  for (let i = 0; i < NODE_X.length; i++) {
+    const a = reveal(LIFE_SIMULATION_STAGES[i].start);
+    if (a > 0) {
+      point(ctx,NODE_X[i],NODE_Y[i],0.035,r,a);
+      organicPath(ctx,NODE_X[i],NODE_Y[i],0.07,0.07,r,0.004,0,a*0.65,0.02);
+    }
+  }
+  void scale;
+}
+
+function drawSpecimen(ctx: G, stage: number, x: number, y: number, w: string, r: string, p: number, energy: number, phase: number) {
+  const s = [0.88,0.92,0.9,1.02,1.16,0.96,1.14,0.95][stage];
+  switch (stage) {
+    case 0: drawCell(ctx,x,y,s,w,r,p,energy,phase); break;
+    case 1: drawSymbiosis(ctx,x,y,s,w,r,p,phase,energy); break;
+    case 2: drawColony(ctx,x,y,s,w,r,p,phase); break;
+    case 3: drawChordate(ctx,x,y,s,w,r,p,phase); break;
+    case 4: drawFish(ctx,x,y,s,w,r,p,phase); break;
+    case 5: drawAmniote(ctx,x,y,s,w,r,p); break;
+    case 6: drawMammalAndPrimate(ctx,x,y,s,w,r,p); break;
+    default: drawHuman(ctx,x,y,s,w,r,p); break;
+  }
+}
+function drawMilestone(ctx: G, i: number, x: number, y: number, w: string, r: string, alpha: number) {
+  // Small specimen marks preserve earlier forms as the camera retreats.
+  const sz = 0.105;
+  organicPath(ctx,x,y,sz,sz*0.65,i===7?r:w,0.006,0,alpha,0.05);
+  if (i===0) curve(ctx,x-sz*0.55,y,x-sz*0.1,y-sz*0.42,x+sz*0.18,y+sz*0.35,x+sz*0.48,y-sz*0.08,r,0.004,alpha);
+  if (i===1) drawMitochondrion(ctx,x,y,sz*1.15,w,r,alpha,0);
+  if (i===2) for(let j=-1;j<=1;j++) point(ctx,x+j*sz*0.22,y,sz*0.13,w,alpha);
+  if (i===3 || i===4) curve(ctx,x-sz*0.6,y,x-sz*0.1,y-sz*0.18,x+sz*0.24,y-sz*0.1,x+sz*0.65,y,r,0.005,alpha);
+  if (i===5) organicPath(ctx,x,y,sz*0.7,sz*0.9,w,0.004,0,alpha,0.02);
+  if (i===6 || i===7) {
+    point(ctx,x,y-sz*0.38,sz*0.2,i===7?r:w,alpha);
+    segment(ctx,x,y-sz*0.18,x,y+sz*0.55,w,0.006,alpha);
+    segment(ctx,x,y+sz*0.12,x-sz*0.35,y+sz*0.52,w,0.005,alpha);
+    segment(ctx,x,y+sz*0.12,x+sz*0.35,y+sz*0.52,w,0.005,alpha);
+  }
+}
+
+function drawWorldGrid(ctx: G, scale: number, w: string, r: string, energy: number) {
+  ctx.save(); ctx.globalAlpha *= 0.12;
+  for (let x=0.25;x<8.2;x+=0.25) {
+    const major=Math.abs((x*4)%4)<0.001;
+    segment(ctx,x,0.35,x,4.0,major?w:r,major?0.0035:0.0018,major?0.65:0.28);
+  }
+  for (let y=0.5;y<4.1;y+=0.25) segment(ctx,0.25,y,8.15,y,w,0.0017,0.3);
+  ctx.restore();
+  for(let i=0;i<33;i++) {
+    const x=0.3+(i*47%760)/100, y=0.45+(i*29%330)/100;
+    point(ctx,x,y,0.006,i%7===0?r:w,0.13+energy*0.06);
+  }
+  void scale;
+}
+function drawHud(ctx: G, rc: StyleRenderCtx, elapsed: number, stage: ReturnType<typeof getLifeSimulationStage>, w: string, r: string, energy: number) {
+  const {mx,my,w:width,h} = rc, u=Math.min(width,h), x0=mx+u*0.035, x1=mx+width-u*0.035;
+  const top=my+u*0.04, bottom=my+h-u*0.045;
+  ctx.save();
+  // Reticle corners and calibrated registration marks.
+  const arm=u*0.035;
+  for(const sx of [x0,x1]) for(const sy of [top+u*0.045,bottom-u*0.015]) {
+    const dx=sx===x0?1:-1, dy=sy<my+h/2?1:-1;
+    segment(ctx,sx,sy,sx+dx*arm,sy,w,Math.max(1,u*0.0015),0.75);
+    segment(ctx,sx,sy,sx,sy+dy*arm,w,Math.max(1,u*0.0015),0.75);
+  }
+  caption(ctx,'BIOLOGICAL SYSTEMS / EVOLUTIONARY RECORD',x0,top,u*0.019,w,'left',0.95);
+  caption(ctx,'FIELD 01     DEEP TIME     NOT TO SCALE',x1,top,u*0.014,w,'right',0.56);
+  segment(ctx,x0,top+u*0.06,x1,top+u*0.06,w,Math.max(1,u*0.001),0.28);
+  caption(ctx,String(stage.index+1).padStart(2,'0')+' / 08',x0,bottom-u*0.075,u*0.019,r,'left',0.95);
+  caption(ctx,stage.title,x0+u*0.1,bottom-u*0.075,u*0.018,w,'left',0.92);
+  caption(ctx,stage.subtitle,x0,bottom-u*0.035,u*0.012,w,'left',0.58);
+  const tx=x0, ty=bottom+u*0.005, tw=width-u*0.07;
+  segment(ctx,tx,ty,tx+tw,ty,w,Math.max(1,u*0.0012),0.36);
+  for(let i=0;i<LIFE_SIMULATION_STAGES.length;i++){
+    const px=tx+tw*(LIFE_SIMULATION_STAGES[i].start/LIFE_SIMULATION_DURATION_SEC);
+    segment(ctx,px,ty-u*0.006,px,ty+u*0.006,i<=stage.index?r:w,Math.max(1,u*0.0015),i<=stage.index?0.9:0.4);
+  }
+  segment(ctx,tx,ty,tx+tw*clamp(elapsed/LIFE_SIMULATION_DURATION_SEC),ty,r,Math.max(1.5,u*0.0022),0.95);
+  point(ctx,tx+tw*clamp(elapsed/LIFE_SIMULATION_DURATION_SEC),ty,u*0.006,r,1);
+  const secs=Math.floor(elapsed);
+  caption(ctx,'00:'+String(secs).padStart(2,'0')+' / 00:55',x1,bottom-u*0.075,u*0.014,w,'right',0.7);
+  // Audio signal is a small instrument trace, never a decorative burst.
+  const waveY=top+u*0.1, waveX=x1-u*0.65, waveW=u*0.65;
+  segment(ctx,waveX,waveY,waveX+waveW,waveY,w,Math.max(1,u*0.001),0.24);
+  for(let i=0;i<48;i++){
+    const v=rc.frame.spectrum[Math.min(255,Math.floor(i/48*210))]/255;
+    const hh=u*(0.002+v*0.018*(0.45+energy));
+    segment(ctx,waveX+i/48*waveW,waveY-hh,waveX+i/48*waveW,waveY+hh,i%8===0?r:w,Math.max(1,u*0.0012),0.45+v*0.35);
+  }
+  caption(ctx,'A BRANCHING HISTORY  /  NOT A LADDER',x1,bottom-u*0.035,u*0.011,w,'right',0.42);
+  ctx.restore();
 }
 
 export function drawLifeSimulation(rc: StyleRenderCtx): void {
   const state = rc.memory<LifeMemory>(() => ({ elapsedSec: 0 }));
-  if (rc.previewTimeSec !== undefined) state.elapsedSec = clamp(rc.previewTimeSec, 0, LIFE_SIMULATION_DURATION_SEC);
-  else if (rc.isPlaying && rc.dtScale > 0) state.elapsedSec = Math.min(LIFE_SIMULATION_DURATION_SEC, state.elapsedSec + rc.dtScale / 60);
+  if (rc.previewTimeSec !== undefined) state.elapsedSec = clamp(rc.previewTimeSec,0,LIFE_SIMULATION_DURATION_SEC);
+  else if (rc.isPlaying && rc.dtScale>0) state.elapsedSec=Math.min(LIFE_SIMULATION_DURATION_SEC,state.elapsedSec+rc.dtScale/60);
 
-  const elapsed = state.elapsedSec; const stage = getLifeSimulationStage(elapsed); const stageDef = LIFE_SIMULATION_STAGES[stage.index];
-  const ctx = rc.ctx; const u = Math.min(rc.w, rc.h); const x = rc.mx + rc.w * 0.5; const y = rc.my + rc.h * 0.49;
-  const w = rc.pal.fgHigh; const r = rc.pal.accent;
-  const energy = clamp(rc.frame.subEnergy * 0.26 + rc.frame.midEnergy * 0.17 + rc.frame.highEnergy * 0.12 +
-    rc.frame.subPulse * 0.2 + rc.frame.clickPulse * 0.13 + rc.frame.rmsLevel * 0.12);
-  const pulse = rc.reducedMotion ? energy * 0.28 : energy;
-  const kick = rc.beat.kick ? 1 : 0; const snare = rc.beat.snare ? 1 : 0;
-  const breathe = Math.sin(elapsed * 1.7) * 0.008;
-
-  // Sparse biological-plate dust; fixed positions keep the export deterministic.
-  for (let i = 0; i < 34; i++) {
-    const px = rc.mx + (0.08 + ((i * 37) % 83) / 100) * rc.w;
-    const py = rc.my + (0.12 + ((i * 19) % 70) / 100) * rc.h;
-    dot(ctx, px + Math.sin(elapsed * 0.18 + i) * pulse * u * 0.006, py, Math.max(0.8, u * 0.0022), i % 7 === 0 ? r : w, 0.08 + pulse * 0.05);
+  const elapsed=state.elapsedSec, stage=getLifeSimulationStage(elapsed), camera=getLifeSimulationCamera(elapsed);
+  const {ctx,mx,my,w,h,frame,beat}=rc, u=Math.min(w,h), inkColor=rc.pal.fgHigh, red=rc.pal.accent;
+  const energy=clamp(frame.subEnergy*0.24+frame.midEnergy*0.18+frame.highEnergy*0.13+frame.subPulse*0.2+frame.clickPulse*0.12+frame.rmsLevel*0.13);
+  const phase=elapsed*0.9, scale=u*camera.scale;
+  ctx.save();
+  ctx.fillStyle=rc.pal.bg; ctx.fillRect(mx,my,w,h);
+  // Fine calibrated grid and accumulated branches form one continuous scientific plate.
+  ctx.translate(mx+w*0.5,my+h*0.51);
+  ctx.scale(scale,scale);
+  ctx.translate(-camera.x,-camera.y);
+  drawWorldGrid(ctx,scale,inkColor,red,energy);
+  drawPhylogeny(ctx,elapsed,inkColor,red,scale);
+  // Previous anatomical nodes remain as fossil-like records along the highlighted route.
+  for(let i=0;i<=stage.index;i++) drawMilestone(ctx,i,NODE_X[i],NODE_Y[i],inkColor,red,i===stage.index?0.95:0.62);
+  const px=mix(NODE_X[stage.index],NODE_X[Math.min(7,stage.index+1)],stage.progress);
+  const py=mix(NODE_Y[stage.index],NODE_Y[Math.min(7,stage.index+1)],stage.progress);
+  // The specimen is the only large moving subject; each stage transforms in place.
+  drawSpecimen(ctx,stage.index,px,py,inkColor,red,stage.progress,energy,phase);
+  // Kicks travel through the active lineage as a restrained expanding survey pulse.
+  if(beat.kick || frame.subPulse>0.82){
+    const radius=0.12+(1-clamp(frame.subPulse))*0.08;
+    organicPath(ctx,px,py,radius,radius*0.68,red,0.005,phase,0.45+energy*0.25,0.02);
   }
-
-  // The 8 scenes blend across their joins rather than cutting abruptly.
-  const blend = stage.index < 7 ? smooth((stage.progress - 0.88) / 0.12) : 0;
-  ctx.save(); ctx.translate(x, y); ctx.scale(1 + breathe + kick * 0.008, 1 + breathe + kick * 0.008); ctx.translate(-x, -y);
-  const scenes = [sceneOrigin, sceneSymbiosis, sceneColony, sceneAxis, sceneFinLimb, sceneAmniote, sceneCanopy, sceneHuman] as const;
-  if (blend > 0.001) {
-    ctx.save(); ctx.globalAlpha *= 1 - blend; scenes[stage.index](ctx, x, y, u, stage.progress, w, r, pulse); ctx.restore();
-    ctx.save(); ctx.globalAlpha *= blend; scenes[stage.index + 1](ctx, x, y, u, 0, w, r, pulse); ctx.restore();
-  } else scenes[stage.index](ctx, x, y, u, stage.progress, w, r, pulse);
   ctx.restore();
-
-  // Bass expands the active lineage; snare/high-frequency transients draw short signal marks.
-  if (kick || rc.frame.subPulse > 0.72) {
-    ctx.save(); ctx.strokeStyle = r; ctx.lineWidth = 1.2 + pulse * 1.5; ctx.globalAlpha = 0.12 + pulse * 0.22;
-    ctx.beginPath(); ctx.ellipse(x, y, u * (0.22 + pulse * 0.035), u * 0.1, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  }
-  if (snare || rc.frame.clickPulse > 0.78) for (let i = 0; i < 5; i++) {
-    const px = x - u * 0.3 + i * u * 0.15;
-    line(ctx, px, y - u * 0.28, px, y - u * (0.32 + rc.frame.highEnergy * 0.04), r, 1.1, 0.18 + pulse * 0.15);
-  }
-
-  const top = rc.my + u * 0.045;
-  text(ctx, 'LIFE SIMULATION', rc.mx + u * 0.025, top, u * 0.025, w, 'left', 0.96);
-  text(ctx, 'A BRANCHING HISTORY · NOT A LADDER', rc.mx + u * 0.025, top + u * 0.04, u * 0.013, w, 'left', 0.46);
-  text(ctx, stageDef.title, rc.mx + rc.w - u * 0.025, top, u * 0.021, r, 'right', 1);
-  text(ctx, stageDef.subtitle, x, rc.my + rc.h - u * 0.095, u * 0.014, w, 'center', 0.64);
-  const seconds = Math.floor(elapsed);
-  text(ctx, String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0'),
-    rc.mx + rc.w - u * 0.025, top + u * 0.04, u * 0.016, w, 'right', 0.6);
-  renderTimeline(ctx, rc, elapsed, u, w, r);
+  drawHud(ctx,rc,elapsed,stage,inkColor,red,energy);
 }
