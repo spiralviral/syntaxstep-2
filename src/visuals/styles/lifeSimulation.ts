@@ -189,54 +189,99 @@ function drawChordate(ctx: G, x: number, y: number, size: number, w: string, r: 
 }
 
 function drawFish(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number, phase: number) {
-  const bodyL = size * 0.54, bodyH = size * 0.25, tailX = x + bodyL;
+  const land = smooth((p - 0.2) / 0.76);
+  const bodyL = size * mix(0.56, 0.43, land), bodyH = size * mix(0.25, 0.2, land), tailX = x + bodyL;
+  // The fish body remains visible while the paired fin skeleton is progressively
+  // lengthened and re-articulated into weight-bearing limbs.
   ctx.save(); stroke(ctx, w, 0.014); ctx.beginPath(); ctx.moveTo(x - bodyL, y);
   ctx.bezierCurveTo(x - bodyL * 0.62, y - bodyH * 1.2, x + bodyL * 0.45, y - bodyH, x + bodyL * 0.72, y - bodyH * 0.12);
-  ctx.lineTo(tailX + size * 0.22, y - size * 0.26); ctx.lineTo(tailX + size * 0.17, y);
-  ctx.lineTo(tailX + size * 0.22, y + size * 0.26);
+  ctx.lineTo(tailX + size * (0.22 - land * 0.08), y - size * (0.26 - land * 0.06));
+  ctx.lineTo(tailX + size * (0.17 - land * 0.06), y);
+  ctx.lineTo(tailX + size * (0.22 - land * 0.08), y + size * (0.26 - land * 0.06));
   ctx.bezierCurveTo(x + bodyL * 0.45, y + bodyH, x - bodyL * 0.62, y + bodyH * 1.2, x - bodyL, y); ctx.stroke(); ctx.restore();
   organicPath(ctx, x - bodyL * 0.73, y, size * 0.055, size * 0.055, r, 0.008, phase, 0.9, 0.02);
   point(ctx, x - bodyL * 0.75, y - size * 0.014, size * 0.014, r);
-  // Gill arches and a vertebral axis establish a fish-like anatomical plan.
   for (let i = 0; i < 4; i++) {
     const gx = x - bodyL * 0.5 + i * size * 0.055;
-    curve(ctx, gx, y - bodyH * 0.6, gx - size * 0.07, y - bodyH * 0.1, gx - size * 0.07, y + bodyH * 0.3, gx, y + bodyH * 0.62, w, 0.006, 0.65);
+    curve(ctx, gx, y - bodyH * 0.6, gx - size * 0.07, y - bodyH * 0.1, gx - size * 0.07, y + bodyH * 0.3, gx, y + bodyH * 0.62, w, 0.006, 0.65 * (1 - land * 0.45));
   }
   curve(ctx, x - bodyL * 0.55, y, x - size * 0.08, y - size * 0.04, x + size * 0.2, y + size * 0.04, tailX, y, r, 0.012, 0.9);
   for (let i = 0; i < 15; i++) point(ctx, x - bodyL * 0.35 + i * size * 0.05, y + Math.sin(i * 0.55) * size * 0.018, 0.0055, w, 0.68);
-  // The paired lobe fin gains a visible internal bone chain, then distal digits.
-  const finX = x + size * 0.02, finY = y + bodyH * 0.3, limb = smooth((p - 0.18) / 0.78);
-  ctx.save(); stroke(ctx, w, 0.008, 1 - limb * 0.25);
-  ctx.beginPath(); ctx.moveTo(finX - size * 0.07, finY); ctx.quadraticCurveTo(finX + size * 0.05, finY + size * 0.12, finX + size * 0.22, finY + size * 0.09);
-  ctx.quadraticCurveTo(finX + size * 0.16, finY + size * 0.27, finX - size * 0.07, finY + size * 0.14); ctx.closePath(); ctx.stroke(); ctx.restore();
-  curve(ctx, finX, finY, finX + size * 0.09, finY + size * 0.04, finX + size * 0.15, finY + size * 0.1, finX + size * 0.2, finY + size * 0.13, r, 0.012, 0.5 + limb * 0.5);
-  curve(ctx, finX + size * 0.2, finY + size * 0.13, finX + size * 0.25, finY + size * 0.13, finX + size * 0.29, finY + size * 0.2, finX + size * 0.3, finY + size * 0.24, w, 0.008, limb);
-  for (let i = 0; i < 4; i++) curve(ctx, finX + size * (0.2 + i * 0.014), finY + size * 0.13, finX + size * (0.25 + i * 0.022), finY + size * 0.18, finX + size * (0.29 + i * 0.02), finY + size * (0.22 + i * 0.035), finX + size * (0.32 + i * 0.018), finY + size * (0.24 + i * 0.04), r, 0.006, limb);
-  caption(ctx, 'INTERNAL FIN SKELETON', finX + size * 0.2, finY + size * 0.38, size * 0.03, r, 'center', 0.45 + limb * 0.5);
-}
 
+  // Two paired lobe fins: proximal bone, radius/ulna-like distal elements,
+  // wrist region and digits. The second pair is set farther back on the trunk.
+  const pairs = [
+    { fx: x + size * 0.02, fy: y + bodyH * 0.28, dir: 1 },
+    { fx: x - size * 0.28, fy: y + bodyH * 0.3, dir: 1 },
+  ];
+  pairs.forEach(({ fx, fy }, pair) => {
+    const growth = land * (pair === 0 ? 1 : 0.88);
+    const base = size * 0.09;
+    const shoulder = [fx, fy];
+    const elbow = [fx + size * (0.12 + growth * 0.08), fy + size * (0.11 + growth * 0.1)];
+    const wrist = [elbow[0] + size * (0.08 + growth * 0.06), elbow[1] + size * (0.045 + growth * 0.13)];
+    const endX = wrist[0] + size * (0.07 + growth * 0.11), endY = wrist[1] + size * (0.03 + growth * 0.11);
+    ctx.save(); stroke(ctx, w, 0.009, 0.42 + land * 0.58);
+    ctx.beginPath();
+    ctx.moveTo(shoulder[0] - base * 0.45, shoulder[1]);
+    ctx.quadraticCurveTo(shoulder[0] + base * 0.2, shoulder[1] + base * 1.7, elbow[0], elbow[1] + base * 0.75);
+    ctx.quadraticCurveTo(wrist[0] + base * 0.5, wrist[1] + base * 0.8, endX, endY);
+    ctx.quadraticCurveTo(wrist[0], wrist[1] - base * 0.55, elbow[0] - base * 0.8, elbow[1] - base * 0.1);
+    ctx.closePath(); ctx.stroke(); ctx.restore();
+    // Internal endoskeletal axis stays connected as the fin web recedes.
+    curve(ctx, shoulder[0], shoulder[1], shoulder[0] + size * 0.05, shoulder[1] + size * 0.04, elbow[0] - size * 0.02, elbow[1] + size * 0.02, elbow[0], elbow[1], r, 0.013, 0.52 + land * 0.48);
+    curve(ctx, elbow[0], elbow[1], elbow[0] + size * 0.04, elbow[1] + size * 0.025, wrist[0] - size * 0.015, wrist[1] - size * 0.015, wrist[0], wrist[1], w, 0.01, 0.5 + land * 0.5);
+    curve(ctx, elbow[0] + size * 0.025, elbow[1] + size * 0.01, elbow[0] + size * 0.055, elbow[1] + size * 0.08, wrist[0] + size * 0.02, wrist[1] + size * 0.035, wrist[0] + size * 0.03, wrist[1] + size * 0.02, r, 0.006, land);
+    for (let d = 0; d < 5; d++) {
+      const spread = (d - 2) * size * (0.025 + land * 0.018);
+      curve(ctx, wrist[0], wrist[1], wrist[0] + size * 0.035, wrist[1] + spread * 0.5, endX + spread * 0.45, endY + spread, endX + spread, endY + spread * 1.2, d === 0 ? r : w, 0.0055, land);
+    }
+    // Fin rays are gradually lost as the distal skeleton becomes more distinct.
+    for (let d = 0; d < 7; d++) {
+      const f = d / 6;
+      curve(ctx, fx + size * 0.015, fy + size * 0.045, fx + size * (0.04 + f * 0.02), fy + size * 0.12, fx + size * (0.13 + f * 0.035), fy + size * (0.17 + f * 0.035), fx + size * (0.19 + f * 0.04), fy + size * (0.19 + f * 0.035), w, 0.0035, 0.5 * (1 - land));
+    }
+  });
+  caption(ctx, 'PAIRED LOBE-FIN ENDOSKELETON', x, y + size * 0.44, size * 0.029, w, 'center', 1 - land * 0.55);
+  caption(ctx, 'PROXIMAL / DISTAL LIMB BONES + DIGITS', x, y + size * 0.5, size * 0.026, r, 'center', land);
+  caption(ctx, 'TETRAPOD LIMB HOMOLOGIES', x + size * 0.2, y - size * 0.4, size * 0.027, r, 'center', land);
+}
 function drawAmniote(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
-  const shell = size * 0.45, opening = smooth((p - 0.3) / 0.6);
-  organicPath(ctx, x, y, shell, shell * 0.68, w, 0.012, 0, 1, 0.018);
-  organicPath(ctx, x, y, shell * 0.91, shell * 0.59, r, 0.004, 0, 0.62, 0.015);
-  // Embryonic membranes and yolk are shown as nested structures, not a generic icon.
-  organicPath(ctx, x - size * 0.03, y + size * 0.02, size * 0.22, size * 0.17, w, 0.006, 0, 0.65, 0.02);
-  organicPath(ctx, x - size * 0.07, y + size * 0.08, size * 0.12, size * 0.1, r, 0.007, 0, 0.8, 0.025);
+  const split = smooth((p - 0.36) / 0.56);
+  organicPath(ctx, x, y, size * 0.43, size * 0.64, w, 0.012, 0, 1, 0.018);
+  organicPath(ctx, x, y, size * 0.39, size * 0.57, r, 0.004, 0, 0.65, 0.015);
+  // Amnion and yolk sac are nested around the developing embryo.
+  organicPath(ctx, x - size * 0.03, y + size * 0.02, size * 0.22, size * 0.17, w, 0.006, 0, 0.72, 0.02);
+  organicPath(ctx, x - size * 0.07, y + size * 0.08, size * 0.12, size * 0.1, r, 0.007, 0, 0.85, 0.025);
   curve(ctx, x - size * 0.1, y - size * 0.03, x - size * 0.12, y - size * 0.2, x + size * 0.06, y - size * 0.16, x + size * 0.11, y + size * 0.02, w, 0.012, 0.9);
   organicPath(ctx, x + size * 0.08, y + size * 0.04, size * 0.045, size * 0.038, r, 0.006, 0, 0.9, 0.02);
-  caption(ctx, 'AMNION', x - size * 0.3, y - size * 0.32, size * 0.034, r);
-  caption(ctx, 'YOLK SAC', x - size * 0.18, y + size * 0.24, size * 0.031, w);
-  const split = smooth((p - 0.58) / 0.38);
-  // Skull roof with orbit and a temporal opening characteristic of the synapsid line.
-  curve(ctx, x + size * 0.03, y + size * 0.32, x + size * 0.13, y + size * 0.22, x + size * 0.32, y + size * 0.2, x + size * 0.42, y + size * 0.29, w, 0.009, split);
-  organicPath(ctx, x + size * 0.24, y + size * 0.28, size * 0.075, size * 0.07, r, 0.008, 0, split, 0.02);
-  organicPath(ctx, x + size * 0.37, y + size * 0.31, size * 0.05, size * 0.045, w, 0.007, 0, split, 0.02);
-  curve(ctx, x + size * 0.16, y + size * 0.36, x + size * 0.28, y + size * 0.45, x + size * 0.42, y + size * 0.44, x + size * 0.49, y + size * 0.37, w, 0.007, split);
-  caption(ctx, 'SYNAPSID / TEMPORAL FENESTRA', x + size * 0.3, y + size * 0.53, size * 0.027, r, 'center', split);
-  caption(ctx, 'SAUROPSID BRANCH', x - size * 0.35, y + size * 0.52, size * 0.028, w, 'center', (1 - split) * 0.55);
-  void opening;
-}
+  caption(ctx, 'AMNION', x - size * 0.3, y - size * 0.34, size * 0.034, r);
+  caption(ctx, 'YOLK SAC', x - size * 0.18, y + size * 0.25, size * 0.031, w);
 
+  // A shared amniote ancestor resolves into two skull architectures:
+  // sauropsid (diapsid openings) and synapsid (one temporal opening).
+  const skull = (sx: number, sy: number, kind: 'sauropsid' | 'synapsid', alpha: number) => {
+    ctx.save(); ctx.globalAlpha *= alpha;
+    curve(ctx, sx - size * 0.18, sy, sx - size * 0.1, sy - size * 0.1, sx + size * 0.1, sy - size * 0.11, sx + size * 0.19, sy - size * 0.02, w, 0.009);
+    curve(ctx, sx - size * 0.18, sy, sx - size * 0.12, sy + size * 0.12, sx + size * 0.08, sy + size * 0.12, sx + size * 0.19, sy - size * 0.02, w, 0.009);
+    organicPath(ctx, sx - size * 0.02, sy - size * 0.01, size * 0.055, size * 0.05, r, 0.007, 0, 0.95, 0.02);
+    curve(ctx, sx + size * 0.08, sy + size * 0.05, sx + size * 0.14, sy + size * 0.09, sx + size * 0.2, sy + size * 0.075, sx + size * 0.23, sy + size * 0.025, w, 0.006);
+    if (kind === 'sauropsid') {
+      organicPath(ctx, sx + size * 0.075, sy - size * 0.075, size * 0.034, size * 0.032, r, 0.006, 0, 0.9, 0.015);
+      organicPath(ctx, sx + size * 0.11, sy + size * 0.075, size * 0.034, size * 0.03, r, 0.006, 0, 0.9, 0.015);
+    } else {
+      organicPath(ctx, sx + size * 0.095, sy + size * 0.075, size * 0.055, size * 0.045, r, 0.007, 0, 0.95, 0.02);
+    }
+    ctx.restore();
+  };
+  curve(ctx, x - size * 0.12, y + size * 0.3, x - size * 0.4, y + size * 0.18, x - size * 0.4, y + size * 0.18, x - size * 0.48, y + size * 0.2, w, 0.005, 1 - split * 0.2);
+  curve(ctx, x + size * 0.12, y + size * 0.3, x + size * 0.39, y + size * 0.18, x + size * 0.4, y + size * 0.18, x + size * 0.48, y + size * 0.2, r, 0.005, split);
+  skull(x - size * 0.34, y + size * 0.29, 'sauropsid', 1 - split * 0.28);
+  skull(x + size * 0.34, y + size * 0.29, 'synapsid', 0.45 + split * 0.55);
+  caption(ctx, 'SAUROPSID / DIAPSID', x - size * 0.34, y + size * 0.48, size * 0.026, w, 'center', 0.8);
+  caption(ctx, 'SYNAPSID / TEMPORAL FENESTRA', x + size * 0.34, y + size * 0.48, size * 0.025, r, 'center', 0.8);
+  caption(ctx, 'SHARED AMNIOTE ANCESTOR', x, y - size * 0.48, size * 0.03, w, 'center', 0.75);
+}
 function drawMammalAndPrimate(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
   const primate = smooth((p - 0.3) / 0.38), upright = smooth((p - 0.68) / 0.3);
   // A continuous body silhouette shifts from a small quadruped to a grasping climber.
