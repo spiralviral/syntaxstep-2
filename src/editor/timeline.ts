@@ -63,7 +63,7 @@ function finite(value: unknown): value is number {
 }
 
 const TARGETS: AutomationTarget[] = ['complexity', 'glow', 'persistence', 'barcodeDensity', 'vectorScale'];
-const VISUAL_IDS = new Set(VISUAL_STYLES.map((style) => style.id));
+const VISUAL_IDS = new Set<string>(VISUAL_STYLES.map((style) => style.id));
 
 function validateClip(clip: unknown, trackKind: string, durationSec: number): EditorClip {
   if (!isRecord(clip) || typeof clip.id !== 'string' || !clip.id ||
@@ -73,8 +73,9 @@ function validateClip(clip: unknown, trackKind: string, durationSec: number): Ed
     typeof clip.enabled !== 'boolean') {
     throw new Error('The editor timeline contains an invalid clip.');
   }
+  const clipDuration = Number(clip.durationSec);
   const base = {
-    id: clip.id, name: clip.name, startSec: clip.startSec, durationSec: clip.durationSec,
+    id: clip.id, name: clip.name, startSec: clip.startSec, durationSec: clipDuration,
     enabled: clip.enabled, ...(typeof clip.locked === 'boolean' ? { locked: clip.locked } : {}),
   };
   if (trackKind === 'audio' && clip.type === 'audio' &&
@@ -104,7 +105,7 @@ function validateClip(clip: unknown, trackKind: string, durationSec: number): Ed
     clip.points.length >= 2 && clip.points.length <= 256 && typeof clip.generated === 'boolean') {
     const points: AutomationPoint[] = clip.points.map((point) => {
       if (!isRecord(point) || !finite(point.timeOffsetSec) || !finite(point.value) ||
-        point.timeOffsetSec < 0 || point.timeOffsetSec > clip.durationSec ||
+        point.timeOffsetSec < 0 || point.timeOffsetSec > clipDuration ||
         !['linear', 'ease', 'step'].includes(String(point.curve))) {
         throw new Error('The editor timeline contains an invalid automation point.');
       }

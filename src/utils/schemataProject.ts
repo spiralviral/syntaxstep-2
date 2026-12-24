@@ -258,7 +258,7 @@ export function parseSchemataProject(source: string): SchemataProject {
 
   if (project.trackAsset !== undefined) validateEmbeddedTrackAsset(project.trackAsset);
   const embeddedAnalysis = isRecord(project.trackAsset) && isRecord(project.trackAsset.analysis) ? project.trackAsset.analysis : null;
-  const editorDuration = embeddedAnalysis && finite(embeddedAnalysis.durationSec)
+  const editorDuration = embeddedAnalysis && typeof embeddedAnalysis.durationSec === 'number' && Number.isFinite(embeddedAnalysis.durationSec)
     ? embeddedAnalysis.durationSec
     : Number((project.patch as unknown as StudioPatch).exportConfig.durationSec) || 15;
   const editorTimeline = project.editorTimeline === undefined
