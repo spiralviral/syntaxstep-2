@@ -12,6 +12,7 @@ import {
 import { getExportDimensions } from '../utils/exporter';
 import { getExportDurationSeconds, getExportElapsedMs } from '../utils/exportTiming';
 import { compactAudioFrame, type LoggedFrame } from '../utils/exportReplay';
+import type { EditorOverlaySnapshot, EditorVisualLayerSnapshot } from '../editor/types';
 
 export interface UseExportJobArgs {
   audioEngine: SyntaxstepAudioEngine;
@@ -350,6 +351,8 @@ export function useExportJob({
       track: TrackBeatState | null;
       patch: StudioPatch;
       stepEvents?: Array<{ step: number; timeMs: number }>;
+      editorVisualLayers?: EditorVisualLayerSnapshot[];
+      editorOverlays?: EditorOverlaySnapshot[];
     }
   ) => {
     if (!exportActiveRef.current) return;
@@ -379,6 +382,8 @@ export function useExportJob({
       track: entry.track ? { ...entry.track } : null,
       patch: patchSnapshot,
       ...(stepEvents && stepEvents.length > 0 ? { stepEvents } : {}),
+      ...(entry.editorVisualLayers?.length ? { editorVisualLayers: entry.editorVisualLayers.map((layer) => ({ ...layer })) } : {}),
+      ...(entry.editorOverlays?.length ? { editorOverlays: entry.editorOverlays.map((overlay) => ({ ...overlay })) } : {}),
     });
 
     if (now - exportLastTickUiRef.current >= 200) {

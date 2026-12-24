@@ -13,6 +13,7 @@ import {
 import type { SyntaxstepVisualEngine } from '../visuals/engine';
 import { StageExportBar } from './StageExportBar';
 import { StageViewport } from './StageViewport';
+import type { EditorTimeline } from '../editor/types';
 import { VintageIndicator, VintageMeter } from './vintage';
 interface CanvasStageProps {
   audioEngine: SyntaxstepAudioEngine;
@@ -24,6 +25,7 @@ interface CanvasStageProps {
   isPlaying: boolean;
   compact?: boolean;
   shortsMode?: boolean;
+  editorTimeline?: EditorTimeline;
   fillHeight?: boolean;
   onStartAudioForExport: () => void;
   onSaveFile: (blob: Blob, fileName: string) => Promise<'folder' | 'downloads'>;
@@ -52,6 +54,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   isPlaying,
   compact = false,
   shortsMode = false,
+  editorTimeline,
   fillHeight = false,
   onStartAudioForExport,
   onSaveFile,
@@ -72,6 +75,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const playingRef = useRef(isPlaying);
   const trackPlayerRef = useRef(trackPlayer);
   const sourceModeRef = useRef(sourceMode);
+  const editorTimelineRef = useRef(editorTimeline);
+  editorTimelineRef.current = editorTimeline;
   patchRef.current = patch;
   stepRef.current = currentStep;
   playingRef.current = isPlaying;
@@ -114,6 +119,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     sourceModeRef,
     meterFrameCallbackRef,
     resetPreviewTimerRef,
+    editorTimelineRef,
     exporter,
   });
   useEffect(() => {

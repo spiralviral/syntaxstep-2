@@ -2,6 +2,10 @@ import { useEffect } from 'react';
 import type { SyntaxstepAudioEngine } from '../audio/engine';
 import type { ReactiveAudioPlayer } from '../audio/trackPlayer';
 import type { AudioFrameData, AudioSourceMode, StudioPatch } from '../types';
+import type { EditorTimeline } from '../editor/types';
+import { resolveEditorFrame } from '../editor/timeline';
+import { drawEditorOverlays } from '../editor/overlayRender';
+import { EditorLayerRenderer } from '../editor/renderLayers';
 import { getExportDimensions } from '../utils/exporter';
 import { audioEventTimeToExportMs, getExportElapsedMs } from '../utils/exportTiming';
 import { SyntaxstepVisualEngine, detectDrumHits } from '../visuals/engine';
@@ -22,6 +26,7 @@ export interface UseCanvasStageLoopOptions {
   sourceModeRef: MutableRef<AudioSourceMode>;
   meterFrameCallbackRef: MutableRef<((levels: { rms: number; peak: number }) => void) | undefined>;
   resetPreviewTimerRef: MutableRef<boolean>;
+  editorTimelineRef?: MutableRef<EditorTimeline | undefined>;
   exporter: ExportJobController;
 }
 
@@ -37,6 +42,7 @@ export function useCanvasStageLoop({
   sourceModeRef,
   meterFrameCallbackRef,
   resetPreviewTimerRef,
+  editorTimelineRef,
   exporter,
 }: UseCanvasStageLoopOptions): void {
 // Main preview & single-pass export animation loop
@@ -92,6 +98,7 @@ export function useCanvasStageLoop({
     const pendingStepEvents: Array<{ step: number; timeMs: number; frame: AudioFrameData }> = [];
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
+    const editorLayerRenderer = new EditorLayerRenderer();
     const snapshotAudioFrame = (source: AudioFrameData): AudioFrameData => ({
       ...source,
       leftTime: source.leftTime.slice(),
@@ -99,8 +106,13 @@ export function useCanvasStageLoop({
       spectrum: source.spectrum.slice(),
     });
     const loop = (now: number) => {
-      const p = patchRef.current;
+      const basePatch = patchRef.current;
       const tp = trackPlayerRef.current;
+      const beatState = tp?.syncReactivePulses(now) ?? null;
+      const editorFrame = editorTimelineRef?.current
+        ? resolveEditorFrame(basePatch, editorTimelineRef.current, beatState?.currentTime ?? tp?.getCurrentTime?.() ?? 0)
+        : null;
+      const p = editorFrame?.patch ?? basePatch;
       const baseDims = getExportDimensions('1080p', p.exportConfig.aspectRatio);
       const edims = getExportDimensions(p.exportConfig.resolution, p.exportConfig.aspectRatio);
       const overlayLabel = `${edims.label} · ${p.exportConfig.aspectRatio}`;
@@ -109,7 +121,6 @@ export function useCanvasStageLoop({
         const dtMs = lastSampleNow > 0 ? now - lastSampleNow : 1000 / 60;
         lastSampleNow = now;
         const dtScale = Math.max(0.2, Math.min(3.0, dtMs / (1000 / 60)));
-        const beatState = tp?.syncReactivePulses(now) ?? null;
         const frame = audioEngine.sampleFrame(dtScale);
         if (now - lastMeterUiUpdate >= 80) {
           lastMeterUiUpdate = now;
@@ -175,6 +186,8 @@ export function useCanvasStageLoop({
             track: trackStep >= 0 ? beatState : null,
             patch: p,
             stepEvents: exportStepEvents,
+            editorVisualLayers: editorFrame?.visualLayers,
+            editorOverlays: editorFrame?.overlays,
           });
           // Low-resolution live preview capped at 15 fps keeps performance visible while keeping audio sampling near 60 Hz
           if (lowResCtx && now - lastPreviewDrawNow >= 1000 / 15) {
@@ -196,24 +209,19 @@ export function useCanvasStageLoop({
             lowResCtx.lineJoin = 'miter';
             lowResCtx.textAlign = 'start';
             lowResCtx.textBaseline = 'alphabetic';
-            visualEngineRef.current.render(
-              lowResCtx,
-              baseDims.width,
-              baseDims.height,
-              frame,
-              p,
-              exportVisualStep,
-              true,
-              reduced,
-              {
-                showFrameOverlay: p.exportConfig.showFrameOverlay,
-                exportLabel: overlayLabel,
-                nowMs: relNowMs,
-                track: trackStep >= 0 ? beatState : null,
-                hits: previewHits,
-                pendingStepEvents: flushedEvents,
-              }
-            );
+            const renderOptions = {
+              showFrameOverlay: p.exportConfig.showFrameOverlay,
+              exportLabel: overlayLabel,
+              nowMs: relNowMs,
+              track: trackStep >= 0 ? beatState : null,
+              hits: previewHits,
+              pendingStepEvents: flushedEvents,
+            };
+            visualEngineRef.current.render(lowResCtx, baseDims.width, baseDims.height, frame, p, exportVisualStep, true, reduced, renderOptions);
+            if (editorFrame?.visualLayers.length) {
+              editorLayerRenderer.render(lowResCtx, previewW, previewH, baseDims.width, baseDims.height, frame, p, exportVisualStep, true, reduced, renderOptions, editorFrame.visualLayers);
+            }
+            if (editorFrame?.overlays.length) drawEditorOverlays(lowResCtx, baseDims.width, baseDims.height, editorFrame.overlays);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.globalAlpha = 1;
             ctx.imageSmoothingEnabled = false;
@@ -253,23 +261,18 @@ export function useCanvasStageLoop({
           ctx.lineJoin = 'miter';
           ctx.textAlign = 'start';
           ctx.textBaseline = 'alphabetic';
-          visualEngineRef.current.render(
-            ctx,
-            baseDims.width,
-            baseDims.height,
-            frame,
-            p,
-            activeStep,
-            playingRef.current,
-            reduced,
-            {
-              showFrameOverlay: p.exportConfig.showFrameOverlay,
-              exportLabel: overlayLabel,
-              nowMs: now,
-              track: trackStep >= 0 ? beatState : null,
-              pendingStepEvents: normalEvents,
-            }
-          );
+          const renderOptions = {
+            showFrameOverlay: p.exportConfig.showFrameOverlay,
+            exportLabel: overlayLabel,
+            nowMs: now,
+            track: trackStep >= 0 ? beatState : null,
+            pendingStepEvents: normalEvents,
+          };
+          visualEngineRef.current.render(ctx, baseDims.width, baseDims.height, frame, p, activeStep, playingRef.current, reduced, renderOptions);
+          if (editorFrame?.visualLayers.length) {
+            editorLayerRenderer.render(ctx, canvas.width, canvas.height, baseDims.width, baseDims.height, frame, p, activeStep, playingRef.current, reduced, renderOptions, editorFrame.visualLayers);
+          }
+          if (editorFrame?.overlays.length) drawEditorOverlays(ctx, baseDims.width, baseDims.height, editorFrame.overlays);
         }
       }
       rafId = requestAnimationFrame(loop);

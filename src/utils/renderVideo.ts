@@ -8,6 +8,8 @@ import { ExportVideoCodec, getAvcCodecString, getBitrate } from './exporter';
 import { advanceReplayFrameCursor, buildStepEventTimeline, FULL_WAVE_SAMPLES, expandAudioFrame, takeStepEventsThrough, type CompactAudioFrame, type LoggedFrame } from './exportReplay';
 import { getAudioAlignmentPlan, getAudioSampleCountForDuration } from './exportAudioAlignment';
 import { getExportFrameCount, getExportFrameTimeMs } from './exportTiming';
+import { EditorLayerRenderer } from '../editor/renderLayers';
+import { drawEditorOverlays } from '../editor/overlayRender';
 
 export const MAX_CAPTURE_SECONDS = 600; // 10 min hard safety cap for manual capture
 export const MAX_LOGGED_FRAMES = 42_000; // ~93 MB max raw sample buffers at 60 fps
@@ -195,6 +197,7 @@ export async function renderVideo(opts: {
     const initRule = opts.initialAutomataRule ?? log[0].patch.visual.automataRule;
     const engine = new SyntaxstepVisualEngine(initSeed, initRule);
     engine.resetLoop(initSeed, initRule);
+    const editorLayerRenderer = new EditorLayerRenderer();
 
     const scratchLeft = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
     const scratchRight = new Float32Array(new ArrayBuffer(FULL_WAVE_SAMPLES * 4));
@@ -259,14 +262,19 @@ export async function renderVideo(opts: {
       }
       ctx.setTransform(width / baseWidth, 0, 0, height / baseHeight, 0, 0);
       ctx.globalAlpha = 1;
-      engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, {
+      const renderOptions = {
         showFrameOverlay: e.patch.exportConfig.showFrameOverlay,
         exportLabel: opts.label,
         nowMs: t,
         track: e.track,
         hits: { kick, snare, hat },
         pendingStepEvents,
-      });
+      };
+      engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, renderOptions);
+      if (e.editorVisualLayers?.length) {
+        editorLayerRenderer.render(ctx, width, height, baseWidth, baseHeight, frame, e.patch, e.step, true, false, renderOptions, e.editorVisualLayers);
+      }
+      if (e.editorOverlays?.length) drawEditorOverlays(ctx, baseWidth, baseHeight, e.editorOverlays);
       await video.add(i / fps, 1 / fps);
       if (i % 15 === 0) {
         opts.onProgress(i / fps);
