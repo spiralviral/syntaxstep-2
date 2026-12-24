@@ -90,7 +90,8 @@ export function drawMobiusStrip(rc: StyleRenderCtx): void {
 
 /** Sierpiński Recursive Triangle — beat-gated fractal depth */
 export function drawSierpinskiTri(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const maxDepth = Math.min(6, Math.round(4 + complexity * 2));
   const fg = new Path2D();
   const red = new Path2D();
@@ -160,7 +161,8 @@ export function drawHyperbolicPoincare(rc: StyleRenderCtx): void {
 
 /** Origami Miura Fold — sharp pleated diamond tessellation */
 export function drawOrigamiTessellation(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cols = Math.round(10 + complexity * 8);
   const rows = Math.round(6 + complexity * 5);
   const cw = w / cols;
@@ -207,7 +209,8 @@ export function drawOrigamiTessellation(rc: StyleRenderCtx): void {
 
 /** Brutalist Concrete Towers — bold stark monolithic skyline with slit windows */
 export function drawBrutalistMonoliths(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const towers = Math.round(9 + complexity * 8);
   const tw = w / towers;
   const fg = new Path2D();
@@ -266,7 +269,8 @@ export function drawSpiralStaircase(rc: StyleRenderCtx): void {
 
 /** Golden-Angle Phyllotaxis — sunflower Fibonacci spiral seed field */
 export function drawGoldenPhyllotaxis(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.44 * vectorScale;
