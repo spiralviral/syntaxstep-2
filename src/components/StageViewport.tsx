@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Maximize2, Minimize2 } from 'lucide-react';
-import { formatDuration } from '../utils/exporter';
+import { formatDuration, getContainedFrameSize } from '../utils/exporter';
 import { STAGE_HEIGHT_MAX, STAGE_HEIGHT_MIN, STAGE_SCALE_MAX, STAGE_SCALE_MIN } from '../hooks/useLayoutSizes';
 import { ResizeHandle } from './ResizeHandle';
 
@@ -57,6 +57,10 @@ export const StageViewport: React.FC<StageViewportProps> = ({
 
   const scaleFactor = Math.max(STAGE_SCALE_MIN, Math.min(STAGE_SCALE_MAX, frameScale)) / 100;
   const effectiveMaxHeight = customHeight != null ? Math.max(STAGE_HEIGHT_MIN - 24, customHeight - 24) : maxStageHeight;
+  const scalePercent = Math.round(scaleFactor * 100);
+  // Cap width using the height limit and selected ratio. Never clamp height
+  // independently after width has been chosen, which would stretch landscape output.
+  const frameWidthLimit = `min(${scalePercent}%, ${Math.round(effectiveMaxHeight * aspectNumeric * scaleFactor)}px)`;
   const usesMeasuredBox = (fillHeight || customHeight != null) && !isFullscreen;
 
   useEffect(() => {
@@ -69,8 +73,11 @@ export const StageViewport: React.FC<StageViewportProps> = ({
       if (availableWidth < 1 || availableHeight < 1) return;
 
       // Fit the largest possible frame inside the real space left by the controls and user scale.
-      const width = Math.min(availableWidth, availableHeight * aspectNumeric);
-      const height = width / aspectNumeric;
+      const { width, height } = getContainedFrameSize(
+        availableWidth,
+        availableHeight,
+        aspectNumeric
+      );
       setFrameSize((previous) =>
         Math.abs(previous.width - width) < 1 && Math.abs(previous.height - height) < 1
           ? previous
@@ -159,27 +166,14 @@ export const StageViewport: React.FC<StageViewportProps> = ({
             usesMeasuredBox
               ? {
                   aspectRatio: `${aspectNumeric}`,
-                  width: frameSize.width > 0 ? `${frameSize.width}px` : `${Math.round(scaleFactor * 100)}%`,
+                  width: frameSize.width > 0 ? `${frameSize.width}px` : frameWidthLimit,
                   height: frameSize.height > 0 ? `${frameSize.height}px` : 'auto',
-                  maxWidth: '100%',
-                  maxHeight: '100%',
                 }
               : {
                   aspectRatio: `${aspectNumeric}`,
-                  height:
-                    compact ||
-                    aspectRatio === '9:16' ||
-                    aspectRatio === '1:1'
-                      ? `${Math.round(effectiveMaxHeight * scaleFactor)}px`
-                      : undefined,
-                  width:
-                    compact ||
-                    aspectRatio === '9:16' ||
-                    aspectRatio === '1:1'
-                      ? 'auto'
-                      : `${Math.round(scaleFactor * 100)}%`,
-                  maxWidth: `${Math.round(scaleFactor * 100)}%`,
-                  maxHeight: `${Math.round(effectiveMaxHeight * scaleFactor)}px`,
+                  width: frameWidthLimit,
+                  height: 'auto',
+                  maxWidth: `${scalePercent}%`,
                 }
           }
         >
