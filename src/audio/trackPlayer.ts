@@ -368,10 +368,21 @@ export class SyntaxstepTrackPlayer {
       const dMid = Math.max(0, mid - (a.frameMid[prevIdx] ?? 0));
       const dHigh = Math.max(0, high - (a.frameHigh[prevIdx] ?? 0));
 
-      if (dLow > 0.08) this.audioEngine.injectPulse('sub', Math.min(1, (low * 0.65 + dLow * 2.2) * sens));
-      if (dMid > 0.07 || mid > 0.68) this.audioEngine.injectPulse('tone', Math.min(1, (mid * 0.72 + dMid * 1.8) * sens));
-      if (dHigh > 0.06 || high > 0.62) this.audioEngine.injectPulse('grain', Math.min(1, (high * 0.72 + dHigh * 1.8) * sens));
-      if (high > 0.55) this.audioEngine.injectPulse('noise', Math.min(1, high * 0.78 * sens));
+      const flux = a.frameFlux[frameIdx] ?? 0;
+      // Feed continuous band energy as well as rising edges. The previous
+      // threshold-only path missed sustained notes and quieter spectral layers.
+      const lowDrive = Math.min(1, (Math.sqrt(low) * 0.48 + dLow * 1.65 + flux * 0.12) * sens);
+      const midDrive = Math.min(1, (Math.sqrt(mid) * 0.48 + dMid * 1.8 + flux * 0.24) * sens);
+      const highDrive = Math.min(1, (Math.sqrt(high) * 0.5 + dHigh * 1.9 + flux * 0.36) * sens);
+      if (low > 0.008 || dLow > 0.008) this.audioEngine.injectPulse('sub', lowDrive);
+      if (mid > 0.008 || dMid > 0.008) this.audioEngine.injectPulse('tone', midDrive);
+      if (high > 0.008 || dHigh > 0.008) this.audioEngine.injectPulse('grain', highDrive);
+      if (high > 0.02 || dHigh > 0.015) this.audioEngine.injectPulse('noise', Math.min(1, (Math.sqrt(high) * 0.55 + dHigh * 1.5) * sens));
+      if (flux > 0.035) {
+        const changeDrive = Math.min(1, (Math.sqrt(flux) * 0.52 + flux * 1.35) * sens);
+        this.audioEngine.injectPulse('click', changeDrive);
+        this.audioEngine.injectPulse('byte', Math.min(1, changeDrive * 0.78));
+      }
 
       this.lastFrameIdx = frameIdx;
     }
