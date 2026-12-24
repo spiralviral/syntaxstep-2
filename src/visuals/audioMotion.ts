@@ -177,17 +177,19 @@ export function getAudioMotionTransform(
   reducedMotion = false
 ): AudioMotionTransform {
   const strength = reducedMotion ? 0.28 : 1;
-  const scaleXDelta = (motion.mid - 0.32) * 0.075 + (motion.high - 0.30) * 0.028;
-  const scaleYDelta = (motion.bass - 0.30) * 0.105 + (motion.rms - 0.28) * 0.045
-    + (motion.transient - 0.12) * 0.016;
+  // Distinct band assignments: bass pumps vertical depth; low bends the field;
+  // mids shear it horizontally; highs rotate/flick the structure; air widens it.
+  const bassPump = (motion.bass - 0.28) * 0.22 + (motion.rms - 0.28) * 0.045;
+  const midExpansion = (motion.mid - 0.28) * 0.16;
+  const airExpansion = (motion.air - 0.22) * 0.09;
   return {
-    scaleX: 1 + clamp(scaleXDelta, -0.085, 0.095) * strength,
-    scaleY: 1 + clamp(scaleYDelta, -0.095, 0.12) * strength,
-    rotation: clamp((motion.high - motion.bass) * 0.045 + (motion.air - 0.3) * 0.012
-      + (motion.stereo - 0.25) * 0.008 + (motion.centroid - 0.35) * 0.012, -0.05, 0.05) * strength,
-    shearX: clamp((motion.mid - motion.high) * 0.045, -0.04, 0.04) * strength,
-    shearY: clamp((motion.bass - motion.mid) * 0.024 + (motion.centroid - 0.35) * 0.006, -0.025, 0.025) * strength,
-    translateX: (motion.centroid - 0.35) * width * 0.012 * strength,
-    translateY: clamp(motion.transient - 0.15, -0.15, 0.85) * height * 0.009 * strength,
+    scaleX: 1 + clamp(midExpansion + airExpansion * 0.35, -0.14, 0.19) * strength,
+    scaleY: 1 + clamp(bassPump + motion.transient * 0.025, -0.16, 0.23) * strength,
+    rotation: clamp((motion.high - 0.25) * 0.15 - (motion.bass - 0.25) * 0.035
+      + (motion.stereo - 0.25) * 0.035 + (motion.centroid - 0.35) * 0.035, -0.14, 0.14) * strength,
+    shearX: clamp((motion.mid - motion.low * 0.55) * 0.15, -0.13, 0.13) * strength,
+    shearY: clamp((motion.low - motion.bass * 0.45) * 0.14, -0.12, 0.12) * strength,
+    translateX: (motion.air - 0.22) * width * 0.035 * strength,
+    translateY: clamp(motion.transient - 0.12, -0.12, 0.88) * height * 0.024 * strength,
   };
 }
