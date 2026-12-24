@@ -12,6 +12,7 @@ import {
   renderVideo,
 } from '../utils/renderVideo';
 import { getExportDimensions } from '../utils/exporter';
+import { ExportDiagnosticError, formatExportDiagnosticError } from '../utils/exportDiagnostics';
 
 export interface UseExportJobArgs {
   audioEngine: SyntaxstepAudioEngine;
@@ -294,7 +295,10 @@ export function useExportJob({
           warnings,
         });
       } catch (error) {
-        setExportError(error instanceof Error ? error.message : 'Render failed.');
+        const message = error instanceof ExportDiagnosticError
+          ? formatExportDiagnosticError(error)
+          : error instanceof Error ? error.message : 'Render failed.';
+        setExportError(message);
       } finally {
         logRef.current = [];
         lastLoggedPatchRef.current = null;
