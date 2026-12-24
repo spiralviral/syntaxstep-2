@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 
 /** Aztec Code — concentric bullseye target with audio-coded spiral rings */
 export function drawAztecBullseye(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const rings = Math.round(13 + complexity * 7);
@@ -37,7 +38,8 @@ export function drawAztecBullseye(rc: StyleRenderCtx): void {
 
 /** PDF417 Stacked Barcode — horizontal start/stop guard bars + data codewords */
 export function drawPdf417Stack(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rows = Math.round(14 + complexity * 14);
   const rh = h / rows;
   const cols = 48;
@@ -71,7 +73,8 @@ export function drawPdf417Stack(rc: StyleRenderCtx): void {
 
 /** DataMatrix L-Border — solid finder edges + dashed timing rails */
 export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const n = Math.round(20 + complexity * 14);
   const sz = Math.min(w, h) * 0.88;
   const cell = sz / n;
@@ -102,7 +105,8 @@ export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
 
 /** Radial Circular Barcode — vinyl/CD optical pit track ring */
 export function drawRadialBarcode(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.45;
@@ -134,7 +138,8 @@ export function drawRadialBarcode(rc: StyleRenderCtx): void {
 
 /** DNA Gel Electrophoresis — UV-style migrating molecular band lanes */
 export function drawDnaGelLanes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const lanes = Math.round(8 + complexity * 8);
   const lw = w / lanes;
   const fg = new Path2D();
@@ -162,7 +167,8 @@ export function drawDnaGelLanes(rc: StyleRenderCtx): void {
 
 /** LiDAR Point-Cloud Sweep — rotating laser slice measuring stereo contour depth */
 export function drawLidarSlice(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.44;
@@ -306,7 +312,8 @@ export function drawReticleSight(rc: StyleRenderCtx): void {
 
 /** Biochip Microarray — high-density lab assay spot grid */
 export function drawBiochipArray(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cols = Math.round(24 + complexity * 18);
   const rows = Math.max(12, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
