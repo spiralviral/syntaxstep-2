@@ -91,7 +91,8 @@ function rake(m: Marble, a: number, o: number, z: number, gap: number) {
 }
 
 export function drawMarbledInk(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, beat, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, beat, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const aspect = w / h;
   const m = rc.memory<Marble>(() => ({ drops: [], n: 0, seed: rc.seedOffset, grow: [], comb: [] }));
   if (!m.n) for (let i = 0; i < 16; i++) addDrop(m, aspect, 0.11 + 0.1 * hash2(i, 0, m.seed), false);
@@ -131,7 +132,8 @@ export function drawMarbledInk(rc: StyleRenderCtx): void {
 type Form = { x: number; y: number; r: number; amp: number; ring: boolean; age: number };
 
 export function drawPinscreen(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, beat, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, beat, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const m = rc.memory(() => ({ forms: [] as Form[], n: 0, seed: rc.seedOffset, swell: 0 }));
   if (beat.kick || beat.snare) {
     const i = m.n++;
@@ -198,7 +200,8 @@ export function drawPinscreen(rc: StyleRenderCtx): void {
 
 // ---------- 289 Hinged Sheet ----------
 export function drawHingedSheet(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, beat, phase, pal, s, complexity, vectorScale, isPlaying } = rc;
+  const { ctx, mx, my, w, h, frame, beat, phase, pal, s, complexity: baseComplexity, vectorScale, isPlaying } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const m = rc.memory(() => ({ waves: [] as { x: number; y: number; age: number }[], n: 0, seed: rc.seedOffset }));
   if (beat.kick) {
     const i = m.n++;
