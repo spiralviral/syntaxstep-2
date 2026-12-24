@@ -30,8 +30,10 @@ assert.equal(split.tracks[1].clips[0].durationSec, 12);
 assert.equal(split.tracks[1].clips[1].startSec, 12);
 assert.equal(splitEditorClip(timeline, visualTrack.id, 'visual-base', 0.01), timeline, 'rejects edge split');
 
-const moved = moveEditorClip(timeline, visualTrack.id, 'visual-base', 8);
-assert.equal(moved.tracks[1].clips[0].startSec, 8);
+const shortClip = { ...visualTrack.clips[0], id: 'visual-short', durationSec: 10 };
+const withShortClip = insertEditorClip(timeline, visualTrack.id, shortClip);
+const moved = moveEditorClip(withShortClip, visualTrack.id, 'visual-short', 8);
+assert.equal(moved.tracks[1].clips.find((clip) => clip.id === 'visual-short')?.startSec, 8);
 const trimmed = resizeEditorClip(timeline, visualTrack.id, 'visual-base', 'start', 2);
 assert.equal(trimmed.tracks[1].clips[0].startSec, 2);
 assert.equal(trimmed.tracks[1].clips[0].durationSec, 28);

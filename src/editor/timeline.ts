@@ -115,7 +115,7 @@ function validateClip(clip: unknown, trackKind: string, durationSec: number): Ed
   throw new Error('The editor timeline contains a clip in the wrong track or with invalid data.');
 }
 
-export function normalizeEditorTimeline(value: unknown, fallbackDuration = 15): EditorTimeline {
+export function normalizeEditorTimeline(value: unknown): EditorTimeline {
   if (!isRecord(value) || value.version !== 1 || !finite(value.durationSec) ||
     value.durationSec < 1 || value.durationSec > MAX_TIMELINE_SEC ||
     (value.fps !== 30 && value.fps !== 60) ||

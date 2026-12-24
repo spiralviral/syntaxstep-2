@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Copy, Scissors, Trash2, Undo2, Redo2, Sparkles, Type, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, Scissors, Trash2, Undo2, Redo2, Sparkles, Type } from 'lucide-react';
 import type { StudioPatch, TrackAnalysis, VisualMode } from '../types';
 import { VISUAL_STYLES } from '../visuals/catalog';
 import {
@@ -21,13 +21,13 @@ interface VideoEditorProps {
   patch: StudioPatch;
   analysis: TrackAnalysis | null;
   currentTimeSec: number;
+  getCurrentTime: () => number;
   isPlaying: boolean;
   hasAudio: boolean;
   onTimelineChange: (timeline: EditorTimeline) => void;
   onSeek: (timeSec: number) => void;
   onPlay: () => void;
   onPause: () => void;
-  onPatchChange: (patch: StudioPatch) => void;
   onSetExportDuration: (durationSec: number) => void;
 }
 
@@ -62,8 +62,8 @@ function clipName(clip: EditorClip): string {
 }
 
 export const VideoEditor: React.FC<VideoEditorProps> = ({
-  timeline, patch, analysis, currentTimeSec, isPlaying, hasAudio,
-  onTimelineChange, onSeek, onPlay, onPause, onPatchChange, onSetExportDuration,
+  timeline, patch, analysis, currentTimeSec, getCurrentTime, isPlaying, hasAudio,
+  onTimelineChange, onSeek, onPlay, onPause, onSetExportDuration,
 }) => {
   const [selected, setSelected] = useState<{ trackId: string; clipId: string } | null>(null);
   const [undoStack, setUndoStack] = useState<EditorTimeline[]>([]);
@@ -82,13 +82,13 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     const tick = (now: number) => {
       if (now - last > 45) {
         last = now;
-        setPlayhead(currentTimeSec);
+        setPlayhead(getCurrentTime());
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPlaying, currentTimeSec]);
+  }, [isPlaying, getCurrentTime]);
 
   const selectedTrack = timeline.tracks.find((track) => track.id === selected?.trackId) ?? null;
   const selectedClip = selectedTrack?.clips.find((clip) => clip.id === selected?.clipId) ?? null;
