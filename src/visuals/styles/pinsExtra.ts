@@ -1,5 +1,5 @@
 import { hash2 } from './types';
-import { Env, Variant, pinStyle } from './pins';
+import { pinStyle, type Env, type Variant } from './pins';
 
 const TAU = Math.PI * 2;
 const bell = (q: number) => Math.exp(-q * q);
