@@ -488,14 +488,14 @@ function drawWorldGrid(ctx: G, scale: number, w: string, r: string, energy: numb
   void scale;
 }
 const STAGE_READOUT = [
-  ['STRUCTURE', 'Membrane-bound cells', 'Replication + variation', 'DIVERGING CELLULAR LINES'],
-  ['STRUCTURE', 'Host + bacterial partner', 'Mitochondrial endosymbiosis', 'TWO DOMAINS / ONE CELL'],
-  ['STRUCTURE', 'Adhesion + polarity', 'Specialised cell roles', 'MULTICELLULAR LINEAGES'],
-  ['STRUCTURE', 'Body axis + notochord', 'Dorsal neural tube', 'CHORDATE ANATOMY'],
-  ['STRUCTURE', 'Paired fin endoskeleton', 'Joints + distal digits', 'TETRAPOD LIMBS'],
-  ['STRUCTURE', 'Amniotic membranes', 'Temporal skull openings', 'TWO AMNIOTE LINEAGES'],
-  ['STRUCTURE', 'Mammalian body plan', 'Grasping + bipedal traits', 'HOMININ BRANCH'],
-  ['STRUCTURE', 'Pelvis + arched foot', 'Expanded braincase', 'HOMO SAPIENS'],
+  ['ANATOMY', 'Membrane-bound cells', 'PROCESS', 'Replication + variation', 'DIVERGING CELLULAR LINES'],
+  ['ANATOMY', 'Host + bacterial partner', 'PROCESS', 'Mitochondrial endosymbiosis', 'TWO DOMAINS / ONE CELL'],
+  ['ANATOMY', 'Adhesion + polarity', 'PROCESS', 'Specialised cell roles', 'MULTICELLULAR LINEAGES'],
+  ['ANATOMY', 'Body axis + notochord', 'PROCESS', 'Dorsal neural tube', 'CHORDATE ANATOMY'],
+  ['ANATOMY', 'Paired fin endoskeleton', 'PROCESS', 'Joints + distal digits', 'TETRAPOD LIMBS'],
+  ['ANATOMY', 'Amniotic membranes', 'PROCESS', 'Temporal skull openings', 'TWO AMNIOTE LINEAGES'],
+  ['ANATOMY', 'Mammalian body plan', 'PROCESS', 'Grasping + bipedal traits', 'HOMININ BRANCH'],
+  ['ANATOMY', 'Pelvis + arched foot', 'PROCESS', 'Expanded braincase', 'HOMO SAPIENS'],
 ] as const;
 
 function drawHud(ctx: G, rc: StyleRenderCtx, elapsed: number, stage: ReturnType<typeof getLifeSimulationStage>, w: string, r: string, energy: number) {
@@ -549,10 +549,10 @@ function drawHud(ctx: G, rc: StyleRenderCtx, elapsed: number, stage: ReturnType<
   caption(ctx,rows[0],panelX+u*0.016,panelY+u*0.075,u*0.0095,w,'left',0.48);
   caption(ctx,rows[1],panelX+u*0.016,panelY+u*0.115,u*0.012,w,'left',0.92);
   segment(ctx,panelX+u*0.016,panelY+u*0.15,panelX+panelW-u*0.016,panelY+u*0.15,w,Math.max(1,u*0.0008),0.24);
-  caption(ctx,rows[0],panelX+u*0.016,panelY+u*0.184,u*0.0095,w,'left',0.48);
-  caption(ctx,rows[2],panelX+u*0.016,panelY+u*0.224,u*0.012,w,'left',0.92);
+  caption(ctx,rows[2],panelX+u*0.016,panelY+u*0.184,u*0.0095,w,'left',0.48);
+  caption(ctx,rows[3],panelX+u*0.016,panelY+u*0.224,u*0.012,w,'left',0.92);
   segment(ctx,panelX+u*0.016,panelY+u*0.26,panelX+panelW-u*0.016,panelY+u*0.26,w,Math.max(1,u*0.0008),0.24);
-  caption(ctx,rows[3],panelX+u*0.016,panelY+u*0.292,u*0.0095,r,'left',0.72);
+  caption(ctx,rows[4],panelX+u*0.016,panelY+u*0.292,u*0.0095,r,'left',0.72);
   ctx.restore();
   ctx.restore();
 }
