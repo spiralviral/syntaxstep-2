@@ -80,6 +80,16 @@ assert.ok(bassState.flux > 0.05, 'Abrupt spectral redistribution must create mot
 assert.ok(bassState.transient > 0.05, 'Spectral novelty must create a transient independent of kick/snare events.');
 assert.ok(bassState.phase > 0, 'The content-driven morph clock must advance without BPM or beat input.');
 assert.ok(midTransform.rotation !== quietTransform.rotation, 'Changing spectral balance must change the field orientation.');
+const lowOnly = { ...quietState, low: 0.95 };
+const highOnly = { ...quietState, high: 0.95 };
+const airOnly = { ...quietState, air: 0.95 };
+const lowTransform = getAudioMotionTransform(lowOnly, 1920, 1080);
+const highTransform = getAudioMotionTransform(highOnly, 1920, 1080);
+const airTransform = getAudioMotionTransform(airOnly, 1920, 1080);
+assert.notEqual(lowTransform.shearY, quietTransform.shearY, 'Low frequencies must bend the field independently.');
+assert.notEqual(highTransform.rotation, quietTransform.rotation, 'High frequencies must rotate the field independently.');
+assert.notEqual(airTransform.translateX, quietTransform.translateX, 'Air frequencies must widen/shift the field independently.');
+assert.notEqual(midTransform.shearX, quietTransform.shearX, 'Mid frequencies must shear the field independently.');
 
 const beforeFreeze = { ...bassState, previousSpectrum: bassState.previousSpectrum.slice() };
 advanceAudioMotion(bassState, makeFrame(), 0);
