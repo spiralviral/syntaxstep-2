@@ -13,6 +13,7 @@ import * as en from './entheoVisionary';
 import * as kn1 from './keneTribal1';
 import * as kn2 from './keneTribal2';
 import * as km from './kineticMechanics';
+import * as life from './lifeSimulation';
 import * as l1 from './lattice';
 import * as l2 from './lattice2';
 import * as l3 from './lattice3';
@@ -375,6 +376,7 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   orbits_epitrochoid: km.drawOrbitsEpitrochoid,
   split_mirror_prism: km.drawSplitMirrorPrism,
   chronophoto_runner: km.drawChronophotoRunner,
+  life_simulation: life.drawLifeSimulation,
 };
 
 export function renderExtendedStyle(mode: VisualMode, rc: StyleRenderCtx): boolean {
