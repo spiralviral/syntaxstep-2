@@ -423,5 +423,4 @@ export type VisualMode =
   | 'acoustic_levitator'
   | 'orbits_epitrochoid'
   | 'split_mirror_prism'
-  | 'chronophoto_runner'
-  | 'life_simulation';
+  | 'chronophoto_runner';
