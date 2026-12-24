@@ -4,6 +4,7 @@ import {
   LIFE_SIMULATION_DURATION_SEC,
   LIFE_SIMULATION_STAGES,
   getLifeSimulationStage,
+  getLifeSimulationCamera,
 } from '../src/visuals/styles/lifeSimulation';
 
 const style = VISUAL_STYLES.find((entry) => entry.id === 'life_simulation');
@@ -22,5 +23,13 @@ assert.equal(getLifeSimulationStage(120).index, 7, 'The final human node should 
 assert.equal(getLifeSimulationStage(-10).index, 0, 'Negative time should clamp to the opening scene.');
 assert.equal(getLifeSimulationStage(Number.NaN).index, 0, 'Invalid time should safely return the opening scene.');
 assert.ok(getLifeSimulationStage(10).progress > 0 && getLifeSimulationStage(10).progress < 1);
+
+// Camera behavior is a structural sanity check, not a proxy for visual quality.
+const openingCamera = getLifeSimulationCamera(0);
+const closingCamera = getLifeSimulationCamera(55);
+assert.ok(openingCamera.scale > closingCamera.scale, 'The camera must pull back over the sequence.');
+assert.ok(closingCamera.scale > 0, 'The closing tree view must retain a visible scale.');
+assert.ok(Math.abs(closingCamera.x - 4.12) < 0.01, 'The final camera should centre the full lineage.');
+assert.equal(getLifeSimulationCamera(Number.NaN).scale, openingCamera.scale);
 
 console.log('LIFE SIMULATION catalogue and 55-second stage timeline passed.');
