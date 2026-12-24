@@ -5,6 +5,15 @@ import {
   getAudioSampleCountForDuration,
   takeStepEventsThrough,
 } from '../src/utils/renderVideo';
+import {
+  captureExportMemorySnapshot,
+  captureExportStorageSnapshot,
+  createExportDiagnosticContext,
+  createExportDiagnosticError,
+  createExportWriteStats,
+  formatExportDiagnosticError,
+  recordExportWrite,
+} from '../src/utils/exportDiagnostics';
 
 const leftTime = new Float32Array(1024);
 const rightTime = new Float32Array(1024);
@@ -71,4 +80,65 @@ assert.deepEqual(takeStepEventsThrough(timeline, delayedBatch.nextCursor, 200).e
 assert.equal(getAudioSampleCountForDuration(48000, 2.5), 120000);
 assert.equal(getAudioSampleCountForDuration(48000, 0), 0);
 
-process.stdout.write('Export replay timeline and audio-duration alignment tests passed.\\n');
+
+const storageSnapshot = await captureExportStorageSnapshot(async () => ({
+  usage: 128,
+  quota: 1024,
+  usageDetails: { indexedDB: 64, opfs: 64 },
+}));
+assert.deepEqual(storageSnapshot, {
+  usageBytes: 128,
+  quotaBytes: 1024,
+  availableBytes: 896,
+  usageDetails: { indexedDB: 64, opfs: 64 },
+});
+assert.equal(await captureExportStorageSnapshot(undefined), null);
+assert.equal(
+  await captureExportStorageSnapshot(async () => { throw new Error('storage unavailable'); }),
+  null,
+);
+
+const writeStats = createExportWriteStats();
+recordExportWrite(writeStats, 0, 16);
+recordExportWrite(writeStats, 16, 48);
+recordExportWrite(writeStats, 8, 24);
+recordExportWrite(writeStats, Number.NaN, 30);
+assert.deepEqual(writeStats, {
+  writeCount: 3,
+  bytesWrittenAcrossChunks: 64,
+  highestByteOffset: 48,
+  lastWriteStart: 8,
+  lastWriteEnd: 24,
+});
+
+const memorySnapshot = captureExportMemorySnapshot({
+  memory: { usedJSHeapSize: 100, totalJSHeapSize: 200, jsHeapSizeLimit: 300 },
+} as unknown as Performance);
+assert.deepEqual(memorySnapshot, {
+  usedHeapBytes: 100, totalHeapBytes: 200, heapLimitBytes: 300,
+});
+
+const diagnosticContext = createExportDiagnosticContext({
+  width: 3840, height: 2160, fps: 30, durationSec: 229.1, audioInputBytes: 5 * 1024 ** 2,
+});
+diagnosticContext.stage = 'video-frame-writing';
+diagnosticContext.estimatedOutputBytes = 2 * 1024 ** 3;
+diagnosticContext.videoCodec = 'avc';
+diagnosticContext.audioCodec = 'AAC';
+diagnosticContext.totalFrames = 6873;
+diagnosticContext.completedFrames = 4200;
+diagnosticContext.writeStats = writeStats;
+diagnosticContext.preflightStorage = storageSnapshot;
+const diagnosticError = await createExportDiagnosticError(
+  new Error('Quota exceeded.'),
+  diagnosticContext,
+  async () => ({ usage: 128, quota: 1024 })
+);
+const diagnosticText = formatExportDiagnosticError(diagnosticError);
+assert.ok(diagnosticText.includes('Quota exceeded.'));
+assert.ok(diagnosticText.includes('stage=video-frame-writing'));
+assert.ok(diagnosticText.includes('frames=4200/6873'));
+assert.ok(diagnosticText.includes('storage-at-failure={usage=128 B'));
+assert.ok(diagnosticText.includes('JS-heap-at-failure={used=n/a'));
+
+process.stdout.write('Export replay timeline, audio-duration alignment, and export-diagnostic tests passed.\\n');
