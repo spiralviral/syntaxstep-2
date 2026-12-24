@@ -283,38 +283,69 @@ function drawAmniote(ctx: G, x: number, y: number, size: number, w: string, r: s
   caption(ctx, 'SHARED AMNIOTE ANCESTOR', x, y - size * 0.48, size * 0.03, w, 'center', 0.75);
 }
 function drawMammalAndPrimate(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
-  const primate = smooth((p - 0.3) / 0.38), upright = smooth((p - 0.68) / 0.3);
-  // A continuous body silhouette shifts from a small quadruped to a grasping climber.
-  const back = mix(0.05, -0.16, primate);
-  curve(ctx, x - size * 0.38, y - size * 0.02, x - size * 0.22, y - size * (0.23 + back), x + size * 0.14, y - size * 0.22, x + size * 0.28, y - size * 0.04, w, 0.018, 1);
-  curve(ctx, x + size * 0.28, y - size * 0.04, x + size * 0.38, y - size * 0.2, x + size * 0.47, y - size * 0.16, x + size * 0.49, y - size * 0.04, w, 0.014, 1);
-  organicPath(ctx, x + size * 0.43, y - size * 0.11, size * 0.075, size * 0.09, r, 0.008, 0, 1, 0.02);
-  point(ctx, x + size * 0.46, y - size * 0.14, size * 0.009, r);
-  curve(ctx, x - size * 0.35, y, x - size * 0.48, y + size * 0.05, x - size * 0.48, y + size * 0.12, x - size * 0.57, y + size * 0.1, r, 0.009, 0.8);
-  // Forelimbs extend and rotate toward grasping; hindlimbs lengthen into a bipedal stride.
-  for (let side of [-1, 1]) {
-    const shoulderX = x + size * (side < 0 ? -0.18 : 0.16), shoulderY = y - size * 0.02;
-    const elbowX = mix(x + size * (side < 0 ? -0.34 : 0.34), x + size * (side < 0 ? -0.42 : 0.42), primate);
-    const elbowY = mix(y + size * 0.14, y + size * (side < 0 ? -0.04 : 0.11), primate);
-    const wristX = mix(elbowX + size * side * 0.02, x + size * (side < 0 ? -0.55 : 0.52), primate);
-    const wristY = mix(y + size * 0.22, y - size * 0.02, primate);
-    curve(ctx, shoulderX, shoulderY, elbowX, elbowY, wristX, wristY, wristX + size * side * 0.08, wristY + size * 0.015, w, 0.012);
-    for (let d = 0; d < 4; d++) curve(ctx, wristX, wristY, wristX + size * side * 0.07, wristY - size * 0.04 + d * size * 0.018, wristX + size * side * (0.12 + d * 0.02), wristY - size * 0.06 + d * size * 0.027, wristX + size * side * (0.15 + d * 0.02), wristY - size * 0.035 + d * size * 0.03, r, 0.0045, primate);
-    const hipX = x + size * side * 0.1, hipY = y + size * 0.08;
-    const kneeX = mix(x + size * side * 0.27, x + size * side * 0.18, upright);
-    const kneeY = mix(y + size * 0.21, y + size * 0.42, upright);
-    const footX = mix(x + size * side * 0.34, x + size * side * 0.2, upright);
-    const footY = mix(y + size * 0.25, y + size * 0.7, upright);
-    curve(ctx, hipX, hipY, hipX + size * side * 0.18, y + size * 0.16, kneeX, kneeY, footX, footY, w, 0.014);
-    curve(ctx, footX, footY, footX + size * 0.04, footY + size * 0.04, footX + size * 0.14, footY + size * 0.035, footX + size * 0.18, footY + size * 0.04, r, 0.007);
-  }
-  // Skull and jaw are added as the mammalian lineage becomes dominant.
-  organicPath(ctx, x + size * 0.41, y - size * 0.1, size * 0.07, size * 0.065, w, 0.009, 0, 0.9, 0.02);
-  curve(ctx, x + size * 0.42, y - size * 0.03, x + size * 0.49, y + size * 0.01, x + size * 0.53, y + size * 0.01, x + size * 0.57, y - size * 0.015, r, 0.006, 0.8);
-  caption(ctx, 'GRASPING HAND', x - size * 0.3, y - size * 0.18, size * 0.03, r, 'center', primate);
-  caption(ctx, 'BIPEDAL PELVIS + LIMB', x + size * 0.08, y + size * 0.78, size * 0.029, r, 'center', upright);
-}
+  const mammalAlpha = 0.55 + 0.35 * smooth(p / 0.25);
+  const primateAlpha = smooth((p - 0.18) / 0.32);
+  const homininAlpha = smooth((p - 0.55) / 0.38);
+  const s = size * 0.48;
 
+  // Three readable anatomical steps are shown together as a comparative plate.
+  // They represent successive grades and branching populations, not a ladder
+  // of single direct ancestors.
+  const mammalX = x - size * 0.88, primateX = x, homininX = x + size * 0.88;
+
+  // Early mammaliaform: low quadrupedal body, differentiated jaw and tail.
+  ctx.save(); ctx.globalAlpha *= mammalAlpha;
+  curve(ctx,mammalX-s*0.42,y-s*0.02,mammalX-s*0.25,y-s*0.25,mammalX+s*0.2,y-s*0.23,mammalX+s*0.34,y-s*0.02,w,0.017);
+  organicPath(ctx,mammalX+s*0.36,y-s*0.12,s*0.075,s*0.075,w,0.008,0,0.9,0.02);
+  curve(ctx,mammalX+s*0.39,y-s*0.05,mammalX+s*0.48,y-s*0.01,mammalX+s*0.53,y-s*0.02,mammalX+s*0.58,y-s*0.06,r,0.006);
+  curve(ctx,mammalX-s*0.4,y,mammalX-s*0.55,y+s*0.05,mammalX-s*0.58,y+s*0.12,mammalX-s*0.7,y+s*0.1,r,0.006);
+  for(const side of [-1,1]) {
+    const hip=mammalX+side*s*0.2, shoulder=mammalX-side*s*0.22;
+    curve(ctx,shoulder,y+s*0.02,shoulder-side*s*0.05,y+s*0.12,shoulder-side*s*0.04,y+s*0.19,shoulder-side*s*0.1,y+s*0.23,w,0.011);
+    curve(ctx,hip,y+s*0.02,hip+side*s*0.05,y+s*0.12,hip+side*s*0.07,y+s*0.19,hip+side*s*0.12,y+s*0.23,w,0.011);
+  }
+  for(let i=0;i<5;i++) segment(ctx,mammalX+s*(0.17+i*0.035),y-s*0.08,mammalX+s*(0.18+i*0.035),y-s*0.02,r,0.0035,0.7);
+  ctx.restore();
+
+  // Early primate: forward-facing orbit, mobile shoulder and grasping digits.
+  ctx.save(); ctx.globalAlpha *= primateAlpha;
+  curve(ctx,primateX-s*0.28,y-s*0.02,primateX-s*0.13,y-s*0.28,primateX+s*0.12,y-s*0.2,primateX+s*0.2,y-s*0.02,w,0.017);
+  organicPath(ctx,primateX+s*0.23,y-s*0.13,s*0.074,s*0.078,w,0.008,0,0.95,0.02);
+  organicPath(ctx,primateX+s*0.27,y-s*0.14,s*0.028,s*0.029,r,0.006,0,0.9,0.02);
+  curve(ctx,primateX-s*0.25,y,primateX-s*0.35,y+s*0.05,primateX-s*0.42,y+s*0.08,primateX-s*0.46,y+s*0.02,r,0.006);
+  // Long forelimb reaches to a branch; five digits close around it.
+  curve(ctx,primateX-s*0.14,y-s*0.02,primateX-s*0.34,y-s*0.2,primateX-s*0.42,y-s*0.34,primateX-s*0.58,y-s*0.28,w,0.012);
+  curve(ctx,primateX-s*0.58,y-s*0.28,primateX-s*0.62,y-s*0.33,primateX-s*0.66,y-s*0.35,primateX-s*0.68,y-s*0.3,r,0.005);
+  for(let d=0;d<4;d++) curve(ctx,primateX-s*0.58,y-s*0.28,primateX-s*0.64,y-s*(0.2+d*0.02),primateX-s*(0.68+d*0.02),y-s*(0.2+d*0.03),primateX-s*(0.69+d*0.02),y-s*(0.27+d*0.02),w,0.004);
+  curve(ctx,primateX+s*0.02,y+s*0.03,primateX+s*0.15,y+s*0.18,primateX+s*0.24,y+s*0.25,primateX+s*0.4,y+s*0.2,w,0.012);
+  for(let d=0;d<4;d++) curve(ctx,primateX+s*0.4,y+s*0.2,primateX+s*(0.45+d*0.015),y+s*(0.16+d*0.02),primateX+s*(0.5+d*0.02),y+s*(0.14+d*0.025),primateX+s*(0.52+d*0.02),y+s*(0.2+d*0.025),r,0.004);
+  ctx.restore();
+
+  // Hominin: reoriented trunk, broad pelvis and long lower limb with a foot.
+  ctx.save(); ctx.globalAlpha *= homininAlpha;
+  organicPath(ctx,homininX,y-s*0.46,s*0.085,s*0.095,w,0.009,0,1,0.02);
+  curve(ctx,homininX-s*0.025,y-s*0.36,homininX-s*0.09,y-s*0.2,homininX-s*0.1,y-s*0.04,homininX-s*0.075,y+s*0.1,w,0.016);
+  curve(ctx,homininX+s*0.025,y-s*0.36,homininX+s*0.09,y-s*0.2,homininX+s*0.1,y-s*0.04,homininX+s*0.075,y+s*0.1,w,0.016);
+  curve(ctx,homininX-s*0.075,y+s*0.1,homininX-s*0.14,y+s*0.16,homininX-s*0.13,y+s*0.23,homininX,y+s*0.23,w,0.013);
+  curve(ctx,homininX,y+s*0.23,homininX+s*0.13,y+s*0.23,homininX+s*0.14,y+s*0.16,homininX+s*0.075,y+s*0.1,w,0.013);
+  // Arms are shorter relative to the lower limbs.
+  curve(ctx,homininX-s*0.09,y-s*0.28,homininX-s*0.2,y-s*0.1,homininX-s*0.2,y+s*0.02,homininX-s*0.19,y+s*0.12,w,0.01);
+  curve(ctx,homininX+s*0.09,y-s*0.28,homininX+s*0.2,y-s*0.1,homininX+s*0.2,y+s*0.02,homininX+s*0.19,y+s*0.12,w,0.01);
+  curve(ctx,homininX-s*0.05,y+s*0.21,homininX-s*0.1,y+s*0.39,homininX-s*0.09,y+s*0.59,homininX-s*0.14,y+s*0.8,w,0.017);
+  curve(ctx,homininX+s*0.05,y+s*0.21,homininX+s*0.1,y+s*0.39,homininX+s*0.09,y+s*0.59,homininX+s*0.14,y+s*0.8,w,0.017);
+  curve(ctx,homininX-s*0.14,y+s*0.8,homininX-s*0.06,y+s*0.79,homininX+s*0.02,y+s*0.82,homininX+s*0.1,y+s*0.81,r,0.008);
+  curve(ctx,homininX+s*0.14,y+s*0.8,homininX+s*0.2,y+s*0.79,homininX+s*0.24,y+s*0.82,homininX+s*0.29,y+s*0.81,r,0.008);
+  ctx.restore();
+
+  // Measured progression connectors and annotations.
+  curve(ctx,mammalX+s*0.58,y+s*0.34, x-size*0.48,y+s*0.4, x-size*0.34,y+s*0.4, primateX-s*0.68,y+s*0.34,w,0.005,primateAlpha*0.7);
+  curve(ctx,primateX+s*0.52,y+s*0.34, x+size*0.42,y+s*0.4, x+size*0.52,y+s*0.4, homininX-s*0.3,y+s*0.34,w,0.005,homininAlpha*0.7);
+  caption(ctx,'EARLY MAMMAL',mammalX,y+size*0.38,size*0.023,w,'center',mammalAlpha);
+  caption(ctx,'PRIMATE',primateX,y+size*0.38,size*0.023,r,'center',primateAlpha);
+  caption(ctx,'HOMININ',homininX,y+size*0.38,size*0.023,r,'center',homininAlpha);
+  caption(ctx,'GRASPING DIGITS',primateX,y-size*0.34,size*0.022,w,'center',primateAlpha);
+  caption(ctx,'PELVIS + BIPEDAL GAIT',homininX,y+size*0.46,size*0.021,w,'center',homininAlpha);
+}
 function drawHuman(ctx: G, x: number, y: number, size: number, w: string, r: string, p: number) {
   const resolve = smooth(p);
   const headY = y - size * 0.46;
