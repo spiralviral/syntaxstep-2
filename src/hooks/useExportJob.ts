@@ -29,6 +29,7 @@ export function useExportJob({
   const exportActiveRef = useRef(false);
   const exportStartTimeRef = useRef(0);
   const captureStopTimeRef = useRef(0);
+  const captureStopTargetDurationRef = useRef<number | null>(null);
   const exportLastTickUiRef = useRef(0);
   const exportRecorderRef = useRef<MediaRecorder | null>(null);
   const exportStopTimerRef = useRef<number | null>(null);
@@ -148,6 +149,7 @@ export function useExportJob({
     exportActiveRef.current = false;
     exportStartTimeRef.current = 0;
     captureStopTimeRef.current = 0;
+    captureStopTargetDurationRef.current = null;
     exportLastTickUiRef.current = 0;
 
     recorder.ondataavailable = (event) => {
@@ -213,6 +215,9 @@ export function useExportJob({
           startPatch.exportConfig.durationSec > MAX_CAPTURE_SECONDS
         ) {
           hitCaptureLimitRef.current = true;
+        } else {
+          // Use the selected duration, not timer callback jitter, for exact frame count.
+          captureStopTargetDurationRef.current = limitSec;
         }
         stopVideoExport();
       }, limitSec * 1000);
@@ -222,9 +227,11 @@ export function useExportJob({
       clearStopTimer();
       const captured = logRef.current;
       const stopAt = captureStopTimeRef.current || performance.now();
-      const captureDurationSec = exportStartTimeRef.current > 0
-        ? getExportDurationSeconds(exportStartTimeRef.current, stopAt)
-        : 0;
+      const captureDurationSec = captureStopTargetDurationRef.current ?? (
+        exportStartTimeRef.current > 0
+          ? getExportDurationSeconds(exportStartTimeRef.current, stopAt)
+          : 0
+      );
 
       try {
         if (recordingErrorRef.current) throw new Error(recordingErrorRef.current);
@@ -301,6 +308,7 @@ export function useExportJob({
         initialVisualRef.current = null;
         exportRecorderRef.current = null;
         exportActiveRef.current = false;
+        captureStopTargetDurationRef.current = null;
         setIsExportingVideo(false);
         setExportPhase('idle');
       }
