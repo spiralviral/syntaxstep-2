@@ -120,16 +120,17 @@ export function drawSandpile(rc: StyleRenderCtx): void {
   }
   m.dropped = beat.isDrop;
   if (isPlaying) {
-    m.pourAcc += 3 * rc.dtScale;
+    const bassBuild = 0.6 + rc.motion.bass * 4.2 + rc.motion.low * 1.8 + (rc.geometry?.growth ?? 0) * 2.4;
+    m.pourAcc += bassBuild * rc.dtScale;
     const drops = Math.floor(m.pourAcc);
     if (drops > 0) {
       m.pourAcc -= drops;
-      pour(0, 0, drops);
+      pour(0, 0, Math.max(1, Math.round(drops * (1 + rc.motion.bass * 2))));
     }
     if (beat.kick) pour(0, 0, 120);
     if (beat.snare) { m.n++; pour(Math.floor(hash2(m.n, 1, 7) * GW * 0.35), Math.floor(hash2(m.n, 2, 7) * GH * 0.35), 60); }
   }
-  settle(Math.round(12 * rc.dtScale));
+  settle(Math.round((10 + rc.motion.high * 18 + rc.motion.flux * 22 + (rc.geometry?.erosion ?? 0) * 12) * rc.dtScale));
   const paths = [new Path2D(), new Path2D(), new Path2D()];
   const cw = w / GW, ch = h / GH;
   for (let k = 0; k < m.z.length; k++) {
@@ -156,13 +157,14 @@ export function drawLivingNetwork(rc: StyleRenderCtx): void {
       if (f < l || f < r) a[i + 2] += l > r ? -0.45 : 0.45;
       a[i] = (a[i] + Math.cos(a[i + 2]) + NW) % NW;
       a[i + 1] = (a[i + 1] + Math.sin(a[i + 2]) + NH) % NH;
-      trail[(a[i + 1] | 0) * NW + (a[i] | 0)] += 1;
+      trail[(a[i + 1] | 0) * NW + (a[i] | 0)] += 0.7 + rc.motion.mid * 1.2 + (rc.geometry?.branching ?? 0) * 0.6;
     }
     for (const [x, y] of food) trail[(y | 0) * NW + (x | 0)] += 60;
     for (let y = 0; y < NH; y++)
       for (let x = 0; x < NW; x++) {
         const l = (x + NW - 1) % NW, r = (x + 1) % NW, u = ((y + NH - 1) % NH) * NW, c = y * NW, d = ((y + 1) % NH) * NW;
-        m.next[c + x] = ((trail[u + l] + trail[u + x] + trail[u + r] + trail[c + l] + trail[c + x] + trail[c + r] + trail[d + l] + trail[d + x] + trail[d + r]) / 9) * 0.9;
+        const erosion = 0.84 - rc.motion.high * 0.22 - (rc.geometry?.erosion ?? 0) * 0.12;
+        m.next[c + x] = ((trail[u + l] + trail[u + x] + trail[u + r] + trail[c + l] + trail[c + x] + trail[c + r] + trail[d + l] + trail[d + x] + trail[d + r]) / 9) * Math.max(0.45, erosion);
       }
     m.trail = m.next;
     m.next = trail;
