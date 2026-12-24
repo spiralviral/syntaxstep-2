@@ -95,7 +95,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'square', gap: 1.15,
     z: (x, y, e) => ripples(x, y, e) + 0.18 + 0.2 * Math.sin((x / e.u) * 7 + e.t) * Math.sin((y / e.u) * 7 - e.t),
   }],
-  ['pin_fur', 'Pin Exodus', 'Pins tear off the board, swarm and slam back into a figure on the downbeat.', {
+  ['pin_fur', 'Pin Exodus', 'Pins tear off, swarm and slam into a figure on the downbeat.', {
     head: 'hair', gap: 0.85,
     z: (x, y, e) => 0.6 + 0.3 * Math.sin((x + y) / e.u * 6 - e.t * 2) + domes(x, y, e, 0.3) * 0.5,
     lean: (x, y, e) => {
