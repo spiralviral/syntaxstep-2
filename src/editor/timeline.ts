@@ -370,9 +370,15 @@ export function resolveEditorFrame(
   timeSec: number
 ): ResolvedEditorFrame {
   const time = clamp(timeSec, 0, timeline.durationSec);
-  const activeVisuals = timeline.tracks
-    .filter((track) => track.kind === 'visual' && !track.muted)
-    .flatMap((track) => track.clips.filter((clip) => clip.type === 'visual' && clip.enabled && time >= clip.startSec && time < clip.startSec + clip.durationSec));
+  const activeVisuals: import('./types').VisualEditorClip[] = [];
+  for (const track of timeline.tracks) {
+    if (track.kind !== 'visual' || track.muted) continue;
+    for (const clip of track.clips) {
+      if (clip.type === 'visual' && clip.enabled && time >= clip.startSec && time < clip.startSec + clip.durationSec) {
+        activeVisuals.push(clip);
+      }
+    }
+  }
   const visualLayers = activeVisuals.slice(0, 4).map((clip) => ({
     clipId: clip.id, visualMode: clip.visualMode, seed: clip.seed, opacity: clip.opacity, inverted: clip.inverted,
   }));
@@ -383,10 +389,18 @@ export function resolveEditorFrame(
     visual.inverted = primary.inverted;
   }
   const seed = primary?.seed ?? basePatch.seed;
-  const overlays = timeline.tracks
-    .filter((track) => track.kind === 'overlay' && !track.muted)
-    .flatMap((track) => track.clips.filter((clip) => clip.type === 'overlay' && clip.enabled && time >= clip.startSec && time < clip.startSec + clip.durationSec))
-    .map((clip) => ({ clipId: clip.id, text: clip.text, x: clip.x, y: clip.y, fontSize: clip.fontSize, opacity: clip.opacity, color: clip.color }));
+  const overlays: ResolvedEditorFrame['overlays'] = [];
+  for (const track of timeline.tracks) {
+    if (track.kind !== 'overlay' || track.muted) continue;
+    for (const clip of track.clips) {
+      if (clip.type === 'overlay' && clip.enabled && time >= clip.startSec && time < clip.startSec + clip.durationSec) {
+        overlays.push({
+          clipId: clip.id, text: clip.text, x: clip.x, y: clip.y,
+          fontSize: clip.fontSize, opacity: clip.opacity, color: clip.color,
+        });
+      }
+    }
+  }
 
   for (const track of timeline.tracks.filter((item) => item.kind === 'automation' && !item.muted)) {
     for (const clip of track.clips) {
