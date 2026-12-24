@@ -21,7 +21,14 @@ assert.equal(new Set([...PINS_AUDIO_HEIGHTS, ...PINS_EXTRA_AUDIO_HEIGHTS]).size,
 
 
 const bandNames = ['bass', 'low', 'mid', 'high', 'air', 'flux'] as const;
-const samplePoints: Array<[number, number]> = [[83, 121], [241, 177], [319, 283], [151, 347]];
+const samplePoints: Array<[number, number]> = [];
+for (let row = 0; row <= 8; row++)
+  for (let col = 0; col <= 8; col++)
+    samplePoints.push([42 + col * 42, 42 + row * 42]);
+for (let i = 0; i < 16; i++) {
+  const angle = (i / 16) * Math.PI * 2;
+  samplePoints.push([210 + Math.cos(angle) * 118, 210 + Math.sin(angle) * 118]);
+}
 const makeMotion = (band?: typeof bandNames[number]): AudioMotion => ({
   bass: band === 'bass' ? 0.92 : 0,
   low: band === 'low' ? 0.92 : 0,
