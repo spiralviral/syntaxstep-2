@@ -4,7 +4,8 @@
 **Active PR:** [#12 — Rebuild spectral geometry responses across the visual catalogue](https://github.com/spiralviral/syntaxstep-2/pull/12)  
 **Branch:** `fix/all-presets-audio-reactivity`  
 **Base:** `main`  
-**Head commit at handoff:** `8375a3469bece1f3efb002c6be86517446ae2533`
+**Implementation commit whose CI was checked:** `8375a3469bece1f3efb002c6be86517446ae2533`  
+**Documentation commit adding this handoff:** `32b693b7243882ab880143f132f173bf59c94f27` (documentation-only; it advances the branch after the implementation commit)
 
 > This document records the state at session end. It is a handoff, not a claim that visual acceptance is complete. PR #12 is open and has not been merged.
 
@@ -220,7 +221,7 @@ git branch --show-current
 git rev-parse HEAD
 ```
 
-Expected branch at handoff: `fix/all-presets-audio-reactivity`. Expected head at handoff: `8375a3469bece1f3efb002c6be86517446ae2533`.
+Expected branch at handoff: `fix/all-presets-audio-reactivity`. The branch may have a newer documentation-only head than the implementation commit above. Use `git rev-parse HEAD` to record the exact current checkout SHA; do not mistake a documentation-only commit for a new code change.
 
 Install and launch only when ready to inspect:
 
