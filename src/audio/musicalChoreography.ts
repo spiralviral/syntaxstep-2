@@ -84,7 +84,7 @@ function classifyPhrase(
 ): MusicalPhraseKind {
   if (hasDrop) return 'drop';
   if (trend > 0.11 && intensity > 0.24) return 'build';
-  if (intensity > 0.72) return 'peak';
+  if (intensity > 0.66) return 'peak';
   if (trend < -0.13 && previousIntensity > 0.38) return 'release';
   if (intensity < 0.24 && previousIntensity > 0.42) return 'breakdown';
   if (index === 0 && intensity < 0.52) return 'intro';
