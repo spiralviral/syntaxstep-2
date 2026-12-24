@@ -106,7 +106,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'square', gap: 1.15,
     z: (x, y, e) => ripples(x, y, e) + 0.18 + 0.2 * Math.sin((x / e.u) * 7 + e.t) * Math.sin((y / e.u) * 7 - e.t),
   }],
-  ['pin_fur', 'Pin Exodus', 'Pins tear off, swarm and slam into a figure on the downbeat.', {
+  ['pin_fur', 'Pin Exodus', 'Pins break loose under spectral pressure, swarm and reform around a moving figure.', {
     head: 'hair', gap: 0.85,
     z: (x, y, e) => 0.6 + 0.3 * Math.sin((x + y) / e.u * 6 - e.t * 2) + domes(x, y, e, 0.3) * 0.5,
     lean: (x, y, e) => {
@@ -119,7 +119,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'ring', gap: 1.3,
     z: (x, y, e) => 0.45 - domes(x, y, e, 0.14) * 0.6 + ripples(x, y, e, 0.012, 0.035) * 1.2,
   }],
-  ['pin_mandala', 'Pin Mandala', 'Six-fold relief that reshapes on the beat.', {
+  ['pin_mandala', 'Pin Mandala', 'Six-fold relief that reshapes with changing spectral pressure.', {
     head: 'dot',
     z: (x, y, e) => { const [r, a] = polar(x, y, e); return bell((r - 0.28 - 0.08 * Math.cos(a * 6 + e.t)) / 0.06) + (0.5 + 0.5 * Math.sin(r * 34 - e.t * 5)) * (0.5 + 0.5 * Math.cos(a * 12)) * 0.6 + e.drive * bell(r / 0.12); },
   }],
@@ -142,7 +142,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     head: 'cross', gap: 1.25,
     z: (x, y, e) => { const [r] = polar(x, y, e); return Math.abs(Math.sin((x / e.u) * 9 + e.t) * Math.sin((y / e.u) * 9)) * (0.4 + e.bass * 0.5) + ripples(x, y, e) + bell((r - 0.33) / 0.05) * 0.5; },
   }],
-  ['pin_tower', 'Pin Towers', 'Tall blocks of pins that leap on the downbeat.', {
+  ['pin_tower', 'Pin Towers', 'Tall blocks of pins that rise and fall with low-frequency pressure.', {
     head: 'square', gap: 1.4,
     z: (x, y, e) => { const i = Math.floor((x / e.u) * 6), j = Math.floor((y / e.u) * 6); return hash2(i, j, Math.floor(e.t * 0.8)) * (0.4 + e.drive * 0.7) + domes(x, y, e, 0.12) * 0.6; },
     lean: () => [-1.6, -3.2],
