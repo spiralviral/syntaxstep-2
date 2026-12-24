@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt } from './types';
 
 /** Chladni Nodal Plate — authentic acoustic standing-wave plate patterns */
 export function drawChladniPlate(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const gx = Math.round(56 + complexity * 24);
   const gy = Math.max(30, Math.round(gx * (h / Math.max(1, w))));
   const cw = w / gx;
@@ -35,7 +36,8 @@ export function drawChladniPlate(rc: StyleRenderCtx): void {
 
 /** Gravity Slingshot Streamlines — orbital trajectories curving around twin masses */
 export function drawGravityStreams(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const m1 = { x: cx - w * 0.2, y: cy + Math.sin(phase * 0.6) * h * 0.16 };
@@ -148,7 +150,8 @@ export function drawWeatherIsobars(rc: StyleRenderCtx): void {
 
 /** Fluid Vortex Field — counter-rotating twin whirlpools of particle dashes */
 export function drawTwinVortex(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const count = Math.round(180 + complexity * 180);
   const v1 = { x: mx + w * 0.34, y: my + h * 0.5 };
   const v2 = { x: mx + w * 0.66, y: my + h * 0.5 };
@@ -207,7 +210,8 @@ export function drawAcousticWavefront(rc: StyleRenderCtx): void {
 
 /** Wind Tunnel Streamlines — laminar air ribbons deflecting around airfoil */
 export function drawWindTunnel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const lines = Math.round(18 + complexity * 16);
   const cx = mx + w * 0.45;
   const cy = my + h * 0.5;
@@ -246,7 +250,8 @@ export function drawWindTunnel(rc: StyleRenderCtx): void {
 
 /** Lissajous Particle Drift — shimmering star-stream ribbons sweeping space */
 export function drawStarStream(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const stars = Math.round(140 + complexity * 180);
