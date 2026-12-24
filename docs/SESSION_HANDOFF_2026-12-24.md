@@ -13,20 +13,19 @@
 
 PR #12 is open, non-draft, and unmerged. Its current head is the SHA above.
 
-Latest CI runs for that SHA:
-- Push run [51492513613](https://github.com/spiralviral/syntaxstep-2/actions/runs/51492513613): still in progress at handoff.
-  - Windows installer: **passed**.
-  - Node 24 check: **passed**.
-  - Node 22 check: browser tests still **in progress**.
-- Pull-request run [51492521910](https://github.com/spiralviral/syntaxstep-2/actions/runs/51492521910): still in progress at handoff.
+CI status for the implementation commit `8375a3469bece1f3efb002c6be86517446ae2533`:
+- Push run [51492513613](https://github.com/spiralviral/syntaxstep-2/actions/runs/51492513613): **completed successfully**.
+  - Windows installer: passed.
+  - Node 22 check: passed.
+  - Node 24 check: passed.
+- PR run [51492521910](https://github.com/spiralviral/syntaxstep-2/actions/runs/51492521910): was still in progress at the last poll.
 - Earlier runs on preceding SHAs were cancelled as newer commits superseded them.
 
-Previously observed on the latest push run:
-- `check:lines`, `lint`, and `typecheck:strict` passed on Node 22 and Node 24.
-- The full Node 22 test/browser stage had not completed at the last poll.
-- Windows packaging has now completed successfully.
+The implementation commit's push workflow completed successfully across all three jobs. The handoff documentation was then committed separately (documentation-only); that newer branch head triggered fresh push and PR workflows:
+- Push run [51492964375](https://github.com/spiralviral/syntaxstep-2/actions/runs/51492964375): in progress at the latest poll.
+- PR run [51492969185](https://github.com/spiralviral/syntaxstep-2/actions/runs/51492969185): pending at the latest poll.
 
-**Do not report all CI as green until run 51492513613 and the PR run have completed.** If Node 22 fails, retrieve the completed job logs, identify the failing test, fix it on this branch, and re-run CI.
+**Do not claim the newest documentation-commit CI cycle is green until those fresh runs complete.** If a code job fails, inspect its logs, fix the cause on this branch, and rerun CI.
 
 ## 2. User's latest request and the actual problem
 
