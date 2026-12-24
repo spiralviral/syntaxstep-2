@@ -291,7 +291,7 @@ test('Discover opens in both studios and visual style selection updates the acti
   await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'VISUAL STYLES' })).toHaveAttribute('aria-selected', 'true');
 
-  const search = page.getByRole('textbox', { name: 'Search visual styles' });
+  const search = page.getByRole('searchbox', { name: 'Search visual styles' });
   await search.fill('contour');
   const firstStyle = page.getByRole('button', { name: /^Select visual style / }).first();
   await expect(firstStyle).toBeVisible();
@@ -312,7 +312,7 @@ test('composition discovery filters presets and loads into Music Studio Compose 
   await nav.getByRole('button', { name: 'Discover' }).click();
   await page.getByRole('tab', { name: 'COMPOSITIONS' }).click();
 
-  const search = page.getByRole('textbox', { name: 'Search compositions' });
+  const search = page.getByRole('searchbox', { name: 'Search compositions' });
   await search.fill('automata reel');
   const load = page.getByRole('button', { name: 'Load automata reel' });
   await expect(load).toBeVisible();
