@@ -89,9 +89,9 @@ export class SyntaxstepAudioEngine {
       },
     });
     this.analysisBuffers = {
-      leftTime: new Float32Array(new ArrayBuffer(1024 * 4)),
-      rightTime: new Float32Array(new ArrayBuffer(1024 * 4)),
-      spectrum: new Uint8Array(new ArrayBuffer(256)),
+      leftTime: new Float32Array(new ArrayBuffer(2048 * 4)),
+      rightTime: new Float32Array(new ArrayBuffer(2048 * 4)),
+      spectrum: new Uint8Array(new ArrayBuffer(1024)),
     };
   }
   public setCallbacks(opts: {
