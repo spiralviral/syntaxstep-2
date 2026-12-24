@@ -1,5 +1,6 @@
 import { AudioFrameData, StudioPatch } from '../../types';
 import { VisualPalette } from '../types';
+import type { AudioMotion } from '../audioMotion';
 
 export interface BeatInfo {
   phase: number; // 0..1 within the beat
@@ -14,7 +15,19 @@ export interface BeatInfo {
   hat: boolean;
 }
 
+export interface AudioGeometryControls {
+  branching: number;
+  splitting: number;
+  layering: number;
+  erosion: number;
+  growth: number;
+  deformation: number;
+  reconfiguration: number;
+}
+
 export interface StyleRenderCtx {
+  /** Seven independent structural channels, routed per visual design. */
+  geometry?: AudioGeometryControls;
   beat: BeatInfo;
   /** Per-style state kept between frames; cleared on seed, loop or style change */
   memory: <T>(init: () => T) => T;
@@ -24,6 +37,8 @@ export interface StyleRenderCtx {
   w: number;
   h: number;
   frame: AudioFrameData;
+  /** Continuous spectrum/waveform-derived motion, independent of BPM and beat events. */
+  motion: AudioMotion;
   patch: StudioPatch;
   currentStep: number;
   phase: number;
