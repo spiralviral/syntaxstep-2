@@ -99,6 +99,9 @@ export function useCanvasStageLoop({
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
     const editorLayerRenderer = new EditorLayerRenderer();
+    let cachedEditorBasePatch: StudioPatch | null = null;
+    let cachedEditorVisualKey = '';
+    let cachedEditorPatch: StudioPatch | null = null;
     const snapshotAudioFrame = (source: AudioFrameData): AudioFrameData => ({
       ...source,
       leftTime: source.leftTime.slice(),
@@ -112,7 +115,20 @@ export function useCanvasStageLoop({
       const editorFrame = editorTimelineRef?.current
         ? resolveEditorFrame(basePatch, editorTimelineRef.current, beatState?.currentTime ?? tp?.getCurrentTime?.() ?? 0)
         : null;
-      const p = editorFrame?.patch ?? basePatch;
+      let p = basePatch;
+      if (editorFrame) {
+        const visualKey = `${editorFrame.patch.seed}|${JSON.stringify(editorFrame.patch.visual)}`;
+        if (cachedEditorBasePatch !== basePatch || cachedEditorVisualKey !== visualKey) {
+          cachedEditorBasePatch = basePatch;
+          cachedEditorVisualKey = visualKey;
+          cachedEditorPatch = editorFrame.patch;
+        }
+        p = cachedEditorPatch ?? editorFrame.patch;
+      } else {
+        cachedEditorBasePatch = null;
+        cachedEditorVisualKey = '';
+        cachedEditorPatch = null;
+      }
       const baseDims = getExportDimensions('1080p', p.exportConfig.aspectRatio);
       const edims = getExportDimensions(p.exportConfig.resolution, p.exportConfig.aspectRatio);
       const overlayLabel = `${edims.label} · ${p.exportConfig.aspectRatio}`;
@@ -142,6 +158,7 @@ export function useCanvasStageLoop({
             pendingHat = false;
             lastQueuedStep = -1;
             pendingStepEvents.length = 0;
+            editorLayerRenderer.reset();
             resetPreviewTimerRef.current = false;
           }
           const relNowMs = getExportElapsedMs(now, exporter.exportStartTimeRef.current);

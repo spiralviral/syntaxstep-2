@@ -110,8 +110,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     onSeek(next);
   };
 
-  const addVisual = () => {
-    const track = timeline.tracks.find((item) => item.id === 'visual-main') ?? timeline.tracks.find((item) => item.kind === 'visual');
+  const addVisual = (trackId = 'visual-main') => {
+    const track = timeline.tracks.find((item) => item.id === trackId && item.kind === 'visual');
     if (!track) return;
     const startSec = Math.min(timeline.durationSec - 0.1, snapEditorTime(playhead, timeline.snapMode, analysis, timeline));
     const durationSec = Math.max(0.1, Math.min(5, timeline.durationSec - startSec));
@@ -191,12 +191,20 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     event.preventDefault();
     const token = event.dataTransfer.getData('application/x-syntaxstep-clip');
     const [sourceTrackId, clipId] = token.split('|');
-    if (!clipId || sourceTrackId !== track.id) return;
+    const sourceTrack = timeline.tracks.find((item) => item.id === sourceTrackId);
+    const sourceClip = sourceTrack?.clips.find((item) => item.id === clipId);
+    if (!sourceTrack || !sourceClip || sourceTrack.locked || track.locked || sourceClip.locked || sourceTrack.kind !== track.kind) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
     const raw = ratio * timeline.durationSec;
     const snapped = snapEditorTime(raw, timeline.snapMode, analysis, timeline);
-    commit(moveEditorClip(timeline, track.id, clipId, snapped));
+    if (sourceTrackId === track.id) {
+      commit(moveEditorClip(timeline, track.id, clipId, snapped));
+    } else {
+      const withoutSource = deleteEditorClip(timeline, sourceTrackId, clipId);
+      const startSec = Math.max(0, Math.min(snapped, timeline.durationSec - sourceClip.durationSec));
+      commit(insertEditorClip(withoutSource, track.id, { ...sourceClip, startSec } as EditorClip));
+    }
   };
 
   const updateTrack = (trackId: string, update: (track: EditorTrack) => EditorTrack) => {
@@ -236,7 +244,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" aria-label="Undo timeline edit" onClick={undo} disabled={!undoStack.length} className="border border-white p-2 disabled:opacity-30"><Undo2 size={14} /></button>
           <button type="button" aria-label="Redo timeline edit" onClick={redo} disabled={!redoStack.length} className="border border-white p-2 disabled:opacity-30"><Redo2 size={14} /></button>
-          <button type="button" onClick={addVisual} className="border border-[#ff0000] px-2.5 py-2 font-mono text-[9px] text-[#ff0000] hover:bg-[#ff0000] hover:text-white">+ VISUAL CLIP</button>
+          <button type="button" onClick={() => addVisual('visual-main')} className="border border-[#ff0000] px-2.5 py-2 font-mono text-[9px] text-[#ff0000] hover:bg-[#ff0000] hover:text-white">+ VISUAL CLIP</button>
+          <button type="button" aria-label="Add visual clip to Visual 02" onClick={() => addVisual('visual-overlay')} className="border border-white px-2.5 py-2 font-mono text-[9px] hover:border-[#ff0000]">+ LAYER 02</button>
           <button type="button" onClick={addOverlay} className="border border-white px-2.5 py-2 font-mono text-[9px] hover:border-[#d6aa63]"><Type size={12} className="mr-1 inline" />TITLE</button>
           <button type="button" onClick={addAutomation} className="border border-white px-2.5 py-2 font-mono text-[9px]">+ AUTOMATION</button>
           <button type="button" onClick={generateChoreography} disabled={!analysis} className="border border-[#54a78d] px-2.5 py-2 font-mono text-[9px] text-[#54a78d] disabled:opacity-30"><Sparkles size={12} className="mr-1 inline" />AUTO CHOREOGRAPHY</button>

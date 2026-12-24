@@ -7,6 +7,15 @@ export class EditorLayerRenderer {
   private context: CanvasRenderingContext2D | null = this.canvas.getContext('2d', { alpha: true });
   private engines = new Map<string, SyntaxstepVisualEngine>();
   private seeds = new Map<string, string>();
+  private rules = new Map<string, 30 | 90 | 110 | 184>();
+
+  public reset(): void {
+    for (const [clipId, engine] of this.engines) {
+      const seed = this.seeds.get(clipId) ?? '';
+      const rule = this.rules.get(clipId) ?? 110;
+      engine.resetLoop(seed, rule);
+    }
+  }
 
   public render(
     target: CanvasRenderingContext2D,
@@ -36,9 +45,11 @@ export class EditorLayerRenderer {
         engine = new SyntaxstepVisualEngine(layer.seed, basePatch.visual.automataRule);
         this.engines.set(layer.clipId, engine);
         this.seeds.set(layer.clipId, layer.seed);
-      } else if (this.seeds.get(layer.clipId) !== layer.seed) {
+        this.rules.set(layer.clipId, basePatch.visual.automataRule);
+      } else if (this.seeds.get(layer.clipId) !== layer.seed || this.rules.get(layer.clipId) !== basePatch.visual.automataRule) {
         engine.resetLoop(layer.seed, basePatch.visual.automataRule);
         this.seeds.set(layer.clipId, layer.seed);
+        this.rules.set(layer.clipId, basePatch.visual.automataRule);
       }
       ctx.setTransform(outputWidth / baseWidth, 0, 0, outputHeight / baseHeight, 0, 0);
       ctx.globalAlpha = 1;
