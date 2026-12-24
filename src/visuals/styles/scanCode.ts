@@ -19,7 +19,8 @@ function drawFinderSquare(
 
 /** 07: QR Telemetry Matrix — finder squares + live FFT data grid + read head */
 export function drawQrTelemetry(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const size = Math.min(w, h) * 0.9;
   const cols = Math.round(25 + complexity * 14);
   const cell = size / cols;
@@ -65,7 +66,8 @@ export function drawQrTelemetry(rc: StyleRenderCtx): void {
 
 /** 08: Rotary Radar Sweep — polar graticule, sweeping beam & onset blips */
 export function drawRadarScanline(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.46;
@@ -220,7 +222,8 @@ export function drawPianoRollBars(rc: StyleRenderCtx): void {
 
 /** 11: Punched Telegraph Tape — scrolling perforated multi-channel punch strips */
 export function drawTelegraphTape(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const lanes = Math.round(5 + complexity * 5);
   const laneH = h / lanes;
   const holeSpacing = Math.max(12, 22 * s);
@@ -261,7 +264,8 @@ export function drawTelegraphTape(rc: StyleRenderCtx): void {
 
 /** 12: Vernier Caliper Array — sliding precision measurement scales */
 export function drawVernierGauge(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rows = Math.round(7 + complexity * 7);
   const rowH = h / rows;
   const fg = new Path2D();
@@ -298,7 +302,8 @@ export function drawVernierGauge(rc: StyleRenderCtx): void {
 
 /** 13: Morse Burst Cascade — stacked dot/dash telemetry streams */
 export function drawMorseCascade(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rows = Math.round(14 + complexity * 20);
   const rowH = h / rows;
   const scroll = phase * 90;
@@ -337,7 +342,8 @@ export function drawMorseCascade(rc: StyleRenderCtx): void {
 
 /** 14: Laser Curtain — collimated vertical gates flaring on peaks */
 export function drawLaserCurtain(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const beams = Math.round(28 + complexity * 48);
   const spacing = w / beams;
   const fg = new Path2D();
