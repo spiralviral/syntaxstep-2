@@ -388,22 +388,25 @@ export function renderExtendedStyle(mode: VisualMode, rc: StyleRenderCtx): boole
   // Apply a continuous, frequency-dependent deformation around the composition
   // itself. This is independent of beat phase; the renderer still receives the
   // full motion envelope and an audio-driven morph clock for internal geometry.
-  const transform = getAudioMotionTransform(rc.motion, rc.w, rc.h, rc.reducedMotion);
   const renderWithMotion = (target: StyleRenderCtx): void => {
     const c = target.ctx;
+    const transform = getAudioMotionTransform(target.motion, target.w, target.h, target.reducedMotion);
     c.save();
-    c.beginPath();
-    c.rect(target.mx, target.my, target.w, target.h);
-    c.clip();
-    const cx = target.mx + target.w * 0.5;
-    const cy = target.my + target.h * 0.5;
-    c.translate(cx + transform.translateX, cy + transform.translateY);
-    c.rotate(transform.rotation);
-    c.transform(1, transform.shearY, transform.shearX, 1, 0, 0);
-    c.scale(transform.scaleX, transform.scaleY);
-    c.translate(-cx, -cy);
-    fn(target);
-    c.restore();
+    try {
+      c.beginPath();
+      c.rect(target.mx, target.my, target.w, target.h);
+      c.clip();
+      const cx = target.mx + target.w * 0.5;
+      const cy = target.my + target.h * 0.5;
+      c.translate(cx + transform.translateX, cy + transform.translateY);
+      c.rotate(transform.rotation);
+      c.transform(1, transform.shearY, transform.shearX, 1, 0, 0);
+      c.scale(transform.scaleX, transform.scaleY);
+      c.translate(-cx, -cy);
+      fn(target);
+    } finally {
+      c.restore();
+    }
   };
   drawForFormat(mode, renderWithMotion, rc);
   return true;
