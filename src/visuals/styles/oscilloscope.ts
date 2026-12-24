@@ -86,7 +86,8 @@ export function drawPhaseGoniometer(rc: StyleRenderCtx): void {
 
 /** 17: Polar Oscilloscope — concentric circular stereo waveform stack */
 export function drawPolarOscilloscope(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.42 * vectorScale;
@@ -115,7 +116,8 @@ export function drawPolarOscilloscope(rc: StyleRenderCtx): void {
 
 /** 18: Stacked Ridge Plot (Pulsar / Joy Division) with strict occlusion */
 export function drawJoyDivision(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, specHistory, specHistoryCols, specHistoryBins, specHistoryPtr, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, specHistory, specHistoryCols, specHistoryBins, specHistoryPtr, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const rows = Math.round(24 + complexity * 20);
   const rowGap = (h * 0.78) / rows;
   const baseTop = my + h * 0.16;
@@ -153,7 +155,8 @@ export function drawJoyDivision(rc: StyleRenderCtx): void {
 
 /** 19: Stereo Mirror Ribbons — bilateral waveform bands with notch slicing */
 export function drawMirrorRibbons(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const ribbons = Math.round(4 + complexity * 4);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
