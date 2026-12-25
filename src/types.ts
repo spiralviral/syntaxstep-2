@@ -21,7 +21,7 @@ export type ArpWave = 'sawtooth' | 'square' | 'triangle';
 export type ArpDirection = 'up' | 'down' | 'updown' | 'random';
 export type SfxMode = 'laser' | 'riser' | 'down' | 'siren' | 'subdrop';
 
-export type AppView = 'stage' | 'sequencer' | 'synthesis' | 'compare' | 'references';
+export type AppView = 'stage' | 'shorts' | 'sequencer' | 'synthesis' | 'compare' | 'references';
 
 export type ResolutionTier = '1080p' | '2k' | '4k';
 

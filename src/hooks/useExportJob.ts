@@ -29,6 +29,7 @@ export function useExportJob({
   const exportActiveRef = useRef(false);
   const exportStartTimeRef = useRef(0);
   const captureStopTimeRef = useRef(0);
+  const captureStopTargetDurationRef = useRef<number | null>(null);
   const exportLastTickUiRef = useRef(0);
   const exportRecorderRef = useRef<MediaRecorder | null>(null);
   const exportStopTimerRef = useRef<number | null>(null);
@@ -96,6 +97,11 @@ export function useExportJob({
     }
   }, [clearStopTimer]);
 
+  const cancelVideoExport = useCallback(() => {
+    cancelRef.current = true;
+    stopVideoExport();
+  }, [stopVideoExport]);
+
   useEffect(() => {
     return () => {
       // Unmounting must abort both an active capture and any offline render.
@@ -148,6 +154,7 @@ export function useExportJob({
     exportActiveRef.current = false;
     exportStartTimeRef.current = 0;
     captureStopTimeRef.current = 0;
+    captureStopTargetDurationRef.current = null;
     exportLastTickUiRef.current = 0;
 
     recorder.ondataavailable = (event) => {
@@ -213,6 +220,9 @@ export function useExportJob({
           startPatch.exportConfig.durationSec > MAX_CAPTURE_SECONDS
         ) {
           hitCaptureLimitRef.current = true;
+        } else {
+          // Use the selected duration, not timer callback jitter, for exact frame count.
+          captureStopTargetDurationRef.current = limitSec;
         }
         stopVideoExport();
       }, limitSec * 1000);
@@ -222,13 +232,15 @@ export function useExportJob({
       clearStopTimer();
       const captured = logRef.current;
       const stopAt = captureStopTimeRef.current || performance.now();
-      const captureDurationSec = exportStartTimeRef.current > 0
-        ? getExportDurationSeconds(exportStartTimeRef.current, stopAt)
-        : 0;
+      const captureDurationSec = captureStopTargetDurationRef.current ?? (
+        exportStartTimeRef.current > 0
+          ? getExportDurationSeconds(exportStartTimeRef.current, stopAt)
+          : 0
+      );
 
       try {
+        if (cancelRef.current) return;
         if (recordingErrorRef.current) throw new Error(recordingErrorRef.current);
-        if (cancelRef.current) throw new Error('Export was cancelled.');
         if (captured.length === 0 || captureDurationSec <= 0) {
           throw new Error('No video frames were captured. Start playback and try again.');
         }
@@ -294,13 +306,14 @@ export function useExportJob({
           warnings,
         });
       } catch (error) {
-        setExportError(error instanceof Error ? error.message : 'Render failed.');
+        if (!cancelRef.current) setExportError(error instanceof Error ? error.message : 'Render failed.');
       } finally {
         logRef.current = [];
         lastLoggedPatchRef.current = null;
         initialVisualRef.current = null;
         exportRecorderRef.current = null;
         exportActiveRef.current = false;
+        captureStopTargetDurationRef.current = null;
         setIsExportingVideo(false);
         setExportPhase('idle');
       }
@@ -397,6 +410,7 @@ export function useExportJob({
     startVideoExport,
     logFrame,
     stopVideoExport,
+    cancelVideoExport,
     dismissExported,
   };
 }

@@ -222,17 +222,61 @@ test('Video Studio is the default and Music Studio remains independently accessi
   await page.goto('/');
   const video = page.getByRole('button', { name: 'VIDEO STUDIO' });
   const music = page.getByRole('button', { name: 'MUSIC STUDIO' });
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
   await expect(video).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: /Upload Audio/i })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Studio views' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Shorts & Reels' })).toBeVisible();
 
   await music.click();
   await expect(music).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('navigation', { name: 'Studio views' })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Sequencer' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   await video.click();
   await expect(video).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: /Upload Audio/i })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Studio views' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Shorts & Reels' })).toBeVisible();
+});
+
+test('Shorts & Reels presets a vertical 15-second export and keeps higher resolutions advanced', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  const shorts = nav.getByRole('button', { name: 'Shorts & Reels' });
+  await shorts.click();
+  await expect(shorts).toHaveAttribute('aria-current', 'page');
+
+  const workflow = page.getByRole('region', { name: 'Shorts and Reels workflow' });
+  await expect(workflow).toBeVisible();
+  await expect(workflow).toContainText('9:16');
+  await expect(workflow).toContainText('15 SEC');
+
+  const panel = page.locator('.vintage-export-panel');
+  await expect(panel.getByText('9:16', { exact: true })).toBeVisible();
+  await expect(panel.getByText('15 SEC', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Manual', exact: true })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /Export 60fps/i })).toBeVisible();
+  await expect(panel.getByRole('button', { name: '1080p', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  const advanced = panel.getByRole('button', { name: 'Advanced resolution' });
+  await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+  await advanced.click();
+  await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+  const twoK = panel.getByRole('button', { name: '2K', exact: true });
+  await expect(twoK).toBeVisible();
+  await twoK.click();
+  await expect(twoK).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByRole('button', { name: '30', exact: true })).toBeVisible();
+
+  const safeZones = page.getByRole('button', { name: 'Safe-zone guide' });
+  await expect(safeZones).toHaveAttribute('aria-pressed', 'true');
+  await safeZones.click();
+  await expect(safeZones).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('SAFE AREA · PREVIEW ONLY')).toHaveCount(0);
+
+  await nav.getByRole('button', { name: 'Stage' }).click();
+  await expect(nav.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-current', 'page');
+  await expect(panel.getByRole('button', { name: 'Manual', exact: true })).toBeVisible();
 });

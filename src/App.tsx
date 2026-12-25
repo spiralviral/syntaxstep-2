@@ -14,6 +14,7 @@ import { SynthesisView } from './components/SynthesisView';
 import { SeedComparisonView } from './components/SeedComparisonView';
 import { ProjectToolbar } from './components/ProjectToolbar';
 import { StudioHeader } from './components/StudioHeader';
+import { ShortsWorkflow } from './components/ShortsWorkflow';
 import type { StudioMode } from './components/StudioSwitcher';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
@@ -89,6 +90,21 @@ export default function App() {
     setView('stage');
     track.handleSourceModeChange(next === 'video' ? 'track' : 'composition');
   }, [track.handleSourceModeChange]);
+
+  const handleViewChange = useCallback((next: AppView) => {
+    if (studio === 'video' && next === 'shorts') {
+      setPatch((previous) => ({
+        ...previous,
+        exportConfig: {
+          ...previous.exportConfig,
+          resolution: '1080p',
+          aspectRatio: '9:16',
+          durationSec: 15,
+        },
+      }));
+    }
+    setView(next);
+  }, [studio]);
 
   const visualAudioPlayer = track.sourceMode === 'composition'
     ? composition.playerRef.current!
@@ -177,6 +193,20 @@ export default function App() {
     []
   );
 
+  const handleShortsExportConfigChange = useCallback(
+    (updates: Partial<ExportSettings>) =>
+      setPatch((prev) => ({
+        ...prev,
+        exportConfig: {
+          ...prev.exportConfig,
+          ...updates,
+          aspectRatio: '9:16',
+          durationSec: 15,
+        },
+      })),
+    []
+  );
+
   const handleApplySeed = useCallback(
     (nextSeed: string) => {
       const clean = nextSeed.trim() || generateSeedCode();
@@ -234,11 +264,12 @@ export default function App() {
 
   const isStage = studio === 'music' && view === 'stage';
   const isVideoStudio = studio === 'video';
+  const isShortsWorkflow = isVideoStudio && view === 'shorts';
   const showStageWorkspace = isStage || isVideoStudio;
 
   return (
     <div className="vintage-console bg-[#000000] text-[#ffffff] flex flex-col min-h-screen">
-      <StudioHeader studio={studio} onStudioChange={handleStudioChange} view={view} onViewChange={setView}>
+      <StudioHeader studio={studio} onStudioChange={handleStudioChange} view={view} onViewChange={handleViewChange}>
         <ProjectToolbar folderName={outputFolder.folderName} supportsFolderPicker={outputFolder.supportsFolderPicker}
           onChooseFolder={outputFolder.chooseFolder} onSaveProject={handleSaveProjectFile} onLoadProject={handleLoadProjectFile} />
         <div className="vintage-console__transport flex items-center gap-1 shrink-0 border border-white p-1" role="group" aria-label="Audio transport">
@@ -274,6 +305,14 @@ export default function App() {
           >
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
             <div className="vintage-console__left min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto border-b lg:border-b-0 lg:border-r border-[#ffffff]">
+              {isShortsWorkflow && (
+                <ShortsWorkflow
+                  trackName={track.trackAnalysis?.fileName ?? null}
+                  trackDurationSec={track.trackAnalysis?.durationSec ?? null}
+                  isAnalyzing={track.isAnalyzing}
+                  visualStyle={String(patch.visual.mode)}
+                />
+              )}
               <CanvasStage
                 audioEngine={engineRef.current!}
                 trackPlayer={visualAudioPlayer}
@@ -282,12 +321,13 @@ export default function App() {
                 patch={patch}
                 currentStep={currentStep}
                 isPlaying={track.isPlaying || track.isTrackPlaying}
+                shortsMode={isShortsWorkflow}
                 fillHeight
                 onStartAudioForExport={track.startAudioForExport}
                 onSaveFile={outputFolder.saveBlob}
                 outputFolderName={outputFolder.folderName}
                 onVisualChange={handleVisualChange}
-                onExportConfigChange={handleExportConfigChange}
+                onExportConfigChange={isShortsWorkflow ? handleShortsExportConfigChange : handleExportConfigChange}
                 onMeterFrame={outputMeter.publish}
                 meterRms={outputMeter.levels.rms}
                 meterPeak={outputMeter.levels.peak}
@@ -405,7 +445,7 @@ export default function App() {
           showStageWorkspace ? 'flex lg:hidden' : 'flex'
         }`}
       >
-        <span>{studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
+        <span>{isShortsWorkflow ? 'VIDEO STUDIO · 15-SECOND SHORTS / REELS' : studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
         {studio === 'music' && <button type="button" onClick={() => setView('references')} className="text-[#ff0000] hover:text-white cursor-pointer">50 source repositories</button>}
       </footer>
     </div>

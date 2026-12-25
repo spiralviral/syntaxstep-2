@@ -3,6 +3,11 @@ import type { ReactNode } from 'react';
 import type { AppView } from '../types';
 import { StudioSwitcher, type StudioMode } from './StudioSwitcher';
 
+const VIDEO_NAV: { id: AppView; label: string }[] = [
+  { id: 'stage', label: 'Stage' },
+  { id: 'shorts', label: 'Shorts & Reels' },
+];
+
 const MUSIC_NAV: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
   { id: 'sequencer', label: 'Sequencer' },
@@ -31,9 +36,8 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
       SYNTAXSTEP
     </a>
     <StudioSwitcher value={studio} onChange={onStudioChange} />
-    {studio === 'music' && (
-      <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Studio views">
-        {MUSIC_NAV.map((item) => {
+    <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Studio views">
+      {(studio === 'music' ? MUSIC_NAV : VIDEO_NAV).map((item) => {
           const active = view === item.id;
           return (
             <button
@@ -46,9 +50,8 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
               {item.label}
             </button>
           );
-        })}
-      </nav>
-    )}
+      })}
+    </nav>
     <div className="flex items-center gap-3 flex-wrap justify-end">{children}</div>
   </header>
 );

@@ -70,6 +70,7 @@ interface StageExportBarProps {
   outputFolderName?: string | null;
   onSaveExport?: () => Promise<void>;
   trackDurationSec?: number;
+  shortsMode?: boolean;
   onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
   onExportConfigChange: (updates: Partial<ExportSettings>) => void;
   onDisablePointerMod: () => void;
@@ -92,6 +93,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
   outputFolderName,
   onSaveExport,
   trackDurationSec,
+  shortsMode = false,
   onVisualChange,
   onExportConfigChange,
   onDisablePointerMod,
@@ -100,6 +102,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
 }) => {
   const [browserOpen, setBrowserOpen] = useState(false);
   const [savingExport, setSavingExport] = useState(false);
+  const [advancedShortsSettings, setAdvancedShortsSettings] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
   const [favourites, toggleFavourite] = useFavourites();
@@ -345,7 +348,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
         >
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center border border-[#ffffff]">
-              {RESOLUTIONS.map((r) => (
+              {RESOLUTIONS.filter((r) => !shortsMode || r.id === '1080p' || advancedShortsSettings).map((r) => (
                 <button
                   key={r.id}
                   type="button"
@@ -361,10 +364,18 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   {r.label}
                 </button>
               ))}
+              {shortsMode && (
+                <button type="button" aria-label="Advanced resolution" aria-expanded={advancedShortsSettings}
+                  onClick={() => setAdvancedShortsSettings((open) => !open)}
+                  className="px-2 py-1 text-[10px] font-mono border-l border-[#ffffff] text-[#ff0000] hover:bg-[#ff0000] hover:text-white cursor-pointer">
+                  {advancedShortsSettings ? 'LESS' : 'ADV'}
+                </button>
+              )}
             </div>
 
             <div className="flex items-center border border-[#ffffff]">
-              {ASPECTS.map((a) => (
+              {shortsMode && <span className="px-2 py-1 text-[11px] font-mono" aria-label="Aspect ratio">9:16</span>}
+              {!shortsMode && ASPECTS.map((a) => (
                 <button
                   key={a.id}
                   type="button"
@@ -402,7 +413,8 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
             </div>
 
             <div className="flex items-center border border-[#ffffff]">
-              {DURATIONS.map((d) => (
+              {shortsMode && <span className="px-2 py-1 text-[11px] font-mono" aria-label="Output duration">15 SEC</span>}
+              {!shortsMode && DURATIONS.map((d) => (
                 <button
                   key={d.sec}
                   type="button"
@@ -418,7 +430,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
                   {d.label}
                 </button>
               ))}
-              {trackDurationSec && trackDurationSec > 0 && (
+              {!shortsMode && trackDurationSec && trackDurationSec > 0 && (
                 <button
                   type="button"
                   onClick={() =>
@@ -444,7 +456,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
           <button
             type="button"
             onClick={onToggleExport}
-            title={isExportingVideo ? 'Stop recording the preview and render the video file.' : 'Record the animation and render an MP4 using the selected size, frame rate and duration.'}
+            title={isExportingVideo ? (shortsMode ? 'Cancel this fixed 15-second Shorts export.' : 'Stop recording the preview and render the video file.') : 'Record the animation and render an MP4 using the selected size, frame rate and duration.'}
             className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-mono font-semibold whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
               isExportingVideo
                 ? 'bg-[#ff0000] border-[#ff0000] text-[#ffffff] hover:bg-[#000000] hover:text-[#ff0000]'
@@ -454,7 +466,7 @@ export const StageExportBar: React.FC<StageExportBarProps> = ({
             {isExportingVideo ? (
               <>
                 <Square className="w-3 h-3 fill-current" />
-                <span>Stop</span>
+                <span>{shortsMode ? 'Cancel' : 'Stop'}</span>
               </>
             ) : (
               <>
