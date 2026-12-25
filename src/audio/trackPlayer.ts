@@ -88,7 +88,8 @@ export class SyntaxstepTrackPlayer {
       this.settings.bpmMultiplier,
       this.settings.beatsPerBar,
       this.settings.tempoMode ?? 'flat',
-      this.settings.flatBpm
+      this.settings.flatBpm,
+      this.settings.manualFlatTempo
     );
     this.rebuildChoreography();
     this.resetEventCursors(this.getCurrentTime());
@@ -182,7 +183,8 @@ export class SyntaxstepTrackPlayer {
       this.settings.bpmMultiplier,
       this.settings.beatsPerBar,
       this.settings.tempoMode ?? 'flat',
-      this.settings.flatBpm
+      this.settings.flatBpm,
+      this.settings.manualFlatTempo
     );
     this.rebuildChoreography();
     this.pausedOffsetSec = 0;
