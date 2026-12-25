@@ -6,10 +6,12 @@ import { StudioSwitcher, type StudioMode } from './StudioSwitcher';
 const VIDEO_NAV: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
   { id: 'shorts', label: 'Shorts & Reels' },
+  { id: 'discover', label: 'Discover' },
 ];
 
 const MUSIC_NAV: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
+  { id: 'discover', label: 'Discover' },
   { id: 'sequencer', label: 'Sequencer' },
   { id: 'synthesis', label: 'Synthesis' },
   { id: 'compare', label: 'Compare' },

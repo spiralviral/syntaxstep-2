@@ -15,6 +15,7 @@ import { SeedComparisonView } from './components/SeedComparisonView';
 import { ProjectToolbar } from './components/ProjectToolbar';
 import { StudioHeader } from './components/StudioHeader';
 import { ShortsWorkflow } from './components/ShortsWorkflow';
+import { DiscoveryView } from './components/DiscoveryView';
 import type { StudioMode } from './components/StudioSwitcher';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
@@ -250,6 +251,15 @@ export default function App() {
     setCustomPresets((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
+  const handleDiscoverLoadPreset = useCallback((preset: StudioPatch) => {
+    handleStudioChange('music');
+    loadPreset(preset);
+  }, [handleStudioChange, loadPreset]);
+
+  const handleDiscoverVisualSelect = useCallback((mode: VisualMode) => {
+    setPatch((previous) => ({ ...previous, visual: { ...previous.visual, mode } }));
+  }, []);
+
   const handleAudition = useCallback((channel: ChannelId, ratioIndex = 0) => {
     engineRef.current?.audition(channel, ratioIndex);
   }, []);
@@ -265,7 +275,8 @@ export default function App() {
   const isStage = studio === 'music' && view === 'stage';
   const isVideoStudio = studio === 'video';
   const isShortsWorkflow = isVideoStudio && view === 'shorts';
-  const showStageWorkspace = isStage || isVideoStudio;
+  const isDiscover = view === 'discover';
+  const showStageWorkspace = !isDiscover && (isStage || isVideoStudio);
 
   return (
     <div className="vintage-console bg-[#000000] text-[#ffffff] flex flex-col min-h-screen">
@@ -295,9 +306,21 @@ export default function App() {
         className={`vintage-console__main flex-1 min-h-0 w-full ${
           showStageWorkspace
             ? 'overflow-visible lg:h-[calc(100dvh-56px)] lg:min-h-0 lg:overflow-hidden flex flex-col'
+            : isDiscover
+            ? 'max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
         }`}
       >
+        {isDiscover && (
+          <DiscoveryView
+            patch={patch}
+            allPresets={allPresets}
+            onLoadPreset={handleDiscoverLoadPreset}
+            onDeleteCustomPreset={handleDeleteCustomPreset}
+            onSelectVisual={handleDiscoverVisualSelect}
+          />
+        )}
+
         {showStageWorkspace && (
           <div
             className={`flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 ${isVideoStudio ? "lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]" : "lg:grid-cols-[minmax(0,1fr)_10px_var(--side-rack-width)]"}`}
@@ -445,7 +468,7 @@ export default function App() {
           showStageWorkspace ? 'flex lg:hidden' : 'flex'
         }`}
       >
-        <span>{isShortsWorkflow ? 'VIDEO STUDIO · 15-SECOND SHORTS / REELS' : studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
+        <span>{isDiscover ? 'DISCOVER · VISUAL STYLES & COMPOSITIONS' : isShortsWorkflow ? 'VIDEO STUDIO · 15-SECOND SHORTS / REELS' : studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
         {studio === 'music' && <button type="button" onClick={() => setView('references')} className="text-[#ff0000] hover:text-white cursor-pointer">50 source repositories</button>}
       </footer>
     </div>
