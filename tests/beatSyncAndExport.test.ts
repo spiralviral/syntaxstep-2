@@ -6,13 +6,13 @@ import {
 } from '../src/audio/beatTimeline';
 import { analyzePcmSamples } from '../src/audio/trackAnalysisCore';
 import { analyzeKeyAndLoudness } from '../src/audio/trackKey';
+import { MAX_LOGGED_FRAMES } from '../src/utils/renderVideo';
 import {
   CAPTURE_WAVE_SAMPLES,
   FULL_WAVE_SAMPLES,
-  MAX_LOGGED_FRAMES,
   compactAudioFrame,
   expandAudioFrame,
-} from '../src/utils/renderVideo';
+} from '../src/utils/exportReplay';
 import { detectDrumHits } from '../src/visuals/engine';
 import type { TrackAnalysis } from '../src/types';
 

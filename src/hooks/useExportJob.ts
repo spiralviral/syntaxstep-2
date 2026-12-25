@@ -3,15 +3,15 @@ import { SyntaxstepAudioEngine } from '../audio/engine';
 import { ExportedVideoInfo } from '../components/StageExportBar';
 import { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
 import {
-  LoggedFrame,
   MAX_CAPTURE_SECONDS,
   MAX_LOGGED_FRAMES,
   cleanupOpfsTempFiles,
-  compactAudioFrame,
   removeOpfsTempFile,
   renderVideo,
 } from '../utils/renderVideo';
 import { getExportDimensions } from '../utils/exporter';
+import { getExportDurationSeconds, getExportElapsedMs } from '../utils/exportTiming';
+import { compactAudioFrame, type LoggedFrame } from '../utils/exportReplay';
 
 export interface UseExportJobArgs {
   audioEngine: SyntaxstepAudioEngine;
@@ -223,7 +223,7 @@ export function useExportJob({
       const captured = logRef.current;
       const stopAt = captureStopTimeRef.current || performance.now();
       const captureDurationSec = exportStartTimeRef.current > 0
-        ? Math.max(0, (stopAt - exportStartTimeRef.current) / 1000)
+        ? getExportDurationSeconds(exportStartTimeRef.current, stopAt)
         : 0;
 
       try {
@@ -340,7 +340,7 @@ export function useExportJob({
     }
   ) => {
     if (!exportActiveRef.current) return;
-    const elapsedMs = now - exportStartTimeRef.current;
+    const elapsedMs = getExportElapsedMs(now, exportStartTimeRef.current);
     if (elapsedMs < 0) return;
     if (logRef.current.length >= MAX_LOGGED_FRAMES || elapsedMs >= MAX_CAPTURE_SECONDS * 1000) {
       hitCaptureLimitRef.current = true;
