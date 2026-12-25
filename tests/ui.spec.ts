@@ -340,7 +340,7 @@ test('Video Studio Editor exposes timeline lanes, editable titles, undo and chor
   await editor.getByRole('button', { name: 'Add visual clip to Visual 02' }).click();
   await expect(editor.locator('[data-editor-clip]')).toHaveCount(2);
 
-  await editor.getByRole('button', { name: /TITLE/ }).click();
+  await editor.getByRole('button', { name: 'TITLE', exact: true }).click();
   const title = editor.getByRole('textbox', { name: 'Overlay text' });
   await expect(title).toHaveValue('YOUR TITLE');
   await title.fill('PHASE ELEVEN');
