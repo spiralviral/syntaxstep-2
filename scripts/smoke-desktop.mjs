@@ -39,7 +39,7 @@ try {
     title: document.title,
     isDesktop: window.syntaxstepDesktop?.isDesktop === true,
     isSecureContext: window.isSecureContext,
-    hasStageNavigation: /Stage/.test(document.body.innerText),
+    hasVideoStudioSwitcher: /VIDEO STUDIO/.test(document.body.innerText),
     hasOpfs: typeof navigator.storage?.getDirectory === 'function',
   }));
 
@@ -48,7 +48,7 @@ try {
   assert.equal(state.isSecureContext, true, 'The local app origin must be a secure context.');
   assert.equal(state.hasOpfs, true, 'OPFS must be available for large local video exports.');
   assert.match(state.title, /SYNTAXSTEP/i, 'The production application title must load.');
-  assert.equal(state.hasStageNavigation, true, 'The real studio UI must render.');
+  assert.equal(state.hasVideoStudioSwitcher, true, 'The default Video Studio UI must render.');
 
   const opfsWriteWorked = await first.window.evaluate(async () => {
     const root = await navigator.storage.getDirectory();

@@ -24,6 +24,8 @@ for (const vp of VIEWPORTS) {
 
     const navLabel = 'Studio views';
     await expect(page.getByText('SYNTAXSTEP', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'VIDEO STUDIO' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'MUSIC STUDIO' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play Audio' })).toBeVisible();
     await expect(page.locator('canvas').first()).toBeVisible();
 
@@ -38,7 +40,10 @@ for (const vp of VIEWPORTS) {
       ).toBeLessThanOrEqual(overflow.clientWidth + 1);
     };
 
-    await checkNoHorizontalOverflow('Stage');
+    await checkNoHorizontalOverflow('Video Studio');
+    await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
+    await expect(page.getByRole('navigation', { name: navLabel })).toBeVisible();
+    await checkNoHorizontalOverflow('Music Studio Stage');
 
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Sequencer' }).click();
     await expect(page.getByRole('heading', { name: '10-Channel Drum Kit & Synth Matrix' })).toBeVisible();
@@ -59,6 +64,7 @@ for (const vp of VIEWPORTS) {
 test('accessibility, shortcut guard, step hit targets, and composition loading', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
 
   // The compact stage matrix is collapsed by default; expand it before testing its cells.
   const matrixToggle = page.getByRole('button', { name: /Live 10-Channel Matrix/i });
@@ -171,6 +177,7 @@ test('regular studio defaults to the full composition engine and shares the main
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
 
   const composeSource = page.getByRole('button', { name: 'Compose', exact: true });
   const composition = page.getByRole('region', { name: 'Generated composition' });
@@ -208,4 +215,24 @@ test('regular studio defaults to the full composition engine and shares the main
   await expect(synthSource).toHaveAttribute('aria-pressed', 'true');
   await expect(composeSource).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
+});
+
+test('Video Studio is the default and Music Studio remains independently accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const video = page.getByRole('button', { name: 'VIDEO STUDIO' });
+  const music = page.getByRole('button', { name: 'MUSIC STUDIO' });
+  await expect(video).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /Upload Audio/i })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Studio views' })).toHaveCount(0);
+
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('navigation', { name: 'Studio views' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await video.click();
+  await expect(video).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /Upload Audio/i })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Studio views' })).toHaveCount(0);
 });

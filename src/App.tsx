@@ -13,6 +13,8 @@ import { StageMatrixRack, StageSideRack } from './components/StageDeck';
 import { SynthesisView } from './components/SynthesisView';
 import { SeedComparisonView } from './components/SeedComparisonView';
 import { ProjectToolbar } from './components/ProjectToolbar';
+import { StudioHeader } from './components/StudioHeader';
+import type { StudioMode } from './components/StudioSwitcher';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
 import { audioOwnership } from './benchmark/playback/AudioOwnership';
@@ -33,17 +35,9 @@ import { normalizePatch } from './utils/normalizePatch';
 import { useStudioSession } from './hooks/useStudioSession';
 import { SIDE_WIDTH_MAX, SIDE_WIDTH_MIN, useLayoutSizes } from './hooks/useLayoutSizes';
 
-const NAV_ITEMS: { id: AppView; label: string }[] = [
-  { id: 'stage', label: 'Stage' },
-  { id: 'sequencer', label: 'Sequencer' },
-  { id: 'synthesis', label: 'Synthesis' },
-  { id: 'compare', label: 'Compare' },
-  { id: 'references', label: 'References' },
-];
-
-
 export default function App() {
   const [view, setView] = useState<AppView>('stage');
+  const [studio, setStudio] = useState<StudioMode>('video');
   const {
     patch,
     setPatch,
@@ -73,7 +67,7 @@ export default function App() {
   const track = useTrackController({
     engineRef,
     compositionPlayerRef: composition.playerRef,
-    initialSourceMode: 'composition',
+    initialSourceMode: 'track',
   });
 
   useEffect(() => {
@@ -89,6 +83,12 @@ export default function App() {
       track.stopPlayback();
     }
   }, [track.sourceMode, composition.state.status, track.stopPlayback]);
+
+  const handleStudioChange = useCallback((next: StudioMode) => {
+    setStudio(next);
+    setView('stage');
+    track.handleSourceModeChange(next === 'video' ? 'track' : 'composition');
+  }, [track.handleSourceModeChange]);
 
   const visualAudioPlayer = track.sourceMode === 'composition'
     ? composition.playerRef.current!
@@ -232,98 +232,44 @@ export default function App() {
     visualMode: patch.visual.mode,
   });
 
-  const isStage = view === 'stage';
+  const isStage = studio === 'music' && view === 'stage';
+  const isVideoStudio = studio === 'video';
+  const showStageWorkspace = isStage || isVideoStudio;
 
   return (
     <div className="vintage-console bg-[#000000] text-[#ffffff] flex flex-col min-h-screen">
-      {/* Strict 3-Zone Top Bar — pure black, white, red */}
-      <header className="vintage-console__header sticky top-0 z-30 min-h-11 shrink-0 px-3 sm:px-4 lg:px-5 py-2 border-b border-[#ffffff] bg-[#000000] flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <a
-          href="#stage"
-          onClick={(e) => {
-            e.preventDefault();
-            setView('stage');
-          }}
-          className="text-lg font-bold tracking-tight text-[#ffffff] whitespace-nowrap shrink-0"
-        >
-          SYNTAXSTEP
-        </a>
-
-        <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Studio views">
-          {NAV_ITEMS.map((item) => {
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setView(item.id)}
-                className={`text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 border-b transition-colors cursor-pointer ${
-                  active
-                    ? 'text-[#ff0000] border-[#ff0000] font-semibold'
-                    : 'text-[#ffffff] border-transparent hover:text-[#ff0000]'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <ProjectToolbar
-          folderName={outputFolder.folderName}
-          supportsFolderPicker={outputFolder.supportsFolderPicker}
-          onChooseFolder={outputFolder.chooseFolder}
-          onSaveProject={handleSaveProjectFile}
-          onLoadProject={handleLoadProjectFile}
-        />
-
-        <div className="vintage-console__transport flex items-center gap-1 shrink-0 border border-[#ffffff] p-1" role="group" aria-label="Audio transport">
-          <button
-            type="button"
-            onClick={track.playPlayback}
+      <StudioHeader studio={studio} onStudioChange={handleStudioChange} view={view} onViewChange={setView}>
+        <ProjectToolbar folderName={outputFolder.folderName} supportsFolderPicker={outputFolder.supportsFolderPicker}
+          onChooseFolder={outputFolder.chooseFolder} onSaveProject={handleSaveProjectFile} onLoadProject={handleLoadProjectFile} />
+        <div className="vintage-console__transport flex items-center gap-1 shrink-0 border border-white p-1" role="group" aria-label="Audio transport">
+          <button type="button" onClick={track.playPlayback}
             disabled={(track.sourceMode === 'track' && !track.trackAnalysis) || (track.sourceMode === 'composition' && composition.state.status !== 'ready')}
             title={track.sourceMode === 'composition' ? 'Play or resume the complete generated arrangement.' : 'Play or resume the selected audio source.'}
-            aria-label="Play audio"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#ffffff] text-[#000000] hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-[#ffffff] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>PLAY</span>
+            aria-label="Play audio" className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-white bg-white text-black hover:bg-[#ff0000] hover:border-[#ff0000] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors">
+            <Play className="w-3.5 h-3.5 fill-current" /><span>PLAY</span>
           </button>
-          <button
-            type="button"
-            onClick={track.pausePlayback}
-            disabled={!track.isPlaying}
-            title="Pause playback. Play resumes from the current position."
-            aria-label="Pause audio"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-          >
-            <Pause className="w-3.5 h-3.5 fill-current" />
-            <span>PAUSE</span>
+          <button type="button" onClick={track.pausePlayback} disabled={!track.isPlaying}
+            title="Pause playback. Play resumes from the current position." aria-label="Pause audio"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-white bg-black text-white hover:bg-[#ff0000] hover:border-[#ff0000] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors">
+            <Pause className="w-3.5 h-3.5 fill-current" /><span>PAUSE</span>
           </button>
-          <button
-            type="button"
-            onClick={track.stopPlayback}
-            title="Stop all audio and return the active playhead to the beginning."
-            aria-label="Stop audio"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-[#ffffff] bg-[#000000] text-[#ffffff] hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer transition-colors"
-          >
-            <Square className="w-3.5 h-3.5 fill-current" />
-            <span>STOP</span>
+          <button type="button" onClick={track.stopPlayback} title="Stop all audio and return the active playhead to the beginning."
+            aria-label="Stop audio" className="inline-flex items-center gap-1.5 px-3 py-2 text-[10px] font-mono font-bold border border-white bg-black text-white hover:bg-[#ff0000] hover:border-[#ff0000] cursor-pointer transition-colors">
+            <Square className="w-3.5 h-3.5 fill-current" /><span>STOP</span>
           </button>
         </div>
-      </header>
+      </StudioHeader>
 
       <main
         className={`vintage-console__main flex-1 min-h-0 w-full ${
-          isStage
+          showStageWorkspace
             ? 'overflow-visible lg:h-[calc(100dvh-56px)] lg:min-h-0 lg:overflow-hidden flex flex-col'
             : 'max-w-[1440px] mx-auto px-6 lg:px-8 pb-12'
         }`}
       >
-        {isStage && (
+        {showStageWorkspace && (
           <div
-            className="flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_10px_var(--side-rack-width)]"
+            className={`flex-1 min-h-0 lg:overflow-hidden grid grid-cols-1 ${isVideoStudio ? "lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]" : "lg:grid-cols-[minmax(0,1fr)_10px_var(--side-rack-width)]"}`}
             style={{ ['--side-rack-width' as string]: `${layout.sizes.sideWidth}px` }}
           >
             {/* Left Console: Full-Height Visualizer + Vintage Export/Toggle Strip + 6-Ch Fader Matrix */}
@@ -354,27 +300,14 @@ export default function App() {
                   onScaleReset: layout.resetStageScale,
                 }}
               />
-              <StageMatrixRack
-                patch={patch}
-                currentStep={currentStep}
-                onPatchChange={handlePatchChange}
-                onAudition={handleAudition}
-                onNavigate={setView}
-              />
+              {studio === 'music' && <StageMatrixRack patch={patch} currentStep={currentStep}
+                onPatchChange={handlePatchChange} onAudition={handleAudition} onNavigate={setView} />}
             </div>
 
-            <ResizeHandle
-              orientation="vertical"
-              invert
-              label="Resize right control rack width"
-              value={layout.sizes.sideWidth}
-              min={SIDE_WIDTH_MIN}
-              max={SIDE_WIDTH_MAX}
-              readout={`${layout.sizes.sideWidth}PX`}
-              onResize={layout.setSideWidth}
-              onReset={layout.resetSideWidth}
-              className="hidden lg:flex"
-            />
+            {studio === 'music' && <ResizeHandle orientation="vertical" invert label="Resize right control rack width"
+              value={layout.sizes.sideWidth} min={SIDE_WIDTH_MIN} max={SIDE_WIDTH_MAX}
+              readout={`${layout.sizes.sideWidth}PX`} onResize={layout.setSideWidth}
+              onReset={layout.resetSideWidth} className="hidden lg:flex" />}
 
             {/* Right Hardware Rack: Track Analyzer + Seed/Lock + 4 Rotary Knobs + Studies */}
             <aside className="vintage-console__side min-w-0 min-h-0 lg:h-full flex flex-col overflow-y-auto lg:overflow-y-auto">
@@ -398,6 +331,7 @@ export default function App() {
                 analysisStage={track.analysisStage}
                 trackError={track.trackError}
                 compact
+                videoMode={isVideoStudio}
                 onSourceModeChange={track.handleSourceModeChange}
                 onUploadFile={track.handleUploadFile}
                 onCancelAnalysis={track.handleCancelAnalysis}
@@ -409,24 +343,15 @@ export default function App() {
                 onSyncPatchBpm={syncPatchBpm}
                 onLockBpm={lockBpm}
               />
-              <StageSideRack
-                patch={patch}
-                allPresets={allPresets}
-                seedInput={seedInput}
-                bpmLocked={bpmLocked}
-                genreLocked={genreLocked}
-                onToggleBpmLock={handleToggleBpmLock}
-                onToggleGenreLock={handleToggleGenreLock}
-                onSeedInputChange={setSeedInput}
-                onApplySeed={handleApplySeed}
-                onLoadPreset={loadPreset}
-                onDeleteCustomPreset={handleDeleteCustomPreset}
-              />
+              {studio === 'music' && <StageSideRack patch={patch} allPresets={allPresets} seedInput={seedInput}
+                bpmLocked={bpmLocked} genreLocked={genreLocked} onToggleBpmLock={handleToggleBpmLock}
+                onToggleGenreLock={handleToggleGenreLock} onSeedInputChange={setSeedInput} onApplySeed={handleApplySeed}
+                onLoadPreset={loadPreset} onDeleteCustomPreset={handleDeleteCustomPreset} />}
             </aside>
           </div>
         )}
 
-        {view === 'sequencer' && (
+        {studio === 'music' && view === 'sequencer' && (
           <SequencerView
             patch={patch} allPresets={allPresets} currentStep={currentStep}
             bpmLocked={bpmLocked} genreLocked={genreLocked}
@@ -437,7 +362,7 @@ export default function App() {
           />
         )}
 
-        {view === 'synthesis' && (
+        {studio === 'music' && view === 'synthesis' && (
           <div className="pt-5 space-y-6">
             <CanvasStage
               audioEngine={engineRef.current!}
@@ -470,24 +395,18 @@ export default function App() {
           </div>
         )}
 
-        {view === 'compare' && <SeedComparisonView />}
+        {studio === 'music' && view === 'compare' && <SeedComparisonView />}
 
-        {view === 'references' && <ReferencesView onLoadStudy={handleLoadStudy} />}
+        {studio === 'music' && view === 'references' && <ReferencesView onLoadStudy={handleLoadStudy} />}
       </main>
 
       <footer
         className={`border-t border-[#ffffff] px-6 lg:px-8 py-4 text-xs text-[#ffffff] flex-wrap items-center justify-between gap-4 ${
-          isStage ? 'flex lg:hidden' : 'flex'
+          showStageWorkspace ? 'flex lg:hidden' : 'flex'
         }`}
       >
-        <span>SYNTAXSTEP · 10-channel audiovisual synthesizer, 707/808/909/404 kits &amp; 4K 60fps studio</span>
-        <button
-          type="button"
-          onClick={() => setView('references')}
-          className="text-[#ff0000] hover:text-[#ffffff] cursor-pointer"
-        >
-          50 source repositories
-        </button>
+        <span>{studio === 'video' ? 'VIDEO STUDIO · AUDIO-REACTIVE VISUALS & VIDEO EXPORT' : 'MUSIC STUDIO · 10-CHANNEL AUDIOVISUAL SYNTHESIS'}</span>
+        {studio === 'music' && <button type="button" onClick={() => setView('references')} className="text-[#ff0000] hover:text-white cursor-pointer">50 source repositories</button>}
       </footer>
     </div>
   );
