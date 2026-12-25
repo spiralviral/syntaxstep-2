@@ -308,6 +308,8 @@ export interface TrackReactiveSettings {
   tempoMode?: TrackTempoMode;
   /** User-selected constant tempo; defaults to the track's detected opening BPM. */
   flatBpm?: number;
+  /** True only after the user explicitly applies a flat clock to non-rhythmic audio. */
+  manualFlatTempo?: boolean;
   /** Undefined keeps automatic 2/4/8-beat mapping for the selected multiplier. */
   beatsPerBar?: BeatsPerBar;
 }

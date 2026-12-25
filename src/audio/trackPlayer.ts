@@ -8,6 +8,7 @@ import {
 import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
 import { buildMusicalChoreography, getMusicalChoreographyAt, type MusicalChoreographyTimeline } from './musicalChoreography';
+import { calculateTrackBandPulseDrives } from './trackBandPulses';
 
 export interface ReactiveAudioPlayer {
   getIsPlaying(): boolean;
@@ -22,6 +23,7 @@ export const DEFAULT_TRACK_SETTINGS: TrackReactiveSettings = {
   bpmMultiplier: 1,
   tempoMode: 'flat',
   flatBpm: 120,
+  manualFlatTempo: false,
 };
 
 function makeAbortError(): Error {
@@ -113,9 +115,10 @@ export class SyntaxstepTrackPlayer {
     const meterChanged = Object.prototype.hasOwnProperty.call(next, 'beatsPerBar') && next.beatsPerBar !== this.settings.beatsPerBar;
     const tempoModeChanged = next.tempoMode !== undefined && next.tempoMode !== this.settings.tempoMode;
     const flatBpmChanged = next.flatBpm !== undefined && next.flatBpm !== this.settings.flatBpm;
+    const manualFlatChanged = next.manualFlatTempo !== undefined && next.manualFlatTempo !== this.settings.manualFlatTempo;
     this.settings = { ...this.settings, ...next };
-    if ((multiplierChanged || meterChanged || tempoModeChanged || flatBpmChanged) && this.analysis) {
-      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
+    if ((multiplierChanged || meterChanged || tempoModeChanged || flatBpmChanged || manualFlatChanged) && this.analysis) {
+      this.timeline = buildEffectiveBeatGrid(this.analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm, this.settings.manualFlatTempo);
       this.rebuildChoreography();
       this.resetEventCursors(this.getCurrentTime());
     }
@@ -153,7 +156,7 @@ export class SyntaxstepTrackPlayer {
     this.stop();
     this.buffer = decoded;
     this.analysis = analysis;
-    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm);
+    this.timeline = buildEffectiveBeatGrid(analysis, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm, this.settings.manualFlatTempo);
     this.rebuildChoreography();
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
@@ -314,6 +317,7 @@ export class SyntaxstepTrackPlayer {
 
   public getEffectiveBpm(): number {
     if (!this.analysis) return 120;
+    if (this.timeline?.effectiveBpm === 0 && !this.settings.manualFlatTempo) return 0;
     const baseBpm = getTempoAtTime(this.timeline?.tempoMap ?? this.analysis.tempoMap, this.getCurrentTime(), this.settings.flatBpm ?? this.analysis.bpm);
     return Number((baseBpm * this.settings.bpmMultiplier).toFixed(1));
   }
@@ -326,7 +330,7 @@ export class SyntaxstepTrackPlayer {
     const a = this.analysis;
     if (!a || !this.buffer) return null;
     if (!this.timeline) {
-      this.timeline = buildEffectiveBeatGrid(a, this.settings.bpmMultiplier);
+      this.timeline = buildEffectiveBeatGrid(a, this.settings.bpmMultiplier, this.settings.beatsPerBar, this.settings.tempoMode ?? 'flat', this.settings.flatBpm, this.settings.manualFlatTempo);
     }
     const timeline = this.timeline;
     if (!this.choreography) this.rebuildChoreography();
@@ -386,13 +390,13 @@ export class SyntaxstepTrackPlayer {
       const flux = a.frameFlux[frameIdx] ?? 0;
       // Feed continuous band energy as well as rising edges. The previous
       // threshold-only path missed sustained notes and quieter spectral layers.
-      const lowDrive = Math.min(1, (Math.sqrt(low) * 0.48 + dLow * 1.65 + flux * 0.12) * sens);
-      const midDrive = Math.min(1, (Math.sqrt(mid) * 0.48 + dMid * 1.8 + flux * 0.24) * sens);
-      const highDrive = Math.min(1, (Math.sqrt(high) * 0.5 + dHigh * 1.9 + flux * 0.36) * sens);
-      if (low > 0.008 || dLow > 0.008) this.audioEngine.injectPulse('sub', lowDrive);
-      if (mid > 0.008 || dMid > 0.008) this.audioEngine.injectPulse('tone', midDrive);
-      if (high > 0.008 || dHigh > 0.008) this.audioEngine.injectPulse('grain', highDrive);
-      if (high > 0.02 || dHigh > 0.015) this.audioEngine.injectPulse('noise', Math.min(1, (Math.sqrt(high) * 0.55 + dHigh * 1.5) * sens));
+      const drives = calculateTrackBandPulseDrives({
+        low, mid, high, lowRise: dLow, midRise: dMid, highRise: dHigh, flux, sensitivity: sens,
+      });
+      if (drives.sub > 0) this.audioEngine.injectPulse('sub', drives.sub);
+      if (drives.tone > 0) this.audioEngine.injectPulse('tone', drives.tone);
+      if (drives.grain > 0) this.audioEngine.injectPulse('grain', drives.grain);
+      if (drives.noise > 0) this.audioEngine.injectPulse('noise', drives.noise);
       if (flux > 0.035) {
         const changeDrive = Math.min(1, (Math.sqrt(flux) * 0.52 + flux * 1.35) * sens);
         this.audioEngine.injectPulse('click', changeDrive);

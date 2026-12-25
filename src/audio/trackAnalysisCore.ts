@@ -1,6 +1,23 @@
 import { TrackAnalysis } from '../types';
 import { analyzeKeyAndLoudness } from './trackKey';
+import { createTrackBandFilterbank } from './trackFilterbank';
 import { detectTempoMap, interpolateTempoMap } from './tempoMap';
+
+function normalizeBandsWithSharedReference(low: Float32Array, mid: Float32Array, high: Float32Array): void {
+  if (!low.length) return;
+  const broadband = new Float32Array(low.length);
+  for (let i = 0; i < low.length; i++) broadband[i] = Math.sqrt(low[i] ** 2 + mid[i] ** 2 + high[i] ** 2);
+  const sorted = broadband.slice();
+  sorted.sort();
+  const reference = sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * 0.98))];
+  if (!Number.isFinite(reference) || reference <= 1e-8) { low.fill(0); mid.fill(0); high.fill(0); return; }
+  const inverse = 1 / reference;
+  for (let i = 0; i < low.length; i++) {
+    low[i] = Math.min(1, low[i] * inverse);
+    mid[i] = Math.min(1, mid[i] * inverse);
+    high[i] = Math.min(1, high[i] * inverse);
+  }
+}
 
 function normalizeArray(arr: Float32Array): void {
   let max = 0;
@@ -41,107 +58,66 @@ function detectOnsets(flux: Float32Array, hopSec: number): number[] {
  * Combined autocorrelation + interval-histogram tempo detector (60–190 BPM).
  */
 function detectBpmAndOffset(
-  flux: Float32Array,
-  low: Float32Array,
-  hopSec: number,
-  durationSec: number
+  flux: Float32Array, low: Float32Array, hopSec: number, durationSec: number, onsetCount: number
 ): { bpm: number; confidence: number; offsetSec: number } {
+  const none = { bpm: 0, confidence: 0, offsetSec: 0 };
   const n = flux.length;
-  if (n < 120) return { bpm: 120, confidence: 20, offsetSec: 0 };
-
-  const sig = new Float32Array(n);
+  if (n < 120 || onsetCount < 6) return none;
+  const signal = new Float32Array(n);
   let mean = 0;
-  for (let i = 0; i < n; i++) {
-    sig[i] = flux[i] * 0.7 + low[i] * 0.3;
-    mean += sig[i];
-  }
+  for (let i = 0; i < n; i++) { signal[i] = flux[i] * 0.7 + low[i] * 0.3; mean += signal[i]; }
   mean /= n;
-  for (let i = 0; i < n; i++) sig[i] = Math.max(0, sig[i] - mean * 0.65);
-
+  let power = 0;
+  for (let i = 0; i < n; i++) { signal[i] -= mean; power += signal[i] * signal[i]; }
+  if (Math.sqrt(power / n) < 0.0015) return none;
   const minLag = Math.max(8, Math.round(60 / 190 / hopSec));
   const maxLag = Math.min(Math.floor(n * 0.45), Math.round(60 / 60 / hopSec));
+  if (maxLag <= minLag) return none;
   const ac = new Float32Array(maxLag + 2);
-
-  const segLen = Math.min(n, 9000);
-  const segStart = Math.max(0, Math.floor((n - segLen) * 0.25));
+  const segLen = Math.min(n, 9000), segStart = Math.max(0, Math.floor((n - segLen) * 0.25));
   const segEnd = segStart + segLen;
-
-  let bestScore = -1;
-  let secondScore = -1;
-  let bestLag = Math.round(60 / 120 / hopSec);
-
   for (let lag = minLag; lag <= maxLag; lag++) {
-    let sum = 0;
-    const limit = segEnd - lag;
-    for (let i = segStart; i < limit; i++) {
-      sum += sig[i] * sig[i + lag];
+    let sum = 0, leftPower = 0, rightPower = 0;
+    for (let i = segStart; i < segEnd - lag; i++) {
+      const left = signal[i], right = signal[i + lag];
+      sum += left * right; leftPower += left * left; rightPower += right * right;
     }
-    const raw = sum / Math.max(1, limit - segStart);
-    const bpm = 60 / (lag * hopSec);
-    const logDist = Math.log2(bpm / 122);
-    const weight = Math.exp(-(logDist * logDist) / (2 * 0.52 * 0.52));
-    const score = raw * weight;
-    ac[lag] = score;
-
-    if (score > bestScore) {
-      secondScore = bestScore;
-      bestScore = score;
-      bestLag = lag;
-    } else if (score > secondScore && Math.abs(lag - bestLag) > 3) {
-      secondScore = score;
-    }
+    const denominator = Math.sqrt(leftPower * rightPower);
+    ac[lag] = denominator > 1e-10 ? Math.max(-1, Math.min(1, sum / denominator)) : 0;
   }
-
-  let harmonicBest = bestLag;
-  let harmonicScore = -1;
+  let bestLag = minLag, bestScore = -1, secondScore = -1;
   for (let lag = minLag; lag <= maxLag; lag++) {
-    const h2 = lag * 2 <= maxLag ? ac[lag * 2] * 0.35 : 0;
-    const hh = Math.round(lag / 2) >= minLag ? ac[Math.round(lag / 2)] * 0.25 : 0;
-    const s = ac[lag] + h2 + hh;
-    if (s > harmonicScore) {
-      harmonicScore = s;
-      harmonicBest = lag;
-    }
+    const half = Math.round(lag / 2);
+    const score = (ac[lag] + (lag * 2 <= maxLag ? ac[lag * 2] * 0.35 : 0)
+      + (half >= minLag ? ac[half] * 0.25 : 0))
+      * Math.exp(-(Math.log2((60 / (lag * hopSec)) / 122) ** 2) / (2 * 0.52 ** 2));
+    if (score > bestScore) { secondScore = bestScore; bestScore = score; bestLag = lag; }
+    else if (score > secondScore && Math.abs(lag - bestLag) > 3) secondScore = score;
   }
-  bestLag = harmonicBest;
-
-  const l = ac[Math.max(minLag, bestLag - 1)];
-  const c = ac[bestLag];
-  const r = ac[Math.min(maxLag, bestLag + 1)];
-  const denom = l - 2 * c + r;
-  const shift = Math.abs(denom) > 1e-8 ? Math.max(-0.5, Math.min(0.5, (0.5 * (l - r)) / denom)) : 0;
-  const refinedLag = bestLag + shift;
-  let bpm = 60 / (refinedLag * hopSec);
-
+  const correlation = ac[bestLag];
+  const strength = Math.max(0, Math.min(1, (correlation - 0.08) / 0.5));
+  const separation = bestScore > 0 ? Math.max(0, Math.min(1, (bestScore - secondScore) / bestScore)) : 0;
+  const confidence = Math.round(35 + strength * 55 + separation * 10);
+  if (correlation < 0.16 || confidence < 55) return none;
+  const left = ac[Math.max(minLag, bestLag - 1)], centre = ac[bestLag], right = ac[Math.min(maxLag, bestLag + 1)];
+  const denominator = left - 2 * centre + right;
+  const shift = Math.abs(denominator) > 1e-8 ? Math.max(-0.5, Math.min(0.5, 0.5 * (left - right) / denominator)) : 0;
+  let bpm = 60 / ((bestLag + shift) * hopSec);
   while (bpm < 76) bpm *= 2;
   while (bpm > 172) bpm /= 2;
   bpm = Math.round(bpm * 2) / 2;
-
-  const beatPeriod = 60 / bpm;
-  const steps = 48;
-  let bestOffset = 0;
-  let bestPhaseEnergy = -1;
-  for (let s = 0; s < steps; s++) {
-    const off = (s / steps) * beatPeriod;
-    let energy = 0;
-    let count = 0;
-    for (let t = off; t < durationSec - hopSec; t += beatPeriod) {
-      const idx = Math.floor(t / hopSec);
-      if (idx >= 0 && idx < n) {
-        energy += low[idx] * 0.6 + flux[idx] * 0.4;
-        count++;
-      }
+  const period = 60 / bpm;
+  let bestOffset = 0, bestEnergy = -1;
+  for (let step = 0; step < 48; step++) {
+    const offset = step / 48 * period;
+    let energy = 0, count = 0;
+    for (let time = offset; time < durationSec - hopSec; time += period) {
+      const index = Math.floor(time / hopSec);
+      if (index >= 0 && index < n) { energy += low[index] * 0.6 + flux[index] * 0.4; count++; }
     }
-    const avg = count > 0 ? energy / count : 0;
-    if (avg > bestPhaseEnergy) {
-      bestPhaseEnergy = avg;
-      bestOffset = off;
-    }
+    const average = count ? energy / count : 0;
+    if (average > bestEnergy) { bestEnergy = average; bestOffset = offset; }
   }
-
-  const ratio = bestScore > 1e-9 ? Math.max(0, Math.min(1, 1 - secondScore / bestScore)) : 0;
-  const confidence = Math.round(Math.max(25, Math.min(99, 42 + ratio * 57)));
-
   return { bpm, confidence, offsetSec: Number(bestOffset.toFixed(4)) };
 }
 
@@ -188,6 +164,7 @@ function buildBeatGrid(
 function detectDrops(
   low: Float32Array,
   mid: Float32Array,
+  high: Float32Array,
   hopSec: number,
   durationSec: number
 ): number[] {
@@ -200,7 +177,7 @@ function detectDrops(
   if (n < winBack + winFwd + 10) return drops;
 
   const energy = new Float32Array(n);
-  for (let i = 0; i < n; i++) energy[i] = low[i] * 0.65 + mid[i] * 0.35;
+  for (let i = 0; i < n; i++) energy[i] = Math.sqrt(low[i] ** 2 + mid[i] ** 2 + high[i] ** 2);
 
   const scores: Array<{ idx: number; surge: number }> = [];
   for (let i = winBack; i < n - winFwd; i += 4) {
@@ -268,10 +245,8 @@ export function analyzePcmSamples(
   const frameHigh = new Float32Array(frameCount);
   const frameFlux = new Float32Array(frameCount);
 
-  const lpLowA = 1 - Math.exp((-2 * Math.PI * 160) / sampleRate);
-  const lpMidA = 1 - Math.exp((-2 * Math.PI * 2800) / sampleRate);
-  let lowState = 0;
-  let midState = 0;
+  const filterbank = createTrackBandFilterbank(sampleRate);
+  const bandSample = new Float64Array(3);
   let prevLow = 0;
   let prevMid = 0;
   let prevHigh = 0;
@@ -284,12 +259,10 @@ export function analyzePcmSamples(
     let eHigh = 0;
 
     for (let i = start; i < end; i++) {
-      const x = mono[i];
-      lowState += lpLowA * (x - lowState);
-      midState += lpMidA * (x - midState);
-      const bLow = lowState;
-      const bMid = midState - lowState;
-      const bHigh = x - midState;
+      filterbank.processSample(mono[i], bandSample);
+      const bLow = bandSample[0];
+      const bMid = bandSample[1];
+      const bHigh = bandSample[2];
       eLow += bLow * bLow;
       eMid += bMid * bMid;
       eHigh += bHigh * bHigh;
@@ -312,26 +285,20 @@ export function analyzePcmSamples(
     prevHigh = hRms;
   }
 
-  normalizeArray(frameLow);
-  normalizeArray(frameMid);
-  normalizeArray(frameHigh);
+  normalizeBandsWithSharedReference(frameLow, frameMid, frameHigh);
   normalizeArray(frameFlux);
 
   onProgress?.(60, 'Detecting BPM & beat grid');
 
   const onsets = detectOnsets(frameFlux, hopSec);
-  const { bpm, confidence: bpmConfidence, offsetSec: beatOffsetSec } = detectBpmAndOffset(
-    frameFlux,
-    frameLow,
-    hopSec,
-    durationSec
-  );
+  const { bpm, confidence: bpmConfidence, offsetSec: beatOffsetSec } = detectBpmAndOffset(frameFlux, frameLow, hopSec, durationSec, onsets.length);
   onProgress?.(68, 'Detecting tempo changes');
-  const tempoMap = detectTempoMap(frameFlux, frameLow, hopSec, durationSec, bpm);
-  const { beats, downbeats } = buildBeatGrid(
-    durationSec, bpm, beatOffsetSec, frameLow, hopSec, tempoMap
-  );
-  const drops = detectDrops(frameLow, frameMid, hopSec, durationSec);
+  const hasReliableBeat = bpmConfidence >= 55 && bpm > 0;
+  const tempoMap = hasReliableBeat ? detectTempoMap(frameFlux, frameLow, hopSec, durationSec, bpm) : [];
+  const { beats, downbeats } = hasReliableBeat
+    ? buildBeatGrid(durationSec, bpm, beatOffsetSec, frameLow, hopSec, tempoMap)
+    : { beats: [], downbeats: [] };
+  const drops = detectDrops(frameLow, frameMid, frameHigh, hopSec, durationSec);
 
   onProgress?.(80, 'Estimating key & dynamics');
 

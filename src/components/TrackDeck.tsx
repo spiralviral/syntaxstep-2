@@ -90,9 +90,9 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   const timeline = useMemo(
     () => (analysis ? buildEffectiveBeatGrid(
       analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar,
-      trackSettings.tempoMode ?? 'flat', trackSettings.flatBpm
+      trackSettings.tempoMode ?? 'flat', trackSettings.flatBpm, trackSettings.manualFlatTempo
     ) : null),
-    [analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar, trackSettings.tempoMode, trackSettings.flatBpm]
+    [analysis, trackSettings.bpmMultiplier, trackSettings.beatsPerBar, trackSettings.tempoMode, trackSettings.flatBpm, trackSettings.manualFlatTempo]
   );
   const effectiveBpm = timeline?.effectiveBpm ?? 0;
   const pos = timeline ? getTrackBeatPosition(timeline, playheadSec) : null;
@@ -116,13 +116,13 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   }, [analysis, isTrackPlaying, sourceMode, trackSettings.tempoMode, activeTempoIndex, playheadBpm, onSyncPatchBpm]);
   const handleSelectTempoMode = (mode: 'flat' | 'dynamic') => {
     if (!analysis) return;
-    onUpdateTrackSettings({ tempoMode: mode });
+    onUpdateTrackSettings({ tempoMode: mode, manualFlatTempo: mode === 'flat' });
     const baseBpm = mode === 'dynamic'
       ? getTempoAtTime(analysis.tempoMap, playheadSec, analysis.bpm)
       : trackSettings.flatBpm ?? analysis.tempoMap[0]?.bpm ?? analysis.bpm;
     onSyncPatchBpm(baseBpm * trackSettings.bpmMultiplier);
   };
-  const handleFlatBpmChange = (bpm: number) => onUpdateTrackSettings({ flatBpm: bpm });
+  const handleFlatBpmChange = (bpm: number) => onUpdateTrackSettings({ flatBpm: bpm, manualFlatTempo: true });
   const frameIndex = analysis
     ? Math.max(0, Math.min(analysis.frameLow.length - 1, Math.floor(playheadSec / analysis.hopSec)))
     : 0;
@@ -385,7 +385,8 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           <TempoMapEditor
             tempoMap={analysis.tempoMap}
             tempoMode={trackSettings.tempoMode ?? 'flat'}
-            flatBpm={trackSettings.flatBpm ?? analysis.tempoMap[0]?.bpm ?? analysis.bpm}
+            flatBpm={trackSettings.flatBpm ?? analysis.tempoMap[0]?.bpm ?? (analysis.bpm || 120)}
+            hasDetectedTempo={analysis.bpmConfidence >= 55} manualFlatTempo={trackSettings.manualFlatTempo ?? false}
             durationSec={analysis.durationSec}
             playheadSec={playheadSec}
             dynamicSyncActive={isTrackPlaying && sourceMode !== 'synth' && trackSettings.tempoMode === 'dynamic'}
@@ -399,7 +400,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
             <div className="grid grid-cols-2 gap-1 text-[9px] font-mono flex-1 min-w-0">
               <div className="border border-[#ffffff] px-1.5 py-0.5 truncate">
                 <span className="text-[#ff0000]">BPM </span>
-                <span className="tabular-nums font-semibold">{formatBpm(playheadBpm)}</span>
+                <span className="tabular-nums font-semibold">{playheadBpm > 0 ? formatBpm(playheadBpm) : 'NO BEAT'}</span>
               </div>
               <div className="border border-[#ffffff] px-1.5 py-0.5 truncate">
                 <span className="text-[#ff0000]">KEY </span>
