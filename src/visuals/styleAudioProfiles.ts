@@ -199,6 +199,10 @@ const BAND_CUES: Record<Band, string[]> = {
 function countCues(text: string, terms: string[]): number {
   return terms.reduce((count, term) => count + (text.includes(term) ? 1 : 0), 0);
 }
+
+const clamp = (value: number, min = 0, max = 1): number =>
+  Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+
 function makeProfile(style: VisualStyleMeta): Profile {
   const { id, category, label, description } = style;
   const text = `${id} ${label} ${description}`.toLowerCase();
@@ -220,9 +224,6 @@ function makeProfile(style: VisualStyleMeta): Profile {
 const PROFILES = new Map<VisualMode, Profile>(
   VISUAL_STYLES.map((style) => [style.id, makeProfile(style)])
 );
-
-const clamp = (value: number, min = 0, max = 1): number =>
-  Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 
 export function getStyleAudioProfile(id: VisualMode): Readonly<Profile> | undefined {
   return PROFILES.get(id);
