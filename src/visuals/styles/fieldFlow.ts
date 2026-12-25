@@ -2,7 +2,8 @@ import { StyleRenderCtx, specAt, waveAt } from './types';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(18 + complexity * 16);
   const rows = Math.max(10, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
@@ -41,7 +42,8 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
 
 /** 38: Moiré Interference — overlapping concentric rings generating optical beats */
 export function drawMoireInterference(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.hypot(w, h) * 0.52;
@@ -78,7 +80,8 @@ export function drawMoireInterference(rc: StyleRenderCtx): void {
 
 /** 39: Magnetic Dipole Flux — true field streamlines between orbiting poles */
 export function drawMagneticDipoles(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const span = Math.min(w, h) * (0.24 + frame.subEnergy * 0.14);
@@ -126,7 +129,8 @@ export function drawMagneticDipoles(rc: StyleRenderCtx): void {
 
 /** 40: Ripple Tank — multi-source circular standing-wave binary interference */
 export function drawRippleTank(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const gx = Math.round(52 + complexity * 28);
   const gy = Math.max(28, Math.round(gx * (h / Math.max(1, w))));
   const cw = w / gx;
@@ -164,7 +168,8 @@ export function drawRippleTank(rc: StyleRenderCtx): void {
 
 /** 41: Resonant String Harp — plucked tension strings with harmonic standing waves */
 export function drawStringHarp(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const strings = Math.round(14 + complexity * 14);
   const gap = w / (strings + 1);
   const fg = new Path2D();
@@ -198,7 +203,8 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
 
 /** 42: Topographic Contours — binary elevation bands through 2D harmonic field */
 export function drawContourTopo(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const gx = Math.round(54 + complexity * 24);
   const gy = Math.max(28, Math.round(gx * (h / Math.max(1, w))));
   const cw = w / gx;
@@ -232,7 +238,8 @@ export function drawContourTopo(rc: StyleRenderCtx): void {
 
 /** 43: Harmonic Orbital Orrery — nested orbits linked by chord vectors */
 export function drawOrbitalOrrery(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.44 * vectorScale;

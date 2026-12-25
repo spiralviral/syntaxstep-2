@@ -126,7 +126,8 @@ export function drawSuperformula(rc: StyleRenderCtx): void {
 
 /** Ribbon Waveform Trail — layered oscillating acoustic silk bands */
 export function drawWaveformRibbons(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const bands = Math.round(8 + complexity * 8);
   const fg = new Path2D();
   const red = new Path2D();

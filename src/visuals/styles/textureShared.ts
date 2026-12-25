@@ -36,6 +36,16 @@ export const style = (draw: (e: Env) => void): Fn => (rc) => {
   m.snare = beat.snare ? 1 : m.snare * Math.pow(0.86, rc.dtScale);
   m.hat = beat.hat ? 1 : m.hat * Math.pow(0.8, rc.dtScale);
   const step = Math.min(1, beat.phase * 4);
+  const geometryRc: StyleRenderCtx = {
+    ...rc,
+    complexity: Math.min(1.8, rc.complexity
+      + (rc.geometry?.layering ?? 0) * 0.3
+      + (rc.geometry?.erosion ?? 0) * 0.2
+      + (rc.geometry?.growth ?? 0) * 0.18),
+    phase: rc.phase + (rc.geometry?.deformation ?? 0) * 0.28
+      + (rc.geometry?.reconfiguration ?? 0) * 0.2,
+    energyFlux: Math.min(1, rc.energyFlux + (rc.geometry?.splitting ?? 0) * 0.18),
+  };
   g.save();
   g.translate(rc.mx, rc.my);
   g.beginPath();
@@ -44,7 +54,7 @@ export const style = (draw: (e: Env) => void): Fn => (rc) => {
   g.lineCap = 'butt';
   g.lineJoin = 'miter';
   draw({
-    g, w, h, rc,
+    g, w, h, rc: geometryRc,
     u: Math.min(w, h) / 1000,
     t: rc.phase,
     seed: m.seed,

@@ -15,6 +15,7 @@ for (const preset of BUILTIN_PRESETS) {
 }
 
 const patch = clonePatch(BUILTIN_PRESETS[0]);
+patch.exportConfig.aspectRatio = '9:16';
 const project = createSchemataProject({
   patch,
   customPresets: [{ ...clonePatch(patch), id: 'custom-roundtrip', isCustom: true }],
@@ -34,6 +35,7 @@ assert.equal(restored.version, 3);
 assert.equal(restored.project.patch.id, patch.id);
 assert.equal(restored.project.patch.seed, patch.seed);
 assert.deepEqual(restored.project.patch.patterns, patch.patterns);
+assert.equal(restored.project.patch.exportConfig.aspectRatio, '9:16', 'The selected composition profile round-trips without a schema change.');
 assert.equal(restored.project.customPresets[0].id, 'custom-roundtrip');
 assert.equal(restored.project.bpmLocked, true);
 assert.deepEqual(restored.project.trackSettings, {

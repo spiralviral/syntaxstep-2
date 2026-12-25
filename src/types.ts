@@ -238,6 +238,8 @@ export interface AudioFrameData {
   leftTime: Float32Array<ArrayBuffer>;
   rightTime: Float32Array<ArrayBuffer>;
   spectrum: Uint8Array<ArrayBuffer>;
+  /** Frequency spacing between adjacent FFT bins, in Hz. */
+  spectrumBinHz?: number;
   peakLevel: number;
   rmsLevel: number;
   subEnergy: number;
@@ -310,6 +312,32 @@ export interface TrackReactiveSettings {
   beatsPerBar?: BeatsPerBar;
 }
 
+export type MusicalPhraseKind =
+  | 'intro'
+  | 'build'
+  | 'drop'
+  | 'peak'
+  | 'breakdown'
+  | 'release'
+  | 'steady'
+  | 'outro';
+
+/** Ephemeral phrase context captured with TrackBeatState for deterministic render replay. */
+export interface MusicalChoreographyFrame {
+  phraseIndex: number;
+  phrasePhase: number;
+  kind: MusicalPhraseKind;
+  intensity: number;
+  low: number;
+  mid: number;
+  high: number;
+  flux: number;
+  tension: number;
+  contrast: number;
+  transientDensity: number;
+  boundary: number;
+}
+
 export interface TrackBeatState {
   currentTime: number;
   durationSec: number;
@@ -321,5 +349,7 @@ export interface TrackBeatState {
   isDownbeat: boolean;
   isDropActive: boolean;
   effectiveBpm: number;
+  /** Derived from existing TrackAnalysis; not persisted in .schemata. */
+  choreography?: MusicalChoreographyFrame;
 }
 

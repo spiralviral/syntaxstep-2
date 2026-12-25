@@ -45,6 +45,7 @@ import { DEPTH } from './depth';
 import { DEPTH_EXTRA } from './depthExtra';
 import { drawPinExodus, drawPinCast } from './pins2';
 import { setLayerScale } from './material2';
+import { resolveStyleAudioControls } from '../styleAudioProfiles';
 import { StyleRenderCtx } from './types';
 
 type StyleRenderer = (rc: StyleRenderCtx) => void;
@@ -383,6 +384,12 @@ export function renderExtendedStyle(mode: VisualMode, rc: StyleRenderCtx): boole
   if (!fn) return false;
   const tf = rc.ctx.getTransform();
   setLayerScale(Math.min(2, Math.hypot(tf.a, tf.b)));
-  drawForFormat(mode, fn, rc);
+
+  // Render the preset in its own coordinate system. Audio response belongs
+  // inside each renderer's geometry, not in a universal transform that makes
+  // unrelated presets all wobble, shear and scale in the same way.
+  // Each style receives its own semantic band routing. The renderer's own
+  // geometry uses the resulting subdivision, detail, and phase controls.
+  drawForFormat(mode, fn, resolveStyleAudioControls(mode, rc));
   return true;
 }

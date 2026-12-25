@@ -3,7 +3,8 @@ import { hash2, specAt } from './types';
 
 /** 259 — Turing Tape Loop: infinite binary tape around a Lissajous figure-8 */
 export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const rx = w * 0.34 * vectorScale * (0.94 + frame.subPulse * 0.12);
@@ -61,7 +62,8 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
 
 /** 260 — Markov Automaton: directed state machine ring firing red transition arcs */
 export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, currentStep, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, currentStep, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.33 * vectorScale * (0.92 + frame.subPulse * 0.14);
@@ -112,7 +114,8 @@ export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
 
 /** 261 — Langton Swarm: emergent trail walkers laying pure B/W/R symmetry highways */
 export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, seedOffset, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cols = Math.round((44 + complexity * 24) / Math.max(0.65, vectorScale));
   const rows = Math.max(24, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
@@ -152,7 +155,8 @@ export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
 
 /** 262 — Petri Token Dance: bipartite concurrency net firing red tokens across bars */
 export function drawPetriTokenNet(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const places = Math.round(5 + complexity * 2);
   const transitions = places - 1;
   const px = (i: number) => mx + ((i + 0.5) / places) * w;
@@ -219,7 +223,8 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
 
 /** 264 — CA Drum Cylinder: 3D wrapped elementary cellular automaton spinning on beat */
 export function drawElementaryRuleCylinder(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, patch, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, patch, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const radX = Math.min(w * 0.33, 300 * s) * vectorScale * (0.94 + frame.subPulse * 0.12);
@@ -257,7 +262,8 @@ export function drawElementaryRuleCylinder(rc: StyleRenderCtx): void {
 
 /** 266 — Sorting Network: live comparator dance swapping FFT bars across red gates */
 export function drawSortingNetworkBars(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale, energyFlux } = rc;
+  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
   const wires = 16;
   const stages = 14;
   const wireY = (i: number) => my + h * (0.5 + (((i + 0.7) / (wires + 0.4)) - 0.5) * Math.min(1, vectorScale * 0.96));

@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, project3D, specAt } from './types';
 
 /** Isotype Tally Wall — crisp geometric pictogram rows quantifying live FFT bands */
 export function drawIsotypeChart(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const rows = Math.round(10 + complexity * 6);
   const cols = 20;
   const cw = w / cols;
@@ -225,7 +226,8 @@ export function drawTapeLoopSpools(rc: StyleRenderCtx): void {
 
 /** Jacquard Loom Punch Card — scrolling binary holes feeding vertical warp threads */
 export function drawPunchJacquard(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(28 + complexity * 18);
   const rows = 14;
   const cw = w / cols;

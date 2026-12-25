@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 
 /** Slit Mirror Slice — radial/vertical mirrored slit-scan bands pulsing to stereo */
 export function drawSlitMirrorSlice(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const slices = Math.round(24 + complexity * 24);
   const half = slices * 0.5;
   const sw = w / slices;
@@ -76,7 +77,8 @@ export function drawStutterFrameGrid(rc: StyleRenderCtx): void {
 
 /** Glitch Crossbars — colliding orthogonal white & red signal bars */
 export function drawGlitchCrossbars(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const count = Math.round(10 + complexity * 10);
   const fg = new Path2D();
   const red = new Path2D();
@@ -137,7 +139,8 @@ export function drawSerialTerminal(rc: StyleRenderCtx): void {
 
 /** Binary Clock Wall — towering BCD bit columns encoding beat, step & audio energy */
 export function drawBinaryClockWall(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, currentStep, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, currentStep, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cols = Math.round(12 + complexity * 8);
   const bits = 8;
   const cw = w / cols;
@@ -173,7 +176,8 @@ export function drawBinaryClockWall(rc: StyleRenderCtx): void {
 
 /** Checksum Matrix — XOR parity grid flashing red whenever row/col parity breaks */
 export function drawChecksumMatrix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const size = Math.round(12 + complexity * 8);
   const cw = w / (size + 1);
   const ch = h / (size + 1);
@@ -208,7 +212,8 @@ export function drawChecksumMatrix(rc: StyleRenderCtx): void {
 
 /** Compression RLE — run-length encoded horizontal strips expanding on peaks */
 export function drawCompressionRle(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const rows = Math.round(16 + complexity * 14);
   const rh = h / rows;
   const fg = new Path2D();
@@ -238,7 +243,8 @@ export function drawCompressionRle(rc: StyleRenderCtx): void {
 
 /** Tape Dropout Stripes — diagonal magnetic oxide dropouts across signal bars */
 export function drawDropoutStripes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const stripes = Math.round(28 + complexity * 24);
   const sw = w / stripes;
   const fg = new Path2D();

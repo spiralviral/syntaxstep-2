@@ -2,7 +2,8 @@ import { StyleRenderCtx, specAt } from './types';
 
 /** 12-Bin Chromagram Pitch Wheel — circular musical note energy dial */
 export function drawChromaWheel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.layering ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.44 * vectorScale;
@@ -61,7 +62,8 @@ export function drawMirrorSpectrum(rc: StyleRenderCtx): void {
 
 /** Circular EQ Horizon — concentric ring bars growing inward & outward */
 export function drawEqHorizon(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.layering ?? 0) * 0.16;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const baseR = Math.min(w, h) * 0.28 * vectorScale;
@@ -135,7 +137,8 @@ export function drawCentroidArcs(rc: StyleRenderCtx): void {
 
 /** Phase-Locked Comb Filter — razor-sharp harmonic frequency teeth */
 export function drawCombFilter(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s } = rc;
+  const phase = basePhase + (rc.geometry?.deformation ?? 0) * 0.38 + (rc.geometry?.splitting ?? 0) * 0.22 + (rc.geometry?.layering ?? 0) * 0.16;
   const teeth = 96;
   const fg = new Path2D();
   const red = new Path2D();

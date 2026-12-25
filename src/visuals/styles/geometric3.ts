@@ -36,7 +36,8 @@ export function drawOctahedronCage(rc: StyleRenderCtx): void {
 
 /** Kinetic Shutter Grid — rotating louvers opening/closing with audio bands */
 export function drawKineticShutterGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cols = Math.round(8 + complexity * 8);
   const rows = Math.round(5 + complexity * 5);
   const cw = w / cols;
@@ -61,7 +62,8 @@ export function drawKineticShutterGrid(rc: StyleRenderCtx): void {
 
 /** Diamond Perspective Tunnel — nested 45°-rotated rushing frames */
 export function drawDiamondTunnel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.hypot(w, h) * 0.55;
@@ -160,7 +162,8 @@ export function drawBauhausArcs(rc: StyleRenderCtx): void {
 
 /** Islamic 8-Point Star Girih — crisp rotating star rosette lattice */
 export function drawIslamicStar(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const tile = Math.max(54, (124 - complexity * 42) * s);
   const cols = Math.ceil(w / tile) + 1;
   const rows = Math.ceil(h / tile) + 1;

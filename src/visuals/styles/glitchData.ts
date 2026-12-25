@@ -35,7 +35,8 @@ export function drawHexDumpWall(rc: StyleRenderCtx): void {
 
 /** 52: CRT Raster Sync — horizontal retrace beam, blanking bars & h-sync jitter */
 export function drawCrtRasterSync(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const lines = Math.round(48 + complexity * 48);
   const lh = h / lines;
   const beamY = ((phase * 0.72) % 1) * h;
@@ -63,7 +64,8 @@ export function drawCrtRasterSync(rc: StyleRenderCtx): void {
 
 /** 53: Binary Bitstream Bus — high-speed parallel serial lanes with packet brackets */
 export function drawBitstreamLanes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const lanes = Math.round(12 + complexity * 14);
   const lh = h / lanes;
   const bw = Math.max(6, 12 * s);
@@ -94,7 +96,8 @@ export function drawBitstreamLanes(rc: StyleRenderCtx): void {
 
 /** 54: Pixel-Sort / Block-Shift Signal Corrupt — displaced binary bands */
 export function drawSignalCorrupt(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const rows = Math.round(18 + complexity * 26);
   const rh = h / rows;
   const shiftSeed = Math.floor(phase * 5);
@@ -166,7 +169,8 @@ export function drawTickerMatrix(rc: StyleRenderCtx): void {
 
 /** 56: Mechanical Shutter Blade Array — interlocking iris blades & red beat slits */
 export function drawDropFrameShutter(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const blades = Math.round(8 + complexity * 8);

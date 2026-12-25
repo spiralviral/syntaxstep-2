@@ -74,10 +74,11 @@ export function createMasterAudioGraph(
   const analyserLeft = ctx.createAnalyser();
   const analyserRight = ctx.createAnalyser();
   const analyserMix = ctx.createAnalyser();
-  analyserLeft.fftSize = 1024;
-  analyserRight.fftSize = 1024;
-  analyserMix.fftSize = 512;
-  analyserMix.smoothingTimeConstant = 0.42;
+  analyserLeft.fftSize = 2048;
+  analyserRight.fftSize = 2048;
+  analyserMix.fftSize = 2048;
+  // Preserve fast spectral changes: visual motion has its own smoothing stage.
+  analyserMix.smoothingTimeConstant = 0.16;
 
   const recordDest = typeof (ctx as AudioContext).createMediaStreamDestination === 'function'
     ? (ctx as AudioContext).createMediaStreamDestination()

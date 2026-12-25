@@ -2,7 +2,8 @@ import { StyleRenderCtx, hash2, project3D, specAt } from './types';
 
 /** 22: Isometric Monolith — orthographic 3D FFT skyline extruded cleanly */
 export function drawIsometricMonolith(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cols = Math.round(8 + complexity * 8);
   const rows = Math.round(6 + complexity * 6);
   const cellW = Math.min(w / (cols + rows), h / (cols + rows) * 1.65) * 1.25;
@@ -62,7 +63,8 @@ export function drawIsometricMonolith(rc: StyleRenderCtx): void {
 
 /** 23: Geodesic Wireframe Sphere — 3D projected latitude/longitude displaced dome */
 export function drawGeodesicIcosa(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const scale = Math.min(w, h) * 0.36 * vectorScale;
@@ -112,7 +114,8 @@ export function drawGeodesicIcosa(rc: StyleRenderCtx): void {
 
 /** 24: Recursive Audio Quadtree — energy-driven spatial subdivision */
 export function drawRecursiveQuadtree(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const fg = new Path2D();
   const red = new Path2D();
   const solid = new Path2D();
@@ -155,7 +158,8 @@ export function drawRecursiveQuadtree(rc: StyleRenderCtx): void {
 
 /** 25: Radial Sunburst — bifurcating angular ray mandala */
 export function drawPenroseSunburst(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.46 * vectorScale;
@@ -191,7 +195,8 @@ export function drawPenroseSunburst(rc: StyleRenderCtx): void {
 
 /** 26: Infinite Perspective Gate Tunnel — rushing orthographic frames */
 export function drawPerspectiveTunnel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const gates = Math.round(12 + complexity * 12);
@@ -298,7 +303,8 @@ export function drawBlueprintCad(rc: StyleRenderCtx): void {
 
 /** 28: Chevron Corridor — nested directional V-chevron depth array */
 export function drawChevronCorridor(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const bands = Math.round(14 + complexity * 18);
   const gap = w / bands;
   const cy = my + h * 0.5;
@@ -333,7 +339,8 @@ export function drawChevronCorridor(rc: StyleRenderCtx): void {
 
 /** 29: Sacred Polygon Harmonics — concentric rotating polygons & chord webs */
 export function drawSacredPolygons(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.44 * vectorScale;

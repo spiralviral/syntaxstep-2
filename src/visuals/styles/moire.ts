@@ -44,8 +44,16 @@ const moire = (layers: Layer[], pitch = 1) => (rc: StyleRenderCtx) => {
   const { ctx, mx, my, w, h, beat, phase, pal, frame } = rc;
   const m = rc.memory(() => ({ t: 0, push: 0 }));
   if (rc.isPlaying && !rc.reducedMotion) {
-    m.push = beat.kick || beat.newBeat ? 1 : m.push * Math.pow(0.9, rc.dtScale);
-    m.t += (0.006 + frame.rmsLevel * 0.008 + m.push * 0.012) * rc.dtScale;
+    const deformation = rc.geometry?.deformation ?? 0;
+    const layering = rc.geometry?.layering ?? 0;
+    const reconfiguration = rc.geometry?.reconfiguration ?? 0;
+    const splitting = rc.geometry?.splitting ?? 0;
+    m.push = Math.max(
+      m.push * Math.pow(0.88, rc.dtScale),
+      rc.motion.high * 0.45 + rc.motion.flux * 0.7 + splitting * 0.32
+    );
+    m.t += (0.004 + rc.motion.movement * 0.014 + rc.motion.mid * 0.006
+      + deformation * 0.008 + reconfiguration * 0.006) * rc.dtScale;
   }
   const t = m.t || phase * 0.1;
   const u = Math.min(w, h), D = Math.hypot(w, h) * 0.75, p = (u / 62) * pitch;
@@ -55,10 +63,10 @@ const moire = (layers: Layer[], pitch = 1) => (rc: StyleRenderCtx) => {
   ctx.clip();
   layers.forEach((l, i) => {
     ctx.save();
-    const d = (l.drift ?? 0) * u * (1 + m.push * 0.25);
+    const d = (l.drift ?? 0) * u * (1 + m.push * 0.25 + (rc.geometry?.layering ?? 0) * 0.18);
     ctx.translate(mx + w / 2 + Math.cos(t * 1.7 + i * 2) * d, my + h / 2 + Math.sin(t * 1.3 + i * 2) * d);
-    ctx.rotate(t * (l.spin ?? 0));
-    const sc = (l.scale ?? 1) * (i ? 1 + m.push * 0.015 : 1);
+    ctx.rotate(t * (l.spin ?? 0) + (rc.geometry?.deformation ?? 0) * (i % 2 ? 0.24 : -0.16));
+    const sc = (l.scale ?? 1) * (i ? 1 + m.push * 0.015 + (rc.geometry?.splitting ?? 0) * 0.035 : 1 + (rc.geometry?.layering ?? 0) * 0.025);
     ctx.beginPath();
     l.make(ctx, p * sc, D, t * 4);
     ctx.strokeStyle = l.red ? pal.accent : i % 2 ? pal.bg : pal.fgHigh;

@@ -13,6 +13,9 @@ import {
 import { drawCalibrationGrid, drawParticles, drawPhaseBar, drawVectorscope } from './vectorscope';
 import { detectDrumHits } from './engineTypes';
 import type { DrumHits, VisualRenderOptions } from './engineTypes';
+import { advanceAudioMotion } from './audioMotion';
+import type { AudioMotionState } from './audioMotion';
+import { getCompositionFrame, getCompositionProfile } from './compositionProfiles';
 
 export interface VisualEngineRenderState {
   slices: BarcodeSlice[];
@@ -59,6 +62,7 @@ export interface VisualEngineRenderState {
   lastBeatIndex: number;
   lastBeatInfo: BeatInfo | null;
   prevHits: [number, number, number];
+  audioMotion: AudioMotionState;
   syncSeed(seed: string, rule: number): void;
   syncOffscreenBuffers(rawScale: number): void;
   redrawFullAutomataBitmap(inverted: boolean): void;
@@ -91,7 +95,9 @@ export function renderVisualFrame(
     }
 
     const pal = makePalette(inverted);
-    const isPortrait = height > width * 1.05;
+    const compositionProfile = getCompositionProfile(patch.exportConfig.aspectRatio);
+    const compositionFrame = getCompositionFrame(compositionProfile, width, height);
+    const isPortrait = compositionProfile.layout === 'portrait';
     const s = Math.min(width, height) / 1080;
 
     const freezeTime = Boolean(options?.freezeTime);
@@ -101,14 +107,22 @@ export function renderVisualFrame(
       const rawDt = state.lastRenderTimeMs > 0 ? nowMs - state.lastRenderTimeMs : 1000 / 60;
       state.lastRenderTimeMs = nowMs;
       dtScale = Math.max(0.2, Math.min(8.0, rawDt / (1000 / 60)));
+      advanceAudioMotion(state.audioMotion, frame, dtScale);
 
       const subDelta = Math.max(0, frame.subEnergy - state.prevSubEnergy);
       state.prevSubEnergy = frame.subEnergy;
-      state.energyFlux = Math.min(1, Math.max(state.energyFlux * Math.pow(0.82, dtScale), subDelta * 4.6 + frame.clickPulse * 0.85 + frame.bytePulse * 0.95 + frame.noisePulse * 0.7));
+      state.energyFlux = Math.min(1, Math.max(
+        state.energyFlux * Math.pow(0.82, dtScale),
+        subDelta * 4.6 + frame.clickPulse * 0.55 + frame.bytePulse * 0.65 + frame.noisePulse * 0.5,
+        state.audioMotion.flux * 0.9 + state.audioMotion.movement * 0.32
+      ));
       state.horizontalShake = Math.max(state.horizontalShake * Math.pow(0.72, dtScale), (frame.subPulse * 0.55 + frame.bytePulse * 0.85) * (isPlaying && !reducedMotion ? 1 : 0));
       state.strobeGate *= Math.pow(0.65, dtScale);
-      const audioDrive = frame.rmsLevel * 0.045 + frame.subEnergy * 0.065 + frame.midEnergy * 0.04 + frame.highEnergy * 0.03 + frame.subPulse * 0.12 + frame.clickPulse * 0.07 + frame.tonePulse * 0.045 + frame.bytePulse * 0.085 + frame.noisePulse * 0.05;
-      state.phase += (reducedMotion ? 0.003 : isPlaying ? 0.004 + audioDrive : 0.006) * dtScale;
+      const audioDrive = frame.rmsLevel * 0.022 + frame.subEnergy * 0.035 + frame.midEnergy * 0.025
+        + frame.highEnergy * 0.02 + frame.subPulse * 0.045 + frame.clickPulse * 0.025
+        + frame.tonePulse * 0.02 + frame.bytePulse * 0.03 + frame.noisePulse * 0.02
+        + state.audioMotion.energy * 0.006 + state.audioMotion.movement * 0.008 + state.audioMotion.flux * 0.01;
+      state.phase += (reducedMotion ? 0.003 : 0.003 + audioDrive) * dtScale;
     }
 
     // Collect ordered step transitions with optional per-step frame snapshots
@@ -244,10 +258,10 @@ export function renderVisualFrame(
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, width, height);
 
-    const mx = Math.max(18, Math.round(width * (isPortrait ? 0.055 : 0.036)));
-    const my = Math.max(24, Math.round(height * (isPortrait ? 0.05 : 0.058)));
-    const w = width - mx * 2;
-    const h = height - my * 2;
+    const mx = compositionFrame.x;
+    const my = compositionFrame.y;
+    const w = compositionFrame.width;
+    const h = compositionFrame.height;
 
     if (mode === 'barcode') {
       drawBarcodeMatrix({ ctx, mx, my, w, h, frame, patch, slices: state.slices, noiseLut: state.noiseLut, phase: state.phase, horizontalShake: state.horizontalShake, seedOffset: state.seedOffset, pal, density: barcodeDensity, s, complexity, fullBleedMode: true, currentStep });
@@ -259,7 +273,7 @@ export function renderVisualFrame(
     } else if (mode === 'vector') {
       drawCalibrationGrid(ctx, mx, my, w, h, frame, pal, s);
       drawParticles(ctx, state.particles, mx, my, w, h, pal, s, reducedMotion, dtScale);
-      drawVectorscope(ctx, width * 0.5, height * 0.5, Math.min(w, h) * (isPortrait ? 0.35 : 0.37) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow, complexity, dtScale);
+      drawVectorscope(ctx, compositionFrame.focalX, compositionFrame.focalY, Math.min(w, h) * (isPortrait ? 0.35 : 0.37) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow, complexity, dtScale);
       drawPhaseBar(ctx, mx, height - my - Math.round(22 * s), w, frame, pal, s);
       drawSideMeters(ctx, mx, my, w, h, frame, pal, s);
     } else if (mode === 'helix') {
@@ -271,10 +285,10 @@ export function renderVisualFrame(
       ctx.imageSmoothingEnabled = true;
       if (frame.bytePulse > 0.45) drawBytebeatBlocks(ctx, mx, my, w, h, frame, state.phase, state.energyFlux, state.seedOffset, pal, complexity);
       drawHexMatrixGutter(ctx, mx, my, w, h, frame, currentStep, state.phase, state.energyFlux, state.seedOffset, pal, s, complexity * 0.8);
-      drawVectorscope(ctx, width * 0.5, height * 0.5, Math.min(w, h) * (0.21 + frame.subPulse * 0.04) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow * 0.65, complexity * 0.7, dtScale);
+      drawVectorscope(ctx, compositionFrame.focalX, compositionFrame.focalY, Math.min(w, h) * (0.21 + frame.subPulse * 0.04) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow * 0.65, complexity * 0.7, dtScale);
     } else if (mode === 'spectrogram') {
       drawSpectrogramWaterfall(ctx, state.specCanvas, state.specCols, state.specBins, state.centroidHistory, state.centroidPtr, state.peakHoldBins, mx, my, w, h, frame, pal, s, complexity);
-    } else if (mode !== 'composite' && renderExtendedStyle(mode, { beat, memory, ctx, mx, my, w, h, frame, patch, currentStep, phase: state.phase, energyFlux: state.energyFlux, seedOffset: state.seedOffset + state.beatSeedShift, pal, s, complexity, density: barcodeDensity, vectorScale, glow, isPlaying, reducedMotion, specHistory: state.specHistory, specHistoryCols: state.specHistoryCols, specHistoryBins: state.specHistoryBins, specHistoryPtr: state.specHistoryPtr, slitCanvas: state.slitCanvas, lifeGrid: state.lifeGrid, lifeCols: state.lifeCols, lifeRows: state.lifeRows, dtScale })) {
+    } else if (mode !== 'composite' && renderExtendedStyle(mode, { beat, memory, ctx, mx, my, w, h, frame, patch, currentStep, phase: state.phase + state.audioMotion.phase * 0.7, energyFlux: state.energyFlux, seedOffset: state.seedOffset + state.beatSeedShift, pal, s, complexity, density: barcodeDensity, vectorScale, glow, isPlaying, reducedMotion, motion: state.audioMotion, choreography: tr?.choreography, composition: { profile: compositionProfile, frame: compositionFrame }, specHistory: state.specHistory, specHistoryCols: state.specHistoryCols, specHistoryBins: state.specHistoryBins, specHistoryPtr: state.specHistoryPtr, slitCanvas: state.slitCanvas, lifeGrid: state.lifeGrid, lifeCols: state.lifeCols, lifeRows: state.lifeRows, dtScale })) {
       // Extended style rendered cleanly
     } else {
       drawBarcodeMatrix({ ctx, mx, my, w, h, frame, patch, slices: state.slices, noiseLut: state.noiseLut, phase: state.phase, horizontalShake: state.horizontalShake, seedOffset: state.seedOffset, pal, density: barcodeDensity * 0.9, s, complexity, fullBleedMode: false, currentStep });
@@ -286,8 +300,8 @@ export function renderVisualFrame(
         ctx.imageSmoothingEnabled = true;
       }
       // Crisp solid circular aperture (replaces slow 8.3M-pixel radial gradient & eliminates grey!)
-      const cx = width * 0.5;
-      const cy = height * 0.5;
+      const cx = compositionFrame.focalX;
+      const cy = compositionFrame.focalY;
       const apR = Math.min(w, h) * (0.4 + frame.subPulse * 0.03) * vectorScale;
       ctx.fillStyle = pal.bg;
       ctx.beginPath();

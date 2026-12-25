@@ -13,6 +13,7 @@ import {
 import { renderVisualFrame } from './engineRender';
 import type { VisualEngineRenderState } from './engineRender';
 import type { DrumHits, VisualRenderOptions } from './engineTypes';
+import { createAudioMotionState, resetAudioMotion } from './audioMotion';
 export { detectDrumHits, HIT_LEVEL_THRESHOLD, HIT_DELTA_THRESHOLD } from './engineTypes';
 export type { DrumHits, VisualRenderOptions } from './engineTypes';
 
@@ -104,6 +105,7 @@ export class SyntaxstepVisualEngine {
   private lastBeatIndex = -1;
   private lastBeatInfo: BeatInfo | null = null;
   private prevHits: [number, number, number] = [0, 0, 0];
+  private audioMotion = createAudioMotionState();
 
   public getLastBeatInfo(): BeatInfo | null {
     return this.lastBeatInfo;
@@ -120,6 +122,7 @@ export class SyntaxstepVisualEngine {
     this.synthBeats = 0;
     this.lastBeatIndex = -1;
     this.prevHits = [0, 0, 0];
+    resetAudioMotion(this.audioMotion);
     this.caRule = rule;
     this.rng = new SeededRNG(seed).fork('visual');
     this.seedOffset = this.rng.range(0, 1000);
