@@ -29,6 +29,7 @@ interface TrackDeckProps {
   analysisStage: string;
   trackError: string | null;
   compact?: boolean;
+  videoMode?: boolean;
   onSourceModeChange: (mode: AudioSourceMode) => void;
   onUploadFile: (file: File) => void;
   onCancelAnalysis?: () => void;
@@ -66,6 +67,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
   analysisStage,
   trackError,
   compact = false,
+  videoMode = false,
   onSourceModeChange,
   onUploadFile,
   onCancelAnalysis,
@@ -178,7 +180,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
     >
       {/* Top row: Source Mode Switcher + Upload Trigger */}
       <div className="vintage-rack-section__header flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 min-w-0" title="Choose the main audio source: Compose plays a complete generated song, Synth plays the live step engine, Track plays an uploaded file, and Hybrid layers the legacy synth with an uploaded file.">
+        <div className={videoMode ? "hidden" : "flex items-center gap-1 min-w-0"} title="Choose the main audio source: Compose plays a complete generated song, Synth plays the live step engine, Track plays an uploaded file, and Hybrid layers the legacy synth with an uploaded file.">
           <span className="font-mono text-[8px] tracking-wider text-[#ff0000]">SOURCE</span>
           <div className="flex items-center border border-[#ffffff]" role="group" aria-label="Audio source">
             {SOURCE_MODES.map((mode) => {
@@ -238,7 +240,7 @@ export const TrackDeck: React.FC<TrackDeckProps> = ({
           )}
         </div>
       </div>
-      {sourceMode === 'composition' && (
+      {sourceMode === 'composition' && !videoMode && (
         <CompositionDeck
           status={composition.status} progress={composition.progress} stage={composition.stage}
           error={composition.error} info={composition.info} isPlaying={isCompositionPlaying}

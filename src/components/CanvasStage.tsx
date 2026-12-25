@@ -13,6 +13,7 @@ import {
 import type { SyntaxstepVisualEngine } from '../visuals/engine';
 import { StageExportBar } from './StageExportBar';
 import { StageViewport } from './StageViewport';
+import type { EditorTimeline } from '../editor/types';
 import { VintageIndicator, VintageMeter } from './vintage';
 interface CanvasStageProps {
   audioEngine: SyntaxstepAudioEngine;
@@ -23,6 +24,8 @@ interface CanvasStageProps {
   currentStep: number;
   isPlaying: boolean;
   compact?: boolean;
+  shortsMode?: boolean;
+  editorTimeline?: EditorTimeline;
   fillHeight?: boolean;
   onStartAudioForExport: () => void;
   onSaveFile: (blob: Blob, fileName: string) => Promise<'folder' | 'downloads'>;
@@ -50,6 +53,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   currentStep,
   isPlaying,
   compact = false,
+  shortsMode = false,
+  editorTimeline,
   fillHeight = false,
   onStartAudioForExport,
   onSaveFile,
@@ -70,6 +75,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const playingRef = useRef(isPlaying);
   const trackPlayerRef = useRef(trackPlayer);
   const sourceModeRef = useRef(sourceMode);
+  const editorTimelineRef = useRef(editorTimeline);
+  editorTimelineRef.current = editorTimeline;
   patchRef.current = patch;
   stepRef.current = currentStep;
   playingRef.current = isPlaying;
@@ -112,6 +119,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     sourceModeRef,
     meterFrameCallbackRef,
     resetPreviewTimerRef,
+    editorTimelineRef,
     exporter,
   });
   useEffect(() => {
@@ -197,6 +205,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         canvasRef={canvasRef}
         fillHeight={fillHeight}
         compact={compact}
+        shortsMode={shortsMode}
         isFullscreen={isFullscreen}
         inverted={inverted}
         aspectNumeric={aspectNumeric}
@@ -222,6 +231,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       <StageExportBar
         patch={patch}
         compact={compact}
+        shortsMode={shortsMode}
         stageTight={fillHeight}
         dimsLabel={dims.label}
         bitrateLabel={`${targetMbps} Mbps target`}
@@ -238,7 +248,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         onExportConfigChange={onExportConfigChange}
         onDisablePointerMod={() => audioEngine.setPointerMod(false, 0.5, 0.5)}
         onToggleExport={
-          exporter.isExportingVideo ? exporter.stopVideoExport : exporter.startVideoExport
+          exporter.isExportingVideo
+            ? shortsMode ? exporter.cancelVideoExport : exporter.stopVideoExport
+            : exporter.startVideoExport
         }
         onDismissExported={exporter.dismissExported}
       />

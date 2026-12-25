@@ -24,6 +24,8 @@ for (const vp of VIEWPORTS) {
 
     const navLabel = 'Studio views';
     await expect(page.getByText('SYNTAXSTEP', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'VIDEO STUDIO' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'MUSIC STUDIO' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play Audio' })).toBeVisible();
     await expect(page.locator('canvas').first()).toBeVisible();
 
@@ -38,7 +40,10 @@ for (const vp of VIEWPORTS) {
       ).toBeLessThanOrEqual(overflow.clientWidth + 1);
     };
 
-    await checkNoHorizontalOverflow('Stage');
+    await checkNoHorizontalOverflow('Video Studio');
+    await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
+    await expect(page.getByRole('navigation', { name: navLabel })).toBeVisible();
+    await checkNoHorizontalOverflow('Music Studio Stage');
 
     await page.getByRole('navigation', { name: navLabel }).getByRole('button', { name: 'Sequencer' }).click();
     await expect(page.getByRole('heading', { name: '10-Channel Drum Kit & Synth Matrix' })).toBeVisible();
@@ -59,6 +64,7 @@ for (const vp of VIEWPORTS) {
 test('accessibility, shortcut guard, step hit targets, and composition loading', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
 
   // The compact stage matrix is collapsed by default; expand it before testing its cells.
   const matrixToggle = page.getByRole('button', { name: /Live 10-Channel Matrix/i });
@@ -171,6 +177,7 @@ test('regular studio defaults to the full composition engine and shares the main
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
 
   const composeSource = page.getByRole('button', { name: 'Compose', exact: true });
   const composition = page.getByRole('region', { name: 'Generated composition' });
@@ -208,4 +215,138 @@ test('regular studio defaults to the full composition engine and shares the main
   await expect(synthSource).toHaveAttribute('aria-pressed', 'true');
   await expect(composeSource).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
+});
+
+test('Video Studio is the default and Music Studio remains independently accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const video = page.getByRole('button', { name: 'VIDEO STUDIO' });
+  const music = page.getByRole('button', { name: 'MUSIC STUDIO' });
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await expect(video).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /Upload Audio/i })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Shorts & Reels' })).toBeVisible();
+
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await expect(nav.getByRole('button', { name: 'Sequencer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await video.click();
+  await expect(video).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /Upload Audio/i })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Shorts & Reels' })).toBeVisible();
+});
+
+test('Shorts & Reels presets a vertical 15-second export and keeps higher resolutions advanced', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  const shorts = nav.getByRole('button', { name: 'Shorts & Reels' });
+  await shorts.click();
+  await expect(shorts).toHaveAttribute('aria-current', 'page');
+
+  const workflow = page.getByRole('region', { name: 'Shorts and Reels workflow' });
+  await expect(workflow).toBeVisible();
+  await expect(workflow).toContainText('9:16');
+  await expect(workflow).toContainText('15 SEC');
+
+  const panel = page.locator('.vintage-export-panel');
+  await expect(panel.getByText('9:16', { exact: true })).toBeVisible();
+  await expect(panel.getByText('15 SEC', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Manual', exact: true })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /Export 60fps/i })).toBeVisible();
+  await expect(panel.getByRole('button', { name: '1080p', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  const advanced = panel.getByRole('button', { name: 'Advanced resolution' });
+  await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+  await advanced.click();
+  await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+  const twoK = panel.getByRole('button', { name: '2K', exact: true });
+  await expect(twoK).toBeVisible();
+  await twoK.click();
+  await expect(twoK).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByRole('button', { name: '30', exact: true })).toBeVisible();
+
+  const safeZones = page.getByRole('button', { name: 'Safe-zone guide' });
+  await expect(safeZones).toHaveAttribute('aria-pressed', 'true');
+  await safeZones.click();
+  await expect(safeZones).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('SAFE AREA · PREVIEW ONLY')).toHaveCount(0);
+
+  await nav.getByRole('button', { name: 'Stage' }).click();
+  await expect(nav.getByRole('button', { name: 'Stage' })).toHaveAttribute('aria-current', 'page');
+  await expect(panel.getByRole('button', { name: 'Manual', exact: true })).toBeVisible();
+});
+
+
+test('Discover opens in both studios and visual style selection updates the active patch', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await nav.getByRole('button', { name: 'Discover' }).click();
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'VISUAL STYLES' })).toHaveAttribute('aria-selected', 'true');
+
+  const search = page.getByRole('searchbox', { name: 'Search visual styles' });
+  await search.fill('contour');
+  const firstStyle = page.getByRole('button', { name: /^Select visual style / }).first();
+  await expect(firstStyle).toBeVisible();
+  await firstStyle.click();
+  await expect(firstStyle).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
+  await page.getByRole('navigation', { name: 'Studio views' }).getByRole('button', { name: 'Discover' }).click();
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
+});
+
+test('composition discovery filters presets and loads into Music Studio Compose mode', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'MUSIC STUDIO' }).click();
+
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await nav.getByRole('button', { name: 'Discover' }).click();
+  await page.getByRole('tab', { name: 'COMPOSITIONS' }).click();
+
+  const search = page.getByRole('searchbox', { name: 'Search compositions' });
+  await search.fill('automata reel');
+  const load = page.getByRole('button', { name: 'Load automata reel' });
+  await expect(load).toBeVisible();
+  await load.click();
+
+  await expect(page.getByRole('button', { name: 'MUSIC STUDIO' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Generated composition' })).toContainText('READY', { timeout: 30000 });
+});
+
+
+test('Video Studio Editor exposes timeline lanes, editable titles, undo and choreography controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await nav.getByRole('button', { name: 'Editor' }).click();
+
+  const editor = page.getByRole('region', { name: 'Video editor' });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole('heading', { name: 'Timeline & Choreography' })).toBeVisible();
+  await expect(editor.getByText('SOURCE AUDIO')).toBeVisible();
+  await expect(editor.getByText('VISUAL 01')).toBeVisible();
+  await expect(editor.getByText('AUTOMATION', { exact: true })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'Add visual clip to Visual 02' })).toBeVisible();
+  await editor.getByRole('button', { name: 'Add visual clip to Visual 02' }).click();
+  await expect(editor.locator('[data-editor-clip]')).toHaveCount(2);
+
+  await editor.getByRole('button', { name: 'TITLE', exact: true }).click();
+  const title = editor.getByRole('textbox', { name: 'Overlay text' });
+  await expect(title).toHaveValue('YOUR TITLE');
+  await title.fill('PHASE ELEVEN');
+  await expect(title).toHaveValue('PHASE ELEVEN');
+  await editor.getByRole('button', { name: 'Undo timeline edit' }).click();
+  await expect(title).toHaveValue('YOUR TITLE');
+  await expect(editor.getByRole('button', { name: 'AUTO CHOREOGRAPHY' })).toBeDisabled();
+  await expect(editor.getByRole('button', { name: 'USE TIMELINE LENGTH FOR EXPORT' })).toBeVisible();
 });

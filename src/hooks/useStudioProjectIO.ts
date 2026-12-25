@@ -4,6 +4,8 @@ import type { SyntaxstepAudioEngine } from '../audio/engine';
 import { clonePatch } from '../data/presets';
 import type { AppView, StudioPatch, TrackAnalysis, TrackReactiveSettings } from '../types';
 import { normalizePatch } from '../utils/normalizePatch';
+import type { EditorTimeline } from '../editor/types';
+import { createDefaultEditorTimeline, normalizeEditorTimeline } from '../editor/timeline';
 import {
   createEmbeddedTrackAsset,
   createSchemataProject,
@@ -25,12 +27,14 @@ interface UseStudioProjectIOArgs {
   patch: StudioPatch;
   customPresets: StudioPatch[];
   bpmLocked: boolean;
+  editorTimeline: EditorTimeline;
   track: ProjectTrackState;
   engineRef: MutableRefObject<SyntaxstepAudioEngine | null>;
   saveBlob: (blob: Blob, fileName: string) => Promise<'folder' | 'downloads'>;
   setPatch: Dispatch<SetStateAction<StudioPatch>>;
   setCustomPresets: Dispatch<SetStateAction<StudioPatch[]>>;
   setBpmLocked: Dispatch<SetStateAction<boolean>>;
+  setEditorTimeline: Dispatch<SetStateAction<EditorTimeline>>;
   setView: Dispatch<SetStateAction<AppView>>;
 }
 
@@ -39,12 +43,14 @@ export function useStudioProjectIO({
   patch,
   customPresets,
   bpmLocked,
+  editorTimeline,
   track,
   engineRef,
   saveBlob,
   setPatch,
   setCustomPresets,
   setBpmLocked,
+  setEditorTimeline,
   setView,
 }: UseStudioProjectIOArgs) {
   const handleSaveProjectFile = useCallback(async () => {
@@ -56,13 +62,14 @@ export function useStudioProjectIO({
       customPresets: customPresets.map(clonePatch),
       bpmLocked,
       trackSettings: { ...track.trackSettings },
+      editorTimeline: normalizeEditorTimeline(editorTimeline),
       ...(trackAsset ? { trackAsset } : {}),
     });
     const content = serializeSchemataProject(project);
     const blob = new Blob([content], { type: 'application/vnd.schemata+json' });
     const stem = patch.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
     return saveBlob(blob, `${stem}.schemata`);
-  }, [patch, customPresets, bpmLocked, track.trackSettings, track.trackFile, track.trackAnalysis, saveBlob]);
+  }, [patch, customPresets, bpmLocked, editorTimeline, track.trackSettings, track.trackFile, track.trackAnalysis, saveBlob]);
 
   const handleLoadProjectFile = useCallback(async (projectFile: SchemataProject) => {
     engineRef.current?.stop();
@@ -70,6 +77,7 @@ export function useStudioProjectIO({
     setCustomPresets(projectFile.project.customPresets.map(normalizePatch));
     setPatch(normalizePatch(projectFile.project.patch));
     setBpmLocked(projectFile.project.bpmLocked);
+    setEditorTimeline(normalizeEditorTimeline(projectFile.project.editorTimeline ?? createDefaultEditorTimeline(projectFile.project.patch.exportConfig.durationSec || 15, projectFile.project.patch, Boolean(projectFile.project.trackAsset))));
     track.handleUpdateTrackSettings(projectFile.project.trackSettings);
     setView('stage');
 
@@ -85,6 +93,7 @@ export function useStudioProjectIO({
     setCustomPresets,
     setPatch,
     setBpmLocked,
+    setEditorTimeline,
     setView,
   ]);
 

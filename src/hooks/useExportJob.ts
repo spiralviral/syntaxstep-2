@@ -3,15 +3,16 @@ import { SyntaxstepAudioEngine } from '../audio/engine';
 import { ExportedVideoInfo } from '../components/StageExportBar';
 import { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
 import {
-  LoggedFrame,
   MAX_CAPTURE_SECONDS,
   MAX_LOGGED_FRAMES,
   cleanupOpfsTempFiles,
-  compactAudioFrame,
   removeOpfsTempFile,
   renderVideo,
 } from '../utils/renderVideo';
 import { getExportDimensions } from '../utils/exporter';
+import { getExportDurationSeconds, getExportElapsedMs } from '../utils/exportTiming';
+import { compactAudioFrame, type LoggedFrame } from '../utils/exportReplay';
+import type { EditorOverlaySnapshot, EditorVisualLayerSnapshot } from '../editor/types';
 
 export interface UseExportJobArgs {
   audioEngine: SyntaxstepAudioEngine;
@@ -29,6 +30,7 @@ export function useExportJob({
   const exportActiveRef = useRef(false);
   const exportStartTimeRef = useRef(0);
   const captureStopTimeRef = useRef(0);
+  const captureStopTargetDurationRef = useRef<number | null>(null);
   const exportLastTickUiRef = useRef(0);
   const exportRecorderRef = useRef<MediaRecorder | null>(null);
   const exportStopTimerRef = useRef<number | null>(null);
@@ -96,6 +98,11 @@ export function useExportJob({
     }
   }, [clearStopTimer]);
 
+  const cancelVideoExport = useCallback(() => {
+    cancelRef.current = true;
+    stopVideoExport();
+  }, [stopVideoExport]);
+
   useEffect(() => {
     return () => {
       // Unmounting must abort both an active capture and any offline render.
@@ -148,6 +155,7 @@ export function useExportJob({
     exportActiveRef.current = false;
     exportStartTimeRef.current = 0;
     captureStopTimeRef.current = 0;
+    captureStopTargetDurationRef.current = null;
     exportLastTickUiRef.current = 0;
 
     recorder.ondataavailable = (event) => {
@@ -213,6 +221,9 @@ export function useExportJob({
           startPatch.exportConfig.durationSec > MAX_CAPTURE_SECONDS
         ) {
           hitCaptureLimitRef.current = true;
+        } else {
+          // Use the selected duration, not timer callback jitter, for exact frame count.
+          captureStopTargetDurationRef.current = limitSec;
         }
         stopVideoExport();
       }, limitSec * 1000);
@@ -222,13 +233,15 @@ export function useExportJob({
       clearStopTimer();
       const captured = logRef.current;
       const stopAt = captureStopTimeRef.current || performance.now();
-      const captureDurationSec = exportStartTimeRef.current > 0
-        ? Math.max(0, (stopAt - exportStartTimeRef.current) / 1000)
-        : 0;
+      const captureDurationSec = captureStopTargetDurationRef.current ?? (
+        exportStartTimeRef.current > 0
+          ? getExportDurationSeconds(exportStartTimeRef.current, stopAt)
+          : 0
+      );
 
       try {
+        if (cancelRef.current) return;
         if (recordingErrorRef.current) throw new Error(recordingErrorRef.current);
-        if (cancelRef.current) throw new Error('Export was cancelled.');
         if (captured.length === 0 || captureDurationSec <= 0) {
           throw new Error('No video frames were captured. Start playback and try again.');
         }
@@ -294,13 +307,14 @@ export function useExportJob({
           warnings,
         });
       } catch (error) {
-        setExportError(error instanceof Error ? error.message : 'Render failed.');
+        if (!cancelRef.current) setExportError(error instanceof Error ? error.message : 'Render failed.');
       } finally {
         logRef.current = [];
         lastLoggedPatchRef.current = null;
         initialVisualRef.current = null;
         exportRecorderRef.current = null;
         exportActiveRef.current = false;
+        captureStopTargetDurationRef.current = null;
         setIsExportingVideo(false);
         setExportPhase('idle');
       }
@@ -337,10 +351,12 @@ export function useExportJob({
       track: TrackBeatState | null;
       patch: StudioPatch;
       stepEvents?: Array<{ step: number; timeMs: number }>;
+      editorVisualLayers?: EditorVisualLayerSnapshot[];
+      editorOverlays?: EditorOverlaySnapshot[];
     }
   ) => {
     if (!exportActiveRef.current) return;
-    const elapsedMs = now - exportStartTimeRef.current;
+    const elapsedMs = getExportElapsedMs(now, exportStartTimeRef.current);
     if (elapsedMs < 0) return;
     if (logRef.current.length >= MAX_LOGGED_FRAMES || elapsedMs >= MAX_CAPTURE_SECONDS * 1000) {
       hitCaptureLimitRef.current = true;
@@ -366,6 +382,8 @@ export function useExportJob({
       track: entry.track ? { ...entry.track } : null,
       patch: patchSnapshot,
       ...(stepEvents && stepEvents.length > 0 ? { stepEvents } : {}),
+      ...(entry.editorVisualLayers?.length ? { editorVisualLayers: entry.editorVisualLayers.map((layer) => ({ ...layer })) } : {}),
+      ...(entry.editorOverlays?.length ? { editorOverlays: entry.editorOverlays.map((overlay) => ({ ...overlay })) } : {}),
     });
 
     if (now - exportLastTickUiRef.current >= 200) {
@@ -397,6 +415,7 @@ export function useExportJob({
     startVideoExport,
     logFrame,
     stopVideoExport,
+    cancelVideoExport,
     dismissExported,
   };
 }

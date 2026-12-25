@@ -29,6 +29,8 @@ The x64 NSIS installer is written to:
 release/SYNTAXSTEP-Setup-0.1.0-x64.exe
 ```
 
+The smoke test launches the installed app without Vite, verifies its secure local protocol and OPFS persistence across relaunch, then runs the app's own 8-second 1080p/30fps MP4 export. It inspects the MP4 container for video and audio tracks and asks Chromium to decode the first video frame. It also checks that packaged use and export make no remote network requests.
+
 The installer is currently unsigned. Windows SmartScreen may display an unknown-publisher warning until a code-signing certificate is configured.
 
 ## Local data

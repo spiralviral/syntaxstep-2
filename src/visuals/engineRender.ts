@@ -15,6 +15,7 @@ import { detectDrumHits } from './engineTypes';
 import type { DrumHits, VisualRenderOptions } from './engineTypes';
 import { advanceAudioMotion } from './audioMotion';
 import type { AudioMotionState } from './audioMotion';
+import { getCompositionFrame, getCompositionProfile } from './compositionProfiles';
 
 export interface VisualEngineRenderState {
   slices: BarcodeSlice[];
@@ -94,7 +95,9 @@ export function renderVisualFrame(
     }
 
     const pal = makePalette(inverted);
-    const isPortrait = height > width * 1.05;
+    const compositionProfile = getCompositionProfile(patch.exportConfig.aspectRatio);
+    const compositionFrame = getCompositionFrame(compositionProfile, width, height);
+    const isPortrait = compositionProfile.layout === 'portrait';
     const s = Math.min(width, height) / 1080;
 
     const freezeTime = Boolean(options?.freezeTime);
@@ -255,10 +258,10 @@ export function renderVisualFrame(
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, width, height);
 
-    const mx = Math.max(18, Math.round(width * (isPortrait ? 0.055 : 0.036)));
-    const my = Math.max(24, Math.round(height * (isPortrait ? 0.05 : 0.058)));
-    const w = width - mx * 2;
-    const h = height - my * 2;
+    const mx = compositionFrame.x;
+    const my = compositionFrame.y;
+    const w = compositionFrame.width;
+    const h = compositionFrame.height;
 
     if (mode === 'barcode') {
       drawBarcodeMatrix({ ctx, mx, my, w, h, frame, patch, slices: state.slices, noiseLut: state.noiseLut, phase: state.phase, horizontalShake: state.horizontalShake, seedOffset: state.seedOffset, pal, density: barcodeDensity, s, complexity, fullBleedMode: true, currentStep });
@@ -270,7 +273,7 @@ export function renderVisualFrame(
     } else if (mode === 'vector') {
       drawCalibrationGrid(ctx, mx, my, w, h, frame, pal, s);
       drawParticles(ctx, state.particles, mx, my, w, h, pal, s, reducedMotion, dtScale);
-      drawVectorscope(ctx, width * 0.5, height * 0.5, Math.min(w, h) * (isPortrait ? 0.35 : 0.37) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow, complexity, dtScale);
+      drawVectorscope(ctx, compositionFrame.focalX, compositionFrame.focalY, Math.min(w, h) * (isPortrait ? 0.35 : 0.37) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow, complexity, dtScale);
       drawPhaseBar(ctx, mx, height - my - Math.round(22 * s), w, frame, pal, s);
       drawSideMeters(ctx, mx, my, w, h, frame, pal, s);
     } else if (mode === 'helix') {
@@ -282,10 +285,10 @@ export function renderVisualFrame(
       ctx.imageSmoothingEnabled = true;
       if (frame.bytePulse > 0.45) drawBytebeatBlocks(ctx, mx, my, w, h, frame, state.phase, state.energyFlux, state.seedOffset, pal, complexity);
       drawHexMatrixGutter(ctx, mx, my, w, h, frame, currentStep, state.phase, state.energyFlux, state.seedOffset, pal, s, complexity * 0.8);
-      drawVectorscope(ctx, width * 0.5, height * 0.5, Math.min(w, h) * (0.21 + frame.subPulse * 0.04) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow * 0.65, complexity * 0.7, dtScale);
+      drawVectorscope(ctx, compositionFrame.focalX, compositionFrame.focalY, Math.min(w, h) * (0.21 + frame.subPulse * 0.04) * vectorScale, frame, state.phase, state.rays, state.xyTrail, state.xyTrailCount, state.xyTrailHead, pal, s, glow * 0.65, complexity * 0.7, dtScale);
     } else if (mode === 'spectrogram') {
       drawSpectrogramWaterfall(ctx, state.specCanvas, state.specCols, state.specBins, state.centroidHistory, state.centroidPtr, state.peakHoldBins, mx, my, w, h, frame, pal, s, complexity);
-    } else if (mode !== 'composite' && renderExtendedStyle(mode, { beat, memory, ctx, mx, my, w, h, frame, patch, currentStep, phase: state.phase + state.audioMotion.phase * 0.7, energyFlux: state.energyFlux, seedOffset: state.seedOffset + state.beatSeedShift, pal, s, complexity, density: barcodeDensity, vectorScale, glow, isPlaying, reducedMotion, motion: state.audioMotion, specHistory: state.specHistory, specHistoryCols: state.specHistoryCols, specHistoryBins: state.specHistoryBins, specHistoryPtr: state.specHistoryPtr, slitCanvas: state.slitCanvas, lifeGrid: state.lifeGrid, lifeCols: state.lifeCols, lifeRows: state.lifeRows, dtScale })) {
+    } else if (mode !== 'composite' && renderExtendedStyle(mode, { beat, memory, ctx, mx, my, w, h, frame, patch, currentStep, phase: state.phase + state.audioMotion.phase * 0.7, energyFlux: state.energyFlux, seedOffset: state.seedOffset + state.beatSeedShift, pal, s, complexity, density: barcodeDensity, vectorScale, glow, isPlaying, reducedMotion, motion: state.audioMotion, choreography: tr?.choreography, composition: { profile: compositionProfile, frame: compositionFrame }, specHistory: state.specHistory, specHistoryCols: state.specHistoryCols, specHistoryBins: state.specHistoryBins, specHistoryPtr: state.specHistoryPtr, slitCanvas: state.slitCanvas, lifeGrid: state.lifeGrid, lifeCols: state.lifeCols, lifeRows: state.lifeRows, dtScale })) {
       // Extended style rendered cleanly
     } else {
       drawBarcodeMatrix({ ctx, mx, my, w, h, frame, patch, slices: state.slices, noiseLut: state.noiseLut, phase: state.phase, horizontalShake: state.horizontalShake, seedOffset: state.seedOffset, pal, density: barcodeDensity * 0.9, s, complexity, fullBleedMode: false, currentStep });
@@ -297,8 +300,8 @@ export function renderVisualFrame(
         ctx.imageSmoothingEnabled = true;
       }
       // Crisp solid circular aperture (replaces slow 8.3M-pixel radial gradient & eliminates grey!)
-      const cx = width * 0.5;
-      const cy = height * 0.5;
+      const cx = compositionFrame.focalX;
+      const cy = compositionFrame.focalY;
       const apR = Math.min(w, h) * (0.4 + frame.subPulse * 0.03) * vectorScale;
       ctx.fillStyle = pal.bg;
       ctx.beginPath();

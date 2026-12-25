@@ -21,7 +21,7 @@ export type ArpWave = 'sawtooth' | 'square' | 'triangle';
 export type ArpDirection = 'up' | 'down' | 'updown' | 'random';
 export type SfxMode = 'laser' | 'riser' | 'down' | 'siren' | 'subdrop';
 
-export type AppView = 'stage' | 'sequencer' | 'synthesis' | 'compare' | 'references';
+export type AppView = 'stage' | 'shorts' | 'discover' | 'editor' | 'sequencer' | 'synthesis' | 'compare' | 'references';
 
 export type ResolutionTier = '1080p' | '2k' | '4k';
 
@@ -312,6 +312,32 @@ export interface TrackReactiveSettings {
   beatsPerBar?: BeatsPerBar;
 }
 
+export type MusicalPhraseKind =
+  | 'intro'
+  | 'build'
+  | 'drop'
+  | 'peak'
+  | 'breakdown'
+  | 'release'
+  | 'steady'
+  | 'outro';
+
+/** Ephemeral phrase context captured with TrackBeatState for deterministic render replay. */
+export interface MusicalChoreographyFrame {
+  phraseIndex: number;
+  phrasePhase: number;
+  kind: MusicalPhraseKind;
+  intensity: number;
+  low: number;
+  mid: number;
+  high: number;
+  flux: number;
+  tension: number;
+  contrast: number;
+  transientDensity: number;
+  boundary: number;
+}
+
 export interface TrackBeatState {
   currentTime: number;
   durationSec: number;
@@ -323,5 +349,7 @@ export interface TrackBeatState {
   isDownbeat: boolean;
   isDropActive: boolean;
   effectiveBpm: number;
+  /** Derived from existing TrackAnalysis; not persisted in .schemata. */
+  choreography?: MusicalChoreographyFrame;
 }
 

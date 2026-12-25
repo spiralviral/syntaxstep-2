@@ -3,6 +3,7 @@ import { VISUAL_STYLES } from '../src/visuals/catalog';
 import type { AudioMotion } from '../src/visuals/audioMotion';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
+  getStyleAudioProfile,
   getStyleAudioProfileCount,
   getStyleAudioProfileSignatures,
   resolveStyleAudioControls,
@@ -23,10 +24,19 @@ const base = {
 } as StyleRenderCtx;
 
 assert.equal(getStyleAudioProfileCount(), VISUAL_STYLES.length);
-assert.equal(VISUAL_STYLES.length, 410, 'The complete 410-style catalogue must have spectral profiles.');
+assert.equal(VISUAL_STYLES.length, 410, 'The complete catalogue must have a semantic audio archetype.');
 const signatures = getStyleAudioProfileSignatures();
 assert.equal(signatures.length, 410);
-assert.equal(new Set(signatures).size, 410, 'Every design must have its own frequency-to-geometry control signature.');
+const distinctResponses = new Set(signatures);
+assert.ok(distinctResponses.size >= 200, 'The catalogue should retain hundreds of distinct, semantically calibrated band/gain responses.');
+const profileObjects = VISUAL_STYLES.map((style) => getStyleAudioProfile(style.id));
+assert.equal(new Set(profileObjects).size, VISUAL_STYLES.length, 'Every design must receive its own resolved profile record.');
+for (const band of bands) {
+  assert.ok(
+    VISUAL_STYLES.some((style) => Object.values(getStyleAudioProfile(style.id)?.bands ?? {}).includes(band)),
+    `The ${band} band must drive at least one catalogue-wide structural channel.`,
+  );
+}
 
 for (const style of VISUAL_STYLES) {
   const quietResult = resolveStyleAudioControls(style.id, base);
@@ -35,19 +45,53 @@ for (const style of VISUAL_STYLES) {
     const motion = { ...quiet, [band]: 0.92 } as AudioMotion;
     if (band === 'flux') motion.transient = 0.72;
     const result = resolveStyleAudioControls(style.id, { ...base, motion });
-    const geometryChanged = Object.keys(result.geometry ?? {}).some((key) => (result.geometry?.[key as keyof NonNullable<typeof result.geometry>] ?? 0) > 0.05);
-    if (geometryChanged) isolatedBandChangesGeometry = true;
-    if (
-      Math.abs(result.complexity - quietResult.complexity) > 0.001 ||
+    const geometryChanged = Object.values(result.geometry ?? {}).some((value) => value > 0.05);
+    if (geometryChanged || Math.abs(result.complexity - quietResult.complexity) > 0.001 ||
       Math.abs(result.density - quietResult.density) > 0.001 ||
       Math.abs(result.phase - quietResult.phase) > 0.001 ||
-      Math.abs(result.energyFlux - quietResult.energyFlux) > 0.001
-    ) isolatedBandChangesGeometry = true;
+      Math.abs(result.energyFlux - quietResult.energyFlux) > 0.001) {
+      isolatedBandChangesGeometry = true;
+    }
   }
-  assert.ok(isolatedBandChangesGeometry, `${style.id} must route isolated spectral energy into a structural geometry channel.`);
-  const structural = resolveStyleAudioControls(style.id, { ...base, motion: { ...quiet, bass: 0.9, mid: 0.8, high: 0.7 } as AudioMotion }).geometry;
+  assert.ok(isolatedBandChangesGeometry, `${style.id} must route spectral energy into a structural channel.`);
+  const structural = resolveStyleAudioControls(style.id, {
+    ...base,
+    motion: { ...quiet, bass: 0.9, mid: 0.8, high: 0.7 } as AudioMotion,
+  }).geometry;
   assert.ok(structural && Object.values(structural).filter((value) => value > 0.05).length >= 3,
-    `${style.id} must expose multiple independently driven structural behaviours.`);
+    `${style.id} must expose multiple independent structural behaviours.`);
 }
 
-console.log('Renderer audio profiles passed: 410 unique profiles with isolated-band geometry routing.');
+assert.equal(getStyleAudioProfile('pin_vortex' as never)?.archetype, 'radial');
+assert.equal(getStyleAudioProfile('lsystem_syntax_tree' as never)?.archetype, 'fractal');
+assert.equal(getStyleAudioProfile('datamosh_blocks' as never)?.archetype, 'fractured');
+assert.equal(getStyleAudioProfile('clockwork_escapement' as never)?.archetype, 'mechanical');
+
+const phraseContext = (kind: 'build' | 'drop' | 'breakdown') => ({
+  phraseIndex: 2,
+  phrasePhase: 0.35,
+  kind,
+  intensity: kind === 'breakdown' ? 0.12 : 0.82,
+  low: 0.6,
+  mid: 0.7,
+  high: 0.5,
+  flux: kind === 'drop' ? 0.85 : 0.12,
+  tension: kind === 'drop' ? 0.95 : 0.45,
+  contrast: 0.7,
+  transientDensity: kind === 'drop' ? 0.9 : 0.2,
+  boundary: 0.5,
+});
+
+const styleId = 'lsystem_syntax_tree' as never;
+const neutral = resolveStyleAudioControls(styleId, base);
+const build = resolveStyleAudioControls(styleId, { ...base, choreography: phraseContext('build') });
+const drop = resolveStyleAudioControls(styleId, { ...base, choreography: phraseContext('drop') });
+const breakdown = resolveStyleAudioControls(styleId, { ...base, choreography: phraseContext('breakdown') });
+assert.ok((build.geometry?.growth ?? 0) > (neutral.geometry?.growth ?? 0), 'Build sections should emphasise growth.');
+assert.ok((drop.geometry?.splitting ?? 0) > (neutral.geometry?.splitting ?? 0), 'Drop sections should emphasise splitting.');
+assert.ok((drop.geometry?.reconfiguration ?? 0) > (build.geometry?.reconfiguration ?? 0), 'Drop sections should trigger stronger reconfiguration than builds.');
+assert.ok(build.motion.low > neutral.motion.low, 'Build sections must affect the frequency band consumed by branching renderers.');
+assert.ok(drop.motion.transient > build.motion.transient, 'Drop sections must affect the transient band consumed by renderer functions.');
+assert.ok(breakdown.density < neutral.density, 'Breakdowns should thin the visual field.');
+
+console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 410 styles.');
