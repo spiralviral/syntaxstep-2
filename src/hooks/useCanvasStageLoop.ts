@@ -3,7 +3,7 @@ import type { SyntaxstepAudioEngine } from '../audio/engine';
 import type { ReactiveAudioPlayer } from '../audio/trackPlayer';
 import type { AudioFrameData, AudioSourceMode, StudioPatch } from '../types';
 import type { EditorTimeline } from '../editor/types';
-import { resolveEditorFrame } from '../editor/timeline';
+import { compileEditorTimeline, resolveCompiledEditorFrame, type CompiledEditorTimeline } from '../editor/compiledTimeline';
 import { drawEditorOverlays } from '../editor/overlayRender';
 import { EditorLayerRenderer } from '../editor/renderLayers';
 import { getExportDimensions } from '../utils/exporter';
@@ -13,6 +13,12 @@ import type { useExportJob } from './useExportJob';
 
 type MutableRef<T> = { current: T };
 type ExportJobController = ReturnType<typeof useExportJob>;
+
+function sameVisualState(previous: StudioPatch['visual'] | null, next: StudioPatch['visual']): boolean {
+  if (!previous) return false;
+  const keys = Object.keys(next) as Array<keyof StudioPatch['visual']>;
+  return keys.length === Object.keys(previous).length && keys.every((key) => previous[key] === next[key]);
+}
 
 export interface UseCanvasStageLoopOptions {
   audioEngine: SyntaxstepAudioEngine;
@@ -99,8 +105,11 @@ export function useCanvasStageLoop({
     const lowResCanvas = document.createElement('canvas');
     const lowResCtx = lowResCanvas.getContext('2d', { alpha: false });
     const editorLayerRenderer = new EditorLayerRenderer();
+    let cachedEditorTimeline: EditorTimeline | undefined;
+    let compiledEditorTimeline: CompiledEditorTimeline | null = null;
     let cachedEditorBasePatch: StudioPatch | null = null;
-    let cachedEditorVisualKey = '';
+    let cachedEditorSeed = '';
+    let cachedEditorVisual: StudioPatch['visual'] | null = null;
     let cachedEditorPatch: StudioPatch | null = null;
     const snapshotAudioFrame = (source: AudioFrameData): AudioFrameData => ({
       ...source,
@@ -112,23 +121,35 @@ export function useCanvasStageLoop({
       const basePatch = patchRef.current;
       const tp = trackPlayerRef.current;
       const beatState = tp?.syncReactivePulses(now) ?? null;
-      const editorFrame = editorTimelineRef?.current
-        ? resolveEditorFrame(basePatch, editorTimelineRef.current, beatState?.currentTime ?? tp?.getCurrentTime?.() ?? 0)
+      const timeline = editorTimelineRef?.current;
+      if (timeline !== cachedEditorTimeline) {
+        cachedEditorTimeline = timeline;
+        compiledEditorTimeline = timeline ? compileEditorTimeline(timeline) : null;
+        cachedEditorBasePatch = null;
+        cachedEditorSeed = '';
+        cachedEditorVisual = null;
+        cachedEditorPatch = null;
+      }
+      const editorFrame = compiledEditorTimeline
+        ? resolveCompiledEditorFrame(basePatch, compiledEditorTimeline, beatState?.currentTime ?? tp?.getCurrentTime?.() ?? 0)
         : null;
       let p = basePatch;
       if (editorFrame) {
-        const visualKey = `${editorFrame.patch.seed}|${JSON.stringify(editorFrame.patch.visual)}`;
-        if (cachedEditorBasePatch !== basePatch || cachedEditorVisualKey !== visualKey) {
+        if (cachedEditorBasePatch !== basePatch || cachedEditorSeed !== editorFrame.patch.seed ||
+          !sameVisualState(cachedEditorVisual, editorFrame.patch.visual)) {
           cachedEditorBasePatch = basePatch;
-          cachedEditorVisualKey = visualKey;
+          cachedEditorSeed = editorFrame.patch.seed;
+          cachedEditorVisual = editorFrame.patch.visual;
           cachedEditorPatch = editorFrame.patch;
         }
         p = cachedEditorPatch ?? editorFrame.patch;
       } else {
         cachedEditorBasePatch = null;
-        cachedEditorVisualKey = '';
+        cachedEditorSeed = '';
+        cachedEditorVisual = null;
         cachedEditorPatch = null;
       }
+      editorLayerRenderer.retainLayers(editorFrame?.visualLayers.map((layer) => layer.clipId) ?? []);
       const baseDims = getExportDimensions('1080p', p.exportConfig.aspectRatio);
       const edims = getExportDimensions(p.exportConfig.resolution, p.exportConfig.aspectRatio);
       const overlayLabel = `${edims.label} · ${p.exportConfig.aspectRatio}`;
@@ -299,6 +320,7 @@ export function useCanvasStageLoop({
       cancelAnimationFrame(rafId);
       if (resizeRafId) cancelAnimationFrame(resizeRafId);
       ro.disconnect();
+      editorLayerRenderer.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioEngine]);
