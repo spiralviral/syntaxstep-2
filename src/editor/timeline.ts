@@ -2,6 +2,7 @@ import type { TrackAnalysis, StudioPatch, VisualMode } from '../types';
 import { buildEffectiveBeatGrid } from '../audio/beatTimeline';
 import { buildMusicalChoreography, getMusicalChoreographyAt } from '../audio/musicalChoreography';
 import { VISUAL_STYLES } from '../visuals/catalog';
+import { compileEditorTimeline, resolveCompiledEditorFrame } from './compiledTimeline';
 import type {
   AutomationEditorClip,
   AutomationPoint,
@@ -359,57 +360,10 @@ export function createChoreographyFromAnalysis(
   return { ...timeline, durationSec: Math.max(timeline.durationSec, analysis.durationSec), tracks: updated };
 }
 
-function targetRange(target: AutomationTarget): [number, number] {
-  if (target === 'vectorScale') return [0.25, 2];
-  if (target === 'barcodeDensity') return [0, 1];
-  return [0, 1];
-}
-
 export function resolveEditorFrame(
   basePatch: StudioPatch,
   timeline: EditorTimeline,
   timeSec: number
 ): ResolvedEditorFrame {
-  const time = clamp(timeSec, 0, timeline.durationSec);
-  const activeVisuals: import('./types').VisualEditorClip[] = [];
-  for (const track of timeline.tracks) {
-    if (track.kind !== 'visual' || track.muted) continue;
-    for (const clip of track.clips) {
-      if (clip.type === 'visual' && clip.enabled && time >= clip.startSec && time < clip.startSec + clip.durationSec) {
-        activeVisuals.push(clip);
-      }
-    }
-  }
-  const visualLayers = activeVisuals.slice(0, 4).map((clip) => ({
-    clipId: clip.id, visualMode: clip.visualMode, seed: clip.seed, opacity: clip.opacity, inverted: clip.inverted,
-  }));
-  const primary = activeVisuals[0];
-  const visual = { ...basePatch.visual };
-  if (primary) {
-    visual.mode = primary.visualMode;
-    visual.inverted = primary.inverted;
-  }
-  const seed = primary?.seed ?? basePatch.seed;
-  const overlays: ResolvedEditorFrame['overlays'] = [];
-  for (const track of timeline.tracks) {
-    if (track.kind !== 'overlay' || track.muted) continue;
-    for (const clip of track.clips) {
-      if (clip.type === 'overlay' && clip.enabled && time >= clip.startSec && time < clip.startSec + clip.durationSec) {
-        overlays.push({
-          clipId: clip.id, text: clip.text, x: clip.x, y: clip.y,
-          fontSize: clip.fontSize, opacity: clip.opacity, color: clip.color,
-        });
-      }
-    }
-  }
-
-  for (const track of timeline.tracks.filter((item) => item.kind === 'automation' && !item.muted)) {
-    for (const clip of track.clips) {
-      if (clip.type !== 'automation' || !clip.enabled || time < clip.startSec || time > clip.startSec + clip.durationSec) continue;
-      const value = evaluateAutomation(clip.points, time - clip.startSec);
-      const [min, max] = targetRange(clip.target);
-      visual[clip.target] = clamp(value, min, max);
-    }
-  }
-  return { patch: { ...basePatch, seed, visual }, visualLayers: visualLayers.slice(1), overlays };
+  return resolveCompiledEditorFrame(basePatch, compileEditorTimeline(timeline), timeSec);
 }
