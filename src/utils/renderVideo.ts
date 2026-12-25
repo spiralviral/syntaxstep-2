@@ -271,6 +271,7 @@ export async function renderVideo(opts: {
         pendingStepEvents,
       };
       engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, renderOptions);
+      editorLayerRenderer.retainLayers(e.editorVisualLayers?.map((layer) => layer.clipId) ?? []);
       if (e.editorVisualLayers?.length) {
         editorLayerRenderer.render(ctx, width, height, baseWidth, baseHeight, frame, e.patch, e.step, true, false, renderOptions, e.editorVisualLayers);
       }

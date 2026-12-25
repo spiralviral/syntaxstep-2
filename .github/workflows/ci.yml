@@ -64,7 +64,8 @@ jobs:
           $installedExe = Join-Path $installDir 'SYNTAXSTEP.exe'
           if (!(Test-Path $installedExe)) { throw "Installed executable not found at $installedExe" }
           "SYNTAXSTEP_EXE=$installedExe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - run: npm run smoke:desktop
+      - name: Run packaged desktop and real MP4 export smoke test
+        run: npm run smoke:desktop
       - uses: actions/upload-artifact@v4
         with:
           name: SYNTAXSTEP-Windows-Installer
