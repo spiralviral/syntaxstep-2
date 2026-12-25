@@ -68,9 +68,18 @@ export function buildEffectiveBeatGrid(
   multiplier: TrackReactiveSettings['bpmMultiplier'] = 1,
   beatsPerBarOverride?: BeatsPerBar,
   tempoMode: TrackTempoMode = 'dynamic',
-  flatBpm?: number
+  flatBpm?: number,
+  manualFlatTempo = false
 ): EffectiveBeatGrid {
-  const useDynamic = tempoMode === 'dynamic';
+  const beatsPerBar = beatsPerBarOverride ?? (multiplier === 0.5 ? 2 : multiplier === 2 ? 8 : 4);
+  const hasDetectedBeat = analysis.bpmConfidence >= 55 && analysis.bpm > 0 && (analysis.beats?.length ?? 0) >= 6;
+  const hasManualFlatClock = tempoMode === 'flat' && manualFlatTempo
+    && Number.isFinite(flatBpm) && (flatBpm ?? 0) >= 40 && (flatBpm ?? 0) <= 240;
+  if (!hasDetectedBeat && !hasManualFlatClock) {
+    return { multiplier, effectiveBpm: 0, beatPeriod: 0, beatsPerBar, firstDownbeatSec: 0,
+      downbeatPhase: 0, beats: [], downbeats: [], downbeatBeatIndices: [], tempoMap: [], isDownbeatAt: () => false };
+  }
+  const useDynamic = tempoMode === 'dynamic' && hasDetectedBeat;
   const flatTempo = Math.max(40, Math.min(240, flatBpm ?? analysis.tempoMap?.[0]?.bpm ?? analysis.bpm));
   const tempoMap = useDynamic && analysis.tempoMap?.length
     ? analysis.tempoMap
@@ -84,8 +93,6 @@ export function buildEffectiveBeatGrid(
     : createFlatBeatGrid(analysis, flatTempo);
   const sourceAnchor = analysis.downbeats[0] ?? analysis.beatOffsetSec ?? sourceBeats[0] ?? 0;
   const sourceDownbeatIndex = Math.max(0, nearestBeatIndex(sourceBeats, sourceAnchor));
-  const defaultBeatsPerBar = multiplier === 0.5 ? 2 : multiplier === 2 ? 8 : 4;
-  const beatsPerBar = beatsPerBarOverride ?? defaultBeatsPerBar;
   let beats: number[] = [];
   if (multiplier === 1) beats = sourceBeats.slice();
   else if (multiplier === 0.5) {
@@ -124,6 +131,9 @@ export function buildEffectiveBeatGrid(
 
 export function getTrackBeatPosition(timeline: EffectiveBeatGrid, nowSec: number): TrackBeatPosition {
   const { beats, downbeatBeatIndices, beatsPerBar } = timeline;
+  if (timeline.effectiveBpm <= 0 || (!beats.length && !timeline.tempoMap.length)) {
+    return { beatIndex: -1, barNumber: 0, beatInBar: 0, beatsPerBar, beatPhase: 0, isDownbeat: false, effectiveBpm: 0 };
+  }
   const effectiveBpm = Number((
     getTempoAtTime(timeline.tempoMap, nowSec, timeline.effectiveBpm / timeline.multiplier) *
     timeline.multiplier

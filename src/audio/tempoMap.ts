@@ -1,51 +1,48 @@
 import type { TempoPoint } from '../types';
 
 function estimateWindowBpm(
-  flux: Float32Array,
-  low: Float32Array,
-  startFrame: number,
-  endFrame: number,
-  hopSec: number
+  flux: Float32Array, low: Float32Array, startFrame: number, endFrame: number, hopSec: number
 ): number | null {
   const length = endFrame - startFrame;
   if (length < Math.round(6 / hopSec)) return null;
   const signal = new Float32Array(length);
-  let mean = 0;
+  let mean = 0, eventPeaks = 0;
   for (let i = 0; i < length; i++) {
     signal[i] = flux[startFrame + i] * 0.7 + low[startFrame + i] * 0.3;
     mean += signal[i];
+    if (i > 0 && i < length - 1 && flux[startFrame + i] >= 0.08
+      && flux[startFrame + i] >= flux[startFrame + i - 1]
+      && flux[startFrame + i] > flux[startFrame + i + 1]) eventPeaks++;
   }
+  if (eventPeaks < 4) return null;
   mean /= length;
-  for (let i = 0; i < length; i++) signal[i] = Math.max(0, signal[i] - mean * 0.65);
-
+  let power = 0;
+  for (let i = 0; i < length; i++) { signal[i] -= mean; power += signal[i] * signal[i]; }
+  if (Math.sqrt(power / length) < 0.0015) return null;
   const minLag = Math.max(8, Math.round(60 / 190 / hopSec));
   const maxLag = Math.min(Math.floor(length * 0.45), Math.round(60 / 60 / hopSec));
   if (maxLag <= minLag) return null;
   const scores = new Float32Array(maxLag + 2);
   for (let lag = minLag; lag <= maxLag; lag++) {
-    let sum = 0;
-    for (let i = 0; i < length - lag; i++) sum += signal[i] * signal[i + lag];
-    const candidateBpm = 60 / (lag * hopSec);
-    const distance = Math.log2(candidateBpm / 122);
-    const weight = Math.exp(-(distance * distance) / (2 * 0.52 * 0.52));
-    scores[lag] = (sum / Math.max(1, length - lag)) * weight;
+    let sum = 0, leftPower = 0, rightPower = 0;
+    for (let i = 0; i < length - lag; i++) {
+      const left = signal[i], right = signal[i + lag];
+      sum += left * right; leftPower += left * left; rightPower += right * right;
+    }
+    const denominator = Math.sqrt(leftPower * rightPower);
+    scores[lag] = denominator > 1e-10 ? sum / denominator : 0;
   }
-
-  let bestLag = minLag;
-  let bestScore = -1;
+  let bestLag = minLag, bestScore = -1;
   for (let lag = minLag; lag <= maxLag; lag++) {
-    const score = scores[lag] +
-      (lag * 2 <= maxLag ? scores[lag * 2] * 0.35 : 0) +
-      (Math.round(lag / 2) >= minLag ? scores[Math.round(lag / 2)] * 0.25 : 0);
+    const half = Math.round(lag / 2);
+    const score = scores[lag] + (lag * 2 <= maxLag ? scores[lag * 2] * 0.35 : 0)
+      + (half >= minLag ? scores[half] * 0.25 : 0);
     if (score > bestScore) { bestScore = score; bestLag = lag; }
   }
-  const left = scores[Math.max(minLag, bestLag - 1)];
-  const centre = scores[bestLag];
-  const right = scores[Math.min(maxLag, bestLag + 1)];
+  if (scores[bestLag] < 0.14) return null;
+  const left = scores[Math.max(minLag, bestLag - 1)], centre = scores[bestLag], right = scores[Math.min(maxLag, bestLag + 1)];
   const denominator = left - 2 * centre + right;
-  const shift = Math.abs(denominator) > 1e-8
-    ? Math.max(-0.5, Math.min(0.5, 0.5 * (left - right) / denominator))
-    : 0;
+  const shift = Math.abs(denominator) > 1e-8 ? Math.max(-0.5, Math.min(0.5, 0.5 * (left - right) / denominator)) : 0;
   let bpm = 60 / ((bestLag + shift) * hopSec);
   while (bpm < 76) bpm *= 2;
   while (bpm > 172) bpm /= 2;

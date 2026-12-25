@@ -37,6 +37,7 @@ export interface AudioMotionTransform {
 const SPECTRAL_SAMPLES = 64;
 const SPECTRAL_MIN_HZ = 30;
 const SPECTRAL_MAX_HZ = 18000;
+const SHARED_SPECTRAL_REFERENCE = 0.22;
 const clamp = (value: number, min = 0, max = 1): number =>
   Math.max(min, Math.min(max, Number.isFinite(value) ? value : 0));
 
@@ -111,11 +112,12 @@ export function advanceAudioMotion(
   const spectrum = frame.spectrum;
   const binHz = frame.spectrumBinHz ?? (48000 / 2048);
   // Frequency-defined bands stay consistent across FFT sizes and sample rates.
-  const bassTarget = normalizeBand(Math.max(frame.subEnergy, meanBandHz(spectrum, binHz, 25, 140)), 0.22);
-  const lowTarget = normalizeBand(meanBandHz(spectrum, binHz, 140, 400), 0.24);
-  const midTarget = normalizeBand(Math.max(frame.midEnergy * 0.55, meanBandHz(spectrum, binHz, 400, 2500)), 0.24);
-  const highTarget = normalizeBand(Math.max(frame.highEnergy * 0.55, meanBandHz(spectrum, binHz, 2500, 9000)), 0.20);
-  const airTarget = normalizeBand(meanBandHz(spectrum, binHz, 9000, 18000), 0.12);
+  // One calibration reference keeps spectral motion envelopes comparable.
+  const bassTarget = normalizeBand(meanBandHz(spectrum, binHz, 25, 140), SHARED_SPECTRAL_REFERENCE);
+  const lowTarget = normalizeBand(meanBandHz(spectrum, binHz, 140, 400), SHARED_SPECTRAL_REFERENCE);
+  const midTarget = normalizeBand(meanBandHz(spectrum, binHz, 400, 2500), SHARED_SPECTRAL_REFERENCE);
+  const highTarget = normalizeBand(meanBandHz(spectrum, binHz, 2500, 9000), SHARED_SPECTRAL_REFERENCE);
+  const airTarget = normalizeBand(meanBandHz(spectrum, binHz, 9000, 18000), SHARED_SPECTRAL_REFERENCE);
   const rmsTarget = normalizeBand(frame.rmsLevel, 0.42);
 
   let fluxSum = 0;
