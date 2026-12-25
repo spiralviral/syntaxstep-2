@@ -1,4 +1,5 @@
 import type { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
+import type { EditorOverlaySnapshot, EditorVisualLayerSnapshot } from '../editor/types';
 
 export const CAPTURE_WAVE_SAMPLES = 512;
 export const FULL_WAVE_SAMPLES = 1024;
@@ -37,6 +38,8 @@ export interface LoggedFrame {
   track: TrackBeatState | null;
   patch: StudioPatch;
   stepEvents?: LoggedStepEvent[];
+  editorVisualLayers?: EditorVisualLayerSnapshot[];
+  editorOverlays?: EditorOverlaySnapshot[];
 }
 
 export interface ReplayStepEvent extends LoggedStepEvent {

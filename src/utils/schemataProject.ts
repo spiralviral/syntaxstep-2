@@ -1,8 +1,10 @@
 import type { TrackAnalysis, TrackReactiveSettings, StudioPatch } from '../types';
 import { validateStudioPatch } from './validateStudioPatch';
+import type { EditorTimeline } from '../editor/types';
+import { createDefaultEditorTimeline, normalizeEditorTimeline } from '../editor/timeline';
 
 export const SCHEMATA_FORMAT = 'schemata-project';
-export const SCHEMATA_VERSION = 3;
+export const SCHEMATA_VERSION = 4;
 
 const FLOAT_FIELDS = [
   'waveformPeaks',
@@ -35,7 +37,7 @@ export interface RestoredTrackAsset {
 
 export interface SchemataProject {
   format: typeof SCHEMATA_FORMAT;
-  version: 1 | 2 | typeof SCHEMATA_VERSION;
+  version: 1 | 2 | 3 | typeof SCHEMATA_VERSION;
   savedAt: string;
   project: {
     patch: StudioPatch;
@@ -44,6 +46,7 @@ export interface SchemataProject {
     trackSettings: TrackReactiveSettings;
     /** Original upload plus the saved analysis and editable tempo map. */
     trackAsset?: EmbeddedTrackAsset;
+    editorTimeline?: EditorTimeline;
   };
 }
 
@@ -140,11 +143,14 @@ export function restoreEmbeddedTrackAsset(asset: EmbeddedTrackAsset): RestoredTr
 }
 
 export function createSchemataProject(project: SchemataProject['project']): SchemataProject {
+  const editorTimeline = normalizeEditorTimeline(
+    project.editorTimeline ?? createDefaultEditorTimeline(project.patch.exportConfig.durationSec || 15, project.patch, Boolean(project.trackAsset)),
+  );
   return {
     format: SCHEMATA_FORMAT,
     version: SCHEMATA_VERSION,
     savedAt: new Date().toISOString(),
-    project,
+    project: { ...project, editorTimeline },
   };
 }
 
@@ -207,8 +213,8 @@ export function parseSchemataProject(source: string): SchemataProject {
   if (parsed.format !== SCHEMATA_FORMAT) {
     throw new Error('This file is not a Schemata project (.schemata).');
   }
-  // Versions 1 and 2 remain readable; version 3 supports optional canonical CompositionPlan.
-  if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== SCHEMATA_VERSION) {
+  // Versions 1–3 remain readable; version 4 adds an editable video timeline.
+  if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3 && parsed.version !== SCHEMATA_VERSION) {
     throw new Error(`Unsupported Schemata project version: ${String(parsed.version)}.`);
   }
 
@@ -251,5 +257,12 @@ export function parseSchemataProject(source: string): SchemataProject {
   }
 
   if (project.trackAsset !== undefined) validateEmbeddedTrackAsset(project.trackAsset);
-  return { ...parsed, version: SCHEMATA_VERSION } as unknown as SchemataProject;
+  const embeddedAnalysis = isRecord(project.trackAsset) && isRecord(project.trackAsset.analysis) ? project.trackAsset.analysis : null;
+  const editorDuration = embeddedAnalysis && typeof embeddedAnalysis.durationSec === 'number' && Number.isFinite(embeddedAnalysis.durationSec)
+    ? embeddedAnalysis.durationSec
+    : Number((project.patch as unknown as StudioPatch).exportConfig.durationSec) || 15;
+  const editorTimeline = project.editorTimeline === undefined
+    ? createDefaultEditorTimeline(editorDuration, project.patch as unknown as StudioPatch, Boolean(project.trackAsset))
+    : normalizeEditorTimeline(project.editorTimeline);
+  return { ...parsed, version: SCHEMATA_VERSION, project: { ...project, editorTimeline } } as unknown as SchemataProject;
 }

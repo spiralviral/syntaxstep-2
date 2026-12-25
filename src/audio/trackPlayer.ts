@@ -11,6 +11,7 @@ import { buildMusicalChoreography, getMusicalChoreographyAt, type MusicalChoreog
 
 export interface ReactiveAudioPlayer {
   getIsPlaying(): boolean;
+  getCurrentTime?(): number;
   syncReactivePulses(nowMs?: number): TrackBeatState | null;
 }
 

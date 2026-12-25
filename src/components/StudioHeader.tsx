@@ -7,6 +7,7 @@ const VIDEO_NAV: { id: AppView; label: string }[] = [
   { id: 'stage', label: 'Stage' },
   { id: 'shorts', label: 'Shorts & Reels' },
   { id: 'discover', label: 'Discover' },
+  { id: 'editor', label: 'Editor' },
 ];
 
 const MUSIC_NAV: { id: AppView; label: string }[] = [

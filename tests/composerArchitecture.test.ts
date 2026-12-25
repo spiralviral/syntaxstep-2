@@ -249,7 +249,7 @@ validateStudioPatch(compiledPatch, 'compiled patch');
 assert.equal(compiledPatch.bpm, samplePlan.context.bpm);
 assert.equal(compiledPatch.arrangement?.length, 3);
 
-// 7. .schemata v3 round-trips CompositionPlan intact
+// 7. .schemata v4 round-trips CompositionPlan and editor timeline intact
 const proj = createSchemataProject({
   patch: compiledPatch,
   customPresets: [],
@@ -257,7 +257,7 @@ const proj = createSchemataProject({
   trackSettings: { gain: 1, sensitivity: 1, loopEnabled: true, bpmMultiplier: 1 },
 });
 const parsed = parseSchemataProject(serializeSchemataProject(proj));
-assert.equal(parsed.version, 3);
+assert.equal(parsed.version, 4);
 assert.deepEqual(parsed.project.patch.compositionPlan, samplePlan);
 
 // 8. Validation catches broken timelines, empty sections, missing parts, register overlap & out-of-range notes
