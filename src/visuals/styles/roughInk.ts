@@ -20,7 +20,8 @@ export function getRoughInk(rc: StyleRenderCtx, styleId: number): RoughInk {
     state.seed = Math.floor(hash2(styleId, bar, rc.seedOffset) * 0x7fffffff);
   }
   const snare = rc.beat.snare ? 1 : 0;
-  const roughness = 0.32 + Math.min(1, rc.motion.transient) * 0.62 + snare * 0.9;
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const roughness = (0.32 + Math.min(1, rc.motion.transient) * 0.62 + snare * 0.9) * (portrait ? 0.92 : 1);
   return { seed: state.seed, roughness, bar };
 }
 
