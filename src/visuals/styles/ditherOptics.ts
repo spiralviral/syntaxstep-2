@@ -262,69 +262,31 @@ export function drawStochasticFmVortex(rc: StyleRenderCtx): void {
   ctx.fill(redP);
 }
 
-/** 253 — Offset-print BWR angled rosette halftone screens */
+/** 253 — Two-ink rosette screen with build-driven frequency and bass-sized dots */
 export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, energyFlux } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const cx = mx + w * 0.5;
-  const cy = my + h * 0.5;
-  const step = Math.max(14 * s, (28 - complexity * 10) * s * Math.max(0.6, vectorScale));
-  const layers: Array<{ angle: number; col: string; off: number }> = [
-    { angle: 0.26 + phase * 0.04 + frame.tonePulse * 0.16, col: pal.fgHigh, off: 0 },
-    { angle: -0.26 - phase * 0.03 + frame.phaseCorrelation * 0.22, col: pal.accent, off: 0.5 },
-  ];
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-
+  const config = getDitherConfig(rc, 28 - complexity * 10, 7);
+  const cx = mx + w * 0.5, cy = my + h * 0.5;
+  const layers = config.pattern === 0
+    ? [{ angle: 0.26 + phase * 0.04 + frame.tonePulse * 0.16, color: pal.fg, off: 0 }, { angle: -0.26 - phase * 0.03 + frame.phaseCorrelation * 0.22, color: pal.accent, off: 0.5 }]
+    : [{ angle: 0.12 + phase * 0.04, color: pal.fg, off: 0 }, { angle: -0.38 - phase * 0.03, color: pal.accent, off: 0.5 }];
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
   const span = Math.hypot(w, h) * 0.58;
-  for (const lay of layers) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(lay.angle);
-    const p = new Path2D();
-    for (let y = -span; y <= span; y += step) {
-      for (let x = -span; x <= span; x += step) {
-        const d = Math.hypot(x, y) / span;
-        const wave = 0.5 + 0.5 * Math.sin(d * (10 + energyFlux * 8) - phase * 2.2 + lay.off * Math.PI);
-        const rDot = step * 0.44 * (0.2 + wave * 0.58 + frame.subPulse * 0.28 + frame.highEnergy * 0.14);
-        p.moveTo(x + rDot, y);
-        p.arc(x, y, rDot, 0, Math.PI * 2);
+  for (const layer of layers) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(layer.angle);
+    const dots = new Path2D();
+    for (let y = -span; y <= span; y += config.step) {
+      for (let x = -span; x <= span; x += config.step) {
+        const distance = Math.hypot(x, y) / span;
+        const wave = 0.5 + 0.5 * Math.sin(distance * (10 + energyFlux * 8) - phase * 2.2 + layer.off * Math.PI);
+        const radius = config.step * 0.44 * (0.2 + wave * 0.58 + frame.subPulse * 0.28 + frame.highEnergy * 0.14) * config.dotScale;
+        dots.moveTo(x + radius, y); dots.arc(x, y, radius, 0, Math.PI * 2);
       }
     }
-    ctx.fillStyle = lay.col;
-    ctx.fill(p);
-    ctx.restore();
+    ctx.fillStyle = layer.color; ctx.fill(dots); ctx.restore();
   }
   ctx.restore();
-}
-
-export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, pal, s } = rc;
-  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const layers = getCachedStreamlineLayers(rc, {
-    count: Math.round(90 + complexity * 38), maxSteps: 138, stepSize: 0.0034, aspect: w / Math.max(1, h),
-  }, (x, y, epoch, family) => {
-    const phase = epoch * 0.31;
-    const radialX = x - 0.5, radialY = y - 0.5;
-    const wave = Math.sin((x + y) * Math.PI * 9 + phase);
-    if (family === 0) return [0.78 + Math.cos(y * Math.PI * 8 + phase) * 0.22, 0.24 * Math.sin(x * Math.PI * 5 + phase) + wave * 0.16];
-    return [-0.18 * Math.sin(y * Math.PI * 6 - phase) + wave * 0.1, 0.72 + Math.sin(x * Math.PI * 7 - phase) * 0.24 + radialX * radialY * 0.18];
-  });
-  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
-  ctx.lineCap = 'round';
-  for (const layer of layers) {
-    ctx.strokeStyle = pal.fg;
-    ctx.lineWidth = Math.max(1, (0.95 + rc.motion.bass * 2.7) * s);
-    ctx.stroke(layer.white);
-    ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = Math.max(1.2, (1.2 + rc.motion.bass * 3) * s);
-    ctx.stroke(layer.red);
-  }
-  ctx.restore();
-
 }
 
 /** 255 — Mezzotint cross-rocked burrs carved open along acoustic shock fronts */
@@ -366,41 +328,25 @@ export function drawMezzotintRockerField(rc: StyleRenderCtx): void {
   ctx.stroke(redP);
 }
 
-/** 256 — Dual counter-rotating line screens creating kinetic moiré silhouettes */
+/** 256 — Dual counter-rotating line screens with drop-switched print angles */
 export function drawHalftoneMorphMask(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const cx = mx + w * 0.5;
-  const cy = my + h * 0.5;
+  const config = getDitherConfig(rc, 15 - complexity * 4, 4);
+  const cx = mx + w * 0.5, cy = my + h * 0.5;
   const span = Math.hypot(w, h) * 0.6;
-  const pitch = Math.max(7 * s, (15 - complexity * 5) * s * Math.max(0.6, vectorScale));
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-
-  const drawScreen = (ang: number, color: string, duty: number) => {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(ang);
-    ctx.fillStyle = color;
-    const p = new Path2D();
-    for (let y = -span; y <= span; y += pitch) {
-      p.rect(-span, y, span * 2, pitch * duty);
-    }
-    ctx.fill(p);
-    ctx.restore();
+  const drawScreen = (angle: number, color: string, duty: number): void => {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle); ctx.fillStyle = color;
+    const lines = new Path2D();
+    const thickness = config.step * (0.22 + duty * 0.3) * config.dotScale;
+    for (let y = -span; y <= span; y += config.step) lines.rect(-span, y, span * 2, thickness);
+    ctx.fill(lines); ctx.restore();
   };
-
-  drawScreen(phase * 0.12 + frame.tonePulse * 0.18, pal.fgHigh, 0.3 + frame.subEnergy * 0.16 + frame.subPulse * 0.08);
-  drawScreen(-phase * 0.16 + frame.phaseCorrelation * 0.42, pal.accent, 0.24 + frame.highEnergy * 0.18 + frame.clickPulse * 0.1);
-  drawScreen(Math.PI * 0.5 + Math.sin(phase * 0.4) * 0.24 + frame.bytePulse * 0.18, pal.bg, 0.22 + frame.midEnergy * 0.12);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  const swap = config.pattern === 1 ? Math.PI / 4 : 0;
+  drawScreen(phase * 0.12 + frame.tonePulse * 0.18 + swap, pal.fg, 0.3 + frame.subEnergy * 0.16 + frame.subPulse * 0.08);
+  drawScreen(-phase * 0.16 + frame.phaseCorrelation * 0.42 - swap, pal.accent, 0.24 + frame.highEnergy * 0.18 + frame.clickPulse * 0.1);
   ctx.restore();
-}function ensureZBuf(len: number): Float32Array {
-  if (torusZBuf.length < len) torusZBuf = new Float32Array(len);
-  torusZBuf.fill(0, 0, len);
-  return torusZBuf;
 }
 
 /** 247 — Atkinson/Floyd error diffusion over a live stereo interference field */
