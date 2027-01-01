@@ -1,4 +1,5 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { appendRoughHachureRect, appendRoughPolygon, getRoughInk } from './roughInk';
 
 /** 242 — Ndebele Stepped Southern African architectural chevron facade */
 export function drawNdebeleSteppedFacade(rc: StyleRenderCtx): void {
@@ -216,7 +217,6 @@ export function drawAztecOllinSyntax(rc: StyleRenderCtx): void {
   ctx.restore();
 }
 
-/** 246 — Tapa Barkcloth Oceanic serrated grids, hourglass lozenges & comb-dots */
 export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
@@ -225,6 +225,8 @@ export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
   const rows = Math.round((5 + complexity * 4) / Math.sqrt(zoom));
   const cw = w / cols;
   const ch = h / rows;
+  const ink = getRoughInk(rc, 246);
+  const rough = new Path2D(), hatch = new Path2D();
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -233,6 +235,11 @@ export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
       const sp = specAt(frame, (c / cols) * 0.6 + (r / rows) * 0.3);
       const mode = (r + c + Math.floor(phase * 0.4)) % 3;
       const hot = sp > 0.56;
+      const shapeSeed = ink.seed + r * cols + c;
+      appendRoughPolygon(rough, [[x, y], [x + cw, y], [x + cw, y + ch], [x, y + ch]],
+        shapeSeed, ink.roughness, 1.6 * s);
+      appendRoughHachureRect(hatch, x + cw * 0.12, y + ch * 0.12, cw * 0.76, ch * 0.76,
+        Math.max(4 * s, Math.min(cw, ch) * 0.16), shapeSeed + 900, ink.roughness, 1.05 * s);
 
       ctx.fillStyle = hot ? pal.accent : pal.bg;
       ctx.fillRect(x, y, cw, ch);
@@ -281,4 +288,6 @@ export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
       }
     }
   }
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(0.7, 0.95 * s); ctx.stroke(rough);
+  ctx.strokeStyle = pal.fgHigh; ctx.lineWidth = Math.max(0.6, 0.8 * s); ctx.stroke(hatch);
 }
