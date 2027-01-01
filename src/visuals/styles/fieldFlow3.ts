@@ -96,10 +96,10 @@ export function drawLightningArcs(rc: StyleRenderCtx): void {
 }
 
 export function drawTectonicStrata(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const { ctx, mx, my, w, h, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const phase = rc.motion.phase * 0.1;
-  const paths = getCachedStreamlineLayers(rc, {
+  const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(62 + complexity * 30), maxSteps: 152, stepSize: 0.0038, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
     const ridge = Math.sin(x * Math.PI * (3.2 + complexity) + phase + epoch * 0.18);
