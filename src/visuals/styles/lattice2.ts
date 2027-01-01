@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { getDitherConfig, orderedThreshold } from './ditherPrint';
 import { createTruchetCells } from './truchetTiling';
 
 const BAYER_4X4 = [
@@ -8,32 +9,27 @@ const BAYER_4X4 = [
   15, 7, 13, 5,
 ];
 
-/** Ordered Bayer 4×4 Dither Field — retro printmaking audio density map */
+/** Ordered Bayer Dither Field — drop-switched two-ink screen with bass-sized dots */
 export function drawBayerDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const px = Math.max(6, Math.round((14 - complexity * 6) * s));
-  const cols = Math.floor(w / px);
-  const rows = Math.floor(h / px);
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const nx = c / cols - 0.5;
-      const ny = r / rows - 0.5;
-      const d = Math.hypot(nx, ny) * 2;
-      const v = specAt(frame, Math.abs(Math.sin(d * 2.4 - phase * 1.4))) * 0.8 + (1 - Math.min(1, d)) * 0.35;
-      const thresh = BAYER_4X4[(r & 3) * 4 + (c & 3)] / 16;
-      if (v > thresh) {
-        (v > 0.86 ? red : fg).rect(mx + c * px, my + r * px, px - 0.5, px - 0.5);
-      }
+  const { ctx, mx, my, w, h, frame, phase, pal } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
+  const config = getDitherConfig(rc, 14 - complexity * 4, 3);
+  const cols = Math.ceil(w / config.step), rows = Math.ceil(h / config.step);
+  const fg = new Path2D(), red = new Path2D();
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const nx = (col + 0.5) / cols - 0.5, ny = (row + 0.5) / rows - 0.5;
+      const distance = Math.hypot(nx, ny) * 2;
+      const value = specAt(frame, Math.abs(Math.sin(distance * 2.4 - phase * 1.4))) * 0.8 + (1 - Math.min(1, distance)) * 0.35;
+      if (value <= orderedThreshold(col, row, config.pattern, 117)) continue;
+      const radius = Math.max(0.8 * rc.s, config.step * 0.38 * config.dotScale * (0.48 + value * 0.52));
+      const target = value > 0.86 ? red : fg;
+      const x = mx + (col + 0.5) * config.step, y = my + (row + 0.5) * config.step;
+      target.moveTo(x + radius, y); target.arc(x, y, radius, 0, Math.PI * 2);
     }
   }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  ctx.fillStyle = pal.fg; ctx.fill(fg);
+  ctx.fillStyle = pal.accent; ctx.fill(red);
 }
 
 /** Cairo Pentagonal Tiling — architectural interlocking basketweave grid */
