@@ -1,6 +1,7 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
 import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
+import { advanceCavaFalloff, createCavaFalloffState } from '../audioMotion';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
@@ -140,6 +141,8 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const strings = Math.round(14 + complexity * 14);
+  const falloffState = rc.memory(() => createCavaFalloffState(strings));
+  const falloff = advanceCavaFalloff(falloffState, frame, rc.dtScale, strings);
   const falloffState = rc.memory(() => createCavaFalloffState(strings));
   const falloff = advanceCavaFalloff(falloffState, frame, rc.dtScale, strings);
   const gap = w / (strings + 1);
