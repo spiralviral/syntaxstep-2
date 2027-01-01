@@ -4,6 +4,7 @@ import { VISUAL_STYLES_PART_2 } from './catalogPart2';
 import { VISUAL_STYLES_PART_3 } from './catalogPart3';
 import { VISUAL_STYLES_PART_4 } from './catalogPart4';
 import { VISUAL_STYLES_PART_5 } from './catalogPart5';
+import { VISUAL_STYLES_PART_6 } from './catalogPart6';
 import { VisualCategory, VisualStyleMeta } from './catalogTypes';
 
 export type { VisualCategory, VisualStyleMeta };
