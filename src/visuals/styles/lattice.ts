@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { getDitherConfig } from './ditherPrint';
 import { getCachedStreamlineLayers } from './streamlineField';
 import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
 
@@ -64,36 +65,29 @@ export function drawVoronoiCells(rc: StyleRenderCtx): void {
   ctx.fill(nuc);
 }
 
-/** 31: Halftone Screen — 45°-angled circular dot matrix sized by FFT waves */
+/** 31: Halftone Screen — bass-sized dots on a drop-switched print grid */
 export function drawHalftoneDots(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const step = Math.max(12, Math.round((34 - complexity * 14) * s));
-  const cols = Math.ceil(w / step) + 1;
-  const rows = Math.ceil(h / step) + 1;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < rows; r++) {
-    const xOff = (r % 2) * step * 0.5;
-    for (let c = 0; c < cols; c++) {
-      const px = mx + c * step + xOff;
-      const py = my + r * step;
+  const { ctx, mx, my, w, h, frame, phase, pal } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
+  const config = getDitherConfig(rc, 34 - complexity * 14, 8);
+  const cols = Math.ceil(w / config.step) + 1, rows = Math.ceil(h / config.step) + 1;
+  const fg = new Path2D(), red = new Path2D();
+  for (let row = 0; row < rows; row++) {
+    const offset = config.pattern === 0 ? (row % 2) * config.step * 0.5 : 0;
+    for (let col = 0; col < cols; col++) {
+      const px = mx + col * config.step + offset, py = my + row * config.step;
       if (px > mx + w || py > my + h) continue;
-      const nx = (px - mx) / w - 0.5;
-      const ny = (py - my) / h - 0.5;
-      const dist = Math.hypot(nx, ny) * 2;
-      const sp = specAt(frame, Math.abs(Math.sin(dist * 2.2 - phase * 1.4)));
-      const rad = Math.max(0.8, Math.min(step * 0.48, (sp * 0.85 + frame.subPulse * 0.25) * step * 0.48));
-      const target = sp > 0.62 || (dist < 0.35 && frame.subPulse > 0.55) ? red : fg;
-      target.moveTo(px + rad, py);
-      target.arc(px, py, rad, 0, Math.PI * 2);
+      const nx = (px - mx) / w - 0.5, ny = (py - my) / h - 0.5;
+      const distance = Math.hypot(nx, ny) * 2;
+      const spectrum = specAt(frame, Math.abs(Math.sin(distance * 2.2 - phase * 1.4)));
+      const radius = Math.max(0.8 * rc.s, Math.min(config.step * 0.48,
+        (spectrum * 0.85 + frame.subPulse * 0.25) * config.step * 0.48 * config.dotScale));
+      const target = spectrum > 0.62 || (distance < 0.35 && frame.subPulse > 0.55) ? red : fg;
+      target.moveTo(px + radius, py); target.arc(px, py, radius, 0, Math.PI * 2);
     }
   }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  ctx.fillStyle = pal.fg; ctx.fill(fg);
+  ctx.fillStyle = pal.accent; ctx.fill(red);
 }
 
 /** 32: Hexagonal Honeycomb — flat-top hex lattice toggling solid cores per band */
