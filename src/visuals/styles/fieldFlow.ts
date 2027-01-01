@@ -1,4 +1,5 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
@@ -128,43 +129,10 @@ export function drawMagneticDipoles(rc: StyleRenderCtx): void {
   ctx.fillRect(p2.x - 8 * s, p2.y - 8 * s, 16 * s, 16 * s);
 }
 
-/** 40: Ripple Tank — multi-source circular standing-wave binary interference */
+/** 40: Ripple Tank — radial modal interference with inertial nodal grains */
 export function drawRippleTank(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const gx = Math.round(52 + complexity * 28);
-  const gy = Math.max(28, Math.round(gx * (h / Math.max(1, w))));
-  const cw = w / gx;
-  const ch = h / gy;
-  const srcs = [
-    [0.32 + Math.sin(phase * 0.4) * 0.08, 0.42],
-    [0.68 - Math.cos(phase * 0.35) * 0.08, 0.58],
-    [0.5, 0.5 + Math.sin(phase * 0.6) * 0.12],
-  ];
-  const k = 18 + frame.spectralCentroid * 26;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < gy; r++) {
-    const ny = r / gy;
-    for (let c = 0; c < gx; c++) {
-      const nx = c / gx;
-      let sum = 0;
-      for (let sIdx = 0; sIdx < srcs.length; sIdx++) {
-        const d = Math.hypot(nx - srcs[sIdx][0], (ny - srcs[sIdx][1]) * (h / w));
-        sum += Math.sin(d * k - phase * 3.5);
-      }
-      if (sum > 1.35) {
-        red.rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      } else if (sum > 0.35) {
-        fg.rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      }
-    }
-  }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  const state = getChladniState(rc, { particles: 660, variant: 'ripple' });
+  drawChladniField(rc, state, 'ripple', 0.96);
 }
 
 /** 41: Resonant String Harp — plucked tension strings with harmonic standing waves */
