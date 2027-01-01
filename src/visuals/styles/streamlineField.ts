@@ -12,6 +12,7 @@ export interface StreamlineOptions {
   count: number;
   maxSteps: number;
   stepSize: number;
+  aspect: number;
 }
 export type StreamlineField = (x: number, y: number, epoch: number, family: number) => [number, number];
 
@@ -58,7 +59,7 @@ export function createStreamlinePaths(
   field: StreamlineField,
 ): StreamlinePath[] {
   const count = Math.max(1, Math.floor(options.count));
-  const aspect = 16 / 9;
+  const aspect = Math.max(0.35, Math.min(3.2, options.aspect));
   const columns = Math.max(2, Math.ceil(Math.sqrt(count * aspect)));
   const rows = Math.max(2, Math.ceil(count / columns));
   const paths: StreamlinePath[] = [];
