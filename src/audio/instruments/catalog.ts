@@ -1,4 +1,5 @@
 import { INSTRUMENTS } from '../instruments';
+import { SYNTHESIS_RECIPES } from '../synthesisRecipes';
 
 export type InstrumentFamily =
   | 'kick'
@@ -58,7 +59,10 @@ function inferFamilyFromLegacy(id: string): InstrumentFamily {
   return 'lead';
 }
 
-const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map(([id, inst]) => {
+const RECIPE_IDS = new Set(Object.keys(SYNTHESIS_RECIPES));
+const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS)
+  .filter(([id]) => !RECIPE_IDS.has(id))
+  .map(([id, inst]) => {
   const family = inferFamilyFromLegacy(id);
   const layers: SoundLayer[] = [];
   if (inst.osc) {
@@ -112,8 +116,28 @@ const LEGACY_WRAPPED: InstrumentDefinition[] = Object.entries(INSTRUMENTS).map((
   };
 });
 
+const RECIPE_WRAPPED: InstrumentDefinition[] = Object.values(SYNTHESIS_RECIPES).map((recipe): InstrumentDefinition => ({
+  id: recipe.id, label: recipe.label, family: recipe.family, source: 'procedural',
+  layers: recipe.layers.map((layer, index) => ({
+    id: recipe.id + '-' + layer.id,
+    role: layer.kind === 'noise' ? 'transient' : index === 0 ? 'body' : 'harmonics',
+    sourceType: layer.kind === 'noise' ? 'noise' : layer.fmIndex ? 'fm' : 'oscillator',
+    waveform: layer.waveform,
+    tuneSemitones: Math.round(12 * Math.log2(Math.max(0.125, layer.ratio))),
+    detuneCents: layer.detuneCents, gain: layer.gain, decaySec: layer.decaySec,
+  })),
+  envelope: recipe.envelope,
+  filter: { type: recipe.filter.type, cutoffHz: recipe.filter.cutoffHz,
+    resonance: recipe.filter.q, envelopeAmount: recipe.filter.envelopeAmount },
+  modulation: recipe.filter.modulationHz
+    ? [{ target: 'cutoff', rateHz: recipe.filter.modulationHz, depth: recipe.filter.modulationDepth ?? 0 }]
+    : [],
+  articulation: recipe.articulation, stereoRole: recipe.stereoRole, tags: recipe.tags, drive: recipe.drive,
+}));
+
 export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
   ...LEGACY_WRAPPED,
+  ...RECIPE_WRAPPED,
   {
     id: 'kick-tight',
     label: 'Tight Club Kick',

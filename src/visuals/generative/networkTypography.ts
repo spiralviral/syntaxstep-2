@@ -1,4 +1,5 @@
 import type { AudioMotion } from '../audioMotion';
+import type { SoundRoleSignals } from '../soundEvents';
 import type { StyleRenderCtx } from '../styles/types';
 import {
   clamp01, clearStage, getGenerativeAudio, getGenerativeDelta,
@@ -14,15 +15,21 @@ export interface NetworkTypographyControls {
   chromaticSplit: number;
 }
 
-export function deriveNetworkTypographyControls(motion: AudioMotion): NetworkTypographyControls {
+export function deriveNetworkTypographyControls(motion: AudioMotion, sound?: Partial<SoundRoleSignals>): NetworkTypographyControls {
   const a = getGenerativeAudio(motion);
+  const kick = clamp01(sound?.kick ?? 0);
+  const snare = clamp01(sound?.snare ?? 0);
+  const bass = clamp01(sound?.bass ?? 0);
+  const pluck = clamp01(sound?.pluck ?? 0);
+  const glitch = clamp01(sound?.glitch ?? 0);
+  const feedback = clamp01(sound?.feedback ?? 0);
   return {
-    displacement: clamp01(a.bass * 0.44 + a.low * 0.38 + a.energy * 0.18),
-    fragmentation: clamp01(a.high * 0.34 + a.flux * 0.42 + a.transient * 0.24),
-    reassembly: clamp01(a.mid * 0.56 + a.movement * 0.28 + (1 - a.flux) * 0.16),
-    connection: clamp01(a.mid * 0.52 + a.air * 0.22 + a.movement * 0.26),
-    scan: clamp01(a.high * 0.52 + a.air * 0.24 + a.transient * 0.24),
-    chromaticSplit: clamp01(a.flux * 0.48 + a.high * 0.32 + a.transient * 0.20),
+    displacement: clamp01(a.bass * 0.40 + a.low * 0.34 + a.energy * 0.16 + kick * 0.10),
+    fragmentation: clamp01(a.high * 0.26 + a.flux * 0.35 + a.transient * 0.19 + glitch * 0.12 + snare * 0.08),
+    reassembly: clamp01(a.mid * 0.46 + a.movement * 0.24 + (1 - a.flux) * 0.14 + pluck * 0.16),
+    connection: clamp01(a.mid * 0.46 + a.air * 0.20 + a.movement * 0.22 + feedback * 0.12),
+    scan: clamp01(a.high * 0.43 + a.air * 0.20 + a.transient * 0.19 + snare * 0.08 + glitch * 0.10),
+    chromaticSplit: clamp01(a.flux * 0.38 + a.high * 0.26 + a.transient * 0.16 + glitch * 0.12 + snare * 0.08),
   };
 }
 
@@ -199,7 +206,7 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, patch } = rc;
   const state = rc.memory(() => createState(String(patch.seed) + ':network-typography'));
   const a = getGenerativeAudio(rc.motion);
-  const drive = deriveNetworkTypographyControls(rc.motion);
+  const drive = deriveNetworkTypographyControls(rc.motion, rc.sound);
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
   state.elapsedFrames += dt;
   state.clock += dt / 60 * (0.55 + a.movement * 0.45);

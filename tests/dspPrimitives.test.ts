@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { FractionalDelayLine, OnePoleSmoother, StateVariableFilter, softClip } from '../src/audio/dspPrimitives';
+const delay = new FractionalDelayLine();
+delay.prepare(32);
+assert.ok(delay.capacitySamples >= 34);
+assert.equal(delay.process(1, 4, 0, 1), 0);
+for (let i = 0; i < 3; i++) assert.equal(delay.process(0, 4, 0, 1), 0);
+assert.ok(Math.abs(delay.process(0, 4, 0, 1) - 1) < 1e-6);
+delay.reset();
+assert.equal(delay.process(0, 4, 0, 1), 0);
+const fractional = new FractionalDelayLine();
+fractional.prepare(16);
+fractional.process(1, 2.5, 0, 1);
+fractional.process(0, 2.5, 0, 1);
+assert.ok(fractional.process(0, 2.5, 0, 1) > 0);
+const smoother = new OnePoleSmoother();
+smoother.prepare(48_000, 0.01);
+smoother.reset(0);
+const first = smoother.process(1);
+assert.ok(first > 0 && first < 1);
+let settled = first;
+for (let i = 0; i < 8_000; i++) settled = smoother.process(1);
+assert.ok(Math.abs(settled - 1) < 1e-6);
+smoother.reset(0.25);
+assert.equal(smoother.current, 0.25);
+assert.equal(softClip(0.5, 0), 0.5);
+assert.ok(Math.abs(softClip(100, 0.8)) <= 1);
+assert.equal(softClip(Number.NaN, 0.5), 0);
+console.log('DSP primitive tests passed.');
+
+const filter = new StateVariableFilter();
+filter.prepare(48_000);
+let filteredPeak = 0;
+for (let i = 0; i < 48_000; i++) {
+  const output = filter.process(i === 0 ? 1 : 0, 1800, 6, 'bandpass');
+  assert.ok(Number.isFinite(output));
+  filteredPeak = Math.max(filteredPeak, Math.abs(output));
+}
+assert.ok(filteredPeak > 0.01 && filteredPeak < 2, 'Resonant band-pass remains bounded and responsive.');
+filter.reset();
+assert.equal(filter.process(0, 900, 0.8, 'lowpass'), 0);
+console.log('State-variable filter tests passed.');

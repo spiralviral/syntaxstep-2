@@ -14,6 +14,7 @@ import {
 } from '../src/visuals/generative';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { getGenerativeDelta } from '../src/visuals/generative/shared';
+import type { SoundRoleSignals } from '../src/visuals/soundEvents';
 
 function motion(overrides: Partial<ReturnType<typeof createAudioMotionState>>) {
   return { ...createAudioMotionState(), ...overrides };
@@ -62,6 +63,18 @@ assert.ok(deriveNetworkTypographyControls(mids).reassembly > deriveNetworkTypogr
 assert.ok(deriveNetworkTypographyControls(highs).scan > deriveNetworkTypographyControls(bass).scan);
 assert.ok(deriveNetworkTypographyControls(flux).chromaticSplit
   > deriveNetworkTypographyControls(mids).chromaticSplit);
+
+const soundRoles: SoundRoleSignals = { kick: 1, snare: 1, bass: 1, pluck: 1, glitch: 1, feedback: 1 };
+const eventMorphic = deriveMorphicNetworkControls(motion({}), soundRoles);
+const eventCube = deriveSpectralCubeControls(motion({}), soundRoles);
+const eventType = deriveNetworkTypographyControls(motion({}), soundRoles);
+assert.ok(eventMorphic.expansion > deriveMorphicNetworkControls(motion({})).expansion);
+assert.ok(eventMorphic.branching > deriveMorphicNetworkControls(motion({})).branching);
+assert.ok(eventMorphic.splitting > deriveMorphicNetworkControls(motion({})).splitting);
+assert.ok(eventCube.pressure > deriveSpectralCubeControls(motion({})).pressure);
+assert.ok(eventCube.sparks > deriveSpectralCubeControls(motion({})).sparks);
+assert.ok(eventType.fragmentation > deriveNetworkTypographyControls(motion({})).fragmentation);
+assert.ok(eventType.reassembly > deriveNetworkTypographyControls(motion({})).reassembly);
 
 assert.deepEqual(
   deriveTextureMatrixControls(bass),
