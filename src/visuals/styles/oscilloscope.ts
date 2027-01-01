@@ -116,41 +116,7 @@ export function drawPolarOscilloscope(rc: StyleRenderCtx): void {
 
 /** 18: Stacked Ridge Plot (Pulsar / Joy Division) with strict occlusion */
 export function drawJoyDivision(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s, specHistory, specHistoryCols, specHistoryBins, specHistoryPtr, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const rows = Math.round(24 + complexity * 20);
-  const rowGap = (h * 0.78) / rows;
-  const baseTop = my + h * 0.16;
-  const cols = 64;
-  const xStart = mx + w * 0.06;
-  const xSpan = w * 0.88;
-
-  for (let r = 0; r < rows; r++) {
-    const hCol = (specHistoryPtr - rows + r + specHistoryCols * 2) % specHistoryCols;
-    const baseY = baseTop + r * rowGap;
-    const ridge = new Path2D();
-    let maxV = 0;
-    ridge.moveTo(xStart, baseY);
-    for (let c = 0; c <= cols; c++) {
-      const t = c / cols;
-      const env = Math.pow(Math.sin(t * Math.PI), 1.6);
-      const bin = Math.floor(t * (specHistoryBins - 1));
-      const v = specHistory[hCol * specHistoryBins + bin] ?? 0;
-      const liveBoost = r === rows - 1 ? specAt(frame, t) * 0.85 : 0;
-      const elev = Math.max(v, liveBoost) * env * rowGap * 4.4;
-      if (v > maxV) maxV = v;
-      ridge.lineTo(xStart + t * xSpan, baseY - elev);
-    }
-    ridge.lineTo(xStart + xSpan, baseY + rowGap * 0.4);
-    ridge.lineTo(xStart, baseY + rowGap * 0.4);
-    ridge.closePath();
-
-    ctx.fillStyle = pal.bg;
-    ctx.fill(ridge);
-    ctx.strokeStyle = r === rows - 1 || maxV > 0.72 ? pal.accent : pal.fg;
-    ctx.lineWidth = Math.max(1, (r === rows - 1 ? 2.2 : 1.3) * s);
-    ctx.stroke(ridge);
-  }
+  drawShanShuiRidgePlot(rc);
 }
 
 /** 19: Stereo Mirror Ribbons — bilateral waveform bands with notch slicing */
