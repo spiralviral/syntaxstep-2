@@ -187,12 +187,12 @@ export function drawConwayMatrix(rc: StyleRenderCtx): void {
 /** 34: Truchet Labyrinth — isohedral-inspired curved tiles with a drop-shifted lattice */
 export function drawTruchetTiles(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, seedOffset, pal, s } = rc;
-  const state = rc.memory(() => ({ oblique: false, epoch: 0, lastDropBar: -1, bend: 0 }));
-  if (rc.beat.isDrop && rc.beat.newBar && state.lastDropBar !== rc.beat.bar) {
+  const state = rc.memory(() => ({ oblique: false, epoch: 0, wasDrop: false, bend: 0 }));
+  if (rc.beat.isDrop && !state.wasDrop) {
     state.oblique = !state.oblique;
     state.epoch += 1;
-    state.lastDropBar = rc.beat.bar;
   }
+  state.wasDrop = rc.beat.isDrop;
   const portrait = rc.composition?.profile.layout === 'portrait';
   const unit = Math.min(w, h);
   const tileWidth = Math.max(28, unit * (portrait ? 0.135 : 0.108));
