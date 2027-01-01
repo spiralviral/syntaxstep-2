@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
+import { diffuseGrid, getDitherConfig, orderedThreshold } from './ditherPrint';
 import { getCachedStreamlineLayers } from './streamlineField';
 
 // Preallocated reusable low-res buffers for genuine error-diffusion & Bayer dithering (zero GC!)
@@ -25,61 +26,40 @@ function ensureZBuf(len: number): Float32Array {
   return torusZBuf;
 }
 
-/** 247 — Atkinson 1-bit error diffusion over live stereo interference heightfield */
+/** 247 — Atkinson/Floyd error diffusion over a live stereo interference field */
 export function drawAtkinsonWaveField(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity, vectorScale, energyFlux } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const cols = Math.round(72 + complexity * 40);
-  const rows = Math.max(36, Math.round(cols * (h / Math.max(1, w))));
-  const buf = ensureDitherBuf(cols * rows);
-  const cw = w / cols;
-  const ch = h / rows;
-  const freq = 1 / Math.max(0.55, vectorScale);
-  const thr = 0.52 - frame.subPulse * 0.14 + frame.highEnergy * 0.08;
-
+  const { ctx, mx, my, w, h, frame, phase, pal, energyFlux } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
+  const config = getDitherConfig(rc, 9.2 - complexity * 1.4, 3);
+  const cols = Math.max(24, Math.round(w / config.step));
+  const rows = Math.max(18, Math.round(h / config.step));
+  const cw = w / cols, ch = h / rows;
+  const values = new Float32Array(cols * rows);
   for (let y = 0; y < rows; y++) {
-    const ny = ((y / rows) * 2 - 1) * freq;
+    const ny = ((y / rows) * 2 - 1) / Math.max(0.55, rc.vectorScale);
     for (let x = 0; x < cols; x++) {
-      const nx = ((x / cols) * 2 - 1) * freq;
+      const nx = ((x / cols) * 2 - 1) / Math.max(0.55, rc.vectorScale);
       const d1 = Math.hypot(nx - Math.sin(phase * 0.7 + frame.phaseCorrelation) * 0.48, ny - Math.cos(phase * 0.5) * 0.28);
       const d2 = Math.hypot(nx + Math.cos(phase * 0.6) * 0.48, ny + Math.sin(phase * 0.8 + frame.subEnergy) * 0.28);
-      const wv = waveAt(frame.leftTime, x / cols);
-      const v =
-        0.5 +
-        0.3 * Math.sin(d1 * (15 + frame.subEnergy * 14) - phase * 3.5) +
-        0.26 * Math.sin(d2 * (13 + frame.midEnergy * 12) - phase * 2.8) +
-        wv * (0.28 + frame.clickPulse * 0.18);
-      buf[y * cols + x] = v;
+      const wave = waveAt(frame.leftTime, x / cols);
+      const value = 0.5 + 0.3 * Math.sin(d1 * (15 + frame.subEnergy * 14) - phase * 3.5)
+        + 0.26 * Math.sin(d2 * (13 + frame.midEnergy * 12) - phase * 2.8)
+        + wave * (0.28 + frame.clickPulse * 0.18);
+      values[y * cols + x] = Math.max(0, Math.min(1, value - (0.52 - frame.subPulse * 0.14 + frame.highEnergy * 0.08) + 0.5));
     }
   }
-
-  const whiteP = new Path2D();
-  const redP = new Path2D();
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const idx = y * cols + x;
-      const old = buf[idx];
-      const quant = old > thr ? 1 : 0;
-      const err = (old - quant) * 0.125; // Atkinson distributes 6/8 of error
-      if (x + 1 < cols) buf[idx + 1] += err;
-      if (x + 2 < cols) buf[idx + 2] += err;
-      if (y + 1 < rows) {
-        if (x > 0) buf[idx + cols - 1] += err;
-        buf[idx + cols] += err;
-        if (x + 1 < cols) buf[idx + cols + 1] += err;
-      }
-      if (y + 2 < rows) buf[idx + cols * 2] += err;
-
-      if (quant === 1) {
-        if (old > 0.76 - frame.subPulse * 0.12 && (frame.subPulse > 0.16 || energyFlux > 0.22)) redP.rect(mx + x * cw, my + y * ch, cw + 0.5, ch + 0.5);
-        else whiteP.rect(mx + x * cw, my + y * ch, cw + 0.5, ch + 0.5);
-      }
-    }
+  const quantized = diffuseGrid(values, cols, rows, config.pattern === 0 ? 'atkinson' : 'floyd');
+  const white = new Path2D(), red = new Path2D();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const index = y * cols + x;
+    if (!quantized[index]) continue;
+    const radius = Math.min(cw, ch) * 0.44 * config.dotScale;
+    const target = values[index] > 0.76 && (frame.subPulse > 0.16 || energyFlux > 0.22) ? red : white;
+    const px = mx + (x + 0.5) * cw, py = my + (y + 0.5) * ch;
+    target.moveTo(px + radius, py); target.arc(px, py, radius, 0, Math.PI * 2);
   }
-  ctx.fillStyle = pal.fgHigh;
-  ctx.fill(whiteP);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(redP);
+  ctx.fillStyle = pal.fg; ctx.fill(white);
+  ctx.fillStyle = pal.accent; ctx.fill(red);
 }
 
 /** 248 — Rotating 3D shaded torus rendered exclusively through Floyd-Steinberg B/W/R dithering */
@@ -158,40 +138,31 @@ export function drawFloydSteinbergTorus(rc: StyleRenderCtx): void {
   ctx.fill(redP);
 }
 
-/** 249 — Bayer 8×8 ordered threshold matrix carving live FFT mountain ridges */
+/** 249 — Bayer ordered threshold screen carving live FFT mountain ridges */
 export function drawBayerOrderedRelief(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity, vectorScale } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const cols = Math.round(78 + complexity * 42);
-  const rows = Math.max(42, Math.round(cols * (h / Math.max(1, w))));
-  const cw = w / cols;
-  const ch = h / rows;
-  const freq = 1 / Math.max(0.55, vectorScale);
-
-  const whiteP = new Path2D();
-  const redP = new Path2D();
+  const { ctx, mx, my, w, h, frame, phase, pal } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
+  const config = getDitherConfig(rc, 9.5 - complexity * 1.3, 3);
+  const cols = Math.ceil(w / config.step), rows = Math.ceil(h / config.step);
+  const cw = w / cols, ch = h / rows;
+  const white = new Path2D(), red = new Path2D();
   for (let y = 0; y < rows; y++) {
-    const ny = y / rows;
+    const ny = (y + 0.5) / rows;
     for (let x = 0; x < cols; x++) {
-      const nx = x / cols;
-      const sp = specAt(frame, Math.abs(nx - 0.5) * 1.8);
-      const ridge =
-        0.46 +
-        0.26 * Math.sin(nx * 14 * freq + phase * 1.4 + ny * 4 + frame.subPulse * 0.6) +
-        0.22 * Math.cos(ny * 10 * freq - phase * 1.1 + frame.phaseCorrelation * 0.5) +
-        sp * 0.54 -
-        ny * 0.34;
-      const threshold = BAYER_8[((y & 7) << 3) | (x & 7)] / 64;
-      if (ridge > threshold) {
-        if (ridge > 0.78 - frame.subPulse * 0.14 && (y + x) % 2 === 0) redP.rect(mx + x * cw, my + y * ch, cw * 0.96, ch * 0.96);
-        else whiteP.rect(mx + x * cw, my + y * ch, cw * 0.96, ch * 0.96);
-      }
+      const nx = (x + 0.5) / cols;
+      const spectrum = specAt(frame, Math.abs(nx - 0.5) * 1.8);
+      const ridge = 0.46 + 0.26 * Math.sin(nx * 14 / Math.max(0.55, rc.vectorScale) + phase * 1.4 + ny * 4 + frame.subPulse * 0.6)
+        + 0.22 * Math.cos(ny * 10 / Math.max(0.55, rc.vectorScale) - phase * 1.1 + frame.phaseCorrelation * 0.5)
+        + spectrum * 0.54 - ny * 0.34;
+      if (ridge <= orderedThreshold(x, y, config.pattern, 249)) continue;
+      const radius = Math.min(cw, ch) * 0.46 * config.dotScale;
+      const target = ridge > 0.78 - frame.subPulse * 0.14 && (x + y) % 2 === 0 ? red : white;
+      const px = mx + (x + 0.5) * cw, py = my + (y + 0.5) * ch;
+      target.moveTo(px + radius, py); target.arc(px, py, radius, 0, Math.PI * 2);
     }
   }
-  ctx.fillStyle = pal.fgHigh;
-  ctx.fill(whiteP);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(redP);
+  ctx.fillStyle = pal.fg; ctx.fill(white);
+  ctx.fillStyle = pal.accent; ctx.fill(red);
 }
 
 /** 250 — Blue-noise void-and-cluster inspired stipple condensing into caustic arcs */
