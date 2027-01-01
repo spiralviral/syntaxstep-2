@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { createTruchetCells } from './truchetTiling';
 
 const BAYER_4X4 = [
   0, 8, 2, 10,
@@ -74,32 +75,48 @@ export function drawCairoPentagons(rc: StyleRenderCtx): void {
   ctx.stroke(stroke);
 }
 
-/** Warp & Weft Loom — woven binary textile grid driven by FFT bands */
+/** Warp & Weft Loom — shared-edge woven cells with a drop-switched isohedral basis */
 export function drawWeaveWarpWeft(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const cols = Math.round(18 + complexity * 14);
-  const rows = Math.round(12 + complexity * 10);
-  const cw = w / cols;
-  const ch = h / rows;
-  const fg = new Path2D();
-  const red = new Path2D();
-  const shift = Math.floor(phase * 4);
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const sp = specAt(frame, c / cols);
-      const over = (r + c + shift) % 2 === 0;
-      const t = sp > 0.65 ? red : fg;
-      if (over) t.rect(mx + c * cw + 2, my + r * ch + ch * 0.2, Math.max(2, cw - 4), ch * 0.6);
-      else t.rect(mx + c * cw + cw * 0.2, my + r * ch + 2, cw * 0.6, Math.max(2, ch - 4));
+  const { ctx, mx, my, w, h, frame, pal, s, seedOffset } = rc;
+  const state = rc.memory(() => ({ oblique: false, epoch: 0, wasDrop: false, bend: 0 }));
+  if (rc.beat.isDrop && !state.wasDrop) { state.oblique = !state.oblique; state.epoch += 1; }
+  state.wasDrop = rc.beat.isDrop;
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const unit = Math.min(w, h);
+  const tileWidth = Math.max(22, unit * (portrait ? 0.09 : 0.075));
+  const tileHeight = tileWidth * (portrait ? 1.22 : 0.82);
+  const target = Math.max(0, Math.min(1, rc.motion.mid * 0.62 + rc.motion.low * 0.25 + rc.motion.flux * 0.13)) * (1 - rc.beat.build);
+  state.bend += (target - state.bend) * (1 - Math.pow(0.84, Math.max(0, rc.dtScale)));
+  const cells = createTruchetCells({
+    x: mx - tileWidth * 2, y: my - tileHeight * 2, width: w + tileWidth * 4, height: h + tileHeight * 4,
+    tileWidth, tileHeight, skew: state.oblique ? 0.28 : 0, bend: tileHeight * 0.1 * state.bend,
+    phase: rc.motion.phase, seed: seedOffset, epoch: state.epoch,
+  });
+  const warp = new Path2D(), weft = new Path2D(), red = new Path2D(), seams = new Path2D();
+  for (const cell of cells) {
+    const [a, b, c, d] = cell.corners;
+    const [top, right, bottom, left] = cell.controls;
+    const [tm, rm, bm, lm] = cell.edgeMids;
+    seams.moveTo(a.x, a.y); seams.quadraticCurveTo(top.x, top.y, b.x, b.y);
+    seams.quadraticCurveTo(right.x, right.y, c.x, c.y);
+    seams.quadraticCurveTo(bottom.x, bottom.y, d.x, d.y);
+    seams.quadraticCurveTo(left.x, left.y, a.x, a.y);
+    const sp = specAt(frame, ((cell.col * 0.17 + cell.row * 0.31) % 1 + 1) % 1);
+    const path = sp > 0.7 ? red : (cell.turn ? warp : weft);
+    if (cell.turn) {
+      path.moveTo(tm.x, tm.y); path.quadraticCurveTo(b.x, b.y, rm.x, rm.y);
+      path.moveTo(bm.x, bm.y); path.quadraticCurveTo(d.x, d.y, lm.x, lm.y);
+    } else {
+      path.moveTo(tm.x, tm.y); path.quadraticCurveTo(a.x, a.y, lm.x, lm.y);
+      path.moveTo(bm.x, bm.y); path.quadraticCurveTo(c.x, c.y, rm.x, rm.y);
     }
   }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
-  void s;
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.stroke(seams);
+  ctx.lineWidth = Math.max(2, (2.8 + rc.motion.bass * 2.4) * s); ctx.strokeStyle = pal.fg; ctx.stroke(warp);
+  ctx.strokeStyle = pal.accent; ctx.stroke(red);
+  ctx.lineWidth = Math.max(1.5, 2 * s); ctx.strokeStyle = pal.fg; ctx.stroke(weft);
+  ctx.restore();
 }
 
 /** Bridget Riley Op-Art Waves — sinuous high-contrast optical zebra bands */
