@@ -1,4 +1,3 @@
-import { HEX_CHARS } from '../types';
 import { StyleRenderCtx, hash2, specAt } from './types';
 import { drawLiveSequencerWall } from './liveCodeWall';
 
