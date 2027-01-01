@@ -1,4 +1,5 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
@@ -201,39 +202,30 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** 42: Topographic Contours — binary elevation bands through 2D harmonic field */
+/** 42: Topographic Contours — cached streamlines follow harmonic elevation contours */
 export function drawContourTopo(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const gx = Math.round(54 + complexity * 24);
-  const gy = Math.max(28, Math.round(gx * (h / Math.max(1, w))));
-  const cw = w / gx;
-  const ch = h / gy;
-  const fg = new Path2D();
-  const red = new Path2D();
-  const levels = 6;
-
-  for (let r = 0; r < gy; r++) {
-    const ny = r / gy;
-    for (let c = 0; c < gx; c++) {
-      const nx = c / gx;
-      const v =
-        (Math.sin(nx * 6 + phase * 0.8) * Math.cos(ny * 5 - phase * 0.5) +
-          Math.sin((nx + ny) * 4 + frame.subEnergy * 3) * 0.6 +
-          specAt(frame, Math.hypot(nx - 0.5, ny - 0.5) * 1.4) * 0.9) *
-        0.5 +
-        0.5;
-      const band = Math.floor(v * levels);
-      const frac = v * levels - band;
-      if (frac < 0.14) {
-        (band >= levels - 1 ? red : fg).rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      }
-    }
-  }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
+  const phase = rc.motion.phase * 0.12;
+  const paths = getCachedStreamlinePaths(rc, {
+    count: Math.round(70 + complexity * 34), maxSteps: 148, stepSize: 0.0036, aspect: w / Math.max(1, h),
+  }, (x, y, epoch) => {
+    const px = x * 6 + phase + epoch * 0.12, py = y * 5 - phase * 0.7;
+    const q = (x + y) * 4 + epoch * 0.08;
+    const dx = 6 * Math.cos(px) * Math.cos(py) + 2.4 * Math.cos(q);
+    const dy = -5 * Math.sin(px) * Math.sin(py) + 2.4 * Math.cos(q);
+    return [-dy + rc.motion.low * 0.12, dx + rc.motion.mid * 0.12];
+  });
+  const fg = new Path2D(), red = new Path2D();
+  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.68);
+  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.68);
+  appendStreamlinePaths(fg as unknown as CanvasRenderingContext2D, whitePaths, mx, my, w, h);
+  appendStreamlinePaths(red as unknown as CanvasRenderingContext2D, redPaths, mx, my, w, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.1 + rc.motion.bass * 2.3) * s); ctx.stroke(fg);
+  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.2, (1.3 + rc.motion.bass * 2.7) * s); ctx.stroke(red);
+  ctx.restore();
 }
 
 /** 43: Harmonic Orbital Orrery — nested orbits linked by chord vectors */
