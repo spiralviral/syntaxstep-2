@@ -14,6 +14,7 @@ export type Variant = {
   audioLean?: (x: number, y: number, e: Env) => [number, number];
   head: 'dot' | 'square' | 'ring' | 'dash' | 'hair' | 'cross';
   gap?: number;
+  overlay?: (rc: StyleRenderCtx, env: Env) => void;
 };
 
 const bell = (q: number) => Math.exp(-q * q);
@@ -92,6 +93,7 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
     else ctx.fill(path);
   }
   ctx.restore();
+  v.overlay?.(rc, e);
 };
 
 const VARIANTS: [string, string, string, Variant][] = [
