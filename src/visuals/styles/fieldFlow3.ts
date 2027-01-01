@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
 
 /** Neural Synaptic Graph — interconnected node web firing on transients */
 export function drawNeuralWeb(rc: StyleRenderCtx): void {
@@ -94,33 +95,32 @@ export function drawLightningArcs(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** Seismic Fault Waves — horizontal tectonic strata buckling cleanly */
+/** Seismic Fault Waves — cached streamlines trace stratigraphic layers and faults */
 export function drawTectonicStrata(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
-  const strata = Math.round(14 + complexity * 14);
-  const gap = h / strata;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let i = 0; i < strata; i++) {
-    const baseY = my + (i + 0.5) * gap;
-    const sp = specAt(frame, i / strata);
-    const t = sp > 0.62 ? red : fg;
-    for (let xStep = 0; xStep <= 48; xStep++) {
-      const u = xStep / 48;
-      const x = mx + u * w;
-      const fault = u > 0.48 && u < 0.52 ? 18 * s * (frame.subPulse + 0.3) : 0;
-      const y = baseY + Math.sin(u * 8 + phase * 1.4 + i * 0.4) * gap * 0.42 * (0.6 + sp) + fault;
-      if (xStep === 0) t.moveTo(x, y);
-      else t.lineTo(x, y);
-    }
-  }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1.2, 2 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.stroke(red);
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
+  const phase = rc.motion.phase * 0.1;
+  const paths = getCachedStreamlinePaths(rc, {
+    count: Math.round(62 + complexity * 30), maxSteps: 152, stepSize: 0.0038, aspect: w / Math.max(1, h),
+  }, (x, y, epoch, family) => {
+    const ridge = Math.sin(x * Math.PI * (3.2 + complexity) + phase + epoch * 0.18);
+    const fold = Math.cos(x * Math.PI * 1.1 - epoch * 0.13);
+    const fault = Math.exp(-Math.pow((x - 0.5) * 22, 2));
+    const slope = (3.2 + complexity) * Math.PI * Math.cos(x * Math.PI * (3.2 + complexity) + phase + epoch * 0.18) * 0.025
+      - 1.1 * Math.PI * Math.sin(x * Math.PI * 1.1 - epoch * 0.13) * 0.06;
+    if (family === 0) return [1, slope + ridge * 0.12 + rc.motion.low * 0.08];
+    return [0.22 + Math.abs(fold) * 0.3, (fault * (0.45 + rc.motion.bass * 0.7) + Math.sin(y * Math.PI * 8 + phase) * 0.1) * (x < 0.5 ? -1 : 1)];
+  });
+  const fg = new Path2D(), red = new Path2D();
+  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.66);
+  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.66);
+  appendStreamlinePaths(fg as unknown as CanvasRenderingContext2D, whitePaths, mx, my, w, h);
+  appendStreamlinePaths(red as unknown as CanvasRenderingContext2D, redPaths, mx, my, w, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.2 + rc.motion.bass * 2.5) * s); ctx.stroke(fg);
+  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.3, (1.4 + rc.motion.bass * 2.8) * s); ctx.stroke(red);
+  ctx.restore();
 }
 
 /** Audio Sand Dunes — crisp overlapping parabolic desert ridge waves */
