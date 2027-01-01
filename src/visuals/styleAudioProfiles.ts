@@ -140,6 +140,7 @@ const CATEGORY_ARCHETYPES: Record<VisualCategory, Archetype> = {
   'Moiré': 'radial',
   Texture: 'material',
   Depth: 'sculptural',
+  'Generative Systems': 'biological',
 };
 
 function hasAny(id: string, terms: string[]): boolean {

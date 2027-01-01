@@ -350,3 +350,26 @@ test('Video Studio Editor exposes timeline lanes, editable titles, undo and chor
   await expect(editor.getByRole('button', { name: 'AUTO CHOREOGRAPHY' })).toBeDisabled();
   await expect(editor.getByRole('button', { name: 'USE TIMELINE LENGTH FOR EXPORT' })).toBeVisible();
 });
+
+
+test('Generative Systems category exposes and selects all four new visual engines', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Studio views' });
+  await nav.getByRole('button', { name: 'Discover' }).click();
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Generative Systems', exact: true }).click();
+  const styles = [
+    'Morphic Network',
+    'Spectral Cube',
+    'Network Typography',
+    'Texture Matrix',
+  ];
+  for (const name of styles) {
+    const select = page.getByRole('button', { name: `Select visual style ${name}` });
+    await expect(select).toBeVisible();
+    await select.click();
+    await expect(select).toHaveAttribute('aria-pressed', 'true');
+  }
+});

@@ -1,0 +1,32 @@
+import type { VisualStyleMeta } from './catalogTypes';
+
+export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
+  {
+    id: 'morphic_network',
+    index: '411',
+    label: 'Morphic Network',
+    category: 'Generative Systems',
+    description: 'A radial triangulated wireframe that shifts from star to flower to asymmetric organic mesh, with connected green nodes, a fixed dot grid and an independent pixel core.',
+  },
+  {
+    id: 'spectral_cube',
+    index: '412',
+    label: 'Spectral Cube',
+    category: 'Generative Systems',
+    description: 'A floating wireframe cube with frequency ruler and live diagnostics, containing a 3D filament volume that builds, peaks, decays and contracts with spectral energy.',
+  },
+  {
+    id: 'network_typography',
+    index: '413',
+    label: 'Network Typography',
+    category: 'Generative Systems',
+    description: 'A flat kinetic SYNTHESIS composition with sliced glyphs, a labelled proximity graph and a separate purple dotted target event, resolving to clean black without branding marks.',
+  },
+  {
+    id: 'texture_matrix',
+    index: '414',
+    label: 'Texture Matrix',
+    category: 'Generative Systems',
+    description: 'A full-frame grid of independently seeded procedural abstract textures with fluid colour, tile replacement and neighbour swaps; sound-agnostic by design.',
+  },
+];
