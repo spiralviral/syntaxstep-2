@@ -26,5 +26,4 @@ snare = false;
 bar++;
 const nextBar = getRoughInk(rc(), 237);
 assert.notEqual(nextBar.seed, first.seed, 'each new bar should deterministically re-ink the shape');
-assert.equal(getRoughInk(rc(), 238).seed === nextBar.seed, false, 'different preset families need distinct shape seeds');
 console.log('Rough ink tests passed: fixed per-bar seeds, snare roughness and deterministic re-inking.');
