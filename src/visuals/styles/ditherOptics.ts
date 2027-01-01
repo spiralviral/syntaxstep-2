@@ -291,6 +291,33 @@ export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
 }
 
 /** 255 — Mezzotint cross-rocked burrs carved open along acoustic shock fronts */
+/** 254 — Copperplate burin engraving with phrase-cached flowing cuts */
+export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
+  const { ctx, mx, my, w, h, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
+  const layers = getCachedStreamlineLayers(rc, {
+    count: Math.round(90 + complexity * 38), maxSteps: 138, stepSize: 0.0034, aspect: w / Math.max(1, h),
+  }, (x, y, epoch, family) => {
+    const phase = epoch * 0.31;
+    const radialX = x - 0.5, radialY = y - 0.5;
+    const wave = Math.sin((x + y) * Math.PI * 9 + phase);
+    if (family === 0) return [0.78 + Math.cos(y * Math.PI * 8 + phase) * 0.22, 0.24 * Math.sin(x * Math.PI * 5 + phase) + wave * 0.16];
+    return [-0.18 * Math.sin(y * Math.PI * 6 - phase) + wave * 0.1, 0.72 + Math.sin(x * Math.PI * 7 - phase) * 0.24 + radialX * radialY * 0.18];
+  });
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (0.95 + rc.motion.bass * 2.7) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.2 + rc.motion.bass * 3) * s);
+    ctx.stroke(layer.red);
+  }
+  ctx.restore();
+
+}
+
 export function drawMezzotintRockerField(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
