@@ -219,8 +219,8 @@ export function drawContourTopo(rc: StyleRenderCtx): void {
   const fg = new Path2D(), red = new Path2D();
   const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.68);
   const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.68);
-  appendStreamlinePaths(fg as unknown as CanvasRenderingContext2D, whitePaths, mx, my, w, h);
-  appendStreamlinePaths(red as unknown as CanvasRenderingContext2D, redPaths, mx, my, w, h);
+  appendStreamlinePaths(fg, whitePaths, mx, my, w, h);
+  appendStreamlinePaths(red, redPaths, mx, my, w, h);
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
   ctx.lineCap = 'round';
   ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.1 + rc.motion.bass * 2.3) * s); ctx.stroke(fg);
