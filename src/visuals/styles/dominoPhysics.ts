@@ -1,10 +1,10 @@
 import type { StyleRenderCtx } from './types';
 type Body={row:number;angle:number;velocity:number;fallen:boolean};
-type PhysicsState={bodies:Body[];accumulator:number;wasDrop:boolean;dropAge:number};
+type PhysicsState={bodies:Body[];accumulator:number;wasDrop:boolean;dropAge:number;target:number};
 /** Fixed-60Hz domino chain with a 300-body cap and four-bar reassembly. */
 export function drawDominoPhysics(rc:StyleRenderCtx):void {
- const portrait=rc.composition?.profile.layout==='portrait',state=rc.memory<PhysicsState>(()=>({bodies:[],accumulator:0,wasDrop:false,dropAge:0})),cols=portrait?10:20,desired=Math.min(300,100+Math.round(rc.beat.build*150));
- while(state.bodies.length<desired){const row=Math.floor(state.bodies.length/cols);state.bodies.push({row,angle:0,velocity:0,fallen:false});}if(state.bodies.length>desired)state.bodies.length=desired;
+ const portrait=rc.composition?.profile.layout==='portrait',state=rc.memory<PhysicsState>(()=>({bodies:[],accumulator:0,wasDrop:false,dropAge:0,target:100})),cols=portrait?10:20;state.target=Math.max(state.target,Math.min(300,100+Math.round(rc.beat.build*150)));const desired=state.target;
+ while(state.bodies.length<desired){const row=Math.floor(state.bodies.length/cols);state.bodies.push({row,angle:0,velocity:0,fallen:false});}
  if(rc.isPlaying&&!rc.reducedMotion){if(rc.beat.isDrop&&!state.wasDrop){state.dropAge=0;for(let row=0;row<(portrait?15:8);row++){const first=state.bodies.find(b=>b.row===row);if(first)first.velocity=.19+rc.motion.bass*.11;}}
   state.accumulator+=Math.max(0,Math.min(8,rc.dtScale));while(state.accumulator>=1){state.accumulator--;state.dropAge+=rc.patch.bpm/3600;
    for(let i=0;i<state.bodies.length;i++){const body=state.bodies[i],next=state.bodies[i+1];if(next&&next.row===body.row&&body.angle>.28&&!next.fallen){next.velocity=Math.max(next.velocity,.17+rc.motion.low*.08);next.fallen=true;}body.velocity+=(body.fallen ? 0.004 : 0)-body.angle*.018;body.velocity*=.985;body.angle=Math.max(0,Math.min(1.32,body.angle+body.velocity));}
