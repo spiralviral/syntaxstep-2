@@ -11,6 +11,20 @@
 
 Audition a track with at least eight bars before a detected drop. Confirm the buildup rises in the live preview and remains identical in the exported MP4. This still requires a local listen/visual inspection; automated tests cover timing, preview-state propagation, and export snapshot preservation.
 
+## Prompt 15 — cached streamline fields
+
+- Added `src/visuals/styles/streamlineField.ts`, a deterministic RK2 streamline integrator with evenly distributed seeded starts, phrase-level `rc.memory` caching, build-driven reveal of denser cached paths, and a drop-edge recut. Aspect-aware seeding keeps 16:9 and 9:16 compositions distinct.
+- Adapted preset 35 Crosshatch Etch (orthogonal hatch families), 42 Topo Contours (tangent flow along a harmonic elevation field), 150 Geo Strata (folded strata and fault flow), 254 Burin Engraving (interlaced burin cuts), and 366 Fingerprint Helix (polar whorl streamlines).
+- Bass thickens each preset's ink strokes. Field geometry is generated once per phrase and held stable until the next phrase or drop; drop edges reseed/reorient the field. Build progressively reveals more of the cached dense line set, tightening apparent spacing without per-frame line recomputation.
+- Added deterministic geometry, phrase-cache, build-density and drop-recut tests. No runtime dependency or lockfile change.
+- Reviewed upstream streamlines MIT licence. No upstream source was copied, so no third-party notice was needed.
+
+### Remaining acceptance checks
+
+- Verify no visible line shimmer at phrase boundaries and no stutter on drop recuts.
+- Check the five presets at 1080p and 4K, 16:9 and 9:16; confirm bass stroke weight and build density changes are legible without frame-rate loss.
+- Compare preview and exported MP4. Manual visual/performance acceptance remains pending.
+
 ## Prompt 16 — Truchet isohedral-inspired morph
 
 - Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
