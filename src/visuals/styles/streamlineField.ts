@@ -121,12 +121,7 @@ const getCacheState = (
       state.epoch,
       field,
     );
-    state.layers = Array.from({ length: GROUPS }, () => ({ white: new Path2D(), red: new Path2D() }));
-    for (const line of state.paths) {
-      const group = Math.min(GROUPS - 1, Math.floor(line.priority * GROUPS));
-      const target = line.seed > 0.76 ? state.layers[group].red : state.layers[group].white;
-      appendToPath(target, line.points, rc.mx, rc.my, rc.w, rc.h);
-    }
+    state.layers = [];
   }
   state.wasDrop = rc.beat.isDrop;
   return state as StreamlineCacheState;
@@ -150,6 +145,14 @@ export function getCachedStreamlineLayers(
   field: StreamlineField,
 ): Array<{ white: Path2D; red: Path2D }> {
   const state = getCacheState(rc, options, field);
+  if (state.layers.length === 0) {
+    state.layers = Array.from({ length: GROUPS }, () => ({ white: new Path2D(), red: new Path2D() }));
+    for (const line of state.paths) {
+      const group = Math.min(GROUPS - 1, Math.floor(line.priority * GROUPS));
+      const target = line.seed > 0.76 ? state.layers[group].red : state.layers[group].white;
+      appendToPath(target, line.points, rc.mx, rc.my, rc.w, rc.h);
+    }
+  }
   const reveal = 0.56 + Math.max(0, Math.min(1, rc.beat.build)) * 0.44;
   return state.layers.slice(0, Math.max(1, Math.ceil(reveal * GROUPS)));
 }
