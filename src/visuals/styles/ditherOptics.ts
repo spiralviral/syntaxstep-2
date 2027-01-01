@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
+import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
 
 // Preallocated reusable low-res buffers for genuine error-diffusion & Bayer dithering (zero GC!)
 const BAYER_8 = [
@@ -362,40 +363,29 @@ export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
   ctx.restore();
 }
 
-/** 254 — Copperplate burin engraving with variable-width waveform-carved lines */
+/** 254 — Copperplate burin engraving — cached flowing cuts with bass-weighted ink */
 export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const rows = Math.round(30 + complexity * 26);
-  const cols = 72;
-  const stepY = h / rows;
-  const freq = 1 / Math.max(0.55, vectorScale);
-
-  for (let r = 0; r < rows; r++) {
-    const ny = r / rows;
-    const baseY = my + (r + 0.5) * stepY;
-    const p = new Path2D();
-    const rp = new Path2D();
-    for (let c = 0; c < cols; c++) {
-      const nx = c / cols;
-      const x = mx + nx * w;
-      const cw = w / cols + 0.6;
-      const d = Math.hypot((nx - 0.5) * 1.4, ny - 0.5) * freq;
-      const sp = specAt(frame, Math.abs(nx - 0.5) * 1.7);
-      const val =
-        0.46 +
-        0.34 * Math.cos(d * (12 + frame.subPulse * 4) - phase * 2.4) +
-        waveAt(frame.leftTime, nx) * (0.4 + frame.clickPulse * 0.22) +
-        sp * 0.36;
-      const thick = Math.max(0.8 * s, Math.min(stepY * 0.92, val * stepY * 0.88));
-      if (val > 0.76 - frame.subPulse * 0.14 && r % 2 === 0) rp.rect(x, baseY - thick * 0.5, cw, thick);
-      else p.rect(x, baseY - thick * 0.5, cw, thick);
-    }
-    ctx.fillStyle = pal.fgHigh;
-    ctx.fill(p);
-    ctx.fillStyle = pal.accent;
-    ctx.fill(rp);
-  }
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
+  const paths = getCachedStreamlinePaths(rc, {
+    count: Math.round(90 + complexity * 38), maxSteps: 138, stepSize: 0.0034, aspect: w / Math.max(1, h),
+  }, (x, y, epoch, family) => {
+    const phase = epoch * 0.31;
+    const radialX = x - 0.5, radialY = y - 0.5;
+    const wave = Math.sin((x + y) * Math.PI * 9 + phase);
+    if (family === 0) return [0.78 + Math.cos(y * Math.PI * 8 + phase) * 0.22, 0.24 * Math.sin(x * Math.PI * 5 + phase) + wave * 0.16];
+    return [-0.18 * Math.sin(y * Math.PI * 6 - phase) + wave * 0.1, 0.72 + Math.sin(x * Math.PI * 7 - phase) * 0.24 + radialX * radialY * 0.18];
+  });
+  const fg = new Path2D(), red = new Path2D();
+  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.69);
+  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.69);
+  appendStreamlinePaths(fg as unknown as CanvasRenderingContext2D, whitePaths, mx, my, w, h);
+  appendStreamlinePaths(red as unknown as CanvasRenderingContext2D, redPaths, mx, my, w, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(0.9, (0.95 + rc.motion.bass * 2.7) * s); ctx.stroke(fg);
+  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.1, (1.2 + rc.motion.bass * 3) * s); ctx.stroke(red);
+  ctx.restore();
 }
 
 /** 255 — Mezzotint cross-rocked burrs carved open along acoustic shock fronts */
