@@ -1,5 +1,5 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
-import { appendRoughHachureRect, appendRoughPolygon, appendRoughLine, getRoughInk } from './roughInk';
+import { appendRoughHachureRect, appendRoughPolygon, getRoughInk } from './roughInk';
 
 function drawDoubleSteppedKey(
   ctx: CanvasRenderingContext2D,
