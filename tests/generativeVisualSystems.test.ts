@@ -50,9 +50,11 @@ assert.ok(deriveNetworkTypographyControls(bass).displacement > deriveNetworkTypo
 assert.ok(deriveNetworkTypographyControls(flux).fragmentation > deriveNetworkTypographyControls(mids).fragmentation);
 assert.ok(deriveNetworkTypographyControls(mids).reassembly > deriveNetworkTypographyControls(flux).reassembly);
 
-assert.ok(deriveTextureMatrixControls(bass).grouping > deriveTextureMatrixControls(highs).grouping);
-assert.ok(deriveTextureMatrixControls(highs).microDetail > deriveTextureMatrixControls(bass).microDetail);
-assert.ok(deriveTextureMatrixControls(flux).replacement > deriveTextureMatrixControls(mids).replacement);
+assert.deepEqual(
+  deriveTextureMatrixControls(bass),
+  deriveTextureMatrixControls(highs),
+  'Texture Matrix must remain sound-agnostic; its evolution is procedural, not spectral.',
+);
 
 const outputs = [
   Object.values(deriveMorphicNetworkControls(mids)).join('|'),
@@ -60,6 +62,6 @@ const outputs = [
   Object.values(deriveNetworkTypographyControls(mids)).join('|'),
   Object.values(deriveTextureMatrixControls(mids)).join('|'),
 ];
-assert.equal(new Set(outputs).size, 4, 'Each generative system must keep a distinct audio-to-structure mapping.');
+assert.equal(new Set(outputs).size, 4, 'Each generative system must keep a distinct structural design.');
 
-console.log('Generative visual systems passed: four independent audio mappings and complete catalogue registration.');
+console.log('Generative visual systems passed: independent visual structures, sound-agnostic Texture Matrix and complete catalogue registration.');

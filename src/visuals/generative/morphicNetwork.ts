@@ -1,8 +1,8 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawCrosshair, drawSystemHeading, getGenerativeAudio, getGenerativeDelta,
-  projectPoint, seededValue, seedFromString,
+  clamp01, clearStage, drawAngularMark, getGenerativeAudio, getGenerativeDelta,
+  seededValue, seedFromString,
 } from './shared';
 
 export interface MorphicNetworkControls {
@@ -28,180 +28,222 @@ export function deriveMorphicNetworkControls(motion: AudioMotion): MorphicNetwor
   };
 }
 
-interface Node { x: number; y: number; z: number; phase: number; weight: number; }
-interface Edge { a: number; b: number; phase: number; }
+interface MeshPoint { ring: number; segment: number; phase: number; }
+interface OuterNode { angle: number; phase: number; }
 interface MorphicState {
-  nodes: Node[];
-  edges: Edge[];
+  points: MeshPoint[];
   screenX: Float32Array;
   screenY: Float32Array;
-  depth: Float32Array;
+  nodes: OuterNode[];
+  pixelSeed: number;
   clock: number;
-  mutationClock: number;
-  mutation: number;
-  previousMutation: number;
-  pixelMask: Uint8Array;
+  elapsedFrames: number;
 }
+
+const SEGMENTS = 24;
+const RINGS = 4;
 
 function createState(seedText: string): MorphicState {
   const seed = seedFromString(seedText);
-  const nodes: Node[] = [];
-  const count = 76;
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < count; i++) {
-    const y = 1 - (i / Math.max(1, count - 1)) * 2;
-    const radius = Math.sqrt(Math.max(0, 1 - y * y));
-    const angle = golden * i;
+  const points: MeshPoint[] = [];
+  for (let ring = 1; ring <= RINGS; ring++) {
+    for (let segment = 0; segment < SEGMENTS; segment++) {
+      points.push({
+        ring,
+        segment,
+        phase: seededValue(seed, ring, segment, 1) * Math.PI * 2,
+      });
+    }
+  }
+  const nodes: OuterNode[] = [];
+  for (let i = 0; i < 12; i++) {
     nodes.push({
-      x: Math.cos(angle) * radius,
-      y,
-      z: Math.sin(angle) * radius,
-      phase: seededValue(seed, i, 1) * Math.PI * 2,
-      weight: 0.4 + seededValue(seed, i, 2) * 0.9,
+      angle: i / 12 * Math.PI * 2,
+      phase: seededValue(seed, i, 2) * Math.PI * 2,
     });
   }
-  const edges: Edge[] = [];
-  const used = new Set<string>();
-  for (let i = 0; i < count; i++) {
-    const nearest: Array<{ index: number; distance: number }> = [];
-    for (let j = 0; j < count; j++) {
-      if (i === j) continue;
-      const dx = nodes[i].x - nodes[j].x;
-      const dy = nodes[i].y - nodes[j].y;
-      const dz = nodes[i].z - nodes[j].z;
-      nearest.push({ index: j, distance: dx * dx + dy * dy + dz * dz });
-    }
-    nearest.sort((a, b) => a.distance - b.distance);
-    for (let k = 0; k < 3; k++) {
-      const j = nearest[k].index;
-      const key = i < j ? `${i}:${j}` : `${j}:${i}`;
-      if (used.has(key)) continue;
-      used.add(key);
-      edges.push({ a: i, b: j, phase: seededValue(seed, i, j) * Math.PI * 2 });
-    }
-  }
-  const pixelMask = new Uint8Array(13 * 13);
-  for (let y = 0; y < 13; y++) {
-    for (let x = 0; x < 13; x++) {
-      const mirroredX = Math.min(x, 12 - x);
-      pixelMask[y * 13 + x] = seededValue(seed, mirroredX, y, 9) > 0.34 ? 1 : 0;
-    }
-  }
   return {
-    nodes, edges,
-    screenX: new Float32Array(count),
-    screenY: new Float32Array(count),
-    depth: new Float32Array(count),
+    points,
+    screenX: new Float32Array(points.length),
+    screenY: new Float32Array(points.length),
+    nodes,
+    pixelSeed: seed,
     clock: 0,
-    mutationClock: 0,
-    mutation: 0,
-    previousMutation: 0,
-    pixelMask,
+    elapsedFrames: 0,
   };
+}
+
+function timelineSeconds(rc: StyleRenderCtx, elapsedFrames: number): number {
+  const requested = rc.patch.exportConfig.durationSec;
+  const duration = Number.isFinite(requested) && requested > 0 ? requested : 27;
+  return ((elapsedFrames / 60) % duration) / duration * 27;
+}
+
+function drawDotGrid(
+  ctx: CanvasRenderingContext2D,
+  mx: number,
+  my: number,
+  w: number,
+  h: number,
+  unit: number,
+  alpha: number,
+): void {
+  ctx.save();
+  ctx.fillStyle = '#d6dde1';
+  ctx.globalAlpha = alpha;
+  const spacing = 38 * unit;
+  const radius = Math.max(0.55, 0.85 * unit);
+  for (let y = my + 12 * unit; y < my + h; y += spacing) {
+    for (let x = mx + 12 * unit; x < mx + w; x += spacing) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawPixelCore(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  unit: number,
+  seed: number,
+  seconds: number,
+  alpha: number,
+  sizeScale: number,
+): void {
+  const cells = 9;
+  const size = 36 * unit * sizeScale;
+  const cell = size / cells;
+  const jitter = Math.sin(seconds * 1.7) * 0.65 * unit;
+  ctx.save();
+  for (let y = 0; y < cells; y++) {
+    for (let x = 0; x < cells; x++) {
+      const value = seededValue(seed, x, y, 77);
+      if (value < 0.17) continue;
+      ctx.fillStyle = value > 0.82 ? '#e0e3e5' : value > 0.52 ? '#aeb5ba' : '#737c83';
+      const block = cell * (value > 0.7 ? 0.96 : 0.78);
+      ctx.globalAlpha = alpha * (0.55 + value * 0.4);
+      ctx.fillRect(cx - size * 0.5 + x * cell + jitter,
+        cy - size * 0.5 + y * cell, block, block);
+    }
+  }
+  ctx.restore();
 }
 
 export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, patch } = rc;
-  const state = rc.memory(() => createState(`${patch.seed}:morphic-network`));
+  const state = rc.memory(() => createState(String(patch.seed) + ':morphic-network'));
   const a = getGenerativeAudio(rc.motion);
   const drive = deriveMorphicNetworkControls(rc.motion);
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
-  state.clock += dt * (0.006 + a.movement * 0.012 + a.bass * 0.004);
-  state.mutationClock += dt;
-  if ((drive.mutation > 0.48 && state.mutationClock > 7) ||
-      (drive.branching > 0.74 && state.mutationClock > 22)) {
-    state.mutation = (state.mutation + 1 + Math.floor(drive.splitting * 3)) % 97;
-    state.mutationClock = 0;
-  }
-  state.previousMutation = drive.mutation;
+  state.elapsedFrames += dt;
+  state.clock += dt / 60 * (0.5 + a.movement * 0.5);
 
   clearStage(rc);
+  const t = timelineSeconds(rc, state.elapsedFrames);
+  const emergence = t < 3 ? clamp01(t / 3) : 1;
+  const flower = t >= 3 && t < 10 ? 1 : 0;
+  const chaos = t >= 10 && t < 18 ? 1 : 0;
+  const starPhase = t >= 18 && t < 24 ? 1 : 0;
+  const collapse = t >= 24 ? clamp01((t - 24) / 3) : 0;
+  const markAlpha = t >= 24 ? clamp01((t - 24.5) / 0.55) : 0;
+  drawDotGrid(ctx, mx, my, w, h, rc.s, t >= 24 ? 0.14 * (1 - collapse * 0.55) : 0.11);
+
   const cx = mx + w * 0.5;
-  const cy = my + h * 0.53;
-  const scale = Math.min(w, h) * 0.34;
-  const rx = 0.28 + state.clock * 0.22 + drive.curvature * 0.16;
-  const ry = state.clock * 0.31 + drive.expansion * 0.12;
-  for (let i = 0; i < state.nodes.length; i++) {
-    const node = state.nodes[i];
-    const wave = Math.sin(state.clock * 1.7 + node.phase + node.y * 4);
-    const radius = 0.78 + drive.expansion * 0.18 + wave * (0.025 + drive.curvature * 0.08);
-    const x = node.x * radius + Math.sin(node.y * 5 + state.clock + node.phase) * drive.curvature * 0.075;
-    const y = node.y * radius + Math.cos(node.x * 4 - state.clock * 0.7) * drive.branching * 0.035;
-    const z = node.z * radius + wave * drive.splitting * 0.065;
-    const point = projectPoint(x, y, z, cx, cy, scale, rx, ry);
-    state.screenX[i] = point[0];
-    state.screenY[i] = point[1];
-    state.depth[i] = point[2];
+  const cy = my + h * 0.51;
+  const maxRadius = Math.min(w, h) * 0.255;
+  const activeScale = (0.22 + emergence * 0.78) * (0.82 + drive.expansion * 0.26)
+    * (1 - collapse * 0.96);
+  const petalCount = t < 3 ? 6 : flower ? 9 + Math.round(drive.branching * 1.5)
+    : chaos ? 10 + Math.round(drive.branching * 2)
+      : starPhase ? (Math.floor((t - 18) / 2) % 2 === 0 ? 5 : 6) : 6;
+  const shapeAmplitude = 0.10 + drive.curvature * 0.12 + flower * 0.18 + chaos * 0.28 + starPhase * 0.06;
+  const irregularity = chaos * (0.08 + drive.erosion * 0.18) + drive.splitting * 0.035;
+  const jitterFrame = Math.floor(state.elapsedFrames / 3);
+
+  for (let i = 0; i < state.points.length; i++) {
+    const point = state.points[i];
+    const angle = point.segment / SEGMENTS * Math.PI * 2;
+    const radial = point.ring / RINGS;
+    const petal = Math.sin(angle * petalCount + state.clock * 1.45 + point.phase * 0.16);
+    const organic = Math.sin(angle * 2.3 + state.clock * 0.72 + point.phase) * irregularity;
+    const fine = Math.sin(angle * 5 + point.phase * 2 + state.clock * 1.9) * drive.fineDetail * 0.025;
+    const glitch = Math.sin(jitterFrame + point.phase * 4) * irregularity * drive.mutation * 0.08;
+    const radius = maxRadius * radial * activeScale
+      * (1 + petal * shapeAmplitude * radial + organic * radial + fine + glitch);
+    const xWarp = Math.sin(angle * 3 + state.clock * 0.64 + point.phase) * drive.curvature * 0.035;
+    const yWarp = Math.cos(angle * 4 - state.clock * 0.78 + point.phase) * drive.branching * 0.028;
+    state.screenX[i] = cx + Math.cos(angle) * radius * (1 + xWarp);
+    state.screenY[i] = cy + Math.sin(angle) * radius * (1 + yWarp);
   }
 
+  const meshAlpha = emergence * (1 - collapse) * (0.48 + drive.fineDetail * 0.18);
   ctx.save();
-  ctx.lineWidth = Math.max(0.7, 0.85 * rc.s);
-  ctx.strokeStyle = '#58636a';
-  ctx.globalAlpha = 0.54;
+  ctx.strokeStyle = '#e6ecef';
+  ctx.lineWidth = Math.max(0.6, 0.78 * rc.s);
+  ctx.globalAlpha = meshAlpha;
   ctx.beginPath();
-  for (let i = 0; i < state.edges.length; i++) {
-    const edge = state.edges[i];
-    const active = (i + state.mutation) % 13 !== 0;
-    if (!active) continue;
-    ctx.moveTo(state.screenX[edge.a], state.screenY[edge.a]);
-    ctx.lineTo(state.screenX[edge.b], state.screenY[edge.b]);
-  }
-  ctx.stroke();
-
-  ctx.strokeStyle = '#66db83';
-  ctx.globalAlpha = 0.78;
-  ctx.beginPath();
-  for (let i = 0; i < state.edges.length; i++) {
-    const edge = state.edges[i];
-    if ((i + state.mutation) % 13 !== 0 || (i + state.mutation) % 3 !== 0) continue;
-    const ax = state.screenX[edge.a], ay = state.screenY[edge.a];
-    const bx = state.screenX[edge.b], by = state.screenY[edge.b];
-    const mxp = (ax + bx) * 0.5, myp = (ay + by) * 0.5;
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(mxp, myp);
-    ctx.lineTo(bx, by);
-    if (drive.branching > 0.22) {
-      const offset = (Math.sin(edge.phase + state.clock) * drive.branching * 12) * rc.s;
-      ctx.moveTo(mxp, myp);
-      ctx.lineTo(mxp + offset, myp - (7 + drive.branching * 16) * rc.s);
+  for (let ring = 0; ring < RINGS; ring++) {
+    for (let segment = 0; segment < SEGMENTS; segment++) {
+      const index = ring * SEGMENTS + segment;
+      const next = ring * SEGMENTS + (segment + 1) % SEGMENTS;
+      ctx.moveTo(state.screenX[index], state.screenY[index]);
+      ctx.lineTo(state.screenX[next], state.screenY[next]);
+      if (ring < RINGS - 1) {
+        const outer = (ring + 1) * SEGMENTS + segment;
+        const diagonal = (ring + 1) * SEGMENTS + (segment + 1) % SEGMENTS;
+        ctx.moveTo(state.screenX[index], state.screenY[index]);
+        ctx.lineTo(state.screenX[outer], state.screenY[outer]);
+        if (segment % 2 === 0) {
+          ctx.moveTo(state.screenX[index], state.screenY[index]);
+          ctx.lineTo(state.screenX[diagonal], state.screenY[diagonal]);
+        }
+      }
     }
   }
   ctx.stroke();
+  ctx.restore();
 
+  const outerOffset = (RINGS - 1) * SEGMENTS;
+  const nodeRadius = maxRadius * (1.34 - chaos * 0.28) * activeScale;
+  ctx.save();
+  ctx.strokeStyle = '#56e47e';
+  ctx.fillStyle = '#56e47e';
+  ctx.lineWidth = Math.max(0.8, 1 * rc.s);
+  ctx.globalAlpha = emergence * (1 - collapse) * (0.56 + drive.branching * 0.38);
+  ctx.beginPath();
   for (let i = 0; i < state.nodes.length; i++) {
-    const radius = (1.1 + state.nodes[i].weight * 1.8 + drive.fineDetail * 1.4) * rc.s;
-    ctx.fillStyle = i % 8 === state.mutation % 8 ? '#a8ffb6' : '#66db83';
-    ctx.globalAlpha = 0.55 + clamp01((1.2 - state.depth[i]) * 0.22);
+    const node = state.nodes[i];
+    const meshIndex = outerOffset + i * 2;
+    const angle = node.angle + Math.sin(state.clock * 0.55 + node.phase) * chaos * 0.12;
+    const radius = nodeRadius * (1 + Math.sin(state.clock + node.phase) * drive.expansion * 0.07);
+    const nx = cx + Math.cos(angle) * radius;
+    const ny = cy + Math.sin(angle) * radius;
+    ctx.moveTo(state.screenX[meshIndex], state.screenY[meshIndex]);
+    ctx.lineTo(nx, ny);
+  }
+  ctx.stroke();
+  for (let i = 0; i < state.nodes.length; i++) {
+    const node = state.nodes[i];
+    const angle = node.angle + Math.sin(state.clock * 0.55 + node.phase) * chaos * 0.12;
+    const radius = nodeRadius * (1 + Math.sin(state.clock + node.phase) * drive.expansion * 0.07);
+    const nx = cx + Math.cos(angle) * radius;
+    const ny = cy + Math.sin(angle) * radius;
+    const dotRadius = (3.4 + drive.expansion * 2.3 + (i % 3) * 0.6) * rc.s;
     ctx.beginPath();
-    ctx.arc(state.screenX[i], state.screenY[i], radius, 0, Math.PI * 2);
+    ctx.arc(nx, ny, dotRadius, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  const coreSize = Math.min(w, h) * 0.16;
-  const pixel = coreSize / 13;
-  ctx.save();
-  ctx.globalAlpha = 0.92;
-  for (let y = 0; y < 13; y++) {
-    for (let x = 0; x < 13; x++) {
-      const on = state.pixelMask[y * 13 + x];
-      if (!on) continue;
-      const level = seededValue(state.mutation + 11, x, y);
-      ctx.fillStyle = level > 0.78 && drive.fineDetail > 0.35 ? '#66db83' : level > 0.45 ? '#a9b2b8' : '#f4f7f5';
-      const inset = pixel * (0.08 + drive.splitting * 0.09);
-      ctx.fillRect(cx - coreSize * 0.5 + x * pixel + inset, cy - coreSize * 0.5 + y * pixel + inset,
-        pixel - inset * 2, pixel - inset * 2);
-    }
+  // The pixel error has its own fixed-time jitter and does not follow audio.
+  const pixelFade = t >= 18 ? 1 - clamp01((t - 18) / 6) : 1;
+  const pixelSize = t >= 18 ? 1 - clamp01((t - 18) / 6) * 0.42 : 1;
+  drawPixelCore(ctx, cx, cy, rc.s, state.pixelSeed, state.elapsedFrames / 60,
+    pixelFade, pixelSize);
+  if (markAlpha > 0.01) {
+    drawAngularMark(ctx, cx, cy, Math.min(w, h) * 0.12, markAlpha);
   }
-  ctx.restore();
-  drawCrosshair(ctx, cx, cy, coreSize * (0.58 + drive.expansion * 0.13), '#66db83');
-  drawSystemHeading(rc, 'MORPHIC NETWORK', 'FIELD TOPOLOGY / LIVE STRUCTURAL MUTATION', '#66db83');
-  ctx.save();
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  ctx.font = `400 ${Math.max(8, 9 * rc.s)}px ui-monospace, monospace`;
-  ctx.fillStyle = '#a9b2b8';
-  ctx.fillText(`NODES ${state.nodes.length}  EDGES ${state.edges.length}`, mx + w - 22 * rc.s, my + 20 * rc.s);
-  ctx.fillText(`MUTATION ${String(state.mutation).padStart(2, '0')}`, mx + w - 22 * rc.s, my + 34 * rc.s);
-  ctx.restore();
 }

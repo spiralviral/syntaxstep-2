@@ -1,7 +1,7 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawSystemHeading, getGenerativeAudio, getGenerativeDelta, seededValue, seedFromString,
+  clearStage, getGenerativeDelta, seededValue, seedFromString,
 } from './shared';
 
 export interface TextureMatrixControls {
@@ -13,209 +13,283 @@ export interface TextureMatrixControls {
   saturation: number;
 }
 
-export function deriveTextureMatrixControls(motion: AudioMotion): TextureMatrixControls {
-  const a = getGenerativeAudio(motion);
+/** The matrix is intentionally sound-agnostic: music is a bed, not its animator. */
+export function deriveTextureMatrixControls(_motion: AudioMotion): TextureMatrixControls {
   return {
-    grouping: clamp01(a.bass * 0.64 + a.energy * 0.36),
-    flow: clamp01(a.low * 0.46 + a.mid * 0.26 + a.movement * 0.28),
-    microDetail: clamp01(a.high * 0.58 + a.air * 0.42),
-    replacement: clamp01(a.flux * 0.72 + a.transient * 0.28),
-    contrast: clamp01(a.mid * 0.35 + a.high * 0.25 + a.energy * 0.40),
-    saturation: clamp01(a.air * 0.40 + a.high * 0.25 + a.movement * 0.35),
+    grouping: 0.48,
+    flow: 0.44,
+    microDetail: 0.72,
+    replacement: 0.38,
+    contrast: 0.86,
+    saturation: 0.94,
   };
 }
 
-interface Tile { family: number; seed: number; phase: number; weight: number; }
+interface Tile {
+  family: number;
+  seed: number;
+  phase: number;
+  speed: number;
+  palette: number;
+  weight: number;
+}
+
 interface TextureState {
   tiles: Tile[];
   clock: number;
-  mutationClock: number;
+  swapClock: number;
   mutation: number;
+  flashFrames: number;
+  flashA: number;
+  flashB: number;
 }
 
-const PALETTE = ['#f1f3f4', '#ff4a32', '#ff9c36', '#448cff', '#6be58b', '#14191e'];
+const PALETTES = [
+  ['#080610', '#35102d', '#ff492f', '#ffae3e'],
+  ['#03111a', '#07505b', '#19d6c3', '#3278ff'],
+  ['#0d0618', '#32164e', '#9645e6', '#ff477d'],
+  ['#111116', '#37313c', '#aeb8c2', '#f28d48'],
+  ['#080c16', '#102e5c', '#3184ff', '#8af5ef'],
+  ['#10070a', '#48151c', '#d12d28', '#ffb04a'],
+];
 
 function createState(seedText: string): TextureState {
   const seed = seedFromString(seedText);
   const tiles: Tile[] = [];
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 256; i++) {
     tiles.push({
       family: Math.floor(seededValue(seed, i, 1) * 7),
       seed: Math.floor(seededValue(seed, i, 2) * 100000),
       phase: seededValue(seed, i, 3) * Math.PI * 2,
-      weight: 0.35 + seededValue(seed, i, 4) * 0.65,
+      speed: 0.45 + seededValue(seed, i, 4) * 0.95,
+      palette: Math.floor(seededValue(seed, i, 5) * PALETTES.length),
+      weight: 0.45 + seededValue(seed, i, 6) * 0.55,
     });
   }
-  return { tiles, clock: 0, mutationClock: 0, mutation: 0 };
+  return { tiles, clock: 0, swapClock: 0, mutation: 0, flashFrames: 0, flashA: -1, flashB: -1 };
+}
+
+function tileColor(tile: Tile, slot: number): string {
+  const palette = PALETTES[tile.palette];
+  return palette[Math.floor(seededValue(tile.seed, slot, tile.family) * palette.length)];
 }
 
 function drawTilePattern(
-  ctx: CanvasRenderingContext2D, family: number, seed: number, phase: number,
-  size: number, drive: TextureMatrixControls, scale: number,
+  ctx: CanvasRenderingContext2D,
+  tile: Tile,
+  size: number,
+  seconds: number,
+  unit: number,
 ): void {
   const half = size * 0.5;
-  const color = (slot: number) => PALETTE[Math.floor(seededValue(seed, slot, family) * PALETTE.length)];
-  const density = 3 + Math.round(drive.microDetail * 7);
+  const phase = seconds * tile.speed + tile.phase;
+  const detail = 4 + Math.round(tile.weight * 5);
+  const colors = PALETTES[tile.palette];
   ctx.save();
-  ctx.translate(half, half);
-  ctx.rotate(Math.sin(phase) * drive.flow * 0.22);
-  ctx.lineWidth = Math.max(0.7, scale);
-  ctx.strokeStyle = color(2);
-  ctx.fillStyle = color(3);
-  switch (family) {
+  ctx.rotate(Math.sin(phase * 0.31) * 0.18);
+  ctx.scale(1 + Math.sin(phase * 0.7) * 0.025, 1 + Math.cos(phase * 0.53) * 0.025);
+  ctx.fillStyle = colors[0];
+  ctx.fillRect(-half, -half, size, size);
+  const glow = ctx.createRadialGradient(
+    Math.sin(phase) * half * 0.24, Math.cos(phase * 0.8) * half * 0.24, size * 0.04,
+    0, 0, size * 0.78,
+  );
+  glow.addColorStop(0, colors[2]);
+  glow.addColorStop(0.42, colors[1]);
+  glow.addColorStop(1, colors[0]);
+  ctx.globalAlpha = 0.48 + tile.weight * 0.22;
+  ctx.fillStyle = glow;
+  ctx.fillRect(-half, -half, size, size);
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = Math.max(0.65, unit * (0.75 + tile.weight * 0.45));
+  ctx.strokeStyle = colors[3];
+  ctx.fillStyle = colors[2];
+
+  switch (tile.family) {
     case 0: {
-      const rings = 3 + Math.round(drive.grouping * 5);
-      for (let i = 1; i <= rings; i++) {
+      // Molten vortices and orbital arcs.
+      for (let i = 0; i < detail + 3; i++) {
+        const radius = half * (0.12 + i / (detail + 3) * 0.78);
         ctx.beginPath();
-        ctx.arc(0, 0, (half * 0.88 * i) / rings, phase * (i % 2 ? 1 : -1), phase + Math.PI * 1.8);
-        ctx.strokeStyle = color(i + 4);
-        ctx.globalAlpha = 0.35 + drive.contrast * 0.5;
+        ctx.ellipse(0, 0, radius * (1.15 + Math.sin(phase + i) * 0.18),
+          radius * (0.62 + Math.cos(phase * 0.7 + i) * 0.16),
+          phase * 0.12 + i * 0.19, phase + i * 0.32, phase + Math.PI * 1.65);
+        ctx.globalAlpha = 0.23 + tile.weight * 0.35;
         ctx.stroke();
       }
       break;
     }
     case 1: {
-      for (let i = -density; i <= density; i++) {
-        const offset = i * size / (density * 2);
-        ctx.strokeStyle = color(i + 30);
-        ctx.globalAlpha = 0.3 + drive.contrast * 0.48;
+      // Circuit paths with elbows, terminals and bright junctions.
+      for (let i = 0; i < detail + 2; i++) {
+        const y = -half + (i + 1) * size / (detail + 3);
+        const turn = (seededValue(tile.seed, i, 7) - 0.5) * size * 0.6;
+        const x = -half + seededValue(tile.seed, i, 8) * size;
         ctx.beginPath();
-        ctx.moveTo(-half, offset + Math.sin(phase + i) * drive.flow * 9 * scale);
-        ctx.lineTo(half, offset - Math.cos(phase + i) * drive.flow * 9 * scale);
+        ctx.moveTo(-half, y);
+        ctx.lineTo(x - turn * 0.25, y);
+        ctx.lineTo(x, y + turn);
+        ctx.lineTo(x, -half + seededValue(tile.seed, i, 9) * size);
+        ctx.lineTo(half, -half + seededValue(tile.seed, i, 10) * size);
+        ctx.globalAlpha = 0.35 + tile.weight * 0.42;
         ctx.stroke();
-      }
-      break;
-    }
-    case 2: {
-      const columns = density + 2;
-      const gap = size / columns;
-      for (let y = -density / 2; y <= density / 2; y++) {
-        for (let x = -density / 2; x <= density / 2; x++) {
-          const d = seededValue(seed, x + density, y + density);
-          const radius = gap * (0.07 + d * 0.25 + drive.microDetail * 0.09);
-          ctx.fillStyle = color(x * 3 + y * 7);
-          ctx.globalAlpha = 0.28 + drive.saturation * 0.6;
-          ctx.beginPath();
-          ctx.arc(x * gap, y * gap, radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      break;
-    }
-    case 3: {
-      const shards = 4 + Math.round(drive.replacement * 7);
-      for (let i = 0; i < shards; i++) {
-        const angle = phase + seededValue(seed, i, 1) * Math.PI * 2;
-        const radius = half * (0.2 + seededValue(seed, i, 2) * 0.75);
-        ctx.fillStyle = color(i + 60);
-        ctx.globalAlpha = 0.34 + drive.contrast * 0.55;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-        ctx.lineTo(Math.cos(angle + 0.25 + drive.flow * 0.35) * half, Math.sin(angle + 0.25) * half);
-        ctx.closePath();
+        ctx.arc(x, y + turn, 1.8 * unit, 0, Math.PI * 2);
         ctx.fill();
       }
       break;
     }
-    case 4: {
-      const waves = 3 + Math.round(drive.flow * 5);
-      for (let i = 0; i < waves; i++) {
+    case 2: {
+      // Liquid topographic contours.
+      for (let i = 0; i < detail + 4; i++) {
+        const radius = half * (0.12 + i / (detail + 4) * 0.82);
         ctx.beginPath();
-        for (let p = 0; p <= 32; p++) {
-          const x = -half + (p / 32) * size;
-          const y = Math.sin(p * 0.31 + phase + i * 0.8) * half * (0.12 + drive.flow * 0.42)
-            + (i - waves / 2) * size * 0.12;
-          if (p === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = color(i + 90);
-        ctx.globalAlpha = 0.36 + drive.saturation * 0.5;
+        ctx.ellipse(Math.sin(phase + i) * half * 0.18,
+          Math.cos(phase * 0.72 + i * 0.6) * half * 0.16,
+          radius * (0.74 + Math.sin(i + phase) * 0.16),
+          radius * (0.8 + Math.cos(i * 0.7 + phase) * 0.17),
+          phase * 0.08, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.28 + tile.weight * 0.38;
         ctx.stroke();
       }
       break;
     }
-    case 5: {
-      const bars = 5 + Math.round(drive.microDetail * 12);
+    case 3: {
+      // Faceted metal shards with asymmetric hot edges.
+      for (let i = 0; i < detail + 2; i++) {
+        const angle = phase * 0.18 + seededValue(tile.seed, i, 11) * Math.PI * 2;
+        const radius = half * (0.22 + seededValue(tile.seed, i, 12) * 0.72);
+        const spread = 0.24 + seededValue(tile.seed, i, 13) * 0.58;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+        ctx.lineTo(Math.cos(angle + spread) * half, Math.sin(angle + spread) * half);
+        ctx.lineTo(Math.cos(angle + spread + 0.45) * radius * 0.4,
+          Math.sin(angle + spread + 0.45) * radius * 0.4);
+        ctx.closePath();
+        ctx.fillStyle = tileColor(tile, i + 20);
+        ctx.globalAlpha = 0.28 + tile.weight * 0.47;
+        ctx.fill();
+        ctx.stroke();
+      }
+      break;
+    }
+    case 4: {
+      // Abstract neon architecture, signs and reflected verticals.
+      const bars = 5 + detail;
       for (let i = 0; i < bars; i++) {
-        const x = -half + seededValue(seed, i, 3) * size;
-        const barWidth = size * (0.012 + seededValue(seed, i, 4) * 0.06);
-        const barHeight = size * (0.2 + seededValue(seed, i, 5) * 0.8);
-        ctx.fillStyle = color(i + 120);
-        ctx.globalAlpha = 0.3 + drive.contrast * 0.65;
-        ctx.fillRect(x, -barHeight * 0.5, barWidth, barHeight);
+        const x = -half + i * size / bars;
+        const height = size * (0.22 + seededValue(tile.seed, i, 14) * 0.68);
+        ctx.fillStyle = tileColor(tile, i + 30);
+        ctx.globalAlpha = 0.35 + tile.weight * 0.38;
+        ctx.fillRect(x, half - height, size / bars * 0.68, height);
+        ctx.globalAlpha = 0.18;
+        ctx.fillRect(x, half + 1, size / bars * 0.68, -height * 0.24);
+      }
+      break;
+    }
+    case 5: {
+      // Dense scanline interference and flowing signal bands.
+      for (let i = 0; i < detail * 3; i++) {
+        const y = -half + i * size / (detail * 3);
+        const wave = Math.sin(phase * 1.1 + i * 0.39) * half * 0.18;
+        ctx.beginPath();
+        ctx.moveTo(-half, y + wave);
+        ctx.bezierCurveTo(-half * 0.25, y - wave, half * 0.2, y + wave * 0.8, half, y - wave * 0.45);
+        ctx.globalAlpha = 0.24 + tile.weight * 0.33;
+        ctx.stroke();
       }
       break;
     }
     default: {
-      const cells = 5 + Math.round(drive.microDetail * 9);
+      // Pixel cells, glyph-like blocks and fractured colour channels.
+      const cells = 7 + detail;
       const cell = size / cells;
       for (let y = 0; y < cells; y++) {
         for (let x = 0; x < cells; x++) {
-          const chance = seededValue(seed, x, y, family);
-          if (chance < 0.42) continue;
-          ctx.fillStyle = color(x + y * 11);
-          ctx.globalAlpha = 0.25 + drive.contrast * 0.66;
-          ctx.fillRect(-half + x * cell, -half + y * cell, cell * 0.92, cell * 0.92);
+          const value = seededValue(tile.seed, x, y, 15);
+          if (value < 0.38) continue;
+          ctx.fillStyle = tileColor(tile, x + y * 17);
+          ctx.globalAlpha = 0.34 + value * 0.5;
+          ctx.fillRect(-half + x * cell, -half + y * cell, cell * (0.7 + value * 0.28), cell * 0.88);
         }
       }
     }
   }
+
+  // Thin colour-channel offset gives each tile a moving, layered image surface.
+  ctx.globalAlpha = 0.16 + tile.weight * 0.14;
+  ctx.strokeStyle = colors[3];
+  ctx.beginPath();
+  const shift = Math.sin(phase * 1.6) * half * 0.12;
+  ctx.moveTo(-half, shift);
+  ctx.lineTo(half, -shift);
+  ctx.stroke();
   ctx.restore();
 }
 
 export function drawTextureMatrix(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, patch } = rc;
-  const state = rc.memory(() => createState(`${patch.seed}:texture-matrix`));
-  const a = getGenerativeAudio(rc.motion);
-  const drive = deriveTextureMatrixControls(rc.motion);
+  const state = rc.memory(() => createState(String(patch.seed) + ':texture-matrix'));
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
-  state.clock += dt * (0.004 + drive.flow * 0.012);
-  state.mutationClock += dt;
-  if (drive.replacement > 0.55 && state.mutationClock > 12) {
-    const index = Math.floor(seededValue(state.mutation + 31, Math.floor(state.clock * 12), 7) * state.tiles.length);
-    const tile = state.tiles[index];
-    tile.family = (tile.family + 1 + Math.floor(drive.microDetail * 5)) % 7;
-    tile.phase += 0.7 + drive.flow;
+  state.clock += dt / 60;
+  state.swapClock += dt / 60;
+  state.flashFrames = Math.max(0, state.flashFrames - dt);
+
+  const portrait = h > w;
+  const shortCount = 9;
+  const ratio = Math.max(1, Math.max(w, h) / Math.max(1, Math.min(w, h)));
+  const longCount = Math.max(9, Math.min(20, Math.round(shortCount * ratio)));
+  const columns = portrait ? shortCount : longCount;
+  const rows = portrait ? longCount : shortCount;
+  const count = columns * rows;
+  if (state.swapClock >= 1.8) {
+    const first = Math.floor(seededValue(state.mutation + 41, Math.floor(state.clock * 3), 1) * count);
+    const second = first % columns === columns - 1 ? first - 1 : first + 1;
+    const temporary = state.tiles[first];
+    state.tiles[first] = state.tiles[second];
+    state.tiles[second] = temporary;
+    state.tiles[first].family = (state.tiles[first].family + 1) % 7;
+    state.tiles[first].palette = (state.tiles[first].palette + 1) % PALETTES.length;
     state.mutation++;
-    state.mutationClock = 0;
+    state.flashA = first;
+    state.flashB = second;
+    state.flashFrames = 2;
+    state.swapClock = 0;
   }
 
   clearStage(rc);
-  const columns = 8, rows = 6;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(mx, my, w, h);
+  ctx.clip();
   const gap = Math.max(1, 2 * rc.s);
-  const tileW = (w - gap * (columns + 1)) / columns;
-  const tileH = (h - gap * (rows + 1)) / rows;
-  for (let i = 0; i < state.tiles.length; i++) {
-    const column = i % columns, row = Math.floor(i / columns);
-    const x = mx + gap + column * (tileW + gap);
-    const y = my + gap + row * (tileH + gap);
+  const tileW = (w - gap * (columns - 1)) / columns;
+  const tileH = (h - gap * (rows - 1)) / rows;
+  const driftX = Math.sin(state.clock * 0.37) * 2.1 * rc.s;
+  const driftY = Math.cos(state.clock * 0.29) * 1.8 * rc.s;
+
+  for (let i = 0; i < count; i++) {
+    const column = i % columns;
+    const row = Math.floor(i / columns);
     const tile = state.tiles[i];
-    const size = Math.min(tileW, tileH);
-    tile.phase += dt * (0.003 + drive.flow * 0.014) * tile.weight;
+    const pulse = 1 + Math.sin(state.clock * 0.55 + tile.phase) * 0.026 * tile.weight;
+    const x = mx + column * (tileW + gap) + driftX;
+    const y = my + row * (tileH + gap) + driftY;
+    const width = tileW * pulse;
+    const height = tileH * pulse;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, tileW, tileH);
     ctx.clip();
-    ctx.fillStyle = '#0c1014';
-    ctx.fillRect(x, y, tileW, tileH);
     ctx.translate(x + tileW * 0.5, y + tileH * 0.5);
-    ctx.globalAlpha = 0.72 + drive.contrast * 0.24;
-    drawTilePattern(ctx, tile.family, tile.seed, tile.phase + state.clock, size, drive, rc.s);
+    drawTilePattern(ctx, tile, Math.min(width, height), state.clock, rc.s);
+    if (state.flashFrames > 0 && (i === state.flashA || i === state.flashB)) {
+      ctx.globalAlpha = state.flashFrames * 0.22;
+      ctx.strokeStyle = '#f5f6f7';
+      ctx.lineWidth = 2 * rc.s;
+      ctx.strokeRect(-tileW * 0.5, -tileH * 0.5, tileW, tileH);
+    }
     ctx.restore();
-
-    ctx.strokeStyle = tile.family % 3 === 0 ? '#ff4a32' : tile.family % 3 === 1 ? '#448cff' : '#6be58b';
-    ctx.globalAlpha = 0.56;
-    ctx.lineWidth = Math.max(0.6, 0.8 * rc.s);
-    ctx.strokeRect(x + 0.5, y + 0.5, tileW - 1, tileH - 1);
   }
-
-  drawSystemHeading(rc, 'TEXTURE MATRIX', 'PROCEDURAL TILE FIELD / LOCAL STATE EVOLUTION', '#ff6b46');
-  ctx.save();
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  ctx.font = `400 ${Math.max(8, 9 * rc.s)}px ui-monospace, monospace`;
-  ctx.fillStyle = '#448cff';
-  ctx.fillText(`CELLS ${state.tiles.length}  MUTATIONS ${state.mutation}`, mx + w - 22 * rc.s, my + 20 * rc.s);
   ctx.restore();
-  void a;
 }
