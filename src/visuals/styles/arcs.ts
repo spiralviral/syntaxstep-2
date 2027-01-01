@@ -1,7 +1,6 @@
 import { StyleRenderCtx, hash2 } from './types';
 import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { layer } from './material2';
-import { drawMarkovMaze } from './markovMaze';
 
 const TAU = Math.PI * 2;
 type G = CanvasRenderingContext2D;
@@ -171,7 +170,37 @@ const coral = arc((w, h, g, rnd, c) => {
 }, 6, 120);
 
 /** The tail of the labyrinth dies away as the head keeps carving */
-const maze: Render = drawMarkovMaze;
+const maze = arc((w, h, g, rnd, c) => {
+  const { s, cols, rows } = grid(w, h, 1800);
+  const seen = new Uint8Array(cols * rows), path: number[][] = [];
+  let stack = [Math.floor(rows / 2) * cols + Math.floor(cols / 2)];
+  seen[stack[0]] = 1;
+  const at = (i: number) => [((i % cols) + 0.5) * s, (Math.floor(i / cols) + 0.5) * s];
+  const link = (i: number, j: number, outer: string, inner: string, grow: number) => {
+    const [ax, ay] = at(i), [bx, by] = at(j);
+    seg(g, outer, s * 0.62 + grow, ax, ay, bx, by);
+    seg(g, inner, s * 0.2, ax, ay, bx, by);
+  };
+  return () => {
+    let i = stack[stack.length - 1] ?? Math.floor(rnd() * seen.length);
+    const x = i % cols;
+    const open = [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols].filter((j) => j >= 0 && j < seen.length && !seen[j]);
+    if (open.length) {
+      const j = open[Math.floor(rnd() * open.length)];
+      seen[i] = seen[j] = 1;
+      stack.push(j);
+      path.push([i, j]);
+      link(i, j, c[1], c[2], 0);
+    } else if (stack.length) stack.pop();
+    else if (path.length) stack = [path[Math.floor(rnd() * path.length)][1]];
+    while (path.length > seen.length * 0.55) {
+      const [a, b] = path.shift()!;
+      link(a, b, c[0], c[0], 2);
+      seen[a] = 0;
+      stack = stack.filter((k) => k !== a);
+    }
+  };
+}, 14, 200);
 
 const circuit: Render = (rc) => {
   const state = getWaveCollapseState(rc, { cells: 522, durationSeconds: 300 });
