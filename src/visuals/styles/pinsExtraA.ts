@@ -1,4 +1,4 @@
-import { hash2, specAt } from './types';
+import { hash2 } from './types';
 import type { StyleRenderCtx } from './types';
 import { getCachedStreamlineLayers } from './streamlineField';
 import { pinStyle, type Env, type Variant } from './pins';
