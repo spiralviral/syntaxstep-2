@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import type { AudioFrameData } from '../src/types';
 import {
   advanceAudioMotion,
+  advanceCavaFalloff,
+  createCavaFalloffState,
   createAudioMotionState,
   getAudioMotionTransform,
 } from '../src/visuals/audioMotion';
@@ -104,4 +106,16 @@ const calmFrame = makeFrame();
 for (let i = 0; i < 48; i++) advanceAudioMotion(bassState, calmFrame, 1);
 assert.ok(bassState.transient < 0.2, 'Transient energy must release smoothly after the source becomes quiet.');
 
-console.log('Audio motion passed: independent spectral bands, continuous growth, spectral novelty and freeze behavior.');
+const cavaFrame = makeFrame();
+fillBand(cavaFrame, 0, 1024, 220);
+const cava = createCavaFalloffState(8);
+for (let i = 0; i < 24; i++) advanceCavaFalloff(cava, cavaFrame, 1);
+assert.ok(cava.values[0] > 0.7, 'CAVA bars must rise on sustained input.');
+assert.ok(cava.peaks[0] >= cava.values[0], 'Peak hold must remain at or above the smoothed bar.');
+const held = cava.values[0];
+advanceCavaFalloff(cava, makeFrame(), 0);
+assert.equal(cava.values[0], held, 'Frozen frames must not advance CAVA fall-off.');
+for (let i = 0; i < 48; i++) advanceCavaFalloff(cava, makeFrame(), 1);
+assert.ok(cava.values[0] < held, 'CAVA bars must fall after the source stops.');
+assert.equal(advanceCavaFalloff(cava, cavaFrame, 1, 12).values.length, 12, 'Bar count changes must resize safely.');
+console.log('Audio motion passed: independent spectral bands, continuous growth, spectral novelty, freeze behavior and CAVA fall-off.');
