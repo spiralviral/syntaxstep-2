@@ -194,10 +194,10 @@ export function renderSynthesisRecipe(recipe: SynthesisRecipe, options: Synthesi
       30, sampleRate * 0.44);
     const cutoff = cutoffSmoother.process(targetCutoff);
     const filtered = filter.process(mixed, cutoff, recipe.filter.q, recipe.filter.type);
-    if (delay && recipe.feedbackDelay) {
-      filtered = delay.process(filtered, recipe.feedbackDelay.delaySec * sampleRate,
-        recipe.feedbackDelay.feedback, recipe.feedbackDelay.mix);
-    }
-    write(i, softClip(filtered, recipe.drive ?? 0));
+    const delayed = delay && recipe.feedbackDelay
+      ? delay.process(filtered, recipe.feedbackDelay.delaySec * sampleRate,
+        recipe.feedbackDelay.feedback, recipe.feedbackDelay.mix)
+      : filtered;
+    write(i, softClip(delayed, recipe.drive ?? 0));
   }
 }
