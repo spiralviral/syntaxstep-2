@@ -3,7 +3,7 @@ import type { AudioMotion } from '../audioMotion';
 
 const TAU = Math.PI * 2;
 export type Hit = { x: number; y: number; age: number };
-export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; drive: number; bass: number; motion: AudioMotion; memory: <T>(key: string, init: () => T) => T };
+export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; drive: number; bass: number; motion: AudioMotion; memory?: <T>(key: string, init: () => T) => T };
 export type Variant = {
   /** Surface height 0..~1.4 at a point */
   z: (x: number, y: number, e: Env) => number;
