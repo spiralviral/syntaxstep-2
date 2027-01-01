@@ -51,6 +51,19 @@ Audition a track with at least eight bars before a detected drop. Confirm the bu
 - Confirm lines stay stable within a bar, re-ink on bar changes, and roughness rises on snares without boiling.
 - Check hachure density and double-stroke legibility at 1080p/4K and 16:9/9:16. Compare preview and exported MP4.
 
+## Prompt 5 — two-ink dither screens
+
+- Added `src/visuals/styles/ditherPrint.ts`: deterministic 4×4/8×8 Bayer thresholds, serpentine Floyd–Steinberg and Atkinson error diffusion, plus a per-style drop-switched screen state.
+- Adapted preset 117 Bayer Dither (`lattice2.ts`), 247 Atkinson, 249 Bayer Relief, 251 Hilbert Stipple, 253 Rosette Press and 256 Dual Screen Morph (`ditherOptics.ts`), and 31 Halftone Screen (`lattice.ts`).
+- Bass controls dot size; `beat.build` raises screen frequency; each drop edge swaps the ordered/diffusion or screen-angle pattern once. Screen pitch is scaled through `rc.s` to preserve relative dot scale across export resolutions.
+- Added deterministic threshold, diffusion, build, bass and drop-toggle tests. No dependency or lockfile change.
+- Reviewed ditherer MIT licence. No upstream source was copied; the ordered matrices and diffusion routines are local implementations.
+
+### Remaining acceptance checks
+
+- Confirm dots remain stable between frames, build visibly tightens the screen, and drops swap patterns only once.
+- Compare dot scale and density at 1080p/4K and 16:9/9:16; verify preview/export parity and frame rate.
+
 ## Prompt 16 — Truchet isohedral-inspired morph
 
 - Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
