@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { createTruchetCells } from './truchetTiling';
 
 function hilbertRot(n: number, x: number, y: number, rx: number, ry: number): [number, number] {
@@ -336,35 +337,12 @@ export function drawCellularCoral(rc: StyleRenderCtx): void {
   ctx.fill(red);
 }
 
-/** PCB Circuit Traces — crisp Manhattan/45° copper routing with via pads */
+/** PCB Circuit Traces — seeded constraint tiles complete on the drop */
 export function drawCircuitBoard(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const traces = Math.round(28 + complexity * 28);
-  const fg = new Path2D();
-  const red = new Path2D();
-  const tick = Math.floor(phase * 1.2);
-
-  for (let i = 0; i < traces; i++) {
-    let x = mx + hash2(i, 1, seedOffset) * w;
-    let y = my + hash2(i, 2, seedOffset) * h;
-    const sp = specAt(frame, i / traces);
-    const t = sp > 0.62 ? red : fg;
-    t.moveTo(x, y);
-    for (let seg = 0; seg < 4; seg++) {
-      const len = (28 + hash2(i, seg + tick, seedOffset) * 70) * s;
-      const dir = Math.floor(hash2(i + seg, tick, seedOffset) * 8) * (Math.PI / 4);
-      x = Math.max(mx, Math.min(mx + w, x + Math.cos(dir) * len));
-      y = Math.max(my, Math.min(my + h, y + Math.sin(dir) * len));
-      t.lineTo(x, y);
-    }
-    red.rect(x - 3 * s, y - 3 * s, 6 * s, 6 * s);
-  }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1.2, 2 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.stroke(red);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  const state = getWaveCollapseState(rc, { cells: 260, durationSeconds: 105 });
+  drawWaveCollapseRoutes(rc, state, 1.05);
+  const progress = state.solved / state.tiles.length;
+  rc.ctx.fillStyle = rc.pal.accent;
+  rc.ctx.fillRect(rc.mx, rc.my + rc.h - Math.max(2, 2 * rc.s), rc.w * progress, Math.max(2, 2 * rc.s));
 }
+
