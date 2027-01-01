@@ -245,6 +245,7 @@ export function renderVisualFrame(
       beatsPerBar: tr ? Math.max(1, tr.beatsPerBar) : 4,
       bar: tr ? Math.max(0, tr.barNumber - 1) : Math.floor(beatIndex / 4),
       isDrop: tr?.isDropActive ?? false,
+      build: tr?.build ?? 0,
       newBeat,
       newBar: newBeat && (tr ? tr.isDownbeat : beatIndex % 4 === 0),
       kick,

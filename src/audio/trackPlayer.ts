@@ -9,6 +9,7 @@ import { SyntaxstepAudioEngine } from './engine';
 import { analyzeAudioBuffer } from './trackAnalyzer';
 import { buildMusicalChoreography, getMusicalChoreographyAt, type MusicalChoreographyTimeline } from './musicalChoreography';
 import { calculateTrackBandPulseDrives } from './trackBandPulses';
+import { createDropBuildTimeline, getDropBuildValue, type DropBuildWindow } from './dropBuild';
 
 export interface ReactiveAudioPlayer {
   getIsPlaying(): boolean;
@@ -56,6 +57,8 @@ export class SyntaxstepTrackPlayer {
   private lastBeatIdx = -1;
   private lastOnsetIdx = -1;
   private lastDropIdx = -1;
+  private dropTimes: number[] = [];
+  private dropBuildWindows: DropBuildWindow[] = [];
   private lastFrameIdx = -1;
   private dropFlashTimer = 0;
   private lastSyncNowMs = 0;
@@ -78,6 +81,23 @@ export class SyntaxstepTrackPlayer {
     this.choreography = this.analysis && this.timeline
       ? buildMusicalChoreography(this.analysis, this.timeline)
       : null;
+    this.rebuildDropTimeline();
+  }
+
+  private rebuildDropTimeline(): void {
+    const analysis = this.analysis;
+    if (!analysis) {
+      this.dropTimes = [];
+      this.dropBuildWindows = [];
+      return;
+    }
+
+    const dropTimeline = createDropBuildTimeline(analysis.drops, analysis.downbeats);
+    this.dropBuildWindows = dropTimeline.windows;
+    const hasDownbeats = analysis.downbeats.some((time) => Number.isFinite(time));
+    this.dropTimes = hasDownbeats
+      ? dropTimeline.snappedDropTimes
+      : analysis.drops.filter((time) => Number.isFinite(time)).sort((a, b) => a - b);
   }
 
   public updateTempoMap(tempoMap: TrackAnalysis['tempoMap']): void {
@@ -197,6 +217,8 @@ export class SyntaxstepTrackPlayer {
     this.analysis = null;
     this.timeline = null;
     this.choreography = null;
+    this.dropTimes = [];
+    this.dropBuildWindows = [];
     this.pausedOffsetSec = 0;
     this.resetEventCursors(0);
   }
@@ -219,8 +241,8 @@ export class SyntaxstepTrackPlayer {
       if (a.onsets[i] <= timeSec) this.lastOnsetIdx = i;
       else break;
     }
-    for (let i = 0; i < a.drops.length; i++) {
-      if (a.drops[i] <= timeSec) this.lastDropIdx = i;
+    for (let i = 0; i < this.dropTimes.length; i++) {
+      if (this.dropTimes[i] <= timeSec) this.lastDropIdx = i;
       else break;
     }
   }
@@ -370,7 +392,7 @@ export class SyntaxstepTrackPlayer {
 
       // 3) Drop surges -> explosive flash & bytebeat burst
       let curDrop = this.lastDropIdx;
-      while (curDrop + 1 < a.drops.length && a.drops[curDrop + 1] <= nowSec) {
+      while (curDrop + 1 < this.dropTimes.length && this.dropTimes[curDrop + 1] <= nowSec) {
         curDrop++;
         this.dropFlashTimer = 1.6;
         this.audioEngine.injectPulse('sub', 1);
@@ -423,6 +445,7 @@ export class SyntaxstepTrackPlayer {
       beatPhase: pos.beatPhase,
       isDownbeat: pos.isDownbeat,
       isDropActive: this.dropFlashTimer > 0.1,
+      build: getDropBuildValue(nowSec, this.dropBuildWindows),
       effectiveBpm: pos.effectiveBpm,
       choreography: this.choreography ? getMusicalChoreographyAt(this.choreography, nowSec) : undefined,
     };

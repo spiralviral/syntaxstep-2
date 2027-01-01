@@ -268,6 +268,7 @@ try {
         beatPhase: pos.beatPhase,
         isDownbeat: pos.isDownbeat,
         isDropActive: false,
+        build: 0,
         effectiveBpm: grid.effectiveBpm,
       };
       eng.render(ctx, 640, 360, rawFrame, patch, bi % 16, true, false, {
@@ -329,9 +330,11 @@ try {
             beatPhase: pos.beatPhase,
             isDownbeat: pos.isDownbeat,
             isDropActive: false,
+            build: frac,
             effectiveBpm: grid.effectiveBpm,
           },
         });
+        assert.equal(eng.getLastBeatInfo()!.build, frac, 'Preview BeatInfo must receive the live pre-drop buildup value');
       }
     }
   }

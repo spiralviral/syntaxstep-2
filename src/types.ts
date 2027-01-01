@@ -350,6 +350,8 @@ export interface TrackBeatState {
   beatPhase: number;
   isDownbeat: boolean;
   isDropActive: boolean;
+  /** 0..1 buildup across the eight complete bars before the next aligned drop. */
+  build: number;
   effectiveBpm: number;
   /** Derived from existing TrackAnalysis; not persisted in .schemata. */
   choreography?: MusicalChoreographyFrame;

@@ -1,6 +1,13 @@
 import type { AudioFrameData, StudioPatch, TrackBeatState } from '../types';
 import type { EditorOverlaySnapshot, EditorVisualLayerSnapshot } from '../editor/types';
 
+export function cloneTrackBeatState(state: TrackBeatState): TrackBeatState {
+  return {
+    ...state,
+    ...(state.choreography ? { choreography: { ...state.choreography } } : {}),
+  };
+}
+
 export const CAPTURE_WAVE_SAMPLES = 512;
 export const FULL_WAVE_SAMPLES = 1024;
 
