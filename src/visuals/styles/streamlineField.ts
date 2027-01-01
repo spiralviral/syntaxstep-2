@@ -87,6 +87,8 @@ interface StreamlineCacheState {
   layers: Array<{ white: Path2D; red: Path2D }>;
   width: number;
   height: number;
+  originX: number;
+  originY: number;
 }
 
 const GROUPS = 16;
@@ -106,15 +108,17 @@ const getCacheState = (
 ): StreamlineCacheState => {
   const state = rc.memory(() => ({
     phrase: -1, epoch: 0, wasDrop: false, paths: [] as StreamlinePath[],
-    layers: [] as Array<{ white: Path2D; red: Path2D }>, width: 0, height: 0,
+    layers: [] as Array<{ white: Path2D; red: Path2D }>, width: 0, height: 0, originX: 0, originY: 0,
   }));
   const phrase = rc.choreography?.phraseIndex ?? Math.floor(rc.beat.bar / 4);
   const dropEdge = rc.beat.isDrop && !state.wasDrop;
-  if (phrase !== state.phrase || dropEdge || state.width !== rc.w || state.height !== rc.h) {
+  if (phrase !== state.phrase || dropEdge || state.width !== rc.w || state.height !== rc.h || state.originX !== rc.mx || state.originY !== rc.my) {
     if (dropEdge) state.epoch += 1;
     state.phrase = phrase;
     state.width = rc.w;
     state.height = rc.h;
+    state.originX = rc.mx;
+    state.originY = rc.my;
     state.paths = createStreamlinePaths(
       options,
       rc.seedOffset + phrase * 101 + state.epoch * 997,
