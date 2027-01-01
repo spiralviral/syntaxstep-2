@@ -30,14 +30,13 @@ const makeBayer = (size: number): number[][] => {
 const BAYER4 = makeBayer(4);
 const BAYER8 = makeBayer(8);
 
-export function getDitherConfig(rc: StyleRenderCtx, styleId: number, baseStep: number, minStep = 3): DitherConfig {
+export function getDitherConfig(rc: StyleRenderCtx, baseStep: number, minStep = 3): DitherConfig {
   const state = rc.memory(() => ({ pattern: 0 as 0 | 1, wasDrop: false })) as DitherState;
   if (rc.beat.isDrop && !state.wasDrop) state.pattern = state.pattern === 0 ? 1 : 0;
   state.wasDrop = rc.beat.isDrop;
   const build = Math.max(0, Math.min(1, rc.beat.build));
   const step = Math.max(minStep * rc.s, baseStep * rc.s / (1 + build * 1.55));
   const dotScale = 0.58 + Math.max(0, Math.min(1, rc.motion.bass)) * 0.52;
-  void styleId;
   return { step, dotScale, pattern: state.pattern, build };
 }
 
