@@ -47,6 +47,17 @@ for (let hit = 0; hit < 24; hit++) {
 }
 assert.ok(completed.pulses.length > 0, 'kick events should launch pulses along solved routes');
 
+
+const fiveMinute = createWaveCollapseState(30, 18, 316);
+for (let frame = 0; frame < 300 * 60; frame++) {
+  advanceWaveCollapse(fiveMinute, {
+    dtScale: 1, build: 0, isPlaying: true, isDrop: false, kick: false, snare: false,
+  }, 300);
+}
+assert.equal(fiveMinute.elapsedFrames, 300 * 60, 'the long-run clock must advance on dtScale');
+assert.equal(fiveMinute.solved, fiveMinute.tiles.length, 'the 300-second circuit should finish without a reset');
+assert.equal(fiveMinute.solvedIndices.length, fiveMinute.tiles.length, 'the fixed grid must stay bounded and avoid duplicate growth');
+
 let cached: unknown;
 const makeContext = (seedOffset: number) => ({
   w: 800, h: 450, seedOffset, dtScale: 1, isPlaying: true,
