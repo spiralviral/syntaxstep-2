@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
 import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
 
 /** 30: Seeded Voronoi Field — audio-warped cellular partition grid with red nuclei */
@@ -237,44 +238,30 @@ export function drawTruchetTiles(rc: StyleRenderCtx): void {
   ctx.restore();
 }
 
-/** 35: Copperplate Crosshatch — engraved parallel hatching shifting in 3 tiers */
+/** 35: Copperplate Crosshatch — cached orthogonal ink streamlines */
 export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const cols = Math.round(10 + complexity * 8);
-  const rows = Math.round(6 + complexity * 6);
-  const cw = w / cols;
-  const ch = h / rows;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = mx + c * cw;
-      const y = my + r * ch;
-      const sp = specAt(frame, Math.abs(Math.sin((c + r * 0.7) * 0.28 + phase * 0.9)));
-      const lines = sp > 0.65 ? 6 : sp > 0.35 ? 4 : 2;
-      const target = sp > 0.68 ? red : fg;
-      for (let i = 0; i < lines; i++) {
-        const off = (i / Math.max(1, lines - 1)) * cw;
-        target.moveTo(x + off, y);
-        target.lineTo(x + Math.max(0, off - cw * 0.6), y + ch);
-      }
-      if (sp > 0.45) {
-        for (let i = 0; i < lines; i++) {
-          const off = (i / Math.max(1, lines - 1)) * ch;
-          target.moveTo(x, y + off);
-          target.lineTo(x + cw, y + Math.max(0, off - ch * 0.5));
-        }
-      }
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
+  const paths = getCachedStreamlinePaths(rc, {
+    count: Math.round(76 + complexity * 30), maxSteps: 116, stepSize: 0.0042, aspect: w / Math.max(1, h),
+  }, (x, y, epoch, family) => {
+    const phase = epoch * 0.43;
+    const density = 5 + complexity * 2;
+    if (family === 0) {
+      return [1, Math.sin(x * Math.PI * density * 2 + phase) * (0.18 + rc.motion.mid * 0.18)];
     }
-  }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(1.2, 1.5 * s);
-  ctx.stroke(red);
+    return [Math.sin(y * Math.PI * density * 2 - phase) * (0.18 + rc.motion.high * 0.16), 1];
+  });
+  const fg = new Path2D(), red = new Path2D();
+  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.68);
+  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.68);
+  appendStreamlinePaths(fg as unknown as CanvasRenderingContext2D, whitePaths, mx, my, w, h);
+  appendStreamlinePaths(red as unknown as CanvasRenderingContext2D, redPaths, mx, my, w, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.2) * s); ctx.stroke(fg);
+  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.2, (1.25 + rc.motion.bass * 2.6) * s); ctx.stroke(red);
+  ctx.restore();
 }
 
 /** 36: Stacked Isometric Cubes — Escher-style 3-face cube lattice */
