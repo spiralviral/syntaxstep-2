@@ -290,7 +290,6 @@ export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
   ctx.restore();
 }
 
-/** 255 — Mezzotint cross-rocked burrs carved open along acoustic shock fronts */
 /** 254 — Copperplate burin engraving with phrase-cached flowing cuts */
 export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, pal, s } = rc;
@@ -318,6 +317,7 @@ export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
 
 }
 
+/** 255 — Mezzotint cross-rocked burrs carved open along acoustic shock fronts */
 export function drawMezzotintRockerField(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
