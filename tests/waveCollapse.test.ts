@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
   advanceWaveCollapse,
   createWaveCollapseState,
+  getWaveCollapseState,
 } from '../src/visuals/styles/waveCollapse';
 
 const create = () => createWaveCollapseState(14, 10, 137);
@@ -44,4 +46,20 @@ for (let hit = 0; hit < 24; hit++) {
   }, 300);
 }
 assert.ok(completed.pulses.length > 0, 'kick events should launch pulses along solved routes');
-console.log('Wave-collapse tests passed: deterministic constraints, build progress, drop completion and wire pulses.');
+
+let cached: unknown;
+const makeContext = (seedOffset: number) => ({
+  w: 800, h: 450, seedOffset, dtScale: 1, isPlaying: true,
+  beat: { bar: 0, build: 0.5, isDrop: false, kick: false, snare: false },
+  memory: <T,>(init: () => T): T => {
+    if (cached === undefined) cached = init();
+    return cached as T;
+  },
+}) as unknown as StyleRenderCtx;
+const liveA = getWaveCollapseState(makeContext(17), { cells: 90, durationSeconds: 300 });
+const liveB = getWaveCollapseState(makeContext(29), { cells: 90, durationSeconds: 300 });
+assert.equal(liveB, liveA, 'beat-driven seed shifts must not replace long-lived WFC state');
+assert.equal(liveB.seed, 17, 'the project seed remains fixed for the solver lifetime');
+assert.ok(liveB.solved > 0, 'the solver should keep progressing after beat-seed changes');
+
+console.log('Wave-collapse tests passed: deterministic constraints, build progress, drop completion, wire pulses and stable long-lived memory.');
