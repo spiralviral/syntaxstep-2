@@ -1,5 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
-import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
+import { getCachedStreamlineLayers } from './streamlineField';
 import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
 
 /** 30: Seeded Voronoi Field — audio-warped cellular partition grid with red nuclei */
@@ -238,11 +238,10 @@ export function drawTruchetTiles(rc: StyleRenderCtx): void {
   ctx.restore();
 }
 
-/** 35: Copperplate Crosshatch — cached orthogonal ink streamlines */
 export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const paths = getCachedStreamlinePaths(rc, {
+  const paths = getCachedStreamlineLayers(rc, {
     count: Math.round(76 + complexity * 30), maxSteps: 116, stepSize: 0.0042, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
     const phase = epoch * 0.43;
@@ -252,16 +251,18 @@ export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
     }
     return [Math.sin(y * Math.PI * density * 2 - phase) * (0.18 + rc.motion.high * 0.16), 1];
   });
-  const fg = new Path2D(), red = new Path2D();
-  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.68);
-  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.68);
-  appendStreamlinePaths(fg, whitePaths, mx, my, w, h);
-  appendStreamlinePaths(red, redPaths, mx, my, w, h);
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.2) * s); ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.2, (1.25 + rc.motion.bass * 2.6) * s); ctx.stroke(red);
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.2) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.25 + rc.motion.bass * 2.6) * s);
+    ctx.stroke(layer.red);
+  }
   ctx.restore();
+
 }
 
 /** 36: Stacked Isometric Cubes — Escher-style 3-face cube lattice */
