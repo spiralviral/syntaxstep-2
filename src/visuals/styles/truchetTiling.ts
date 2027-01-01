@@ -53,5 +53,5 @@ export function createTruchetCells(o:TruchetGridOptions):TruchetCell[]{
 }
 export function getTruchetBendStrength(mid:number,low:number,flux:number,build:number):number{
   const drive=Math.max(0,Math.min(1,mid*0.68+low*0.2+flux*0.12));
-  return drive*(1-Math.max(0,Math.min(1,build))*0.94);
+  return drive*(1-Math.max(0,Math.min(1,build)));
 }
