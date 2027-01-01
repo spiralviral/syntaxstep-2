@@ -119,8 +119,10 @@ const getCacheState = (
     state.height = rc.h;
     state.originX = rc.mx;
     state.originY = rc.my;
+    const portrait = rc.composition?.profile.layout === 'portrait';
+    const aspect = portrait ? Math.min(options.aspect, 9 / 16) : options.aspect;
     state.paths = createStreamlinePaths(
-      options,
+      { ...options, aspect },
       rc.seedOffset + phrase * 101 + state.epoch * 997,
       state.epoch,
       field,
