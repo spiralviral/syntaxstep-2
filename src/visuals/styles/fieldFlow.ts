@@ -140,6 +140,8 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const strings = Math.round(14 + complexity * 14);
+  const falloffState = rc.memory(() => createCavaFalloffState(strings));
+  const falloff = advanceCavaFalloff(falloffState, frame, rc.dtScale, strings);
   const gap = w / (strings + 1);
   const fg = new Path2D();
   const red = new Path2D();
@@ -148,8 +150,8 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
     const bx = mx + i * gap;
     const sp = specAt(frame, i / strings);
     const modeN = 1 + (i % 4);
-    const amp = (sp * 0.7 + Math.abs(waveAt(frame.leftTime, i / strings)) * 0.5) * gap * 1.45;
-    const hot = sp > 0.6 || (i % 4 === 0 && frame.subPulse > 0.5);
+    const amp = (falloff.values[i - 1] * 0.82 + falloff.peaks[i - 1] * 0.18 + Math.abs(waveAt(frame.leftTime, i / strings)) * 0.38 + rc.motion.transient * 0.12) * gap * 1.45;
+    const hot = falloff.peaks[i - 1] > 0.62 || (i % 4 === 0 && frame.subPulse > 0.5);
     const target = hot ? red : fg;
     const segs = 40;
     for (let j = 0; j <= segs; j++) {

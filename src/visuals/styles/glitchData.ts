@@ -1,10 +1,36 @@
 import { HEX_CHARS } from '../types';
 import { StyleRenderCtx, hash2, specAt } from './types';
-import { drawLiveSequencerWall } from './liveCodeWall';
 
 /** 51: Live Hex Dump Wall — monospace memory wall driven by live audio bytes */
 export function drawHexDumpWall(rc: StyleRenderCtx): void {
-  drawLiveSequencerWall(rc);
+  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s } = rc;
+  const fs = Math.max(9, Math.round(13 * s));
+  ctx.font = `500 ${fs}px "IBM Plex Mono", monospace`;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+
+  const rowH = fs * 1.42;
+  const rows = Math.floor(h / rowH);
+  const cols = Math.max(6, Math.floor((w - fs * 8) / (fs * 2.2)));
+  const scroll = Math.floor(phase * 12);
+
+  for (let r = 0; r < rows; r++) {
+    const y = my + r * rowH;
+    const addr = ((r + scroll) * 16 + Math.floor(seedOffset)) & 0xffff;
+    ctx.fillStyle = pal.accent;
+    ctx.fillText(addr.toString(16).toUpperCase().padStart(4, '0'), mx + 4 * s, y);
+
+    let line = '';
+    let maxVal = 0;
+    for (let c = 0; c < cols; c++) {
+      const idx = (r * cols + c + scroll * 3) % frame.spectrum.length;
+      const b = frame.spectrum[idx];
+      if (b > maxVal) maxVal = b;
+      line += HEX_CHARS[(b >> 4) & 15] + HEX_CHARS[b & 15] + ' ';
+    }
+    ctx.fillStyle = maxVal > 180 || (r === rows >> 1 && frame.subPulse > 0.55) ? pal.accent : pal.fg;
+    ctx.fillText(line, mx + fs * 4.5, y);
+  }
 }
 
 /** 52: CRT Raster Sync — horizontal retrace beam, blanking bars & h-sync jitter */
