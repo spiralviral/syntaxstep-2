@@ -1,6 +1,5 @@
 import { StyleRenderCtx, hash2 } from './types';
 import { layer } from './material2';
-import { drawDominoPhysics } from './dominoPhysics';
 
 const TAU = Math.PI * 2;
 type G = CanvasRenderingContext2D;
@@ -189,7 +188,24 @@ const plumage = live((g, w, h, t, pulse, rc, c) => {
     }
 });
 
-const dominoes: Fn = drawDominoPhysics;
+const dominoes = live((g, w, h, t, _p, rc, c) => {
+  g.fillStyle = c[0];
+  g.fillRect(0, 0, w, h);
+  const s = h / 22, bpb = Math.max(1, rc.beat.beatsPerBar), front = ((rc.beat.bar % 4) * bpb + rc.beat.beatInBar + rc.beat.phase) / (bpb * 4);
+  for (let j = 0; j < 23; j++)
+    for (let i = 0; i * s * 0.55 < w; i++) {
+      const x = i * s * 0.55, y = (j + 0.5) * s;
+      const u = (j & 1 ? w - x : x) / w;
+      const reach = front * 1.5 - Math.abs(j - 11) / 22 - u;
+      const fall = Math.max(0, Math.min(1, reach * 12)) * 1.25;
+      g.save();
+      g.translate(x, y + s * 0.4);
+      g.rotate(fall * (j & 1 ? -1 : 1));
+      g.fillStyle = c[fall > 0 && fall < 1.2 ? 2 : fall ? (Math.hypot(x - w / 2, y - h / 2) % (h * 0.3) < h * 0.15 ? 2 : 1) : 1];
+      g.fillRect(-s * 0.11, -s * 0.85, s * 0.22, s * 0.85);
+      g.restore();
+    }
+});
 
 const louvres = live((g, w, h, t, pulse, _rc, c) => {
   g.fillStyle = c[0];
