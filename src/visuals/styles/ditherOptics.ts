@@ -264,7 +264,7 @@ export function drawStochasticFmVortex(rc: StyleRenderCtx): void {
 
 /** 253 — Two-ink rosette screen with build-driven frequency and bass-sized dots */
 export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity, energyFlux } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const config = getDitherConfig(rc, 28 - complexity * 10, 7);
   const cx = mx + w * 0.5, cy = my + h * 0.5;
@@ -330,7 +330,7 @@ export function drawMezzotintRockerField(rc: StyleRenderCtx): void {
 
 /** 256 — Dual counter-rotating line screens with drop-switched print angles */
 export function drawHalftoneMorphMask(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const config = getDitherConfig(rc, 15 - complexity * 4, 4);
   const cx = mx + w * 0.5, cy = my + h * 0.5;
