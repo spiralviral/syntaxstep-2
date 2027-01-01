@@ -182,68 +182,48 @@ export function drawBlueNoiseCaustics(rc: StyleRenderCtx): void {
   ctx.fill(redP);
 }
 
-/** 251 — Riemersma 1D Hilbert space-filling curve with error-diffusion pulses */
+/** 251 — Hilbert stipple with bar-stable ordered thresholds and bass-sized grains */
 export function drawRiemersmaHilbertDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
-  const order = 5; // 32x32 = 1024 points
-  const N = 1 << order;
-  const total = N * N;
+  const { ctx, mx, my, w, h, frame, phase, pal, vectorScale, s } = rc;
+  const config = getDitherConfig(rc, 10.5, 3);
+  const order = config.pattern === 1 || config.build > 0.72 ? 6 : 5;
+  const N = 1 << order, total = N * N;
   const pad = 24 * s;
   const size = (Math.min(w, h) - pad * 2) * 0.88 * vectorScale;
-  const ox = mx + (w - size) * 0.5;
-  const oy = my + (h - size) * 0.5;
+  const ox = mx + (w - size) * 0.5, oy = my + (h - size) * 0.5;
   const cell = size / N;
-
   const d2xy = (d: number): [number, number] => {
     let x = 0, y = 0, t = d;
-    for (let st = 1; st < N; st <<= 1) {
-      const rx = 1 & (t >> 1);
-      const ry = 1 & (t ^ rx);
+    for (let scale = 1; scale < N; scale <<= 1) {
+      const rx = 1 & (t >> 1), ry = 1 & (t ^ rx);
       if (ry === 0) {
-        if (rx === 1) { x = st - 1 - x; y = st - 1 - y; }
-        const tmp = x; x = y; y = tmp;
+        if (rx === 1) { x = scale - 1 - x; y = scale - 1 - y; }
+        const temp = x; x = y; y = temp;
       }
-      x += st * rx;
-      y += st * ry;
-      t >>= 2;
+      x += scale * rx; y += scale * ry; t >>= 2;
     }
     return [x, y];
   };
-
-  let err = 0;
-  let px0 = 0, py0 = 0;
-  const whiteP = new Path2D();
-  const redP = new Path2D();
-  for (let i = 0; i < total; i++) {
-    const [gx, gy] = d2xy(i);
-    const px = ox + (gx + 0.5) * cell;
-    const py = oy + (gy + 0.5) * cell;
-    const sp = specAt(frame, (i / total) * 0.85);
-    const cxH = N * 0.5 + Math.sin(phase * 0.7) * N * 0.16 * frame.phaseCorrelation;
-    const cyH = N * 0.5 + Math.cos(phase * 0.5) * N * 0.16;
-    const target = 0.3 + 0.46 * Math.sin(Math.hypot(gx - cxH, gy - cyH) * (0.4 + frame.subPulse * 0.18) - phase * 2.4) + sp * 0.55;
-    const val = target + err;
-    const q = val > 0.62 - frame.bytePulse * 0.15 ? 1 : 0;
-    err = (val - q) * 0.68;
-
-    if (i > 0) {
-      if (q === 1) {
-        redP.moveTo(px0, py0);
-        redP.lineTo(px, py);
-      } else {
-        whiteP.moveTo(px0, py0);
-        whiteP.lineTo(px, py);
-      }
-    }
-    px0 = px;
-    py0 = py;
+  let error = 0;
+  const white = new Path2D(), red = new Path2D();
+  for (let index = 0; index < total; index++) {
+    const [gx, gy] = d2xy(index);
+    const spectrum = specAt(frame, (index / total) * 0.85);
+    const cx = N * 0.5 + Math.sin(phase * 0.7) * N * 0.16 * frame.phaseCorrelation;
+    const cy = N * 0.5 + Math.cos(phase * 0.5) * N * 0.16;
+    const target = 0.3 + 0.46 * Math.sin(Math.hypot(gx - cx, gy - cy) * (0.4 + frame.subPulse * 0.18) - phase * 2.4) + spectrum * 0.55;
+    const value = Math.max(0, Math.min(1, target + error));
+    const threshold = 0.62 - frame.bytePulse * 0.15 + orderedThreshold(gx, gy, config.pattern, 251) * 0.18;
+    const quantized = value > threshold ? 1 : 0;
+    error = (value - quantized) * 0.68;
+    if (!quantized) continue;
+    const px = ox + (gx + 0.5) * cell, py = oy + (gy + 0.5) * cell;
+    const radius = Math.max(0.55 * s, cell * 0.43 * config.dotScale);
+    const path = spectrum > 0.72 ? red : white;
+    path.moveTo(px + radius, py); path.arc(px, py, radius, 0, Math.PI * 2);
   }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, 1.3 * s);
-  ctx.stroke(whiteP);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(2, 3.6 * s);
-  ctx.stroke(redP);
+  ctx.fillStyle = pal.fg; ctx.fill(white);
+  ctx.fillStyle = pal.accent; ctx.fill(red);
 }
 
 /** 252 — Stochastic FM halftone vortex compressing inside beat shockwaves */
