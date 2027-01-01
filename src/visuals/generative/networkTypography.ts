@@ -86,11 +86,19 @@ function drawSlicedText(
   ctx.fillStyle = '#f4f5f6';
   ctx.globalAlpha = alpha;
   const width = ctx.measureText(text).width;
-  const slices = 7;
+  const split = fragmentation * fontSize * 0.035;
+  ctx.globalAlpha = alpha * fragmentation * 0.14;
+  ctx.fillStyle = '#ad91e9';
+  ctx.fillText(text, -split, split * 0.22);
+  ctx.fillStyle = '#00ff66';
+  ctx.fillText(text, split, -split * 0.18);
+  ctx.fillStyle = '#f4f5f6';
+  ctx.globalAlpha = alpha;
+  const slices = 9;
   const sliceHeight = fontSize * 1.12 / slices;
   for (let slice = 0; slice < slices; slice++) {
-    const offset = Math.sin(phase + slice * 1.73) * fragmentation * 38;
-    const yOffset = Math.cos(phase * 0.7 + slice * 2.1) * fragmentation * 8;
+    const offset = Math.sin(phase + slice * 1.73) * fragmentation * fontSize * 0.36;
+    const yOffset = Math.cos(phase * 0.7 + slice * 2.1) * fragmentation * fontSize * 0.075;
     ctx.save();
     ctx.beginPath();
     ctx.rect(-width * 0.6 - 8, -fontSize * 0.56 + slice * sliceHeight,
@@ -104,23 +112,27 @@ function drawSlicedText(
 
 function nodePosition(
   node: GraphNode,
-  tick: number,
+  clock: number,
   mx: number,
   my: number,
   w: number,
   h: number,
   scale: number,
+  drive: NetworkTypographyControls,
 ): [number, number] {
-  const x = mx + node.x * w + Math.sin(tick * 0.31 + node.phase) * 8 * scale;
-  const y = my + node.y * h + Math.cos(tick * 0.27 + node.phase * 1.3) * 7 * scale;
+  const drift = 5 + drive.displacement * 9 + drive.scan * 3;
+  const x = mx + node.x * w + Math.sin(clock * 0.31 + node.phase) * drift * scale
+    + Math.cos(clock * 0.11 + node.phase * 1.7) * drive.reassembly * 4 * scale;
+  const y = my + node.y * h + Math.cos(clock * 0.27 + node.phase * 1.3) * drift * 0.82 * scale
+    + Math.sin(clock * 0.17 + node.phase * 0.7) * drive.displacement * 3 * scale;
   return [x, y];
 }
 
 function drawNodeGraph(rc: StyleRenderCtx, state: TypographyState, drive: NetworkTypographyControls): void {
   const { ctx, mx, my, w, h, s } = rc;
-  const tick = Math.floor(state.elapsedFrames / 5);
-  const positions = state.nodes.map((node) => nodePosition(node, tick, mx, my, w, h, s));
-  const linkRange = 150 * s;
+  const positions = state.nodes.map((node) =>
+    nodePosition(node, state.clock, mx, my, w, h, s, drive));
+  const linkRange = 136 * s * (0.78 + drive.connection * 0.50 + drive.reassembly * 0.12);
   ctx.save();
   ctx.lineWidth = Math.max(0.65, 0.9 * s);
   for (let i = 0; i < positions.length; i++) {
@@ -200,6 +212,10 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
   const t = timelineSeconds(rc, state.elapsedFrames);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
+  const fracture = drive.fragmentation * (1 - drive.reassembly * 0.26);
+  const typeScaleX = 1 + drive.displacement * 0.13 - drive.reassembly * 0.035;
+  const typeScaleY = 1 + drive.displacement * 0.075;
+  const glitchPhase = state.clock * 2.2 + state.mutation * 0.73;
   const networkAlpha = t < 2 ? 0 : t < 4 ? (t - 2) / 2 : t < 20 ? 1 : t < 28 ? 1 - (t - 20) / 8 : 0;
   if (networkAlpha > 0.01) {
     ctx.save();
@@ -212,29 +228,30 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
   if (t < 4) {
     const reveal = clamp01((t - 0.7) / 2.3);
     drawSlicedText(ctx, 'SYNTHESIS', cx, cy, baseFont, 0,
-      reveal * (0.22 + drive.fragmentation * 0.78), state.clock * 2.2,
-      t < 0.5 ? 1 : 0.98, 1, 1);
+      reveal * (0.22 + fracture * 0.78), glitchPhase,
+      t < 0.5 ? 1 : 0.98, typeScaleX, typeScaleY);
   } else if (t < 12) {
     drawSlicedText(ctx, 'SYN', mx + w * 0.18, my + h * 0.25,
-      baseFont * 0.74, -0.06, 0.45 + drive.fragmentation * 0.35, state.clock, 0.82);
+      baseFont * 0.74, -0.06, 0.45 + fracture * 0.35, glitchPhase, 0.82, typeScaleX, typeScaleY);
     drawSlicedText(ctx, 'THES', mx + w * 0.72, my + h * 0.72,
-      baseFont * 0.65, Math.PI * 0.93, 0.42 + drive.fragmentation * 0.38, state.clock + 1.8, 0.55);
+      baseFont * 0.65, Math.PI * 0.93, 0.42 + fracture * 0.38, glitchPhase + 1.8, 0.55, typeScaleX, typeScaleY);
     drawSlicedText(ctx, 'SIS', cx, cy, baseFont * 0.82, 0.04,
-      0.32 + drive.fragmentation * 0.55, state.clock + 3.1, 0.7, 1.28, 0.68);
+      0.32 + fracture * 0.55, glitchPhase + 3.1, 0.7, 1.28 * typeScaleX, 0.68 * typeScaleY);
   } else if (t < 20) {
     const peak = clamp01(1 - Math.abs(t - 16) / 4);
     drawSlicedText(ctx, 'SYN', mx + w * 0.28, my + h * 0.30,
-      baseFont * 0.82, -0.32, 0.48 + drive.fragmentation * 0.48, state.clock * 2, 0.82);
+      baseFont * 0.82, -0.32, 0.48 + fracture * 0.48, glitchPhase * 0.92, 0.82, typeScaleX, typeScaleY);
     drawSlicedText(ctx, 'THESIS', cx, cy, baseFont * 0.92,
-      0.06, 0.6 + drive.fragmentation * 0.4, state.clock * 2.4, 0.88);
+      0.06, 0.6 + fracture * 0.4, glitchPhase * 1.12, 0.88, typeScaleX, typeScaleY);
     drawSlicedText(ctx, 'SIS', mx + w * 0.78, my + h * 0.68,
-      baseFont * 0.62, Math.PI * 0.48, 0.55 + drive.fragmentation * 0.35, state.clock * 2.7, 0.58);
+      baseFont * 0.62, Math.PI * 0.48, 0.55 + fracture * 0.35, glitchPhase * 1.22, 0.58, typeScaleX, typeScaleY);
     drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, 0.42 + peak * 0.58);
   } else if (t < 28) {
     const deconstruct = clamp01((t - 20) / 8);
+    const finalFracture = (0.62 + fracture * 0.34) * (1 - drive.reassembly * 0.20);
     drawSlicedText(ctx, deconstruct > 0.48 ? 'SYNTH' : 'SYNTHESIS',
       cx, cy, baseFont * (1.05 + deconstruct * 0.82), 0,
-      0.62 + drive.fragmentation * 0.34, state.clock * 1.7, 0.92, 1.1, 0.9);
+      finalFracture, glitchPhase * 0.78, 0.92, 1.1 * typeScaleX, 0.9 * typeScaleY);
     if (t > 22) {
       drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, (1 - deconstruct) * 0.72);
     }

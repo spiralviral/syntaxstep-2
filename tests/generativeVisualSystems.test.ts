@@ -3,11 +3,16 @@ import { VISUAL_STYLES } from '../src/visuals/catalog';
 import { getStyleAudioProfileCount } from '../src/visuals/styleAudioProfiles';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import {
+  drawMorphicNetwork,
+  drawSpectralCube,
+  drawNetworkTypography,
+  drawTextureMatrix,
   deriveMorphicNetworkControls,
   deriveSpectralCubeControls,
   deriveNetworkTypographyControls,
   deriveTextureMatrixControls,
 } from '../src/visuals/generative';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { getGenerativeDelta } from '../src/visuals/generative/shared';
 
 function motion(overrides: Partial<ReturnType<typeof createAudioMotionState>>) {
@@ -41,14 +46,22 @@ assert.ok(profiles.every((profile) => Object.values(profile).every((value) => va
 assert.ok(deriveMorphicNetworkControls(bass).expansion > deriveMorphicNetworkControls(highs).expansion);
 assert.ok(deriveMorphicNetworkControls(mids).branching > deriveMorphicNetworkControls(bass).branching);
 assert.ok(deriveMorphicNetworkControls(flux).mutation > deriveMorphicNetworkControls(mids).mutation);
+assert.ok(deriveMorphicNetworkControls(highs).splitting > deriveMorphicNetworkControls(bass).splitting);
+assert.ok(deriveMorphicNetworkControls(motion({ low: 0.95 })).curvature
+  > deriveMorphicNetworkControls(motion({ high: 0.95 })).curvature);
 
 assert.ok(deriveSpectralCubeControls(bass).pressure > deriveSpectralCubeControls(highs).pressure);
 assert.ok(deriveSpectralCubeControls(mids).twist > deriveSpectralCubeControls(bass).twist);
 assert.ok(deriveSpectralCubeControls(highs).sparks > deriveSpectralCubeControls(bass).sparks);
+assert.ok(deriveSpectralCubeControls(flux).spectralBurst
+  > deriveSpectralCubeControls(mids).spectralBurst);
 
 assert.ok(deriveNetworkTypographyControls(bass).displacement > deriveNetworkTypographyControls(highs).displacement);
 assert.ok(deriveNetworkTypographyControls(flux).fragmentation > deriveNetworkTypographyControls(mids).fragmentation);
 assert.ok(deriveNetworkTypographyControls(mids).reassembly > deriveNetworkTypographyControls(flux).reassembly);
+assert.ok(deriveNetworkTypographyControls(highs).scan > deriveNetworkTypographyControls(bass).scan);
+assert.ok(deriveNetworkTypographyControls(flux).chromaticSplit
+  > deriveNetworkTypographyControls(mids).chromaticSplit);
 
 assert.deepEqual(
   deriveTextureMatrixControls(bass),
@@ -64,4 +77,52 @@ const outputs = [
 ];
 assert.equal(new Set(outputs).size, 4, 'Each generative system must keep a distinct structural design.');
 
-console.log('Generative visual systems passed: independent visual structures, sound-agnostic Texture Matrix and complete catalogue registration.');
+function createCanvasStub(): CanvasRenderingContext2D {
+  const noop = () => undefined;
+  const gradient = { addColorStop: noop };
+  return {
+    save: noop, restore: noop, beginPath: noop, closePath: noop,
+    moveTo: noop, lineTo: noop, arc: noop, ellipse: noop,
+    bezierCurveTo: noop, rect: noop, clip: noop,
+    fill: noop, stroke: noop, fillRect: noop, strokeRect: noop,
+    translate: noop, rotate: noop, scale: noop, fillText: noop,
+    measureText: () => ({ width: 120 }) as TextMetrics,
+    createRadialGradient: () => gradient as unknown as CanvasGradient,
+  } as unknown as CanvasRenderingContext2D;
+}
+
+function createRenderContext(
+  visualMotion: ReturnType<typeof createAudioMotionState>,
+  width: number,
+  height: number,
+): StyleRenderCtx {
+  let remembered: unknown;
+  return {
+    ctx: createCanvasStub(),
+    mx: 0, my: 0, w: width, h: height, s: 1,
+    motion: visualMotion,
+    dtScale: 1,
+    reducedMotion: false,
+    patch: { seed: 'generative-render-smoke', exportConfig: { durationSec: 15 } },
+    memory: <T>(init: () => T): T => {
+      if (remembered === undefined) remembered = init();
+      return remembered as T;
+    },
+  } as unknown as StyleRenderCtx;
+}
+
+const renderers = [
+  drawMorphicNetwork,
+  drawSpectralCube,
+  drawNetworkTypography,
+  drawTextureMatrix,
+];
+for (const [width, height] of [[1080, 1920], [1920, 1080], [1080, 1080]]) {
+  for (const render of renderers) {
+    const context = createRenderContext(motion({ mid: 0.62, high: 0.43, flux: 0.32 }), width, height);
+    render(context);
+    render(context);
+  }
+}
+
+console.log('Generative visual systems passed: band-role controls, three-format renderer smoke coverage, sound-agnostic Texture Matrix and catalogue registration.');

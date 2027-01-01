@@ -35,16 +35,18 @@ interface Filament {
 }
 
 interface Star { x: number; y: number; alpha: number; size: number; }
+interface Spark { x: number; y: number; z: number; phase: number; size: number; }
 
 interface CubeState {
   filaments: Filament[];
   stars: Star[];
+  sparks: Spark[];
   clock: number;
   elapsedFrames: number;
   previousBurst: number;
   previousTransient: number;
-  orangeFrames: number;
-  blueFrames: number;
+  eventFrames: number;
+  eventColor: string;
   eventCooldown: number;
   knownEvents: number;
 }
@@ -70,9 +72,19 @@ function createState(seedText: string): CubeState {
       size: 0.35 + seededValue(seed, i, 9) * 0.95,
     });
   }
+  const sparks: Spark[] = [];
+  for (let i = 0; i < 36; i++) {
+    sparks.push({
+      x: (seededValue(seed, i, 10) - 0.5) * 1.5,
+      y: (seededValue(seed, i, 11) - 0.5) * 1.5,
+      z: (seededValue(seed, i, 12) - 0.5) * 1.5,
+      phase: seededValue(seed, i, 13) * Math.PI * 2,
+      size: 0.55 + seededValue(seed, i, 14) * 0.9,
+    });
+  }
   return {
-    filaments, stars, clock: 0, elapsedFrames: 0, previousBurst: 0,
-    previousTransient: 0, orangeFrames: 0, blueFrames: 0,
+    filaments, stars, sparks, clock: 0, elapsedFrames: 0, previousBurst: 0,
+    previousTransient: 0, eventFrames: 0, eventColor: '#ff7a2c',
     eventCooldown: 0, knownEvents: 0,
   };
 }
@@ -190,20 +202,16 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
   state.elapsedFrames += dt;
   state.clock += dt / 60 * (0.35 + drive.filamentMotion * 0.85);
-  state.orangeFrames = Math.max(0, state.orangeFrames - dt);
-  state.blueFrames = Math.max(0, state.blueFrames - dt);
+  state.eventFrames = Math.max(0, state.eventFrames - dt);
   state.eventCooldown = Math.max(0, state.eventCooldown - dt);
 
-  if (drive.spectralBurst > 0.72 && state.previousBurst <= 0.72) {
-    state.orangeFrames = 3 + Math.round(a.flux * 3);
-  }
-  if (a.high > 0.82 && a.transient > 0.88 && state.previousTransient <= 0.82) {
-    state.blueFrames = 1.5;
+  const burstEdge = drive.spectralBurst > 0.72 && state.previousBurst <= 0.72;
+  const transientEdge = a.transient > 0.76 && state.previousTransient <= 0.76;
+  if ((burstEdge || transientEdge) && state.eventCooldown <= 0) {
+    state.eventFrames = 10 + Math.round(Math.max(drive.spectralBurst, a.transient) * 11);
+    state.eventColor = a.high > 0.58 ? '#3988ff' : '#ff7a2c';
     state.knownEvents++;
-  }
-  if (a.transient > 0.62 && state.eventCooldown <= 0) {
-    state.knownEvents++;
-    state.eventCooldown = 12;
+    state.eventCooldown = 18;
   }
   state.previousBurst = drive.spectralBurst;
   state.previousTransient = a.transient;
@@ -227,7 +235,7 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
     Math.round(10 + densityPhase * 59 + drive.filamentDensity * 5)));
   const cx = mx + w * 0.5;
   const cy = my + h * 0.52;
-  const scale = Math.min(w * 0.58, h * 0.68);
+  const scale = Math.min(w * 0.58, h * 0.68) * (0.96 + drive.pressure * 0.08);
   const rx = 0.46 + state.clock * 0.12;
   const ry = -0.34 + state.clock * 0.17 + drive.twist * 0.22;
   const corners: Array<[number, number, number]> = [];
@@ -258,15 +266,31 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
       if (step === 0) ctx.moveTo(point[0], point[1]);
       else ctx.lineTo(point[0], point[1]);
     }
-    const blue = state.blueFrames > 0 && i % 9 === 0;
-    const orange = !blue && state.orangeFrames > 0 && i % 3 !== 0;
-    ctx.strokeStyle = blue ? '#338cff' : orange ? '#ff7a2c' : '#edf1f3';
-    ctx.globalAlpha = (0.28 + filament.amplitude * 0.31 + drive.pressure * 0.12) * boundaryAlpha;
-    ctx.lineWidth = (0.65 + drive.filamentDensity * 0.75) * rc.s;
+    const eventAccent = state.eventFrames > 0 && i % 4 === 0;
+    const coolAccent = !eventAccent && filament.hue > 0.84 && drive.sparks > 0.52;
+    ctx.strokeStyle = eventAccent ? state.eventColor : coolAccent ? '#8faeff' : '#edf1f3';
+    ctx.globalAlpha = (0.28 + filament.amplitude * 0.31 + drive.pressure * 0.12)
+      * boundaryAlpha * (eventAccent ? 1 : 0.88);
+    ctx.lineWidth = (0.65 + drive.filamentDensity * 0.65 + drive.sparks * 0.16) * rc.s;
     ctx.stroke();
   }
 
-  drawCubeEdges(ctx, corners, 1.2 * rc.s, 0.56 * boundaryAlpha);
+  for (const spark of state.sparks) {
+    const phase = spark.phase + state.clock * (0.24 + drive.sparks * 1.55);
+    const x = spark.x + Math.sin(phase) * 0.045;
+    const y = spark.y + Math.cos(phase * 0.82) * 0.045;
+    const z = spark.z + Math.sin(phase * 0.64) * 0.06;
+    const point = projectPoint(x, y, z, cx, cy, scale, rx, ry);
+    const shimmer = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(phase * 2.1));
+    ctx.globalAlpha = (0.08 + drive.sparks * 0.62) * shimmer * boundaryAlpha;
+    ctx.fillStyle = state.eventFrames > 0 ? state.eventColor : '#8bc4ff';
+    ctx.beginPath();
+    ctx.arc(point[0], point[1], (spark.size * (0.65 + drive.sparks * 1.15)) * rc.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  drawCubeEdges(ctx, corners, (1.05 + drive.pressure * 0.25) * rc.s, 0.56 * boundaryAlpha);
   drawFrequencyRuler(ctx, cx, cy, scale, rc.s);
   drawDiagnostics(rc, state, a, drive, state.elapsedFrames / 60);
 

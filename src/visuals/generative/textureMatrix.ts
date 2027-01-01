@@ -58,7 +58,7 @@ function createState(seedText: string): TextureState {
   const tiles: Tile[] = [];
   for (let i = 0; i < 256; i++) {
     tiles.push({
-      family: Math.floor(seededValue(seed, i, 1) * 7),
+      family: Math.floor(seededValue(seed, i, 1) * 8),
       seed: Math.floor(seededValue(seed, i, 2) * 100000),
       phase: seededValue(seed, i, 3) * Math.PI * 2,
       speed: 0.45 + seededValue(seed, i, 4) * 0.95,
@@ -80,10 +80,11 @@ function drawTilePattern(
   size: number,
   seconds: number,
   unit: number,
+  controls: TextureMatrixControls,
 ): void {
   const half = size * 0.5;
-  const phase = seconds * tile.speed + tile.phase;
-  const detail = 4 + Math.round(tile.weight * 5);
+  const phase = seconds * tile.speed * (0.78 + controls.flow * 0.5) + tile.phase;
+  const detail = 4 + Math.round(tile.weight * 5 * controls.microDetail);
   const colors = PALETTES[tile.palette];
   ctx.save();
   ctx.rotate(Math.sin(phase * 0.31) * 0.18);
@@ -97,7 +98,7 @@ function drawTilePattern(
   glow.addColorStop(0, colors[2]);
   glow.addColorStop(0.42, colors[1]);
   glow.addColorStop(1, colors[0]);
-  ctx.globalAlpha = 0.48 + tile.weight * 0.22;
+  ctx.globalAlpha = (0.42 + tile.weight * 0.25) * controls.contrast;
   ctx.fillStyle = glow;
   ctx.fillRect(-half, -half, size, size);
   ctx.globalAlpha = 1;
@@ -195,7 +196,29 @@ function drawTilePattern(
         ctx.beginPath();
         ctx.moveTo(-half, y + wave);
         ctx.bezierCurveTo(-half * 0.25, y - wave, half * 0.2, y + wave * 0.8, half, y - wave * 0.45);
-        ctx.globalAlpha = 0.24 + tile.weight * 0.33;
+        ctx.globalAlpha = (0.20 + tile.weight * 0.34) * controls.contrast;
+        ctx.stroke();
+      }
+      break;
+    }
+    case 6: {
+      // Over-under textile grid with staggered cuts and alternating highlights.
+      const strands = 4 + detail;
+      for (let i = 0; i < strands; i++) {
+        const offset = (i % 2) * size / (strands * 2);
+        const x = -half + i * size / strands + offset;
+        const y = -half + i * size / strands;
+        ctx.beginPath();
+        ctx.moveTo(x, -half);
+        ctx.bezierCurveTo(x - Math.sin(phase + i) * half * 0.12, -half * 0.28,
+          x + Math.cos(phase + i) * half * 0.12, half * 0.24, x + Math.sin(phase * 0.8) * half * 0.08, half);
+        ctx.globalAlpha = 0.22 + tile.weight * 0.38;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-half, y);
+        ctx.bezierCurveTo(-half * 0.28, y + Math.sin(phase + i) * half * 0.10,
+          half * 0.22, y - Math.cos(phase + i) * half * 0.10, half, y);
+        ctx.globalAlpha = i % 2 === 0 ? 0.44 : 0.22;
         ctx.stroke();
       }
       break;
@@ -230,9 +253,10 @@ function drawTilePattern(
 export function drawTextureMatrix(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, patch } = rc;
   const state = rc.memory(() => createState(String(patch.seed) + ':texture-matrix'));
+  const controls = deriveTextureMatrixControls(rc.motion);
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
-  state.clock += dt / 60;
-  state.swapClock += dt / 60;
+  state.clock += dt / 60 * (0.82 + controls.flow * 0.42);
+  state.swapClock += dt / 60 * (0.82 + controls.replacement * 0.52);
   state.flashFrames = Math.max(0, state.flashFrames - dt);
 
   const portrait = h > w;
@@ -242,7 +266,7 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
   const columns = portrait ? shortCount : longCount;
   const rows = portrait ? longCount : shortCount;
   const count = columns * rows;
-  if (state.swapClock >= 1.8) {
+  if (state.swapClock >= 2.25 - controls.replacement * 1.1) {
     const first = Math.floor(seededValue(state.mutation + 41, Math.floor(state.clock * 3), 1) * count);
     const second = first % columns === columns - 1 ? first - 1 : first + 1;
     const temporary = state.tiles[first];
@@ -253,7 +277,7 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
     state.mutation++;
     state.flashA = first;
     state.flashB = second;
-    state.flashFrames = 2;
+    state.flashFrames = 8;
     state.swapClock = 0;
   }
 
@@ -272,7 +296,10 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
     const column = i % columns;
     const row = Math.floor(i / columns);
     const tile = state.tiles[i];
-    const pulse = 1 + Math.sin(state.clock * 0.55 + tile.phase) * 0.026 * tile.weight;
+    const cluster = Math.floor(column / 3) + Math.floor(row / 3) * Math.ceil(columns / 3);
+    const clusterPulse = Math.sin(state.clock * 0.24 + cluster * 0.73);
+    const pulse = 1 + Math.sin(state.clock * 0.55 + tile.phase) * 0.032 * tile.weight
+      + clusterPulse * controls.grouping * 0.012;
     const x = mx + column * (tileW + gap) + driftX;
     const y = my + row * (tileH + gap) + driftY;
     const width = tileW * pulse;
@@ -282,9 +309,9 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
     ctx.rect(x, y, tileW, tileH);
     ctx.clip();
     ctx.translate(x + tileW * 0.5, y + tileH * 0.5);
-    drawTilePattern(ctx, tile, Math.min(width, height), state.clock, rc.s);
+    drawTilePattern(ctx, tile, Math.min(width, height), state.clock, rc.s, controls);
     if (state.flashFrames > 0 && (i === state.flashA || i === state.flashB)) {
-      ctx.globalAlpha = state.flashFrames * 0.22;
+      ctx.globalAlpha = Math.min(0.62, state.flashFrames * 0.075);
       ctx.strokeStyle = '#f5f6f7';
       ctx.lineWidth = 2 * rc.s;
       ctx.strokeRect(-tileW * 0.5, -tileH * 0.5, tileW, tileH);
