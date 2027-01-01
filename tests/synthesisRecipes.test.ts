@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { SeededRNG } from '../src/utils/prng';
 import { SYNTHESIS_RECIPES, getSynthesisRecipeDurationSamples, renderSynthesisRecipe } from '../src/audio/synthesisRecipes';
+import { getInstrumentDefinition } from '../src/audio/instruments/catalog';
+import { renderCatalogInstrument } from '../src/audio/render/offlineVoice';
 
 const ids = Object.keys(SYNTHESIS_RECIPES);
 assert.deepEqual(ids.sort(), ['sc-bass', 'sc-glitch', 'sc-kick', 'sc-pluck', 'sc-snare'].sort());
@@ -32,3 +34,29 @@ for (const id of ids) {
 assert.equal(signatures.size, ids.length, 'Each recipe must have its own signal identity.');
 assert.notDeepEqual(render('sc-glitch', 'seed-a'), render('sc-glitch', 'seed-b'));
 console.log('Synthesis recipe tests passed.');
+
+function renderOffline(id: string): Float32Array {
+  const instrument = getInstrumentDefinition(id);
+  assert.ok(instrument, id + ' must be registered in the instrument catalogue.');
+  const output = new Float32Array(7_000);
+  renderCatalogInstrument(instrument, {
+    sampleRate: 24_000,
+    gateSec: 0.12,
+    maxSamples: output.length,
+    pitchesMidi: [36],
+    velocity: 0.9,
+    gain: 0.8,
+    rng: new SeededRNG('offline:' + id),
+  }, (offset, sample) => { output[offset] += sample; });
+  return output;
+}
+
+for (const id of ids) {
+  const offline = renderOffline(id);
+  let peak = 0;
+  for (const sample of offline) {
+    assert.ok(Number.isFinite(sample), id + ' offline renderer must stay finite.');
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  assert.ok(peak > 0.001, id + ' must produce audio through the real offline catalogue renderer.');
+}

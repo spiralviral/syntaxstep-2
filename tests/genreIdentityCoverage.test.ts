@@ -5,6 +5,7 @@ import { BENCHMARK_PROFILES, getCompositionProfile } from '../src/composer/profi
 import { getGrooveGrammar, validateGrooveBlueprint } from '../src/composer/groove';
 import { getHarmonicProfile } from '../src/composer/harmony';
 import { getGenreSoundProfile } from '../src/composer/orchestration';
+import { selectOrchestration } from '../src/composer/orchestration';
 import { selectArrangementForm } from '../src/composer/arrangement';
 import { getGenreIdentitySpec, listExplicitGenreIdentityIds } from '../src/composer/genreIdentities';
 import { SeededRNG } from '../src/utils/prng';
@@ -22,6 +23,20 @@ assert.deepEqual(listExplicitGenreIdentityIds().sort(), expectedExplicit,
 const grooveSignatures = new Set<string>();
 const soundSignatures = new Set<string>();
 const harmonicSignatures = new Set<string>();
+
+const selectedRecipeIds = new Set<string>();
+for (let index = 0; index < 128; index++) {
+  const assignment = selectOrchestration('experimental-hip-hop', 'SC-SONIC-' + index);
+  for (const role of assignment.roles) {
+    if (role.instrumentId.startsWith('sc-')) selectedRecipeIds.add(role.instrumentId);
+  }
+}
+assert.deepEqual(
+  [...selectedRecipeIds].sort(),
+  ['sc-bass', 'sc-glitch', 'sc-kick', 'sc-pluck', 'sc-snare'].sort(),
+  'Experimental Hip-Hop orchestration must be able to select every new SC-inspired recipe.',
+);
+
 
 for (const genreId of listExplicitGenreIdentityIds()) {
   const spec = getGenreIdentitySpec(genreId);
