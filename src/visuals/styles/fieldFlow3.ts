@@ -1,5 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
-import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
+import { getCachedStreamlineLayers } from './streamlineField';
 
 /** Neural Synaptic Graph — interconnected node web firing on transients */
 export function drawNeuralWeb(rc: StyleRenderCtx): void {
@@ -95,12 +95,11 @@ export function drawLightningArcs(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** Seismic Fault Waves — cached streamlines trace stratigraphic layers and faults */
 export function drawTectonicStrata(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const phase = rc.motion.phase * 0.1;
-  const paths = getCachedStreamlinePaths(rc, {
+  const paths = getCachedStreamlineLayers(rc, {
     count: Math.round(62 + complexity * 30), maxSteps: 152, stepSize: 0.0038, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
     const ridge = Math.sin(x * Math.PI * (3.2 + complexity) + phase + epoch * 0.18);
@@ -111,16 +110,18 @@ export function drawTectonicStrata(rc: StyleRenderCtx): void {
     if (family === 0) return [1, slope + ridge * 0.12 + rc.motion.low * 0.08];
     return [0.22 + Math.abs(fold) * 0.3, (fault * (0.45 + rc.motion.bass * 0.7) + Math.sin(y * Math.PI * 8 + phase) * 0.1) * (x < 0.5 ? -1 : 1)];
   });
-  const fg = new Path2D(), red = new Path2D();
-  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.66);
-  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.66);
-  appendStreamlinePaths(fg, whitePaths, mx, my, w, h);
-  appendStreamlinePaths(red, redPaths, mx, my, w, h);
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.2 + rc.motion.bass * 2.5) * s); ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.3, (1.4 + rc.motion.bass * 2.8) * s); ctx.stroke(red);
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (1.2 + rc.motion.bass * 2.5) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.4 + rc.motion.bass * 2.8) * s);
+    ctx.stroke(layer.red);
+  }
   ctx.restore();
+
 }
 
 /** Audio Sand Dunes — crisp overlapping parabolic desert ridge waves */
