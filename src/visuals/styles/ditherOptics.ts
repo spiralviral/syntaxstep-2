@@ -364,9 +364,9 @@ export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
 }
 
 export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const { ctx, mx, my, w, h, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const paths = getCachedStreamlineLayers(rc, {
+  const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(90 + complexity * 38), maxSteps: 138, stepSize: 0.0034, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
     const phase = epoch * 0.31;
