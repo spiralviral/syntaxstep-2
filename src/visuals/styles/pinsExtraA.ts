@@ -1,6 +1,6 @@
 import { hash2, specAt } from './types';
 import type { StyleRenderCtx } from './types';
-import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
+import { getCachedStreamlineLayers } from './streamlineField';
 import { pinStyle, type Env, type Variant } from './pins';
 
 const TAU = Math.PI * 2;
@@ -85,7 +85,7 @@ const VARIANTS: [string, string, string, Variant][] = [
       const cx = 0.5 + (rc.motion.low - 0.5) * 0.055;
       const cy = 0.5 + (rc.motion.mid - 0.5) * 0.035;
       const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory('fingerprint-streamlines', init) };
-      const paths = getCachedStreamlinePaths(streamRc, {
+      const layers = getCachedStreamlineLayers(streamRc, {
         count: Math.round(88 + rc.complexity * 24), maxSteps: 154, stepSize: 0.0032,
         aspect: rc.w / Math.max(1, rc.h),
       }, (x, y, epoch, family) => {
@@ -99,13 +99,12 @@ const VARIANTS: [string, string, string, Variant][] = [
           (dx / radius) * tangent + (dy / radius) * radial,
         ];
       });
-      const white = new Path2D(), red = new Path2D();
-      appendStreamlinePaths(white, paths.filter((path) => specAt(rc.frame, path.seed) <= 0.7), rc.mx, rc.my, rc.w, rc.h);
-      appendStreamlinePaths(red, paths.filter((path) => specAt(rc.frame, path.seed) > 0.7), rc.mx, rc.my, rc.w, rc.h);
       rc.ctx.save(); rc.ctx.beginPath(); rc.ctx.rect(rc.mx, rc.my, rc.w, rc.h); rc.ctx.clip();
       rc.ctx.lineCap = 'round';
-      rc.ctx.strokeStyle = rc.pal.fg; rc.ctx.lineWidth = Math.max(0.8, (0.85 + rc.motion.bass * 2.2) * rc.s); rc.ctx.stroke(white);
-      rc.ctx.strokeStyle = rc.pal.accent; rc.ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.6) * rc.s); rc.ctx.stroke(red);
+      for (const layer of layers) {
+        rc.ctx.strokeStyle = rc.pal.fg; rc.ctx.lineWidth = Math.max(0.8, (0.85 + rc.motion.bass * 2.2) * rc.s); rc.ctx.stroke(layer.white);
+        rc.ctx.strokeStyle = rc.pal.accent; rc.ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.6) * rc.s); rc.ctx.stroke(layer.red);
+      }
       rc.ctx.restore();
       void e;
     },
