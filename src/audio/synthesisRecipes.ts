@@ -1,5 +1,5 @@
 import type { SeededRNG } from '../utils/prng';
-import { FractionalDelayLine, OnePoleSmoother, softClip } from './dspPrimitives';
+import { FractionalDelayLine, OnePoleSmoother, StateVariableFilter, softClip } from './dspPrimitives';
 
 export type SynthesisRecipeFamily = 'kick' | 'snare' | 'texture' | 'lead' | 'bass';
 export interface SynthesisLayer {
@@ -154,8 +154,8 @@ export function renderSynthesisRecipe(recipe: SynthesisRecipe, options: Synthesi
   }
   for (let j = 0; j < recipe.layers.length; j++) heldPitch[j] = options.baseHz * recipe.layers[j].ratio;
 
-  let lowState = 0;
-  let bandState = 0;
+  const filter = new StateVariableFilter();
+  filter.prepare(sampleRate);
   for (let i = 0; i < frames; i++) {
     const time = i / sampleRate;
     const env = envelopeAt(time, gate, recipe);
@@ -193,15 +193,7 @@ export function renderSynthesisRecipe(recipe: SynthesisRecipe, options: Synthesi
     const targetCutoff = clamp(baseCutoff * lfo * (1 + recipe.filter.envelopeAmount * env),
       30, sampleRate * 0.44);
     const cutoff = cutoffSmoother.process(targetCutoff);
-    const alpha = 1 - Math.exp((-Math.PI * 2 * cutoff) / sampleRate);
-    lowState += alpha * (mixed - lowState);
-    let filtered = lowState;
-    if (recipe.filter.type === 'highpass') filtered = mixed - lowState;
-    else if (recipe.filter.type === 'bandpass') {
-      const high = mixed - lowState;
-      bandState += alpha * (high - bandState);
-      filtered = bandState;
-    }
+    const filtered = filter.process(mixed, cutoff, recipe.filter.q, recipe.filter.type);
     if (delay && recipe.feedbackDelay) {
       filtered = delay.process(filtered, recipe.feedbackDelay.delaySec * sampleRate,
         recipe.feedbackDelay.feedback, recipe.feedbackDelay.mix);

@@ -51,3 +51,44 @@ export function softClip(sample: number, drive: number): number {
   const strength = 1 + amount * 8;
   return Math.max(-1, Math.min(1, Math.tanh(sample * strength) / Math.tanh(strength)));
 }
+
+/** Topology-preserving state-variable filter with stable low/band/high outputs. */
+export class StateVariableFilter {
+  private sampleRate = 48_000;
+  private integrator1 = 0;
+  private integrator2 = 0;
+
+  public prepare(sampleRate: number): void {
+    this.sampleRate = Math.max(8000, Number.isFinite(sampleRate) ? sampleRate : 48000);
+    this.reset();
+  }
+
+  public reset(): void {
+    this.integrator1 = 0;
+    this.integrator2 = 0;
+  }
+
+  public process(
+    input: number,
+    cutoffHz: number,
+    resonanceQ: number,
+    type: 'lowpass' | 'highpass' | 'bandpass',
+  ): number {
+    const cutoff = Math.max(10, Math.min(this.sampleRate * 0.44,
+      Number.isFinite(cutoffHz) ? cutoffHz : 10));
+    const q = Math.max(0.5, Math.min(20, Number.isFinite(resonanceQ) ? resonanceQ : 0.707));
+    const g = Math.tan(Math.PI * cutoff / this.sampleRate);
+    const k = 1 / q;
+    const a1 = 1 / (1 + g * (g + k));
+    const a2 = g * a1;
+    const a3 = g * a2;
+    const v3 = (Number.isFinite(input) ? input : 0) - this.integrator2;
+    const v1 = a1 * this.integrator1 + a2 * v3;
+    const v2 = this.integrator2 + a2 * this.integrator1 + a3 * v3;
+    this.integrator1 = 2 * v1 - this.integrator1;
+    this.integrator2 = 2 * v2 - this.integrator2;
+    if (type === 'highpass') return v3 - k * v1;
+    if (type === 'bandpass') return v1;
+    return v2;
+  }
+}
