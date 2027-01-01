@@ -183,48 +183,56 @@ export function drawConwayMatrix(rc: StyleRenderCtx): void {
   ctx.fill(red);
 }
 
-/** 34: Truchet Labyrinth — seamless quarter-arc tiling flipping on transients */
+/** 34: Truchet Labyrinth — isohedral-inspired curved tiles with a drop-shifted lattice */
 export function drawTruchetTiles(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const tile = Math.max(24, Math.round((68 - complexity * 26) * s));
-  const cols = Math.ceil(w / tile);
-  const rows = Math.ceil(h / tile);
-  const fg = new Path2D();
-  const red = new Path2D();
-  const r = tile * 0.5;
-  const flipTick = Math.floor(phase * 1.8);
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const x = mx + col * tile;
-      const y = my + row * tile;
-      const sp = specAt(frame, (col + row) / (cols + rows));
-      const orient = hash2(col, row, seedOffset + (sp > 0.5 ? flipTick : 0)) > 0.5;
-      const target = sp > 0.66 ? red : fg;
-      if (orient) {
-        target.moveTo(x + r, y);
-        target.arc(x, y, r, 0, Math.PI * 0.5);
-        target.moveTo(x + r, y + tile);
-        target.arc(x + tile, y + tile, r, Math.PI, Math.PI * 1.5);
-      } else {
-        target.moveTo(x + r, y);
-        target.arc(x + tile, y, r, Math.PI, Math.PI * 0.5, true);
-        target.moveTo(x, y + r);
-        target.arc(x, y + tile, r, Math.PI * 1.5, 0);
-      }
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s } = rc;
+  const state = rc.memory(() => ({ oblique: false, epoch: 0, lastDropBar: -1, bend: 0 }));
+  if (rc.beat.isDrop && rc.beat.newBar && state.lastDropBar !== rc.beat.bar) {
+    state.oblique = !state.oblique;
+    state.epoch += 1;
+    state.lastDropBar = rc.beat.bar;
+  }
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const unit = Math.min(w, h);
+  const tileWidth = Math.max(28, unit * (portrait ? 0.135 : 0.108));
+  const tileHeight = tileWidth * (portrait ? 1.04 : 0.94);
+  const bendTarget = getTruchetBendStrength(rc.motion.mid, rc.motion.low, rc.motion.flux, rc.beat.build);
+  const blend = 1 - Math.pow(0.86, Math.max(0, rc.dtScale));
+  state.bend += (bendTarget - state.bend) * blend;
+  const skew = state.oblique ? (portrait ? 0.26 : 0.34) : 0;
+  const cells = createTruchetCells({
+    x:mx-tileWidth*2,y:my-tileHeight*2,width:w+tileWidth*4,height:h+tileHeight*4,
+    tileWidth,tileHeight,skew,bend:tileHeight*0.115*state.bend,
+    phase:rc.motion.phase,seed:seedOffset,epoch:state.epoch,
+  });
+  const outlines=new Path2D(),white=new Path2D(),red=new Path2D();
+  for(const cell of cells){
+    const [a,b,c,d]=cell.corners;
+    const [top,right,bottom,left]=cell.controls;
+    const [topMid,rightMid,bottomMid,leftMid]=cell.edgeMids;
+    outlines.moveTo(a.x,a.y);
+    outlines.quadraticCurveTo(top.x,top.y,b.x,b.y);
+    outlines.quadraticCurveTo(right.x,right.y,c.x,c.y);
+    outlines.quadraticCurveTo(bottom.x,bottom.y,d.x,d.y);
+    outlines.quadraticCurveTo(left.x,left.y,a.x,a.y);
+    const t=((cell.col*0.173+cell.row*0.317)%1+1)%1;
+    const spectrum=specAt(frame,t);
+    const target=spectrum>0.68||(rc.motion.high>0.76&&spectrum>0.38)?red:white;
+    if(cell.turn){
+      target.moveTo(topMid.x,topMid.y);target.quadraticCurveTo(b.x,b.y,rightMid.x,rightMid.y);
+      target.moveTo(bottomMid.x,bottomMid.y);target.quadraticCurveTo(d.x,d.y,leftMid.x,leftMid.y);
+    }else{
+      target.moveTo(topMid.x,topMid.y);target.quadraticCurveTo(a.x,a.y,leftMid.x,leftMid.y);
+      target.moveTo(bottomMid.x,bottomMid.y);target.quadraticCurveTo(c.x,c.y,rightMid.x,rightMid.y);
     }
   }
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(2, 4 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(2.5, 5 * s);
-  ctx.stroke(red);
+  ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();
+  ctx.lineWidth=Math.max(1.5,(2.2+rc.motion.bass*2.2)*s);
+  ctx.lineJoin='round';ctx.strokeStyle=pal.fg;ctx.stroke(outlines);
+  ctx.lineWidth=Math.max(2,(3.2+rc.motion.bass*2.4)*s);
+  ctx.strokeStyle=pal.fg;ctx.stroke(white);
+  ctx.strokeStyle=pal.accent;ctx.stroke(red);
   ctx.restore();
 }
 
