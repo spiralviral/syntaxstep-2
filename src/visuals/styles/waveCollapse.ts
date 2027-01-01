@@ -216,7 +216,9 @@ export function getWaveCollapseState(rc: StyleRenderCtx, options: WaveCollapseOp
   const cols = Math.max(6, Math.round(Math.sqrt(options.cells * aspect)));
   const rows = Math.max(6, Math.ceil(options.cells / cols));
   const state = rc.memory(() => createWaveCollapseState(cols, rows, rc.seedOffset));
-  if (state.cols !== cols || state.rows !== rows || state.seed !== rc.seedOffset) {
+  // Engine seed changes on beat events; rc.memory already resets for a real patch-seed change.
+  // Do not mistake beatSeedShift for a new project seed or the five-minute solver would restart.
+  if (state.cols !== cols || state.rows !== rows) {
     return Object.assign(state, createWaveCollapseState(cols, rows, rc.seedOffset));
   }
   return advanceWaveCollapse(state, {
