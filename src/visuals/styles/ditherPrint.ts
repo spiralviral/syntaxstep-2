@@ -35,7 +35,8 @@ export function getDitherConfig(rc: StyleRenderCtx, baseStep: number, minStep = 
   if (rc.beat.isDrop && !state.wasDrop) state.pattern = state.pattern === 0 ? 1 : 0;
   state.wasDrop = rc.beat.isDrop;
   const build = Math.max(0, Math.min(1, rc.beat.build));
-  const step = Math.max(minStep * rc.s, baseStep * rc.s / (1 + build * 1.55));
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const step = Math.max(minStep * rc.s, baseStep * rc.s * (portrait ? 0.92 : 1) / (1 + build * 1.55));
   const dotScale = 0.58 + Math.max(0, Math.min(1, rc.motion.bass)) * 0.52;
   return { step, dotScale, pattern: state.pattern, build };
 }
