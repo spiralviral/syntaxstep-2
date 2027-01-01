@@ -11,6 +11,7 @@ import {
 } from '../utils/renderVideo';
 import { getExportDimensions } from '../utils/exporter';
 import { getExportDurationSeconds, getExportElapsedMs } from '../utils/exportTiming';
+import { ExportDiagnosticError, formatExportDiagnosticError } from '../utils/exportDiagnostics';
 import { compactAudioFrame, type LoggedFrame } from '../utils/exportReplay';
 import type { EditorOverlaySnapshot, EditorVisualLayerSnapshot } from '../editor/types';
 
@@ -307,7 +308,11 @@ export function useExportJob({
           warnings,
         });
       } catch (error) {
-        if (!cancelRef.current) setExportError(error instanceof Error ? error.message : 'Render failed.');
+        if (!cancelRef.current) {
+          setExportError(error instanceof ExportDiagnosticError
+            ? formatExportDiagnosticError(error)
+            : error instanceof Error ? error.message : 'Render failed.');
+        }
       } finally {
         logRef.current = [];
         lastLoggedPatchRef.current = null;
