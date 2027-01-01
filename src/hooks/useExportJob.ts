@@ -12,7 +12,7 @@ import {
 import { getExportDimensions } from '../utils/exporter';
 import { getExportDurationSeconds, getExportElapsedMs } from '../utils/exportTiming';
 import { ExportDiagnosticError, formatExportDiagnosticError } from '../utils/exportDiagnostics';
-import { compactAudioFrame, type LoggedFrame } from '../utils/exportReplay';
+import { cloneTrackBeatState, compactAudioFrame, type LoggedFrame } from '../utils/exportReplay';
 import type { EditorOverlaySnapshot, EditorVisualLayerSnapshot } from '../editor/types';
 
 export interface UseExportJobArgs {
@@ -384,7 +384,7 @@ export function useExportJob({
       t: elapsedMs,
       frame: compactFrame,
       step: entry.step,
-      track: entry.track ? { ...entry.track } : null,
+      track: entry.track ? cloneTrackBeatState(entry.track) : null,
       patch: patchSnapshot,
       ...(stepEvents && stepEvents.length > 0 ? { stepEvents } : {}),
       ...(entry.editorVisualLayers?.length ? { editorVisualLayers: entry.editorVisualLayers.map((layer) => ({ ...layer })) } : {}),

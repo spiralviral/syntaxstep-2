@@ -10,6 +10,7 @@ export interface BeatInfo {
   beatsPerBar: number; // 2 at 0.5x, 4 at 1x, 8 at 2x
   bar: number;
   isDrop: boolean; // track analysis only
+  build: number; // 0..1 pre-drop buildup from track analysis
   newBeat: boolean;
   newBar: boolean;
   kick: boolean; // rising edge, one frame
