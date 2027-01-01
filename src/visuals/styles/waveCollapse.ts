@@ -40,6 +40,8 @@ export interface WaveCollapseState {
   domains: Uint16Array;
   tiles: Int8Array;
   solvedIndices: number[];
+  frontier: number[];
+  frontierFlags: Uint8Array;
   solved: number;
   elapsedFrames: number;
   wasDrop: boolean;
@@ -62,6 +64,8 @@ export function createWaveCollapseState(cols: number, rows: number, seed: number
     domains: new Uint16Array(count).fill(ALL),
     tiles: new Int8Array(count).fill(-1),
     solvedIndices: [],
+    frontier: [Math.floor(rows / 2) * cols + Math.floor(cols / 2)],
+    frontierFlags: new Uint8Array(count),
     solved: 0,
     elapsedFrames: 0,
     wasDrop: false,
@@ -97,9 +101,14 @@ const supportedDomain = (state: WaveCollapseState, index: number): number => {
 };
 
 const chooseCell = (state: WaveCollapseState): { index: number; domain: number } | null => {
+  if (state.frontier.length === 0) {
+    const remaining = state.tiles.findIndex((tile) => tile < 0);
+    if (remaining < 0) return null;
+    state.frontier.push(remaining);
+    state.frontierFlags[remaining] = 1;
+  }
   let bestEntropy = 17, bestPriority = Infinity, best = -1, bestDomain = 0;
-  for (let index = 0; index < state.tiles.length; index++) {
-    if (state.tiles[index] >= 0) continue;
+  for (const index of state.frontier) {
     const domain = supportedDomain(state, index);
     const entropy = popcount(domain);
     const priority = hash2(index, state.solved, state.seed);
@@ -123,6 +132,9 @@ const collapseOne = (state: WaveCollapseState): boolean => {
   const pattern = choosePattern(choice.domain, state, choice.index);
   state.tiles[choice.index] = pattern;
   state.domains[choice.index] = 1 << pattern;
+  const frontierIndex = state.frontier.indexOf(choice.index);
+  if (frontierIndex >= 0) state.frontier.splice(frontierIndex, 1);
+  state.frontierFlags[choice.index] = 0;
   state.solvedIndices.push(choice.index);
   state.solved++;
   for (let direction = 0; direction < 4; direction++) {
@@ -130,6 +142,10 @@ const collapseOne = (state: WaveCollapseState): boolean => {
     if (neighbor < 0 || state.tiles[neighbor] >= 0) continue;
     state.domains[neighbor] &= COMPAT[direction][pattern];
     if (state.domains[neighbor] === 0) state.domains[neighbor] = COMPAT[direction][pattern] || ALL;
+    if (state.frontierFlags[neighbor] === 0) {
+      state.frontierFlags[neighbor] = 1;
+      state.frontier.push(neighbor);
+    }
   }
   return true;
 };
