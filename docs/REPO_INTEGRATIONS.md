@@ -39,6 +39,18 @@ Audition a track with at least eight bars before a detected drop. Confirm the bu
 - Run preset 316 continuously for five minutes and confirm bounded memory, stable frame time and no reset/crowding.
 - Check kick/snare pulses, 16:9/9:16 and preview/export parity. Manual visual/performance acceptance remains pending.
 
+## Prompt 19 — deterministic rough ink
+
+- Added `src/visuals/styles/roughInk.ts`: seeded double-stroke paths, clipped diagonal hachure fills, and a per-style memory state that re-inks only when the detected bar changes. Each shape has a stable seed within its bar; snare/transient energy increases jitter amplitude without random boiling.
+- Adapted preset 237 Shipibo Kené Maze and 238 Kené Ronin (`keneTribal1.ts`), preset 246 Tapa Barkcloth (`keneTribal2.ts`), and preset 221 Graphic Score (`symbolic1.ts`).
+- Added a test for stable per-bar seeds, deterministic re-inking and snare-driven roughness. No runtime dependency or lockfile change.
+- Reviewed rough.js MIT licence. No upstream source was copied; the rough-ink geometry is a local deterministic implementation.
+
+### Remaining acceptance checks
+
+- Confirm lines stay stable within a bar, re-ink on bar changes, and roughness rises on snares without boiling.
+- Check hachure density and double-stroke legibility at 1080p/4K and 16:9/9:16. Compare preview and exported MP4.
+
 ## Prompt 16 — Truchet isohedral-inspired morph
 
 - Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
