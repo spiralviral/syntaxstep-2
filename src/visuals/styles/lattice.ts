@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
 
 /** 30: Seeded Voronoi Field — audio-warped cellular partition grid with red nuclei */
 export function drawVoronoiCells(rc: StyleRenderCtx): void {
