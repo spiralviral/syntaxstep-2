@@ -135,7 +135,8 @@ const contourKey = (rc: StyleRenderCtx, state: ChladniState, variant: ChladniVar
 const buildContours = (rc: StyleRenderCtx, state: ChladniState, variant: ChladniVariant): Contours => {
   const key = contourKey(rc, state, variant);
   const white = new Path2D(), red = new Path2D();
-  const cols = 44, rows = Math.max(18, Math.round(cols * rc.h / Math.max(1, rc.w)));
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const cols = portrait ? 38 : 44, rows = Math.max(18, Math.round(cols * rc.h / Math.max(1, rc.w)));
   const values = new Float32Array((cols + 1) * (rows + 1));
   for (let y = 0; y <= rows; y++) for (let x = 0; x <= cols; x++) {
     values[y * (cols + 1) + x] = modalPotential(x / cols, y / rows, state, variant, rc.h / Math.max(1, rc.w))[0];
@@ -174,7 +175,8 @@ export function drawChladniField(
   const white = new Path2D(), red = new Path2D();
   for (const grain of state.grains) {
     const x = mx + grain.x * w, y = my + grain.y * h;
-    const radius = Math.max(0.65 * s, (0.72 + grain.mass * 0.22 + rc.motion.bass * 0.18 + shock * 0.24) * s * particleScale);
+    const portraitScale = rc.composition?.profile.layout === 'portrait' ? 0.92 : 1;
+    const radius = Math.max(0.65 * s, (0.72 + grain.mass * 0.22 + rc.motion.bass * 0.18 + shock * 0.24) * s * particleScale * portraitScale);
     const target = grain.mass === 2 || (shock > 0.6 && grain.seed > 0.52) ? red : white;
     target.moveTo(x + radius, y); target.arc(x, y, radius, 0, Math.PI * 2);
   }
