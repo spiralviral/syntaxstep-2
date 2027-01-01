@@ -84,7 +84,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     overlay: (rc: StyleRenderCtx, e: Env) => {
       const cx = 0.5 + (rc.motion.low - 0.5) * 0.055;
       const cy = 0.5 + (rc.motion.mid - 0.5) * 0.035;
-      const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory('fingerprint-streamlines', init) };
+      const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory ? e.memory('fingerprint-streamlines', init) : init() };
       const layers = getCachedStreamlineLayers(streamRc, {
         count: Math.round(88 + rc.complexity * 24), maxSteps: 154, stepSize: 0.0032,
         aspect: rc.w / Math.max(1, rc.h),
