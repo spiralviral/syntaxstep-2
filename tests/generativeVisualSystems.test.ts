@@ -13,6 +13,12 @@ function motion(overrides: Partial<ReturnType<typeof createAudioMotionState>>) {
   return { ...createAudioMotionState(), ...overrides };
 }
 
+const generativeIds = ['morphic_network', 'spectral_cube', 'network_typography', 'texture_matrix'];
+const catalogueById = new Map(VISUAL_STYLES.map((style) => [style.id, style]));
+for (const id of generativeIds) {
+  assert.equal(catalogueById.get(id as never)?.category, 'Generative Systems');
+}
+
 const bass = motion({ bass: 0.95, energy: 0.65 });
 const mids = motion({ mid: 0.92, movement: 0.72 });
 const highs = motion({ high: 0.94, air: 0.68 });
