@@ -1,5 +1,5 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
-import { appendStreamlinePaths, getCachedStreamlinePaths } from './streamlineField';
+import { getCachedStreamlineLayers } from './streamlineField';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
@@ -202,12 +202,11 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** 42: Topographic Contours — cached streamlines follow harmonic elevation contours */
 export function drawContourTopo(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const phase = rc.motion.phase * 0.12;
-  const paths = getCachedStreamlinePaths(rc, {
+  const paths = getCachedStreamlineLayers(rc, {
     count: Math.round(70 + complexity * 34), maxSteps: 148, stepSize: 0.0036, aspect: w / Math.max(1, h),
   }, (x, y, epoch) => {
     const px = x * 6 + phase + epoch * 0.12, py = y * 5 - phase * 0.7;
@@ -216,16 +215,18 @@ export function drawContourTopo(rc: StyleRenderCtx): void {
     const dy = -5 * Math.sin(px) * Math.sin(py) + 2.4 * Math.cos(q);
     return [-dy + rc.motion.low * 0.12, dx + rc.motion.mid * 0.12];
   });
-  const fg = new Path2D(), red = new Path2D();
-  const whitePaths = paths.filter((path) => specAt(frame, path.seed) <= 0.68);
-  const redPaths = paths.filter((path) => specAt(frame, path.seed) > 0.68);
-  appendStreamlinePaths(fg, whitePaths, mx, my, w, h);
-  appendStreamlinePaths(red, redPaths, mx, my, w, h);
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
   ctx.lineCap = 'round';
-  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, (1.1 + rc.motion.bass * 2.3) * s); ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.2, (1.3 + rc.motion.bass * 2.7) * s); ctx.stroke(red);
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (1.1 + rc.motion.bass * 2.3) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.3 + rc.motion.bass * 2.7) * s);
+    ctx.stroke(layer.red);
+  }
   ctx.restore();
+
 }
 
 /** 43: Harmonic Orbital Orrery — nested orbits linked by chord vectors */
