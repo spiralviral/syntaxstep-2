@@ -40,8 +40,8 @@ interface MorphicState {
   elapsedFrames: number;
 }
 
-const SEGMENTS = 24;
-const RINGS = 4;
+const SEGMENTS = 32;
+const RINGS = 5;
 
 function createState(seedText: string): MorphicState {
   const seed = seedFromString(seedText);
@@ -161,19 +161,32 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   const shapeAmplitude = 0.10 + drive.curvature * 0.12 + flower * 0.18 + chaos * 0.28 + starPhase * 0.06;
   const irregularity = chaos * (0.08 + drive.erosion * 0.18) + drive.splitting * 0.035;
   const jitterFrame = Math.floor(state.elapsedFrames / 3);
+  const centroid = clamp01(rc.motion.centroid);
+  const stereo = Math.max(-1, Math.min(1, rc.motion.stereo));
 
   for (let i = 0; i < state.points.length; i++) {
     const point = state.points[i];
     const angle = point.segment / SEGMENTS * Math.PI * 2;
     const radial = point.ring / RINGS;
     const petal = Math.sin(angle * petalCount + state.clock * 1.45 + point.phase * 0.16);
+    const secondary = Math.sin(angle * (petalCount * 2 + 1) - state.clock * 0.91 + point.phase * 0.72);
     const organic = Math.sin(angle * 2.3 + state.clock * 0.72 + point.phase) * irregularity;
-    const fine = Math.sin(angle * 5 + point.phase * 2 + state.clock * 1.9) * drive.fineDetail * 0.025;
+    const branchCount = 5 + Math.round(drive.branching * 7);
+    const branch = Math.pow(Math.max(0,
+      Math.cos(angle * branchCount - state.clock * 0.54 + point.phase)), 4);
+    const splitCount = 13 + Math.round(drive.splitting * 9);
+    const splitWave = Math.sin(angle * splitCount + jitterFrame * 0.18 + point.phase * 2);
+    const fine = Math.sin(angle * 5 + point.phase * 2 + state.clock * 1.9)
+      * drive.fineDetail * 0.025;
     const glitch = Math.sin(jitterFrame + point.phase * 4) * irregularity * drive.mutation * 0.08;
-    const radius = maxRadius * radial * activeScale
-      * (1 + petal * shapeAmplitude * radial + organic * radial + fine + glitch);
-    const xWarp = Math.sin(angle * 3 + state.clock * 0.64 + point.phase) * drive.curvature * 0.035;
-    const yWarp = Math.cos(angle * 4 - state.clock * 0.78 + point.phase) * drive.branching * 0.028;
+    const radialWarp = 1 + petal * shapeAmplitude * radial + secondary * drive.curvature * 0.035
+      + organic * radial + branch * drive.branching * 0.11
+      + splitWave * drive.splitting * 0.045 + fine + glitch;
+    const radius = maxRadius * radial * activeScale * radialWarp;
+    const xWarp = Math.sin(angle * 3 + state.clock * 0.64 + point.phase)
+      * drive.curvature * 0.035 + stereo * 0.045;
+    const yWarp = Math.cos(angle * 4 - state.clock * 0.78 + point.phase)
+      * drive.branching * 0.028 + (centroid - 0.5) * 0.055;
     state.screenX[i] = cx + Math.cos(angle) * radius * (1 + xWarp);
     state.screenY[i] = cy + Math.sin(angle) * radius * (1 + yWarp);
   }
@@ -188,6 +201,9 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
     for (let segment = 0; segment < SEGMENTS; segment++) {
       const index = ring * SEGMENTS + segment;
       const next = ring * SEGMENTS + (segment + 1) % SEGMENTS;
+      const eroded = seededValue(state.pixelSeed, ring, segment, 31)
+        < drive.erosion * (0.035 + chaos * 0.19);
+      if (eroded) continue;
       ctx.moveTo(state.screenX[index], state.screenY[index]);
       ctx.lineTo(state.screenX[next], state.screenY[next]);
       if (ring < RINGS - 1) {
@@ -195,7 +211,8 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
         const diagonal = (ring + 1) * SEGMENTS + (segment + 1) % SEGMENTS;
         ctx.moveTo(state.screenX[index], state.screenY[index]);
         ctx.lineTo(state.screenX[outer], state.screenY[outer]);
-        if (segment % 2 === 0) {
+        const diagonalStride = Math.max(2, 8 - Math.round(drive.splitting * 6));
+        if (segment % diagonalStride === 0) {
           ctx.moveTo(state.screenX[index], state.screenY[index]);
           ctx.lineTo(state.screenX[diagonal], state.screenY[diagonal]);
         }
@@ -206,7 +223,7 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   ctx.restore();
 
   const outerOffset = (RINGS - 1) * SEGMENTS;
-  const nodeRadius = maxRadius * (1.34 - chaos * 0.28) * activeScale;
+  const nodeRadius = maxRadius * (1.28 + drive.branching * 0.22 - chaos * 0.22) * activeScale;
   ctx.save();
   ctx.strokeStyle = '#56e47e';
   ctx.fillStyle = '#56e47e';
@@ -215,7 +232,7 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   ctx.beginPath();
   for (let i = 0; i < state.nodes.length; i++) {
     const node = state.nodes[i];
-    const meshIndex = outerOffset + i * 2;
+    const meshIndex = outerOffset + Math.floor(i * SEGMENTS / state.nodes.length);
     const angle = node.angle + Math.sin(state.clock * 0.55 + node.phase) * chaos * 0.12;
     const radius = nodeRadius * (1 + Math.sin(state.clock + node.phase) * drive.expansion * 0.07);
     const nx = cx + Math.cos(angle) * radius;
@@ -230,7 +247,8 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
     const radius = nodeRadius * (1 + Math.sin(state.clock + node.phase) * drive.expansion * 0.07);
     const nx = cx + Math.cos(angle) * radius;
     const ny = cy + Math.sin(angle) * radius;
-    const dotRadius = (3.4 + drive.expansion * 2.3 + (i % 3) * 0.6) * rc.s;
+    const dotRadius = (3.2 + drive.expansion * 2.0 + drive.fineDetail * 1.2
+      + (i % 3) * 0.6) * rc.s;
     ctx.beginPath();
     ctx.arc(nx, ny, dotRadius, 0, Math.PI * 2);
     ctx.fill();
