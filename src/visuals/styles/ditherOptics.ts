@@ -2,7 +2,12 @@ import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 import { diffuseGrid, getDitherConfig, orderedThreshold } from './ditherPrint';
 import { getCachedStreamlineLayers } from './streamlineField';
 
+let ditherBuf = new Float32Array(128 * 72);
 let torusZBuf = new Float32Array(128 * 72);
+function ensureDitherBuf(len: number): Float32Array {
+  if (ditherBuf.length < len) ditherBuf = new Float32Array(len);
+  return ditherBuf;
+}
 function ensureZBuf(len: number): Float32Array {
   if (torusZBuf.length < len) torusZBuf = new Float32Array(len);
   torusZBuf.fill(0, 0, len);
