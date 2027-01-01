@@ -75,30 +75,6 @@ export function clearStage(rc: StyleRenderCtx): void {
   rc.ctx.fillRect(rc.mx, rc.my, rc.w, rc.h);
 }
 
-/** A neutral angular sign-off mark shared by the three minimal systems. */
-export function drawAngularMark(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  alpha = 1,
-): void {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.strokeStyle = '#f4f6f7';
-  ctx.lineWidth = Math.max(1, size * 0.035);
-  ctx.lineJoin = 'miter';
-  ctx.lineCap = 'square';
-  ctx.beginPath();
-  ctx.moveTo(x - size * 0.42, y - size * 0.40);
-  ctx.lineTo(x + size * 0.40, y - size * 0.40);
-  ctx.lineTo(x - size * 0.18, y);
-  ctx.lineTo(x + size * 0.42, y + size * 0.40);
-  ctx.lineTo(x - size * 0.42, y + size * 0.40);
-  ctx.stroke();
-  ctx.restore();
-}
-
 export function drawSystemHeading(
   rc: StyleRenderCtx,
   title: string,

@@ -1,7 +1,7 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawAngularMark, getGenerativeAudio, getGenerativeDelta,
+  clamp01, clearStage, getGenerativeAudio, getGenerativeDelta,
   seededValue, seedFromString,
 } from './shared';
 
@@ -148,8 +148,7 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   const chaos = t >= 10 && t < 18 ? 1 : 0;
   const starPhase = t >= 18 && t < 24 ? 1 : 0;
   const collapse = t >= 24 ? clamp01((t - 24) / 3) : 0;
-  const markAlpha = t >= 24 ? clamp01((t - 24.5) / 0.55) : 0;
-  drawDotGrid(ctx, mx, my, w, h, rc.s, t >= 24 ? 0.14 * (1 - collapse * 0.55) : 0.11);
+  drawDotGrid(ctx, mx, my, w, h, rc.s, t >= 24 ? 0.14 * (1 - collapse) : 0.11);
 
   const cx = mx + w * 0.5;
   const cy = my + h * 0.51;
@@ -243,7 +242,4 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   const pixelSize = t >= 18 ? 1 - clamp01((t - 18) / 6) * 0.42 : 1;
   drawPixelCore(ctx, cx, cy, rc.s, state.pixelSeed, state.elapsedFrames / 60,
     pixelFade, pixelSize);
-  if (markAlpha > 0.01) {
-    drawAngularMark(ctx, cx, cy, Math.min(w, h) * 0.12, markAlpha);
-  }
 }

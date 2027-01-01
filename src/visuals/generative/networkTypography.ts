@@ -1,7 +1,7 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawAngularMark, getGenerativeAudio, getGenerativeDelta,
+  clamp01, clearStage, getGenerativeAudio, getGenerativeDelta,
   seededValue, seedFromString,
 } from './shared';
 
@@ -238,8 +238,5 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
     if (t > 22) {
       drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, (1 - deconstruct) * 0.72);
     }
-  } else {
-    const markAlpha = clamp01((t - 29) / 1.2) * (1 - clamp01((t - 34.2) / 0.8));
-    drawAngularMark(ctx, cx, cy, Math.min(w, h) * 0.12, markAlpha);
   }
 }

@@ -1,7 +1,7 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawAngularMark, getGenerativeAudio, getGenerativeDelta,
+  clamp01, clearStage, getGenerativeAudio, getGenerativeDelta,
   projectPoint, seededValue, seedFromString,
 } from './shared';
 
@@ -270,9 +270,4 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
   drawFrequencyRuler(ctx, cx, cy, scale, rc.s);
   drawDiagnostics(rc, state, a, drive, state.elapsedFrames / 60);
 
-  const logoAlpha = t < 1.5 ? clamp01((t - 0.35) / 0.45) * (1 - clamp01((t - 1.2) / 0.3))
-    : t > 20.5 ? clamp01((t - 20.5) / 0.55) * (1 - clamp01((t - 22.65) / 0.35)) : 0;
-  if (logoAlpha > 0.01) {
-    drawAngularMark(ctx, cx, cy, Math.min(w, h) * 0.13, logoAlpha);
-  }
 }
