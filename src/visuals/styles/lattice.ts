@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawLnIsoCubes } from './lnPlotter';
 import { getDitherConfig } from './ditherPrint';
 import { getCachedStreamlineLayers } from './streamlineField';
 import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
@@ -261,62 +262,5 @@ export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
 
 /** 36: Stacked Isometric Cubes — Escher-style 3-face cube lattice */
 export function drawIsometricCubes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const size = Math.max(22, (58 - complexity * 22) * s);
-  const dx = size * Math.sqrt(3);
-  const dy = size * 1.5;
-  const cols = Math.ceil(w / dx) + 2;
-  const rows = Math.ceil(h / dy) + 2;
-
-  const fg = new Path2D();
-  const red = new Path2D();
-  const stroke = new Path2D();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const cx = mx + c * dx + (r % 2 === 1 ? dx * 0.5 : 0);
-      const cy = my + r * dy;
-      const dist = Math.hypot((cx - mx) / w - 0.5, (cy - my) / h - 0.5);
-      const wave = Math.sin(dist * 8 - phase * 2.2) * 0.5 + 0.5;
-      const sp = specAt(frame, dist * 1.4);
-      const topFill = sp > 0.65 ? red : wave + sp > 0.85 ? fg : null;
-
-      // Top diamond
-      const topX = [cx, cx + dx * 0.5, cx, cx - dx * 0.5];
-      const topY = [cy - size, cy - size * 0.5, cy, cy - size * 0.5];
-      if (topFill) {
-        topFill.moveTo(topX[0], topY[0]);
-        topFill.lineTo(topX[1], topY[1]);
-        topFill.lineTo(topX[2], topY[2]);
-        topFill.lineTo(topX[3], topY[3]);
-        topFill.closePath();
-      }
-      stroke.moveTo(topX[0], topY[0]);
-      stroke.lineTo(topX[1], topY[1]);
-      stroke.lineTo(topX[2], topY[2]);
-      stroke.lineTo(topX[3], topY[3]);
-      stroke.closePath();
-      // Left edge
-      stroke.moveTo(cx, cy);
-      stroke.lineTo(cx, cy + size);
-      stroke.lineTo(cx - dx * 0.5, cy + size * 0.5);
-      stroke.lineTo(cx - dx * 0.5, cy - size * 0.5);
-      // Right edge
-      stroke.moveTo(cx, cy + size);
-      stroke.lineTo(cx + dx * 0.5, cy + size * 0.5);
-      stroke.lineTo(cx + dx * 0.5, cy - size * 0.5);
-    }
-  }
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, s);
-  ctx.stroke(stroke);
-  ctx.restore();
+  drawLnIsoCubes(rc);
 }
