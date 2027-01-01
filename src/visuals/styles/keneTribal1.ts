@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
+import { appendRoughHachureRect, appendRoughPolygon, appendRoughLine, getRoughInk } from './roughInk';
 
 function drawDoubleSteppedKey(
   ctx: CanvasRenderingContext2D,
@@ -46,7 +47,6 @@ function drawDoubleSteppedKey(
   ctx.fill();
 }
 
-/** 237 — Shipibo Kené double-lined song-line labyrinth lit by live FFT pulses */
 export function drawShipiboKeneMaze(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, currentStep, vectorScale } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
@@ -56,6 +56,8 @@ export function drawShipiboKeneMaze(rc: StyleRenderCtx): void {
   const cw = w / cols;
   const ch = h / rows;
   const lw = Math.max(1.0, 1.55 * s);
+  const ink = getRoughInk(rc, 237);
+  const rough = new Path2D(), hatch = new Path2D();
 
   ctx.save();
   ctx.beginPath();
@@ -87,7 +89,15 @@ export function drawShipiboKeneMaze(rc: StyleRenderCtx): void {
       const hot = sp > 0.48 || dist < 1.05 || ((c + r) % 4 === Math.max(0, currentStep) % 4 && frame.subPulse > 0.45);
       const breathe = 0.72 + sp * 0.24 + frame.subPulse * 0.1;
 
-      drawDoubleSteppedKey(ctx, cx, cy, cw * 0.4 * breathe, ch * 0.4 * breathe, pal.fgHigh, pal.accent, lw, hot);
+      const rx = cw * 0.4 * breathe, ry = ch * 0.4 * breathe;
+      appendRoughPolygon(rough, [
+        [cx - rx, cy], [cx - rx, cy - ry * 0.55], [cx - rx * 0.55, cy - ry * 0.55],
+        [cx - rx * 0.55, cy - ry], [cx + rx * 0.55, cy - ry], [cx + rx * 0.55, cy - ry * 0.55],
+        [cx + rx, cy - ry * 0.55], [cx + rx, cy + ry * 0.55], [cx + rx * 0.55, cy + ry * 0.55],
+        [cx + rx * 0.55, cy + ry], [cx - rx * 0.55, cy + ry], [cx - rx * 0.55, cy + ry * 0.55],
+      ], ink.seed + r * cols + c, ink.roughness, lw * 0.72);
+      appendRoughHachureRect(hatch, cx - rx * 0.34, cy - ry * 0.34, rx * 0.68, ry * 0.68, 4.5 * s, ink.seed + r * cols + c + 500, ink.roughness, lw * 0.4);
+      drawDoubleSteppedKey(ctx, cx, cy, rx, ry, pal.fgHigh, pal.accent, lw, hot);
 
       const bridgeLen = Math.min(cw, ch) * (0.14 + sp * 0.12);
       ctx.strokeStyle = hot ? pal.accent : pal.fg;
@@ -111,10 +121,11 @@ export function drawShipiboKeneMaze(rc: StyleRenderCtx): void {
       ctx.fill();
     }
   }
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(0.7, lw * 0.45); ctx.stroke(rough);
+  ctx.strokeStyle = pal.fgHigh; ctx.lineWidth = Math.max(0.6, lw * 0.32); ctx.stroke(hatch);
   ctx.restore();
 }
 
-/** 238 — Kené Ronin cosmic anaconda braided diamond scales & red acoustic spine */
 export function drawShipiboAnacondaWeb(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
@@ -122,6 +133,8 @@ export function drawShipiboAnacondaWeb(rc: StyleRenderCtx): void {
   const rows = Math.round((5 + complexity * 5) / Math.sqrt(zoom));
   const cols = Math.round((8 + complexity * 7) / Math.sqrt(zoom));
   const lw = Math.max(1.0, 1.65 * s);
+  const ink = getRoughInk(rc, 238);
+  const rough = new Path2D(), hatch = new Path2D();
 
   ctx.save();
   ctx.beginPath();
@@ -140,6 +153,10 @@ export function drawShipiboAnacondaWeb(rc: StyleRenderCtx): void {
       const wv = waveAt(frame.leftTime, Math.abs((c + 1) / (cols + 2)));
       const y = ry + wv * rowH * 0.55;
       const active = sp > 0.5 || (frame.tonePulse > 0.52 && (c + r) % 3 === 0);
+      appendRoughPolygon(rough, [[cx, y - rowH], [cx + cw, y], [cx, y + rowH], [cx - cw, y]],
+        ink.seed + r * (cols + 3) + c, ink.roughness, lw * 0.72);
+      appendRoughHachureRect(hatch, cx - cw * 0.24, y - rowH * 0.22, cw * 0.48, rowH * 0.44,
+        4.2 * s, ink.seed + r * (cols + 3) + c + 700, ink.roughness, lw * 0.38);
 
       ctx.strokeStyle = active ? pal.accent : pal.fgHigh;
       ctx.lineWidth = lw;
@@ -185,6 +202,8 @@ export function drawShipiboAnacondaWeb(rc: StyleRenderCtx): void {
     }
     ctx.stroke();
   }
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(0.7, lw * 0.42); ctx.stroke(rough);
+  ctx.strokeStyle = pal.fgHigh; ctx.lineWidth = Math.max(0.6, lw * 0.3); ctx.stroke(hatch);
   ctx.restore();
 }
 
