@@ -143,15 +143,12 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
   const strings = Math.round(14 + complexity * 14);
   const falloffState = rc.memory(() => createCavaFalloffState(strings));
   const falloff = advanceCavaFalloff(falloffState, frame, rc.dtScale, strings);
-  const falloffState = rc.memory(() => createCavaFalloffState(strings));
-  const falloff = advanceCavaFalloff(falloffState, frame, rc.dtScale, strings);
   const gap = w / (strings + 1);
   const fg = new Path2D();
   const red = new Path2D();
 
   for (let i = 1; i <= strings; i++) {
     const bx = mx + i * gap;
-    const sp = specAt(frame, i / strings);
     const modeN = 1 + (i % 4);
     const amp = (falloff.values[i - 1] * 0.82 + falloff.peaks[i - 1] * 0.18 + Math.abs(waveAt(frame.leftTime, i / strings)) * 0.38 + rc.motion.transient * 0.12) * gap * 1.45;
     const hot = falloff.peaks[i - 1] > 0.62 || (i % 4 === 0 && frame.subPulse > 0.5);
