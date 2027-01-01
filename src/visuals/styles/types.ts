@@ -3,6 +3,7 @@ import { VisualPalette } from '../types';
 import type { AudioMotion } from '../audioMotion';
 import type { MusicalChoreographyFrame } from '../../types';
 import type { CompositionContext } from '../compositionProfiles';
+import type { GpuLayerRequest } from '../gl/sharedGpuLayer';
 
 export interface BeatInfo {
   phase: number; // 0..1 within the beat
@@ -35,6 +36,8 @@ export interface StyleRenderCtx {
   /** Per-style state kept between frames; cleared on seed, loop or style change */
   memory: <T>(init: () => T) => T;
   ctx: CanvasRenderingContext2D;
+  /** Shared regl renderer. Returns false when WebGL is unavailable so the style can use its Canvas2D fallback. */
+  gpu?: (request: GpuLayerRequest) => boolean;
   mx: number;
   my: number;
   w: number;
