@@ -13,12 +13,13 @@ export interface ChladniState {
   modeM: number;
   modeN: number;
   seed: number;
+  variant: ChladniVariant;
   grains: Grain[];
   wasDrop: boolean;
   dropBar: number;
   contours: Contours | null;
 }
-export interface ChladniOptions { particles: number; }
+export interface ChladniOptions { particles: number; variant: ChladniVariant; }
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 const modesFromBands = (low: number, mid: number): [number, number, number] => {
@@ -29,7 +30,7 @@ const modesFromBands = (low: number, mid: number): [number, number, number] => {
   return [l, m, n];
 };
 
-export function createChladniState(count: number, seed: number, bar: number, low: number, mid: number): ChladniState {
+export function createChladniState(count: number, seed: number, bar: number, low: number, mid: number, variant: ChladniVariant): ChladniState {
   const [modeL, modeM, modeN] = modesFromBands(low, mid);
   const total = Math.max(64, Math.min(900, Math.floor(count)));
   const grains = Array.from({ length: total }, (_, index) => ({
@@ -40,7 +41,7 @@ export function createChladniState(count: number, seed: number, bar: number, low
     mass: index % 3,
     seed: hash2(index, 5, seed),
   }));
-  return { bar, modeL, modeM, modeN, seed, grains, wasDrop: false, dropBar: -1, contours: null };
+  return { bar, modeL, modeM, modeN, seed, variant, grains, wasDrop: false, dropBar: -1, contours: null };
 }
 
 /** 3D modal sum evaluated on a fixed 2D slice; force is -grad(Phi²), toward nodal minima. */
@@ -90,7 +91,7 @@ export function chladniShock(rc: StyleRenderCtx, state: ChladniState): number {
 
 export function getChladniState(rc: StyleRenderCtx, options: ChladniOptions): ChladniState {
   const state = rc.memory(() => createChladniState(
-    options.particles, rc.seedOffset, rc.beat.bar, rc.motion.low, rc.motion.mid,
+    options.particles, rc.seedOffset, rc.beat.bar, rc.motion.low, rc.motion.mid, options.variant,
   ));
   if (rc.beat.newBar && state.bar !== rc.beat.bar) {
     [state.modeL, state.modeM, state.modeN] = modesFromBands(rc.motion.low, rc.motion.mid);
@@ -115,7 +116,7 @@ export function getChladniState(rc: StyleRenderCtx, options: ChladniOptions): Ch
     const aspect = rc.h / Math.max(1, rc.w);
     const forceScale = 0.00000135 * (0.75 + rc.motion.bass * 0.5);
     for (const grain of state.grains) {
-      const [value, dx, dy] = modalPotential(grain.x, grain.y, state, 'plate', aspect);
+      const [value, dx, dy] = modalPotential(grain.x, grain.y, state, options.variant, aspect);
       const mobility = [0.55, 0.9, 1.25][grain.mass];
       grain.vx = (grain.vx - 2 * value * dx * forceScale * mobility * dt) * Math.pow(0.955, dt);
       grain.vy = (grain.vy - 2 * value * dy * forceScale * mobility * dt) * Math.pow(0.955, dt);
