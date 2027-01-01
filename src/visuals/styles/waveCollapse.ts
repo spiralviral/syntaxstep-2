@@ -183,7 +183,7 @@ export function advanceWaveCollapse(
     Math.min(1, state.elapsedFrames / durationFrames),
   );
   const target = dropEdge ? state.tiles.length : Math.ceil(state.tiles.length * progress);
-  const budget = dropEdge ? state.tiles.length : Math.max(1, Math.min(8, Math.ceil(dt * 4)));
+  const budget = dropEdge ? state.tiles.length : dt > 0 ? Math.max(1, Math.min(8, Math.ceil(dt * 4))) : 0;
   let steps = 0;
   while (state.solved < target && steps < budget) {
     if (!collapseOne(state)) break;
