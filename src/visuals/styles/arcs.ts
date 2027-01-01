@@ -203,7 +203,7 @@ const maze = arc((w, h, g, rnd, c) => {
 }, 14, 200);
 
 const circuit: Render = (rc) => {
-  const state = getWaveCollapseState(rc, { cells: 540, durationSeconds: 300 });
+  const state = getWaveCollapseState(rc, { cells: 522, durationSeconds: 300 });
   drawWaveCollapseRoutes(rc, state, 1.2);
   const progress = state.solved / state.tiles.length;
   rc.ctx.fillStyle = rc.pal.accent;
