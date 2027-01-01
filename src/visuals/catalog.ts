@@ -30,6 +30,7 @@ export const VISUAL_CATEGORIES: Array<'All' | VisualCategory> = [
   'Moiré',
   'Texture',
   'Depth',
+  'Generative Systems',
 ];
 
 export const VISUAL_STYLES: VisualStyleMeta[] = [
@@ -38,6 +39,7 @@ export const VISUAL_STYLES: VisualStyleMeta[] = [
   ...VISUAL_STYLES_PART_3,
   ...VISUAL_STYLES_PART_4,
   ...VISUAL_STYLES_PART_5,
+  ...VISUAL_STYLES_PART_6,
 ];
 
 export const CORE_VISUAL_MODES: VisualStyleMeta[] = VISUAL_STYLES.filter((s) => s.isCore);

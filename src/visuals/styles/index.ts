@@ -1,4 +1,5 @@
 import { VisualMode } from '../../types';
+import * as gen from '../generative';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -51,6 +52,12 @@ import { StyleRenderCtx } from './types';
 type StyleRenderer = (rc: StyleRenderCtx) => void;
 
 const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
+  // Generative Systems
+  morphic_network: gen.drawMorphicNetwork,
+  spectral_cube: gen.drawSpectralCube,
+  network_typography: gen.drawNetworkTypography,
+  texture_matrix: gen.drawTextureMatrix,
+
   // Material
   marbled_ink: mt.drawMarbledInk,
   pinscreen: mt.drawPinscreen,
