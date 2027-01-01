@@ -79,29 +79,79 @@ export function createStreamlinePaths(
 }
 
 /** Rebuild only at phrase boundaries or on a drop edge; build reveals tighter cached spacing. */
-export function getCachedStreamlinePaths(
+interface StreamlineCacheState {
+  phrase: number;
+  epoch: number;
+  wasDrop: boolean;
+  paths: StreamlinePath[];
+  layers: Array<{ white: Path2D; red: Path2D }>;
+  width: number;
+  height: number;
+}
+
+const GROUPS = 16;
+
+const appendToPath = (target: Path2D, points: StreamlinePoint[], mx: number, my: number, width: number, height: number): void => {
+  if (points.length < 2) return;
+  target.moveTo(mx + points[0].x * width, my + points[0].y * height);
+  for (let index = 1; index < points.length; index++) {
+    target.lineTo(mx + points[index].x * width, my + points[index].y * height);
+  }
+};
+
+const getCacheState = (
   rc: StyleRenderCtx,
   options: StreamlineOptions,
   field: StreamlineField,
-): StreamlinePath[] {
+): StreamlineCacheState => {
   const state = rc.memory(() => ({
     phrase: -1, epoch: 0, wasDrop: false, paths: [] as StreamlinePath[],
+    layers: [] as Array<{ white: Path2D; red: Path2D }>, width: 0, height: 0,
   }));
   const phrase = rc.choreography?.phraseIndex ?? Math.floor(rc.beat.bar / 4);
   const dropEdge = rc.beat.isDrop && !state.wasDrop;
-  if (phrase !== state.phrase || dropEdge) {
+  if (phrase !== state.phrase || dropEdge || state.width !== rc.w || state.height !== rc.h) {
     if (dropEdge) state.epoch += 1;
     state.phrase = phrase;
+    state.width = rc.w;
+    state.height = rc.h;
     state.paths = createStreamlinePaths(
       options,
       rc.seedOffset + phrase * 101 + state.epoch * 997,
       state.epoch,
       field,
     );
+    state.layers = Array.from({ length: GROUPS }, () => ({ white: new Path2D(), red: new Path2D() }));
+    for (const line of state.paths) {
+      const group = Math.min(GROUPS - 1, Math.floor(line.priority * GROUPS));
+      const target = line.seed > 0.76 ? state.layers[group].red : state.layers[group].white;
+      appendToPath(target, line.points, rc.mx, rc.my, rc.w, rc.h);
+    }
   }
   state.wasDrop = rc.beat.isDrop;
+  return state as StreamlineCacheState;
+};
+
+/** Rebuild only at phrase boundaries or on a drop edge; build reveals tighter cached spacing. */
+export function getCachedStreamlinePaths(
+  rc: StyleRenderCtx,
+  options: StreamlineOptions,
+  field: StreamlineField,
+): StreamlinePath[] {
+  const state = getCacheState(rc, options, field);
   const reveal = 0.56 + Math.max(0, Math.min(1, rc.beat.build)) * 0.44;
   return state.paths.filter((path) => path.priority <= reveal);
+}
+
+/** Cached Path2D buckets avoid rebuilding thousands of line segments on every frame. */
+export function getCachedStreamlineLayers(
+  rc: StyleRenderCtx,
+  options: StreamlineOptions,
+  field: StreamlineField,
+): Array<{ white: Path2D; red: Path2D }> {
+  const state = getCacheState(rc, options, field);
+  const reveal = 0.56 + Math.max(0, Math.min(1, rc.beat.build)) * 0.44;
+  return state.layers.slice(0, Math.max(1, Math.ceil(reveal * GROUPS)));
 }
 
 export function appendStreamlinePaths(
