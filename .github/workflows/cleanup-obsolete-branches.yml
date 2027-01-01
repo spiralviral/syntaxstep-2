@@ -1,0 +1,66 @@
+name: One-time obsolete branch cleanup
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Delete audited obsolete branch refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branches=(
+            "audit/part-a-export-diagnostics"
+            "audit/seed-quality-run"
+            "feat/composition-engine-studio-transport"
+            "feat/generative-visual-systems"
+            "feat/life-simulation-visual"
+            "feat/seed-quality-lab-foundation"
+            "feat/standalone-local-app"
+            "feat/28-genre-musical-identities"
+            "fix/all-presets-audio-reactivity"
+            "fix/architecture-audit-repair"
+            "fix/explicit-arrangement-roles"
+            "fix/pinscreen-audio-reactivity"
+            "implementation/phase-5-timing-foundation"
+            "implementation/phase-6-music-reactive-engine"
+            "implementation/phase-7-composition-profiles"
+            "implementation/phase-8-video-studio-default"
+            "implementation/phase-9-shorts-reels-workflow"
+            "implementation/phase-10-visual-composition-discovery"
+            "implementation/phase-11-video-editing-choreography"
+            "implementation/phase-12-production-quality-release"
+            "refactor/modular-stage-and-visuals"
+            "refactor/500-line-maintenance"
+            "ui-ux/console-refinement"
+            "feat/export-failure-diagnostics"
+          )
+
+          for branch in "${branches[@]}"; do
+            gh api --method DELETE "repos/${REPOSITORY}/git/refs/heads/${branch}"
+            printf 'Deleted %s\n' "$branch"
+          done
+
+      - name: Remove this one-time workflow from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/cleanup-obsolete-branches.yml
+          git commit -m "Remove one-time obsolete branch cleanup workflow"
+          git push origin HEAD:main
