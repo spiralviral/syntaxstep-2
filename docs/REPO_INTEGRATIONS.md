@@ -64,6 +64,19 @@ Audition a track with at least eight bars before a detected drop. Confirm the bu
 - Confirm dots remain stable between frames, build visibly tightens the screen, and drops swap patterns only once.
 - Compare dot scale and density at 1080p/4K and 16:9/9:16; verify preview/export parity and frame rate.
 
+## Prompt 3 — 3D-Chladni modal grain fields
+
+- Added `src/visuals/styles/chladniField.ts`. It evaluates a three-axis modal sum on a 2D Canvas slice and moves grains under the force `-grad(Phi²)`, drawing cached nodal contours and a capped particle field.
+- Adapted preset 137 Chladni Plate (`fieldFlow2.ts`), preset 154 Drumhead Grid (`fieldFlow3.ts`), preset 40 Ripple Tank (`fieldFlow.ts`) and preset 364 Cymatic Plate (`pinsExtraA.ts`).
+- Bass and mids select the three mode numbers only on bar lines. A drop edge throws grains outward; modal forces and damping resettle them over one bar. Particle count is capped at 900, state advances with `rc.dtScale`, and the field uses composition aspect ratio.
+- Added tests for deterministic grains, bar-locked modes, drop impulse, one-bar resettling and the particle cap. No dependency or lockfile change.
+- Reviewed the upstream 3D-Chladni Apache-2.0 licence. The modal-field idea was adapted to a 2D Canvas slice; no upstream source or assets were copied. The adaptation is documented here.
+
+### Remaining acceptance checks
+
+- Confirm grains settle visibly onto nodal curves, mode changes occur only at bar lines, and drops disperse then re-form the pattern over one bar.
+- Run 16:9 and 9:16 at 1080p/4K, check particle cap/frame time, and compare preview with exported MP4.
+
 ## Prompt 16 — Truchet isohedral-inspired morph
 
 - Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
