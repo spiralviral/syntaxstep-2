@@ -25,6 +25,20 @@ Audition a track with at least eight bars before a detected drop. Confirm the bu
 - Check the five presets at 1080p and 4K, 16:9 and 9:16; confirm bass stroke weight and build density changes are legible without frame-rate loss.
 - Compare preview and exported MP4. Manual visual/performance acceptance remains pending.
 
+## Prompt 22 — seeded wave-collapse circuits
+
+- Added `src/visuals/styles/waveCollapse.ts`, a deterministic 16-pattern connector solver. It selects low-entropy frontier cells by seeded priority, constrains adjacent connector domains, and stores the solved field and traveling wire pulses in per-style memory.
+- Adapted preset 136 PCB Traces (`lattice3.ts`), preset 316 Circuit Collapse (`arcs.ts`) and preset 407 Circuit Traces (`pinsExtraB.ts`).
+- `beat.build` controls the share of solved cells; a drop edge completes the remaining grid. Kicks/snares launch pulses through connected routes. Preset 316 uses a bounded 540-cell field with a 300-second natural growth horizon, so it grows without an expanding/unbounded history or periodic reset.
+- The grid dimensions follow the composition aspect ratio. The palette is drawn only from `rc.pal`; no external dependency or lockfile change.
+- Reviewed WaveFunctionCollapse MIT licence. No upstream C# source was copied or ported verbatim.
+
+### Remaining acceptance checks
+
+- Confirm the three circuit designs retain distinct identities, every adjacent connector matches, and the drop completes the grid.
+- Run preset 316 continuously for five minutes and confirm bounded memory, stable frame time and no reset/crowding.
+- Check kick/snare pulses, 16:9/9:16 and preview/export parity. Manual visual/performance acceptance remains pending.
+
 ## Prompt 16 — Truchet isohedral-inspired morph
 
 - Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
