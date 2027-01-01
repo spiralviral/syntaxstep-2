@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
 
 /** Neural Synaptic Graph — interconnected node web firing on transients */
@@ -213,30 +214,10 @@ export function drawPulsarJets(rc: StyleRenderCtx): void {
   ctx.stroke();
 }
 
-/** Standing Wave Strings — orthogonal acoustic drumhead grid */
+/** Standing Wave Strings — drumhead grains settle along driven modal nodes */
 export function drawDrumheadGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
-  const n = 12;
-  const fg = new Path2D();
-  const red = new Path2D();
-  for (let r = 0; r <= n; r++) {
-    const t = r % 4 === 0 ? red : fg;
-    for (let c = 0; c <= 40; c++) {
-      const u = c / 40;
-      const v = r / n;
-      const disp = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * Math.sin(u * Math.PI * 3 + phase * 3) * (22 + frame.subEnergy * 55) * s;
-      const px = mx + u * w;
-      const py = my + v * h + disp;
-      if (c === 0) t.moveTo(px, py);
-      else t.lineTo(px, py);
-    }
-  }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, 1.4 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(1.5, 2.2 * s);
-  ctx.stroke(red);
+  const state = getChladniState(rc, { particles: 620, variant: 'drum' });
+  drawChladniField(rc, state, 'drum', 0.88);
 }
 
 /** Magnetic Ferrofluid Spikes — spiked organic crown radiating from dark sphere */
