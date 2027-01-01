@@ -1,4 +1,5 @@
 import { hash2 } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
 import type { StyleRenderCtx } from './types';
 import { getCachedStreamlineLayers } from './streamlineField';
 import { pinStyle, type Env, type Variant } from './pins';
@@ -58,6 +59,11 @@ const VARIANTS: [string, string, string, Variant][] = [
     
     head: 'dot', gap: 0.92,
     z: (x, y, e) => Math.abs(Math.sin(x / e.u * 29 + e.t) * Math.sin(y / e.u * 23 - e.t * 0.73)) * (0.68 + e.bass * 0.6),
+    overlay: (rc: StyleRenderCtx, e: Env) => {
+      const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory ? e.memory('cymatic-chladni', init) : init() };
+      const state = getChladniState(streamRc, { particles: 480, variant: 'pins' });
+      drawChladniField(streamRc, state, 'pins', 0.72);
+    },
   }],
   ['pin_magnetic_dipole', 'Magnetic Dipole', 'A two-pole magnetic field bends pin lean around opposing charged centres.', {
     audioHeight: (x, y, e) => { const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u; const field = (dx * dx - dy * dy) / Math.pow(0.12 + dx * dx + dy * dy, 1.5); return Math.max(-0.55, Math.min(0.55, field * e.motion.low * 0.28)); }, audioLean: (x, y, e) => { const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u; const q = 0.16 + dx * dx + dy * dy; return [2 * dx * dy / q * e.motion.bass * 1.8, (dx * dx - dy * dy) / q * e.motion.bass * 1.8]; },
