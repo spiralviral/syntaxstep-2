@@ -203,10 +203,10 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
 }
 
 export function drawContourTopo(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const { ctx, mx, my, w, h, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const phase = rc.motion.phase * 0.12;
-  const paths = getCachedStreamlineLayers(rc, {
+  const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(70 + complexity * 34), maxSteps: 148, stepSize: 0.0036, aspect: w / Math.max(1, h),
   }, (x, y, epoch) => {
     const px = x * 6 + phase + epoch * 0.12, py = y * 5 - phase * 0.7;
