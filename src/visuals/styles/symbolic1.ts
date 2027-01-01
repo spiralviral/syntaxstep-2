@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, project3D, specAt } from './types';
+import { appendRoughHachureRect, appendRoughLine, appendRoughPolygon, getRoughInk } from './roughInk';
 
 /** Astrolabe Dial — stereographic celestial dial with rotating rete & red ecliptic */
 export function drawAstrolabeDial(rc: StyleRenderCtx): void {
@@ -166,7 +167,6 @@ export function drawRunicGlyphs(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** Graphic Score — avant-garde experimental music staves, wedges & red glissandi */
 export function drawGraphicScore(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s } = rc;
   const staves = 5;
@@ -174,6 +174,8 @@ export function drawGraphicScore(rc: StyleRenderCtx): void {
   const fg = new Path2D();
   const fgFill = new Path2D();
   const red = new Path2D();
+  const rough = new Path2D(), hatch = new Path2D();
+  const ink = getRoughInk(rc, 221);
   const scroll = (phase * 90) % w;
 
   for (let st = 0; st < staves; st++) {
@@ -181,6 +183,7 @@ export function drawGraphicScore(rc: StyleRenderCtx): void {
     for (let l = -2; l <= 2; l++) {
       fg.moveTo(mx, sy + l * 8 * s);
       fg.lineTo(mx + w, sy + l * 8 * s);
+      appendRoughLine(rough, mx, sy + l * 8 * s, mx + w, sy + l * 8 * s, ink.seed + st * 31 + l, ink.roughness, 1.2 * s);
     }
     const notes = 12;
     for (let n = 0; n < notes; n++) {
@@ -188,15 +191,21 @@ export function drawGraphicScore(rc: StyleRenderCtx): void {
       const nx = mx + ((n / notes) * w - scroll + w) % w;
       const ny = sy + (hash2(st, n, seedOffset) - 0.5) * sh * 0.6;
       const kind = n % 3;
+      const shapeSeed = ink.seed + st * notes + n;
       if (kind === 0) {
-        fgFill.rect(nx, ny - 6 * s, (14 + sp * 48) * s, 12 * s);
+        const noteWidth = (14 + sp * 48) * s;
+        fgFill.rect(nx, ny - 6 * s, noteWidth, 12 * s);
+        appendRoughPolygon(rough, [[nx, ny - 6 * s], [nx + noteWidth, ny - 6 * s], [nx + noteWidth, ny + 6 * s], [nx, ny + 6 * s]], shapeSeed, ink.roughness, 1.1 * s);
+        appendRoughHachureRect(hatch, nx + 2 * s, ny - 4 * s, Math.max(2, noteWidth - 4 * s), 8 * s, 3.5 * s, shapeSeed + 300, ink.roughness, 0.8 * s);
       } else if (kind === 1) {
         red.moveTo(nx, ny);
         red.lineTo(nx + 42 * s, ny + (sp - 0.5) * 44 * s);
+        appendRoughLine(rough, nx, ny, nx + 42 * s, ny + (sp - 0.5) * 44 * s, shapeSeed, ink.roughness, 1.1 * s);
       } else {
         const rr = (5 + sp * 18) * s;
         fgFill.moveTo(nx + rr, ny);
         fgFill.arc(nx, ny, rr, 0, Math.PI * 2);
+        appendRoughPolygon(rough, Array.from({ length: 12 }, (_, k) => [nx + Math.cos(k * Math.PI / 6) * rr, ny + Math.sin(k * Math.PI / 6) * rr] as [number, number]), shapeSeed, ink.roughness, 1.05 * s);
       }
     }
   }
@@ -209,6 +218,8 @@ export function drawGraphicScore(rc: StyleRenderCtx): void {
   ctx.stroke(fg);
   ctx.fillStyle = pal.fg;
   ctx.fill(fgFill);
+  ctx.strokeStyle = pal.fgHigh; ctx.lineWidth = Math.max(0.7, 0.9 * s); ctx.stroke(rough);
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(0.6, 0.75 * s); ctx.stroke(hatch);
   ctx.strokeStyle = pal.accent;
   ctx.lineWidth = Math.max(2, 3 * s);
   ctx.stroke(red);
