@@ -239,9 +239,9 @@ export function drawTruchetTiles(rc: StyleRenderCtx): void {
 }
 
 export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const { ctx, mx, my, w, h, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const paths = getCachedStreamlineLayers(rc, {
+  const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(76 + complexity * 30), maxSteps: 116, stepSize: 0.0042, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
     const phase = epoch * 0.43;
