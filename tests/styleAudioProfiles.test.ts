@@ -27,7 +27,16 @@ assert.equal(getStyleAudioProfileCount(), VISUAL_STYLES.length);
 assert.equal(VISUAL_STYLES.length, 410, 'The complete catalogue must have a semantic audio archetype.');
 const signatures = getStyleAudioProfileSignatures();
 assert.equal(signatures.length, 410);
-assert.ok(new Set(signatures).size >= 8, 'The catalogue should map to distinct semantic archetypes, not hash-unique profiles.');
+const distinctResponses = new Set(signatures);
+assert.ok(distinctResponses.size >= 200, 'The catalogue should retain hundreds of distinct, semantically calibrated band/gain responses.');
+const profileObjects = VISUAL_STYLES.map((style) => getStyleAudioProfile(style.id));
+assert.equal(new Set(profileObjects).size, VISUAL_STYLES.length, 'Every design must receive its own resolved profile record.');
+for (const band of bands) {
+  assert.ok(
+    VISUAL_STYLES.some((style) => Object.values(getStyleAudioProfile(style.id)?.bands ?? {}).includes(band)),
+    `The ${band} band must drive at least one catalogue-wide structural channel.`,
+  );
+}
 
 for (const style of VISUAL_STYLES) {
   const quietResult = resolveStyleAudioControls(style.id, base);
@@ -54,9 +63,9 @@ for (const style of VISUAL_STYLES) {
 }
 
 assert.equal(getStyleAudioProfile('pin_vortex' as never)?.archetype, 'radial');
-assert.equal(getStyleAudioProfile('lsystem_syntax_tree' as never)?.archetype, 'branching');
+assert.equal(getStyleAudioProfile('lsystem_syntax_tree' as never)?.archetype, 'fractal');
 assert.equal(getStyleAudioProfile('datamosh_blocks' as never)?.archetype, 'fractured');
-assert.equal(getStyleAudioProfile('clockwork_escapement' as never)?.archetype, 'kinetic');
+assert.equal(getStyleAudioProfile('clockwork_escapement' as never)?.archetype, 'mechanical');
 
 const phraseContext = (kind: 'build' | 'drop' | 'breakdown') => ({
   phraseIndex: 2,

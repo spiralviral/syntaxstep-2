@@ -91,7 +91,7 @@ for (const style of VISUAL_STYLES) {
 }
 
 const archetypeTraces = new Set([...traces.values()].map((trace) => trace.join('|')));
-assert.ok(archetypeTraces.size >= 8, 'The catalogue should retain multiple meaningful visual response families without forcing hash-unique profiles.');
+assert.ok(archetypeTraces.size >= 16, 'The catalogue should retain broad response diversity across semantic design families.');
 
 const fixedTempoNoBeat = makeFrame({ bass: 0.08, low: 0.1, mid: 0.82, high: 0.14, air: 0.08 });
 const state = createAudioMotionState();

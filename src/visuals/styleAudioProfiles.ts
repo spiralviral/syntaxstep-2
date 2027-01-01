@@ -1,24 +1,16 @@
 import type { VisualMode } from '../types';
 import { VISUAL_STYLES } from './catalog';
-import type { VisualCategory } from './catalogTypes';
+import type { VisualCategory, VisualStyleMeta } from './catalogTypes';
 import type { AudioMotion } from './audioMotion';
 import type { StyleRenderCtx, AudioGeometryControls } from './styles/types';
 
 type Band = 'bass' | 'low' | 'mid' | 'high' | 'air' | 'flux' | 'transient';
 type Structure = keyof AudioGeometryControls;
 type Archetype =
-  | 'radial'
-  | 'branching'
-  | 'grid'
-  | 'flow'
-  | 'oscillatory'
-  | 'fractured'
-  | 'kinetic'
-  | 'sculptural'
-  | 'symbolic'
-  | 'material'
-  | 'scan'
-  | 'dither';
+  | 'radial' | 'branching' | 'grid' | 'flow' | 'oscillatory' | 'fractured'
+  | 'kinetic' | 'sculptural' | 'symbolic' | 'material' | 'scan' | 'dither'
+  | 'fractal' | 'textile' | 'acoustic' | 'topographic' | 'optical' | 'orbital'
+  | 'cellular' | 'mechanical' | 'electromagnetic' | 'telemetry' | 'crystalline' | 'biological';
 
 interface Profile {
   id: VisualMode;
@@ -77,6 +69,54 @@ const ARCHETYPES: Record<Archetype, Record<Structure, Band>> = {
     branching: 'high', splitting: 'flux', layering: 'mid', erosion: 'high',
     growth: 'low', deformation: 'transient', reconfiguration: 'air',
   },
+  fractal: {
+    branching: 'mid', splitting: 'flux', layering: 'high', erosion: 'transient',
+    growth: 'low', deformation: 'mid', reconfiguration: 'air',
+  },
+  textile: {
+    branching: 'low', splitting: 'mid', layering: 'high', erosion: 'high',
+    growth: 'bass', deformation: 'air', reconfiguration: 'flux',
+  },
+  acoustic: {
+    branching: 'low', splitting: 'mid', layering: 'air', erosion: 'low',
+    growth: 'bass', deformation: 'high', reconfiguration: 'flux',
+  },
+  topographic: {
+    branching: 'low', splitting: 'flux', layering: 'mid', erosion: 'high',
+    growth: 'bass', deformation: 'air', reconfiguration: 'transient',
+  },
+  optical: {
+    branching: 'high', splitting: 'air', layering: 'low', erosion: 'mid',
+    growth: 'mid', deformation: 'high', reconfiguration: 'flux',
+  },
+  orbital: {
+    branching: 'low', splitting: 'high', layering: 'mid', erosion: 'air',
+    growth: 'bass', deformation: 'flux', reconfiguration: 'transient',
+  },
+  cellular: {
+    branching: 'mid', splitting: 'high', layering: 'low', erosion: 'flux',
+    growth: 'bass', deformation: 'air', reconfiguration: 'transient',
+  },
+  mechanical: {
+    branching: 'low', splitting: 'transient', layering: 'mid', erosion: 'low',
+    growth: 'bass', deformation: 'high', reconfiguration: 'flux',
+  },
+  electromagnetic: {
+    branching: 'mid', splitting: 'air', layering: 'low', erosion: 'flux',
+    growth: 'bass', deformation: 'high', reconfiguration: 'transient',
+  },
+  telemetry: {
+    branching: 'high', splitting: 'transient', layering: 'mid', erosion: 'flux',
+    growth: 'low', deformation: 'air', reconfiguration: 'high',
+  },
+  crystalline: {
+    branching: 'mid', splitting: 'high', layering: 'air', erosion: 'flux',
+    growth: 'bass', deformation: 'low', reconfiguration: 'transient',
+  },
+  biological: {
+    branching: 'mid', splitting: 'transient', layering: 'air', erosion: 'low',
+    growth: 'bass', deformation: 'mid', reconfiguration: 'flux',
+  },
 };
 
 const CATEGORY_ARCHETYPES: Record<VisualCategory, Archetype> = {
@@ -106,43 +146,84 @@ function hasAny(id: string, terms: string[]): boolean {
   return terms.some((term) => id.includes(term));
 }
 
-/** Prefer structural meaning in a style ID; otherwise use its authored catalogue family. */
-function resolveArchetype(id: string, category: VisualCategory): Archetype {
-  if (hasAny(id, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
-  if (hasAny(id, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper'])) return 'kinetic';
-  if (hasAny(id, ['branch', 'tree', 'leaf', 'venation', 'network', 'coral', 'filament', 'bough', 'lsystem', 'neural'])) return 'branching';
-  if (hasAny(id, ['radial', 'orbit', 'spiral', 'rose', 'orrery', 'vortex', 'ring', 'rosette', 'mandala', 'yantra'])) return 'radial';
-  if (hasAny(id, ['grid', 'matrix', 'mesh', 'lattice', 'tile', 'board', 'weave', 'maze', 'kene', 'jacquard'])) return 'grid';
-  if (hasAny(id, ['flow', 'ripple', 'wave', 'tide', 'dune', 'stream', 'river', 'wind', 'curl', 'swarm'])) return 'flow';
-  if (hasAny(id, ['fft', 'spectrum', 'sonogram', 'waveform', 'scope', 'eq', 'cepstrum', 'lissajous', 'phase'])) return 'oscillatory';
-  if (hasAny(id, ['monolith', 'tower', 'column', 'terrain', 'voxel', 'relief', 'canyon', 'surface', 'bottle'])) return 'sculptural';
-  if (hasAny(id, ['tarot', 'rune', 'zodiac', 'astrolabe', 'alchemical', 'isotype', 'graphic_score'])) return 'symbolic';
-  if (hasAny(id, ['ink', 'sandpile', 'scratch', 'paint', 'paper', 'collage', 'stitch', 'marble', 'material'])) return 'material';
-  if (hasAny(id, ['scan', 'radar', 'barcode', 'qr_', 'film', 'telegraph', 'microfilm', 'reticle'])) return 'scan';
-  if (hasAny(id, ['dither', 'halftone', 'bayer', 'noise', 'mezzotint', 'woodcut', 'atkinson'])) return 'dither';
+
+/** Resolve by the visual's actual form and material, not catalogue order or a hash. */
+function resolveArchetype(id: string, label: string, description: string, category: VisualCategory): Archetype {
+  const text = `${id} ${label} ${description}`.toLowerCase();
+  if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
+  if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
+  if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';
+  if (hasAny(text, ['weave', 'thread', 'stitch', 'loom', 'silk', 'braid', 'cloth', 'warp', 'weft', 'tapestry'])) return 'textile';
+  if (hasAny(text, ['chladni', 'cymatic', 'waveguide', 'sonar', 'resonance', 'acoustic', 'harmonograph'])) return 'acoustic';
+  if (hasAny(text, ['topo', 'contour', 'strata', 'canyon', 'dune', 'terrain', 'mountain', 'elevation', 'sediment'])) return 'topographic';
+  if (hasAny(text, ['prism', 'lens', 'caustic', 'diffraction', 'moire', 'iris', 'refraction', 'anaglyph', 'parallax'])) return 'optical';
+  if (hasAny(text, ['satellite', 'planet', 'orrery', 'orbit', 'eclipse', 'ephemeris', 'armillary'])) return 'orbital';
+  if (hasAny(text, ['voronoi', 'honeycomb', 'foam', 'cellular', 'quadtree', 'tessellation', 'mosaic', 'cell '])) return 'cellular';
+  if (hasAny(text, ['magnetic', 'dipole', 'plasma', 'corona', 'ferrofluid', 'electromagnetic'])) return 'electromagnetic';
+  if (hasAny(text, ['radar', 'reticle', 'telemetry', 'gauge', 'seismo', 'eeg', 'ecg', 'vu wall', 'meter', 'microfilm', 'scanline'])) return 'telemetry';
+  if (hasAny(text, ['crystal', 'quartz', 'geodesic', 'mineral', 'facet', 'octahedron', 'icosahedron'])) return 'crystalline';
+  if (hasAny(text, ['leaf', 'venation', 'coral', 'filament', 'bough', 'neural', 'dna', 'palm', 'muscle', 'biological'])) return 'biological';
+  if (hasAny(text, ['branch', 'tree', 'network', 'root', 'fork', 'delta'])) return 'branching';
+  if (hasAny(text, ['radial', 'orbit', 'spiral', 'rose', 'vortex', 'ring', 'rosette', 'mandala', 'yantra'])) return 'radial';
+  if (hasAny(text, ['grid', 'matrix', 'mesh', 'lattice', 'tile', 'board', 'maze', 'kene', 'jacquard'])) return 'grid';
+  if (hasAny(text, ['flow', 'ripple', 'wave', 'tide', 'stream', 'river', 'wind', 'curl', 'swarm'])) return 'flow';
+  if (hasAny(text, ['fft', 'spectrum', 'sonogram', 'waveform', 'scope', 'eq', 'cepstrum', 'lissajous', 'phase'])) return 'oscillatory';
+  if (hasAny(text, ['monolith', 'tower', 'column', 'voxel', 'relief', 'surface', 'bottle', 'plinth'])) return 'sculptural';
+  if (hasAny(text, ['tarot', 'rune', 'zodiac', 'astrolabe', 'alchemical', 'isotype', 'graphic score'])) return 'symbolic';
+  if (hasAny(text, ['ink', 'sandpile', 'scratch', 'paint', 'paper', 'collage', 'marble', 'material'])) return 'material';
+  if (hasAny(text, ['scan', 'barcode', 'qr', 'film', 'telegraph', 'reticle'])) return 'scan';
+  if (hasAny(text, ['dither', 'halftone', 'bayer', 'noise', 'mezzotint', 'woodcut', 'atkinson'])) return 'dither';
   return CATEGORY_ARCHETYPES[category];
 }
 
-function makeProfile(id: VisualMode, category: VisualCategory): Profile {
-  const archetype = resolveArchetype(id, category);
-  const gains: Record<Structure, number> = {
-    branching: 0.82,
-    splitting: 0.76,
-    layering: 0.78,
-    erosion: 0.64,
-    growth: 0.88,
-    deformation: 0.72,
-    reconfiguration: 0.80,
-  };
-  return { id, category, archetype, bands: ARCHETYPES[archetype], gains };
-}
+const STRUCTURE_CUES: Record<Structure, string[]> = {
+  branching: ['branch', 'tree', 'leaf', 'vein', 'network', 'coral', 'filament', 'root', 'fork', 'delta'],
+  splitting: ['fracture', 'crack', 'tear', 'shard', 'split', 'rupture', 'fault', 'fissure', 'break', 'separate'],
+  layering: ['layer', 'stack', 'strata', 'ribbon', 'band', 'weave', 'fold', 'sheet', 'ridge', 'plate', 'overlap'],
+  erosion: ['erode', 'sand', 'grain', 'scratch', 'etch', 'cut', 'crumble', 'abrasion', 'quarry', 'dune', 'weather'],
+  growth: ['growth', 'bloom', 'expand', 'rise', 'accrete', 'grow', 'swell', 'crown', 'plasma', 'sprout'],
+  deformation: ['warp', 'fold', 'bend', 'distort', 'shear', 'twist', 'refraction', 'curve', 'ripple', 'displace'],
+  reconfiguration: ['rewire', 'flip', 'maze', 'tile', 'switch', 'morph', 'reshape', 'reconfigure', 'transition', 'transform'],
+};
 
-const PROFILES = new Map<VisualMode, Profile>(
-  VISUAL_STYLES.map((style) => [style.id, makeProfile(style.id, style.category)])
-);
+const BAND_CUES: Record<Band, string[]> = {
+  bass: ['bass', 'sub', 'heavy', 'pressure', 'tower', 'monolith', 'mountain', 'foundation'],
+  low: ['flow', 'wind', 'wave', 'ripple', 'tide', 'river', 'dune', 'stream', 'drift', 'pendulum'],
+  mid: ['harmonic', 'geometry', 'grid', 'mesh', 'field', 'array', 'matrix', 'orbit', 'cell', 'chord'],
+  high: ['grain', 'stipple', 'micro', 'fine', 'detail', 'texture', 'needle', 'tooth', 'peak', 'pixel', 'hatch'],
+  air: ['cloud', 'mist', 'curtain', 'silk', 'bloom', 'plume', 'corona', 'light', 'atmosphere', 'veil'],
+  flux: ['fracture', 'crack', 'fault', 'glitch', 'corrupt', 'tear', 'split', 'collapse', 'error'],
+  transient: ['hit', 'strike', 'impact', 'snap', 'punch', 'strobe', 'kick', 'burst', 'spike', 'pulse', 'attack'],
+};
+
+function countCues(text: string, terms: string[]): number {
+  return terms.reduce((count, term) => count + (text.includes(term) ? 1 : 0), 0);
+}
 
 const clamp = (value: number, min = 0, max = 1): number =>
   Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+
+function makeProfile(style: VisualStyleMeta): Profile {
+  const { id, category, label, description } = style;
+  const text = `${id} ${label} ${description}`.toLowerCase();
+  const archetype = resolveArchetype(id, label, description, category);
+  const baseGains: Record<Structure, number> = {
+    branching: 0.82, splitting: 0.76, layering: 0.78, erosion: 0.64,
+    growth: 0.88, deformation: 0.72, reconfiguration: 0.80,
+  };
+  const bands = { ...ARCHETYPES[archetype] };
+  const gains = Object.fromEntries((Object.keys(baseGains) as Structure[]).map((axis) => {
+    const formHits = countCues(text, STRUCTURE_CUES[axis]);
+    const spectralHits = countCues(text, BAND_CUES[bands[axis]]);
+    const gain = baseGains[axis] + Math.min(3, formHits) * 0.045 + Math.min(2, spectralHits) * 0.025;
+    return [axis, Math.min(1.22, Math.max(0.58, gain))];
+  })) as Record<Structure, number>;
+  return { id, category, archetype, bands, gains };
+}
+
+const PROFILES = new Map<VisualMode, Profile>(
+  VISUAL_STYLES.map((style) => [style.id, makeProfile(style)])
+);
 
 export function getStyleAudioProfile(id: VisualMode): Readonly<Profile> | undefined {
   return PROFILES.get(id);
@@ -152,9 +233,11 @@ export function getStyleAudioProfileCount(): number {
   return PROFILES.size;
 }
 
-/** Useful for diagnostics; shared signatures are intentional for shared archetypes. */
+/** Stable fingerprints of actual band routing and semantic gain calibration. */
 export function getStyleAudioProfileSignatures(): string[] {
-  return [...PROFILES.values()].map((profile) => profile.archetype);
+  return [...PROFILES.values()].map((profile) =>
+    [profile.archetype, ...Object.values(profile.bands), ...Object.values(profile.gains).map((gain) => gain.toFixed(3))].join('|')
+  );
 }
 
 function applyPhraseToMotion(
@@ -268,9 +351,8 @@ function applyPhraseChoreography(
 }
 
 /**
- * Route spectral bands through semantic style archetypes, then apply the current
- * musical passage as a second layer of structural intent. No arbitrary per-ID
- * hash rotation: related designs may share the same authored response family.
+ * Route bands through semantic form archetypes and per-design catalogue cues,
+ * then apply musical phrase intent. No hash- or catalogue-order-driven routing.
  */
 export function resolveStyleAudioControls<T extends StyleRenderCtx>(id: VisualMode, rc: T): T {
   const profile = PROFILES.get(id);
