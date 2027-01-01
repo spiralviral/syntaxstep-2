@@ -23,7 +23,7 @@ const face = (ctx: CanvasRenderingContext2D, points: [number, number][], fill: s
 
 /** Hidden-line-safe isometric cube field. Opaque faces occlude rear edges. */
 export function drawLnIsoCubes(rc: StyleRenderCtx): void {
-  const state = rc.memory(() => ({ angle: 0, kick: 0, wasDrop: false }));
+  const state = rc.memory(() => ({ angle: 0, kick: 0, wasDrop: false, sortAngle: Number.NaN, order: [] as number[] }));
   if (rc.isPlaying && !rc.reducedMotion) {
     if (rc.beat.newBeat) state.angle += 0.035 + rc.motion.mid * 0.018;
     if (rc.beat.isDrop && !state.wasDrop) state.kick = 1;
@@ -46,15 +46,19 @@ export function drawLnIsoCubes(rc: StyleRenderCtx): void {
     const heightCell = 0.72 + spectrum * 0.58 + rc.beat.build * 0.22 + state.kick * (0.8 + ((x + y) % 3) * 0.18);
     const wx = x - (cols - 1) * 0.5, wy = y - (rows - 1) * 0.5;
     const ca = Math.cos(state.angle), sa = Math.sin(state.angle);
-    cells.push({ x: wx, y: wy, z: heightCell, depth: wx * sa + wy * ca + heightCell * 0.25, red: state.kick > 0.35 && (x + y) % 4 === 0 });
+    cells.push({ x: wx, y: wy, z: heightCell, depth: wx * sa + wy * ca, red: state.kick > 0.35 && (x + y) % 4 === 0 });
   }
-  cells.sort((a, b) => a.depth - b.depth);
+  if (state.sortAngle !== state.angle || state.order.length !== cells.length) {
+    state.order = cells.map((_, index) => index).sort((a, b) => cells[a].depth - cells[b].depth);
+    state.sortAngle = state.angle;
+  }
   const ctx = rc.ctx;
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, width, height);
   ctx.clip();
-  for (const cell of cells) {
+  for (const index of state.order) {
+    const cell = cells[index];
     const { x, y, z } = cell;
     const p = (dx: number, dy: number, dz: number) => project([x + dx, y + dy, dz], cx, cy, unit, state.angle);
     const topFace = [p(0, 0, z), p(1, 0, z), p(1, 1, z), p(0, 1, z)];
