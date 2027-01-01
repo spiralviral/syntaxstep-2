@@ -105,7 +105,7 @@ export function getCachedStreamlinePaths(
 }
 
 export function appendStreamlinePaths(
-  path: Path2D,
+  target: Path2D,
   paths: StreamlinePath[],
   mx: number,
   my: number,
@@ -114,10 +114,10 @@ export function appendStreamlinePaths(
 ): void {
   for (const path of paths) {
     const first = path.points[0];
-    path.moveTo(mx + first.x * width, my + first.y * height);
+    target.moveTo(mx + first.x * width, my + first.y * height);
     for (let index = 1; index < path.points.length; index++) {
       const point = path.points[index];
-      path.lineTo(mx + point.x * width, my + point.y * height);
+      target.lineTo(mx + point.x * width, my + point.y * height);
     }
   }
 }
