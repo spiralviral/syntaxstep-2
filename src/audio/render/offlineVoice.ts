@@ -2,6 +2,7 @@ import type { SeededRNG } from '../../utils/prng';
 import type { InstrumentDefinition } from '../instruments/catalog';
 import { LOCAL_SAMPLE_BANK, selectSampleAsset } from '../samples/bank';
 import type { DecodedPcmSample, DecodedSampleBank } from '../samples/codec';
+import { getSynthesisRecipe, getSynthesisRecipeDurationSamples, renderSynthesisRecipe } from '../synthesisRecipes';
 
 export interface OfflineVoiceOptions {
   sampleRate: number;
@@ -56,6 +57,25 @@ export function renderCatalogInstrument(
   write: OfflineVoiceWriter
 ): void {
   if (options.maxSamples <= 0 || instrument.layers.length === 0) return;
+  const recipe = getSynthesisRecipe(instrument.id);
+  if (recipe) {
+    const pitches = options.pitchesMidi.length > 0 ? options.pitchesMidi : [60];
+    const frames = Math.min(options.maxSamples,
+      getSynthesisRecipeDurationSamples(recipe, options.gateSec, options.sampleRate));
+    const mixed = new Float32Array(frames);
+    const noteScale = 1 / Math.sqrt(pitches.length);
+    for (let note = 0; note < pitches.length; note++) {
+      const midi = pitches[note];
+      renderSynthesisRecipe(recipe, {
+        sampleRate: options.sampleRate, gateSec: options.gateSec, maxSamples: frames,
+        baseHz: 440 * Math.pow(2, (midi - 69) / 12),
+        velocity: options.velocity, gain: options.gain,
+        rng: options.rng.fork(recipe.id + ':' + note + ':' + midi),
+      }, (offset, sample) => { mixed[offset] += sample * noteScale; });
+    }
+    for (let i = 0; i < frames; i++) write(i, mixed[i]);
+    return;
+  }
 
   const sampleRate = Math.max(8000, options.sampleRate);
   const gateSec = Math.max(0.01, options.gateSec);

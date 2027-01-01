@@ -1,4 +1,5 @@
 import type { AudioMotion } from '../audioMotion';
+import type { SoundRoleSignals } from '../soundEvents';
 import type { StyleRenderCtx } from '../styles/types';
 import {
   clamp01, clearStage, getGenerativeAudio, getGenerativeDelta,
@@ -15,16 +16,22 @@ export interface MorphicNetworkControls {
   fineDetail: number;
 }
 
-export function deriveMorphicNetworkControls(motion: AudioMotion): MorphicNetworkControls {
+export function deriveMorphicNetworkControls(motion: AudioMotion, sound?: Partial<SoundRoleSignals>): MorphicNetworkControls {
   const a = getGenerativeAudio(motion);
+  const kick = clamp01(sound?.kick ?? 0);
+  const snare = clamp01(sound?.snare ?? 0);
+  const bass = clamp01(sound?.bass ?? 0);
+  const pluck = clamp01(sound?.pluck ?? 0);
+  const glitch = clamp01(sound?.glitch ?? 0);
+  const feedback = clamp01(sound?.feedback ?? 0);
   return {
-    expansion: clamp01(a.bass * 0.76 + a.energy * 0.24),
-    curvature: clamp01(a.low * 0.68 + a.movement * 0.32),
-    branching: clamp01(a.mid * 0.58 + a.air * 0.16 + a.movement * 0.26),
-    splitting: clamp01(a.high * 0.34 + a.flux * 0.46 + a.transient * 0.20),
-    erosion: clamp01(a.low * 0.38 + a.high * 0.22 + (1 - a.energy) * 0.40),
-    mutation: clamp01(a.flux * 0.62 + a.transient * 0.38),
-    fineDetail: clamp01(a.high * 0.72 + a.air * 0.28),
+    expansion: clamp01(a.bass * 0.68 + a.energy * 0.20 + bass * 0.12 + kick * 0.08),
+    curvature: clamp01(a.low * 0.62 + a.movement * 0.30 + feedback * 0.08),
+    branching: clamp01(a.mid * 0.50 + a.air * 0.14 + a.movement * 0.22 + pluck * 0.14),
+    splitting: clamp01(a.high * 0.28 + a.flux * 0.36 + a.transient * 0.16 + glitch * 0.12 + snare * 0.08),
+    erosion: clamp01(a.low * 0.35 + a.high * 0.20 + (1 - a.energy) * 0.35 + feedback * 0.10),
+    mutation: clamp01(a.flux * 0.54 + a.transient * 0.28 + glitch * 0.18),
+    fineDetail: clamp01(a.high * 0.62 + a.air * 0.22 + snare * 0.10 + pluck * 0.06),
   };
 }
 
@@ -136,7 +143,7 @@ export function drawMorphicNetwork(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, patch } = rc;
   const state = rc.memory(() => createState(String(patch.seed) + ':morphic-network'));
   const a = getGenerativeAudio(rc.motion);
-  const drive = deriveMorphicNetworkControls(rc.motion);
+  const drive = deriveMorphicNetworkControls(rc.motion, rc.sound);
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
   state.elapsedFrames += dt;
   state.clock += dt / 60 * (0.5 + a.movement * 0.5);

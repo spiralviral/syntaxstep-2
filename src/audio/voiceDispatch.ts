@@ -4,6 +4,8 @@ import { triggerBass, triggerBassPitch } from './bass';
 import { INSTRUMENTS, playInstrument, playInstrumentPitches, triggerAltKit } from './instruments';
 import { triggerArpPitch, triggerLeadPitch } from './pitchedVoices';
 import { midiToHz } from '../composer/pitch';
+import { getSynthesisRecipe } from './synthesisRecipes';
+import { triggerSynthesisRecipe } from './liveRecipeVoice';
 import {
   ExtendedVoiceContext,
   triggerArp,
@@ -37,6 +39,16 @@ export function dispatchChannelVoice(
   const kit = vc.patch.kit ?? 'synth';
   if (channel === 'perc' || channel === 'lead' || channel === 'arp' || channel === 'grain') {
     const lane = vc.patch.synth[channel];
+    const recipe = lane.instrument ? getSynthesisRecipe(lane.instrument) : undefined;
+    if (recipe) {
+      const voice = vc.patch.synth;
+      const hz = channel === 'perc' ? voice.perc.freqHz : channel === 'grain' ? voice.grain.baseFreqHz : voice[channel].baseFreqHz;
+      const fx = getFx(vc.patch, channel);
+      const ratio = vc.patch.intervalRatios[ratioIndex % vc.patch.intervalRatios.length] || 1;
+      triggerSynthesisRecipe(evc, recipe, channel, hz * Math.pow(2, fx.tune / 12) * ratio,
+        lane.level, time, velocity, Math.min(recipe.maxGateSec, recipe.envelope.decay * fx.decay));
+      return;
+    }
     const inst = lane.instrument ? INSTRUMENTS[lane.instrument] : undefined;
     if (inst) {
       const voice = vc.patch.synth;
@@ -135,6 +147,13 @@ export function dispatchPitchedEvent(
 
   if (channel === 'perc' || channel === 'lead' || channel === 'arp' || channel === 'grain') {
     const instKey = instrumentOverride ?? vc.patch.synth[channel].instrument;
+    const recipe = instKey ? getSynthesisRecipe(instKey) : undefined;
+    if (recipe) {
+      const fx = getFx(vc.patch, channel);
+      triggerSynthesisRecipe(routedEvc, recipe, channel, freqsHz, vc.patch.synth[channel].level,
+        time, velocity, Math.min(recipe.maxGateSec, durationSec * fx.decay));
+      return;
+    }
     const inst = instKey ? INSTRUMENTS[instKey] : undefined;
     if (inst) {
       const fx = getFx(vc.patch, channel);

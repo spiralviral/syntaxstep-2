@@ -1,14 +1,30 @@
 import { makeDriveCurve } from './dsp';
+import { SYNTHESIS_RECIPES } from './synthesisRecipes';
 import type { ExtendedVoiceContext } from './extendedVoices';
 import type { ChannelId } from '../types';
 
-type Inst = {
+export type Inst = {
   label: string;
   osc?: [OscillatorType, number, number?][]; // wave, pitch multiple, detune cents
   noise?: [BiquadFilterType, number];
   a?: number; d: number; cut?: number; env?: number; q?: number; gain: number;
   chord?: boolean; vib?: number; fm?: [number, number]; drive?: number; bend?: number;
 };
+
+const RECIPE_INSTRUMENTS: Record<string, Inst> = Object.fromEntries(
+  Object.values(SYNTHESIS_RECIPES).map((recipe): [string, Inst] => [recipe.id, {
+    label: recipe.label,
+    osc: recipe.layers.filter((layer) => layer.kind === 'oscillator').map((layer) =>
+      [layer.waveform ?? 'sine', layer.ratio, layer.detuneCents ?? 0] as [OscillatorType, number, number?]),
+    noise: recipe.layers.some((layer) => layer.kind === 'noise')
+      ? [recipe.filter.type, recipe.filter.cutoffHz] as [BiquadFilterType, number]
+      : undefined,
+    a: recipe.envelope.attack, d: recipe.envelope.decay,
+    cut: recipe.filter.cutoffHz, env: 1 + recipe.filter.envelopeAmount,
+    q: recipe.filter.q, gain: recipe.outputGain, drive: recipe.drive,
+    bend: recipe.pitchDrop?.startMultiplier,
+  }]),
+);
 
 export const INSTRUMENTS: Record<string, Inst> = {
   rhodes: { label: 'Rhodes', osc: [['sine', 1], ['sine', 2, 4]], fm: [1, 1.2], a: 0.008, d: 1.1, gain: 0.3, chord: true },
@@ -31,6 +47,7 @@ export const INSTRUMENTS: Record<string, Inst> = {
   ride: { label: 'Ride', noise: ['highpass', 7000], osc: [['square', 5.3], ['square', 7.1]], d: 0.5, cut: 8000, gain: 0.07 },
   rim: { label: 'Rim', osc: [['triangle', 1]], noise: ['bandpass', 1900], d: 0.04, gain: 0.3, q: 6 },
   crackle: { label: 'Vinyl crackle', noise: ['highpass', 3500], d: 0.012, gain: 0.3 },
+  ...RECIPE_INSTRUMENTS,
 };
 
 export function playInstrument(vc: ExtendedVoiceContext, inst: Inst, channel: ChannelId, baseHz: number, level: number, time: number, velocity: number, degree: number): void {

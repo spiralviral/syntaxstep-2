@@ -1,4 +1,5 @@
 import type { AudioMotion } from '../audioMotion';
+import type { SoundRoleSignals } from '../soundEvents';
 import type { StyleRenderCtx } from '../styles/types';
 import {
   clamp01, clearStage, getGenerativeAudio, getGenerativeDelta,
@@ -14,15 +15,21 @@ export interface SpectralCubeControls {
   spectralBurst: number;
 }
 
-export function deriveSpectralCubeControls(motion: AudioMotion): SpectralCubeControls {
+export function deriveSpectralCubeControls(motion: AudioMotion, sound?: Partial<SoundRoleSignals>): SpectralCubeControls {
   const a = getGenerativeAudio(motion);
+  const kick = clamp01(sound?.kick ?? 0);
+  const snare = clamp01(sound?.snare ?? 0);
+  const bass = clamp01(sound?.bass ?? 0);
+  const pluck = clamp01(sound?.pluck ?? 0);
+  const glitch = clamp01(sound?.glitch ?? 0);
+  const feedback = clamp01(sound?.feedback ?? 0);
   return {
-    pressure: clamp01(a.bass * 0.82 + a.energy * 0.18),
-    twist: clamp01(a.low * 0.56 + a.mid * 0.24 + a.movement * 0.20),
-    filamentDensity: clamp01(a.mid * 0.52 + a.high * 0.30 + a.air * 0.18),
-    filamentMotion: clamp01(a.low * 0.28 + a.mid * 0.30 + a.flux * 0.42),
-    sparks: clamp01(a.high * 0.44 + a.air * 0.18 + a.transient * 0.38),
-    spectralBurst: clamp01(a.flux * 0.68 + a.transient * 0.32),
+    pressure: clamp01(a.bass * 0.72 + a.energy * 0.18 + bass * 0.10 + kick * 0.10),
+    twist: clamp01(a.low * 0.50 + a.mid * 0.20 + a.movement * 0.18 + feedback * 0.12),
+    filamentDensity: clamp01(a.mid * 0.48 + a.high * 0.28 + a.air * 0.16 + pluck * 0.08),
+    filamentMotion: clamp01(a.low * 0.25 + a.mid * 0.26 + a.flux * 0.35 + feedback * 0.14),
+    sparks: clamp01(a.high * 0.36 + a.air * 0.14 + a.transient * 0.28 + snare * 0.12 + glitch * 0.10),
+    spectralBurst: clamp01(a.flux * 0.55 + a.transient * 0.25 + glitch * 0.20),
   };
 }
 
@@ -198,7 +205,7 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, patch } = rc;
   const state = rc.memory(() => createState(String(patch.seed) + ':spectral-cube'));
   const a = getGenerativeAudio(rc.motion);
-  const drive = deriveSpectralCubeControls(rc.motion);
+  const drive = deriveSpectralCubeControls(rc.motion, rc.sound);
   const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
   state.elapsedFrames += dt;
   state.clock += dt / 60 * (0.35 + drive.filamentMotion * 0.85);

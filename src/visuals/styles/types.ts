@@ -3,6 +3,7 @@ import { VisualPalette } from '../types';
 import type { AudioMotion } from '../audioMotion';
 import type { MusicalChoreographyFrame } from '../../types';
 import type { CompositionContext } from '../compositionProfiles';
+import type { SoundRoleSignals } from '../soundEvents';
 
 export interface BeatInfo {
   phase: number; // 0..1 within the beat
@@ -41,6 +42,8 @@ export interface StyleRenderCtx {
   frame: AudioFrameData;
   /** Continuous spectrum/waveform-derived motion, independent of BPM and beat events. */
   motion: AudioMotion;
+  /** Named sound-source envelopes, independent of beat-grid timing. */
+  sound?: Partial<SoundRoleSignals>;
   /** Four-bar section role and local intensity, captured for deterministic export replay. */
   choreography?: MusicalChoreographyFrame;
   /** Native output layout and destination-safe focal frame. */
