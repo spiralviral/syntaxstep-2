@@ -58,6 +58,7 @@ export function createCompositionBeatState(
     beatPhase,
     isDownbeat: beatInBar === 1 && beatPhase < 0.12,
     isDropActive: Boolean(section && (section.role === 'climax' || section.energy >= 0.84)),
+    build: 0,
     effectiveBpm: timeline.bpm,
   };
 }
