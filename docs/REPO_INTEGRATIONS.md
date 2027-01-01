@@ -102,7 +102,7 @@ Audition a track with at least eight bars before a detected drop. Confirm the bu
 - Preset 243 Nazca Linework plots a seeded phrase-specific geoglyph through the phrase, completes on the drop, then drifts deterministically.
 - Preset 18 Ridge Plot scrolls a bounded ring of immutable ridge profiles at beat tempo. Bass affects only newly entering peaks; drops add a red ridge and sun. Portrait has separate terrain density and framing.
 - Preset 51 Hex Dump Wall displays actual sequencer patterns, current step, arrangement count, drop/build state and live low/mid/high levels.
-- Added opt-in CAVA-style bar smoothing and peak gravity in src/visuals/audioMotion.ts; only preset 41 String Harp uses it. Fall-off advances by rc.dtScale.
+- Added opt-in CAVA-style bar smoothing and peak gravity in src/visuals/audioMotion.ts; only preset 41 String Harp uses it. Fall-off advances by rc.dtScale; its portrait layout uses the composition-safe frame and a portrait-specific string count.
 - No upstream implementation was copied; no dependency or lockfile change was needed.
 - Only the first listed preset in each Stage 2 prompt is changed. Other presets remain untouched pending review.
 - CAVA tests cover attack, peak hold, freeze, release and resizing. Local lint, full tests, line-count and build checks plus preview/export visual comparison remain outstanding.
