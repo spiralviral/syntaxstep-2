@@ -49,5 +49,5 @@ export function softClip(sample: number, drive: number): number {
   const amount = Math.max(0, Math.min(1, Number.isFinite(drive) ? drive : 0));
   if (amount <= 0.0001) return sample;
   const strength = 1 + amount * 8;
-  return Math.tanh(sample * strength) / Math.tanh(strength);
+  return Math.max(-1, Math.min(1, Math.tanh(sample * strength) / Math.tanh(strength)));
 }
