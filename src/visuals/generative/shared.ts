@@ -18,6 +18,12 @@ export interface GenerativeAudio {
 export const clamp01 = (value: number): number =>
   Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
 
+/** Freeze procedural animation while preserving direct audio-driven geometry changes. */
+export function getGenerativeDelta(reducedMotion: boolean, dtScale: number): number {
+  if (reducedMotion) return 0;
+  return Math.max(0, Math.min(4, Number.isFinite(dtScale) ? dtScale : 0));
+}
+
 export const smoothstep = (edge0: number, edge1: number, value: number): number => {
   const t = clamp01((value - edge0) / Math.max(1e-6, edge1 - edge0));
   return t * t * (3 - 2 * t);

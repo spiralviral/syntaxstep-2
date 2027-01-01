@@ -1,7 +1,7 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawSystemHeading, getGenerativeAudio,
+  clamp01, clearStage, drawSystemHeading, getGenerativeAudio, getGenerativeDelta,
   projectPoint, seededValue, seedFromString,
 } from './shared';
 
@@ -89,11 +89,11 @@ function drawCubeEdges(
 }
 
 export function drawSpectralCube(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, dtScale, patch } = rc;
+  const { ctx, mx, my, w, h, patch } = rc;
   const state = rc.memory(() => createState(`${patch.seed}:spectral-cube`));
   const a = getGenerativeAudio(rc.motion);
   const drive = deriveSpectralCubeControls(rc.motion);
-  const dt = Math.max(0, Math.min(4, dtScale));
+  const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
   state.clock += dt * (0.005 + drive.filamentMotion * 0.018);
   state.previousBurst = drive.spectralBurst;
 

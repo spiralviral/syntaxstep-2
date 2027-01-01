@@ -1,7 +1,7 @@
 import type { AudioMotion } from '../audioMotion';
 import type { StyleRenderCtx } from '../styles/types';
 import {
-  clamp01, clearStage, drawSystemHeading, getGenerativeAudio, seededValue, seedFromString,
+  clamp01, clearStage, drawSystemHeading, getGenerativeAudio, getGenerativeDelta, seededValue, seedFromString,
 } from './shared';
 
 export interface NetworkTypographyControls {
@@ -66,11 +66,11 @@ function drawGlyph(
 }
 
 export function drawNetworkTypography(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, dtScale, patch } = rc;
+  const { ctx, mx, my, w, h, patch } = rc;
   const state = rc.memory(() => createState(`${patch.seed}:network-typography`));
   const a = getGenerativeAudio(rc.motion);
   const drive = deriveNetworkTypographyControls(rc.motion);
-  const dt = Math.max(0, Math.min(4, dtScale));
+  const dt = getGenerativeDelta(rc.reducedMotion, rc.dtScale);
   state.clock += dt * (0.004 + a.movement * 0.014);
   state.mutationClock += dt;
   if (drive.fragmentation > 0.48 && state.mutationClock > 9) {

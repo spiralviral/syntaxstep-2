@@ -8,6 +8,7 @@ import {
   deriveNetworkTypographyControls,
   deriveTextureMatrixControls,
 } from '../src/visuals/generative';
+import { getGenerativeDelta } from '../src/visuals/generative/shared';
 
 function motion(overrides: Partial<ReturnType<typeof createAudioMotionState>>) {
   return { ...createAudioMotionState(), ...overrides };
@@ -18,6 +19,10 @@ const catalogueById = new Map(VISUAL_STYLES.map((style) => [style.id, style]));
 for (const id of generativeIds) {
   assert.equal(catalogueById.get(id as never)?.category, 'Generative Systems');
 }
+
+assert.equal(getGenerativeDelta(false, 2), 2);
+assert.equal(getGenerativeDelta(true, 2), 0, 'Reduced motion freezes procedural clocks.');
+assert.equal(getGenerativeDelta(false, Number.POSITIVE_INFINITY), 0);
 
 const bass = motion({ bass: 0.95, energy: 0.65 });
 const mids = motion({ mid: 0.92, movement: 0.72 });
