@@ -10,3 +10,18 @@
 ### Remaining acceptance check
 
 Audition a track with at least eight bars before a detected drop. Confirm the buildup rises in the live preview and remains identical in the exported MP4. This still requires a local listen/visual inspection; automated tests cover timing, preview-state propagation, and export snapshot preservation.
+
+## Prompt 16 — Truchet isohedral-inspired morph
+
+- Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
+- Added deterministic shared-edge parallelogram tiling geometry. Adjacent cells derive shared curved edges from the same canonical grid edge, preventing cracks while mids bend the geometry.
+- Mid/low/flux energy controls edge deformation; `beat.build` reduces deformation so the lattice locks before the drop. A downbeat-aligned drop switches between orthogonal and oblique lattice bases.
+- The 9:16 composition uses taller tiles and a denser vertical framing. Palette remains `rc.pal` black/white/red; state is per-style memory and advances by `rc.dtScale`.
+- TactileJS (Craig S. Kaplan, BSD-3-Clause) was reviewed as the geometric reference. No TactileJS source was copied and no dependency was added.
+- Presets 119, 134 and 112 remain unchanged pending review of preset 34.
+
+### Remaining acceptance checks
+
+- Run the full test/lint/line-count/build workflow.
+- Preview preset 34 in 16:9 and 9:16 with a detected drop. Confirm there are no visible seams, mids bend edges, build locks the pattern, and the drop changes the tiling basis.
+- Compare preview and exported MP4. Do not proceed to the other Prompt 16 presets until preset 34 is approved.
