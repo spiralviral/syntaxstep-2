@@ -2,6 +2,7 @@ import createREGL from 'regl';
 import { MARBLE_FRAGMENT_SHADER } from './marbledInkShader';
 import { FIELDPLAY_FRAGMENT_SHADER } from './fieldplayParticleShader';
 import { PHYSARUM_FRAGMENT_SHADER } from './physarumShader';
+import { REACTION_DIFFUSION_FRAGMENT_SHADER } from './reactionDiffusionShader';
 
 export const GPU_MAX_EDGE = 1920;
 export const GPU_MAX_PIXELS = 1920 * 1080;
@@ -31,7 +32,11 @@ export interface PhysarumGpuRequest extends GpuBaseRequest {
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
   foodPeaks: [number, number, number, number];
 }
-export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest;
+export interface ReactionDiffusionGpuRequest extends GpuBaseRequest {
+  shader: 'reaction-diffusion';
+  dtScale: number; eventSeed: number; kick: number; snare: number; drop: number; hat: number;
+}
+export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest;
 
 export interface GpuTargetSize { width: number; height: number; scale: number; }
 export interface GpuUniformValues {
@@ -44,8 +49,9 @@ interface MarbleProps extends GpuUniformValues {
   resolution: [number, number]; previous: ReglTexture; reset: number;
 }
 interface PhysarumProps extends MarbleProps { foodPeaks: [number, number, number, number]; }
+interface ReactionProps extends MarbleProps { hat: number; }
 interface PaletteProps {
-  scene: ReglTexture;
+  scene: ReglTexture; mode: number;
   background: [number, number, number];
   foreground: [number, number, number];
   accent: [number, number, number];
@@ -59,6 +65,7 @@ type DrawScene = (props: SceneProps) => void;
 type DrawMarble = (props: MarbleProps) => void;
 type DrawField = (props: MarbleProps) => void;
 type DrawPhysarum = (props: PhysarumProps) => void;
+type DrawReaction = (props: ReactionProps) => void;
 type DrawPalette = (props: PaletteProps) => void;
 
 interface GpuRuntime {
@@ -68,6 +75,7 @@ interface GpuRuntime {
   drawScene: DrawScene; drawMarbleA: DrawMarble; drawMarbleB: DrawMarble;
   drawFieldA: DrawField; drawFieldB: DrawField;
   drawPhysarumA: DrawPhysarum; drawPhysarumB: DrawPhysarum;
+  drawReactionA: DrawReaction; drawReactionB: DrawReaction;
   drawPalette: DrawPalette; width: number; height: number; contextLost: boolean;
   marbleIndex: 0 | 1; activeShader: GpuLayerRequest['shader'] | null;
   activeSeed: number; resetMarble: boolean;
@@ -115,12 +123,18 @@ const PALETTE_FRAGMENT_SHADER = `
 precision highp float;
 uniform sampler2D uScene;
 uniform vec3 uBackground, uForeground, uAccent;
+uniform float uMode;
 varying vec2 vUv;
 void main() {
   vec4 signal = texture2D(uScene, vUv);
   vec3 color = uBackground;
-  if (signal.r > 0.34) color = uForeground;
-  if (signal.g > 0.14) color = uAccent;
+  if (uMode > 0.5) {
+    if (signal.g > 0.15) color = uForeground;
+    if (signal.g > 0.32) color = uAccent;
+  } else {
+    if (signal.r > 0.34) color = uForeground;
+    if (signal.g > 0.14) color = uAccent;
+  }
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -146,7 +160,7 @@ export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
 
 /** Normalize GPU inputs before they cross the Canvas2D/WebGL boundary. */
 export function createGpuUniformValues(request: GpuLayerRequest): GpuUniformValues {
-  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' ? request : null;
+  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' ? request : null;
   return {
     time: finite(request.time), bass: clamp01(request.bass), mid: clamp01(request.mid),
     high: clamp01(request.high), build: clamp01(request.build),
@@ -229,6 +243,12 @@ function createRuntime(): GpuRuntime | null {
     };
     const drawPhysarumA = regl({ ...physarumConfig, framebuffer: target } as never) as unknown as DrawPhysarum;
     const drawPhysarumB = regl({ ...physarumConfig, framebuffer: simulationTarget } as never) as unknown as DrawPhysarum;
+    const reactionConfig = {
+      ...marbleConfig, frag: REACTION_DIFFUSION_FRAGMENT_SHADER,
+      uniforms: { ...marbleConfig.uniforms, uHat: (_c: unknown, p: ReactionProps) => p.hat },
+    };
+    const drawReactionA = regl({ ...reactionConfig, framebuffer: target } as never) as unknown as DrawReaction;
+    const drawReactionB = regl({ ...reactionConfig, framebuffer: simulationTarget } as never) as unknown as DrawReaction;
     const drawPalette = regl({
       vert: VERTEX_SHADER, frag: PALETTE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {
@@ -236,12 +256,13 @@ function createRuntime(): GpuRuntime | null {
         uBackground: (_c, p: PaletteProps) => p.background,
         uForeground: (_c, p: PaletteProps) => p.foreground,
         uAccent: (_c, p: PaletteProps) => p.accent,
+        uMode: (_c, p: PaletteProps) => p.mode,
       },
       primitive: 'triangle strip', count: 4,
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
       regl, canvas, texture, target, simulationTexture, simulationTarget, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawPalette, width: 2, height: 2,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };
@@ -261,9 +282,9 @@ function createRuntime(): GpuRuntime | null {
   }
 }
 
-function drawPalette(runtime: GpuRuntime, scene: ReglTexture, palette: GpuPalette): void {
+function drawPalette(runtime: GpuRuntime, scene: ReglTexture, palette: GpuPalette, mode = 0): void {
   runtime.drawPalette({
-    scene, background: parsePaletteHex(palette.background),
+    scene, mode, background: parsePaletteHex(palette.background),
     foreground: parsePaletteHex(palette.foreground), accent: parsePaletteHex(palette.accent),
   });
 }
@@ -299,15 +320,19 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       } else if (request.shader === 'fieldplay-particles') {
         if (nextIndex === 0) { runtime.drawFieldA(props); output = runtime.texture; }
         else { runtime.drawFieldB(props); output = runtime.simulationTexture; }
-      } else {
+      } else if (request.shader === 'physarum') {
         const physarumProps: PhysarumProps = { ...props, foodPeaks: request.foodPeaks };
         if (nextIndex === 0) { runtime.drawPhysarumA(physarumProps); output = runtime.texture; }
         else { runtime.drawPhysarumB(physarumProps); output = runtime.simulationTexture; }
+      } else {
+        const reactionProps: ReactionProps = { ...props, hat: request.hat };
+        if (nextIndex === 0) { runtime.drawReactionA(reactionProps); output = runtime.texture; }
+        else { runtime.drawReactionB(reactionProps); output = runtime.simulationTexture; }
       }
       runtime.marbleIndex = nextIndex; runtime.activeShader = request.shader;
       runtime.activeSeed = request.seed; runtime.resetMarble = false;
     }
-    drawPalette(runtime, output, request.palette);
+    drawPalette(runtime, output, request.palette, request.shader === 'reaction-diffusion' ? 1 : 0);
     ctx.save(); ctx.imageSmoothingEnabled = true;
     ctx.drawImage(runtime.canvas, request.x, request.y, request.width, request.height);
     ctx.restore();

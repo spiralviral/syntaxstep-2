@@ -181,7 +181,7 @@ const circuit: Render = (rc) => {
   rc.ctx.fillRect(rc.mx, rc.my + rc.h - Math.max(2, 2 * rc.s), rc.w * progress, Math.max(2, 2 * rc.s));
 };
 /** Reaction-diffusion kept alive: each cycle wipes one patch and seeds another */
-const reaction = arc((w, h, g, rnd, c) => {
+const reactionCanvas = arc((w, h, g, rnd, c) => {
   const { s, cols, rows } = grid(w, h, 6000);
   const n = cols * rows;
   let A = new Float32Array(n).fill(1), B = new Float32Array(n), A2 = A.slice(), B2 = B.slice();
@@ -211,6 +211,24 @@ const reaction = arc((w, h, g, rnd, c) => {
     }
   };
 }, 12, 220);
+const reaction: Render = (rc) => {
+  reactionCanvas(rc);
+  const state = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
+  const dropEdge = rc.beat.isDrop && !state.wasDrop;
+  state.wasDrop = rc.beat.isDrop;
+  if (dropEdge) state.eventSeed += 1;
+  rc.gpu?.({
+    shader: 'reaction-diffusion',
+    x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
+    time: rc.phase, bass: rc.frame.subEnergy, mid: rc.frame.midEnergy, high: rc.frame.highEnergy,
+    build: rc.beat.build, complexity: rc.complexity, density: rc.density, seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: state.eventSeed,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0,
+    drop: dropEdge ? 1 : 0, hat: rc.beat.hat ? 1 : 0,
+    palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },
+  });
+};
+
 
 const substrate = arc((w, h, g, rnd, c) => {
   const { s, cols, rows } = grid(w, h, 50000);
