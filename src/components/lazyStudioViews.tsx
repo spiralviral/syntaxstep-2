@@ -1,10 +1,10 @@
 import React, { lazy, Suspense } from 'react';
 
-function deferred<P extends object>(
-  load: () => Promise<{ default: React.ComponentType<P> }>,
-): React.FC<P> {
+function deferred(
+  load: () => Promise<{ default: React.ComponentType<any> }>,
+): React.FC<any> {
   const View = lazy(load);
-  const DeferredView: React.FC<P> = (props) => (
+  const DeferredView: React.FC<any> = (props) => (
     <Suspense
       fallback={
         <div
