@@ -3,30 +3,29 @@ import { gpuAudioInputs } from './gpuAudio';
 import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { layer } from './material2';
 import { drawMarkovMaze } from './markovMaze';
+import { resolveArcProcessDrive, type ArcProcessDrive, type ArcProcessRole } from './arcAudio';
 
 const TAU = Math.PI * 2;
 type G = CanvasRenderingContext2D;
 type Render = (rc: StyleRenderCtx) => void;
 /** Returns a function that advances the piece by one unit */
-type Sim = (w: number, h: number, g: G, rnd: () => number, c: string[]) => () => void;
+type Sim = (w: number, h: number, g: G, rnd: () => number, c: string[], drive: () => ArcProcessDrive) => () => void;
 
 /** Persistent growth whose branching rate follows spectral structure, not the beat grid. */
-const arc = (make: Sim, perBeat: number, start: number): Render => (rc) => {
+const arc = (make: Sim, role: ArcProcessRole, perBeat: number, start: number): Render => (rc) => {
   const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
   const { g, fresh } = layer(m, rc.w, rc.h);
   if (fresh || !m.step) {
     g.fillStyle = rc.pal.bg;
     g.fillRect(0, 0, rc.w, rc.h);
     const seed = rc.seedOffset;
-    m.step = make(rc.w, rc.h, g, () => hash2(m.n++, seed, 17), [rc.pal.bg, rc.pal.fgHigh, rc.pal.accent]);
+    const drive = () => resolveArcProcessDrive(rc, role);
+    m.step = make(rc.w, rc.h, g, () => hash2(m.n++, seed, 17), [rc.pal.bg, rc.pal.fgHigh, rc.pal.accent], drive);
     for (let i = 0; i < start; i++) m.step();
   }
   if (rc.isPlaying && !rc.reducedMotion) {
-    const growth = rc.geometry?.growth ?? 0;
-    const branching = rc.geometry?.branching ?? 0;
-    const reconfigure = rc.geometry?.reconfiguration ?? 0;
-    const spectralBuild = rc.motion.movement * 0.07 + rc.motion.flux * 0.05;
-    m.due += rc.dtScale * perBeat * (growth * 0.035 + branching * 0.024 + reconfigure * 0.012 + spectralBuild);
+    const force = resolveArcProcessDrive(rc, role);
+    m.due += rc.dtScale * perBeat * (0.018 + force.advance * 0.052 + force.branch * 0.026 + force.event * 0.012);
     const release = m.due * (1 - Math.pow(0.94, rc.dtScale));
     m.due -= release;
     for (m.acc += release; m.acc >= 1; m.acc--) m.step();
@@ -55,11 +54,13 @@ const grid = (w: number, h: number, cells: number) => {
 };
 
 /** The loop never stops: when it gets too dense it is coarsened and the view pulls back */
-const growth = arc((w, h, g, rnd, c) => {
+const growth = arc((w, h, g, rnd, c, drive) => {
   let R = 10, t = 0, zoom = 3;
   let p = Array.from({ length: 50 }, (_, i) => [Math.cos((i / 50) * TAU) * 20, Math.sin((i / 50) * TAU) * 20]);
   let history: number[][][] = [];
   return () => {
+    const force = drive();
+    R = Math.max(6, 10 - force.morphology * 2.2);
     const bins = new Map<number, number[][]>();
     const key = (x: number, y: number) => Math.floor(x / R) * 65536 + Math.floor(y / R);
     for (const q of p) {
@@ -80,7 +81,7 @@ const growth = arc((w, h, g, rnd, c) => {
             }
           }
       next.push([x, y]);
-      if (Math.hypot(b[0] - q[0], b[1] - q[1]) > R * 0.45 || rnd() < 0.004) next.push([(x + b[0]) / 2, (y + b[1]) / 2]);
+      if (Math.hypot(b[0] - q[0], b[1] - q[1]) > R * (0.34 + force.branch * 0.28) || rnd() < 0.002 + force.branch * 0.012) next.push([(x + b[0]) / 2, (y + b[1]) / 2]);
     });
     p = next;
     if (p.length > 2000) {
@@ -102,16 +103,17 @@ const growth = arc((w, h, g, rnd, c) => {
       g.stroke();
     });
   };
-}, 9, 150);
+}, 'growth', 9, 150);
 
 /** Oldest veins wither, opening room for new ones */
-const venation = arc((w, h, g, rnd, c) => {
+const venation = arc((w, h, g, rnd, c, drive) => {
   const u = Math.min(w, h), d = u * 0.014;
   const spot = () => [rnd() * w, rnd() * h];
   let food = Array.from({ length: 450 }, spot);
   type Node = { x: number; y: number; px: number; py: number; age: number; width: number };
   const nodes: Node[] = [{ x: w / 2, y: h - 2, px: w / 2, py: h, age: 0, width: u * 0.016 }];
   return () => {
+    const force = drive();
     const pull = new Map<number, number[]>();
     food = food.filter(([x, y]) => {
       let best = 0, bd = Infinity;
@@ -120,14 +122,14 @@ const venation = arc((w, h, g, rnd, c) => {
         if (q < bd) { bd = q; best = i; }
       }
       const len = Math.sqrt(bd);
-      if (len < d * 1.6) return false;
+      if (len < d * (1.15 + force.branch * 1.2)) return false;
       const v = pull.get(best) ?? [0, 0];
       pull.set(best, [v[0] + (x - nodes[best].x) / len, v[1] + (y - nodes[best].y) / len]);
       return true;
     });
     pull.forEach(([vx, vy], i) => {
       const n = nodes[i], a = Math.atan2(vy, vx) + (rnd() - 0.5) * 0.6;
-      const width = Math.max(u * 0.0025, n.width * 0.965);
+      const width = Math.max(u * 0.0025, n.width * (0.975 - force.morphology * 0.018));
       const next = { x: n.x + Math.cos(a) * d, y: n.y + Math.sin(a) * d, px: n.x, py: n.y, age: n.age + 1, width };
       nodes.push(next);
       seg(g, c[1], width, n.x, n.y, next.x, next.y);
@@ -137,11 +139,11 @@ const venation = arc((w, h, g, rnd, c) => {
       const o = nodes.shift()!;
       seg(g, c[0], o.width + 2, o.px, o.py, o.x, o.y);
     }
-    while (food.length < 450) food.push(spot());
+    while (food.length < 350 + Math.round(force.advance * 300)) food.push(spot());
   };
-}, 3, 40);
+}, 'venation', 3, 40);
 
-const coral = arc((w, h, g, rnd, c) => {
+const coral = arc((w, h, g, rnd, c, drive) => {
   const { s, cols, rows } = grid(w, h, 14000);
   const on = new Uint8Array(cols * rows), live: number[] = [];
   let count = 0;
@@ -152,7 +154,9 @@ const coral = arc((w, h, g, rnd, c) => {
   };
   for (let k = 0; k < 6; k++) put(Math.floor(rnd() * on.length));
   return () => {
-    for (let k = 0; k < 90; k++) {
+    const force = drive();
+    const attempts = 35 + Math.round(force.advance * 100);
+    for (let k = 0; k < attempts; k++) {
       let x = Math.floor(rnd() * cols), y = Math.floor(rnd() * rows);
       for (let j = 0; j < 60; j++) {
         const i = y * cols + x;
@@ -167,12 +171,12 @@ const coral = arc((w, h, g, rnd, c) => {
       on[i] = 0;
       dot(g, ((i % cols) + 0.5) * s, (Math.floor(i / cols) + 0.5) * s, s * 0.95, c[0]);
     }
-    if (rnd() < 0.02) put(Math.floor(rnd() * on.length));
+    if (rnd() < 0.004 + force.event * 0.055) put(Math.floor(rnd() * on.length));
   };
-}, 6, 120);
+}, 'frost', 6, 120);
 
 /** The tail of the labyrinth dies away as the head keeps carving */
-const maze: Render = drawMarkovMaze;
+const maze: Render = (rc) => drawMarkovMaze(rc);
 
 const circuit: Render = (rc) => {
   const state = getWaveCollapseState(rc, { cells: 522, durationSeconds: 300 });
@@ -182,7 +186,7 @@ const circuit: Render = (rc) => {
   rc.ctx.fillRect(rc.mx, rc.my + rc.h - Math.max(2, 2 * rc.s), rc.w * progress, Math.max(2, 2 * rc.s));
 };
 /** Reaction-diffusion kept alive: each cycle wipes one patch and seeds another */
-const reactionCanvas = arc((w, h, g, rnd, c) => {
+const reactionCanvas = arc((w, h, g, rnd, c, drive) => {
   const { s, cols, rows } = grid(w, h, 6000);
   const n = cols * rows;
   let A = new Float32Array(n).fill(1), B = new Float32Array(n), A2 = A.slice(), B2 = B.slice();
@@ -194,14 +198,15 @@ const reactionCanvas = arc((w, h, g, rnd, c) => {
   for (let k = 0; k < 14; k++) patch(2.5, 0.5, 1);
   let t = 0;
   return () => {
-    if (t % 90 === 0) patch(rows * 0.16, 1, 0);
-    if (t % 45 === 0) patch(2.5, 0.5, 1);
+    const force = drive();
+    if (t % Math.max(24, 100 - Math.round(force.event * 55)) === 0) patch(rows * (0.09 + force.morphology * 0.12), 1, 0);
+    if (t % Math.max(18, 52 - Math.round(force.branch * 24)) === 0) patch(2.5 + force.event * 2.5, 0.5, 1);
     for (let it = 0; it < 8; it++) {
       for (let y = 1; y < rows - 1; y++)
         for (let i = y * cols + 1; i < y * cols + cols - 1; i++) {
           const a = A[i], b = B[i], r = a * b * b;
-          A2[i] = a + (A[i - 1] + A[i + 1] + A[i - cols] + A[i + cols] - 4 * a) * 0.21 - r + 0.0367 * (1 - a);
-          B2[i] = b + (B[i - 1] + B[i + 1] + B[i - cols] + B[i + cols] - 4 * b) * 0.105 + r - 0.1016 * b;
+          A2[i] = a + (A[i - 1] + A[i + 1] + A[i - cols] + A[i + cols] - 4 * a) * (0.17 + force.field * 0.08) - r + (0.032 + force.morphology * 0.009) * (1 - a);
+          B2[i] = b + (B[i - 1] + B[i + 1] + B[i - cols] + B[i + cols] - 4 * b) * (0.08 + force.field * 0.05) + r - (0.094 + force.morphology * 0.012) * b;
         }
       [A, A2, B, B2] = [A2, A, B2, B];
     }
@@ -211,7 +216,7 @@ const reactionCanvas = arc((w, h, g, rnd, c) => {
       for (let i = 0; i < n; i++) if (B[i] > 0.15) dot(g, ((i % cols) + 0.5) * s, (Math.floor(i / cols) + 0.5) * s, s * Math.min(0.75, B[i] * 2.4), c[B[i] > 0.31 ? 2 : 1]);
     }
   };
-}, 12, 220);
+}, 'reaction', 12, 220);
 const reaction: Render = (rc) => {
   reactionCanvas(rc);
   const state = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
@@ -230,7 +235,7 @@ const reaction: Render = (rc) => {
 };
 
 
-const substrate = arc((w, h, g, rnd, c) => {
+const substrate = arc((w, h, g, rnd, c, drive) => {
   const { s, cols, rows } = grid(w, h, 50000);
   const used = new Int16Array(cols * rows).fill(-999);
   const trail: number[][] = [];
@@ -242,11 +247,14 @@ const substrate = arc((w, h, g, rnd, c) => {
   };
   for (let i = 0; i < 5; i++) spawn();
   return () => {
+    const force = drive();
+    for (let spawn = 0; spawn < Math.floor(force.branch * 3); spawn++) if (cracks.length < 40) spawn();
     for (let i = cracks.length - 1; i >= 0; i--) {
       const k = cracks[i];
       k[0] += Math.cos(k[2]);
       k[1] += Math.sin(k[2]);
       const x = Math.round(k[0]), y = Math.round(k[1]), j = y * cols + x;
+      k[2] += (rnd() - 0.5) * force.field * 0.18;
       const deg = Math.round((k[2] * 180) / Math.PI);
       if (x < 0 || y < 0 || x >= cols || y >= rows || (used[j] > -999 && Math.abs(used[j] - deg) > 3)) {
         cracks.splice(i, 1);
@@ -255,7 +263,7 @@ const substrate = arc((w, h, g, rnd, c) => {
         continue;
       }
       used[j] = deg;
-      const shade = rnd() * s * 8;
+      const shade = rnd() * s * (4 + force.morphology * 10);
       trail.push([k[0], k[1], k[2], shade]);
       g.globalAlpha = 0.14;
       seg(g, c[2], s, x * s, y * s, x * s - Math.sin(k[2]) * shade, y * s + Math.cos(k[2]) * shade);
@@ -269,15 +277,16 @@ const substrate = arc((w, h, g, rnd, c) => {
       seg(g, c[0], s * 1.8, x * s, y * s, x * s - Math.sin(a) * shade, y * s + Math.cos(a) * shade);
     }
   };
-}, 14, 250);
+}, 'fracture', 14, 250);
 
-const ringPacking = arc((w, h, g, rnd, c) => {
+const ringPacking = arc((w, h, g, rnd, c, drive) => {
   const u = Math.min(w, h), circles: number[][] = [];
   let made = 0;
   return () => {
-    for (let k = 0; k < 80; k++) {
+    const force = drive();
+    for (let k = 0; k < 35 + Math.round(force.advance * 90); k++) {
       const x = rnd() * w, y = rnd() * h;
-      let r = Math.min(u * 0.15, x, y, w - x, h - y);
+      let r = Math.min(u * (0.1 + force.morphology * 0.1), x, y, w - x, h - y);
       for (const [cx, cy, cr] of circles) r = Math.min(r, Math.hypot(x - cx, y - cy) - cr);
       if (r < u * 0.012) continue;
       circles.push([x, y, r]);
@@ -290,9 +299,9 @@ const ringPacking = arc((w, h, g, rnd, c) => {
       dot(g, x, y, r, c[0]);
     }
   };
-}, 3, 120);
+}, 'packing', 3, 120);
 
-const flowRibbons = arc((w, h, g, rnd, c) => {
+const flowRibbons = arc((w, h, g, rnd, c, drive) => {
   const { s, cols, rows } = grid(w, h, 9000);
   const used = new Uint8Array(cols * rows), u = Math.min(w, h), turn = rnd() * TAU;
   const ribbons: { cells: number[]; pts: number[][] }[] = [];
@@ -301,16 +310,17 @@ const flowRibbons = arc((w, h, g, rnd, c) => {
     for (let i = 1; i < pts.length; i++) seg(g, colour, width, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
   };
   return () => {
+    const force = drive();
     let x = rnd() * w, y = rnd() * h;
     const cells: number[] = [], pts: number[][] = [];
     // The field itself drifts, so later ribbons run differently
-    const drift = made * 0.004;
+    const drift = made * 0.004 + force.field * 0.9;
     for (let i = 0; i < 90 && x >= 0 && y >= 0 && x < w && y < h; i++) {
       const j = Math.floor(y / s) * cols + Math.floor(x / s);
       if (used[j] && !cells.includes(j)) break;
       cells.push(j);
       pts.push([x, y]);
-      const a = turn + drift + Math.sin((x / u) * 3.1 + drift) * 1.4 + Math.cos((y / u) * 2.7) * 1.4;
+      const a = turn + drift + Math.sin((x / u) * (2.2 + force.morphology * 2.2) + drift) * (0.7 + force.field * 1.2) + Math.cos((y / u) * 2.7) * (0.7 + force.branch * 1.2);
       x += Math.cos(a) * s * 0.8;
       y += Math.sin(a) * s * 0.8;
     }
@@ -325,7 +335,7 @@ const flowRibbons = arc((w, h, g, rnd, c) => {
       draw(o.pts, c[0], s * 0.95);
     }
   };
-}, 4, 140);
+}, 'ribbons', 4, 140);
 
 /** A 3D attractor (Aizawa) turning in space; beats swell it and drive a red comet */
 const attractor: Render = (rc) => {
@@ -342,8 +352,8 @@ const attractor: Render = (rc) => {
     return { pts, angle: 0, kick: 0, head: 0 };
   });
   if (isPlaying && !reducedMotion) {
-    m.angle += (0.008 + m.kick * 0.03) * rc.dtScale;
-    m.head = (m.head + (14 + frame.rmsLevel * 30) * rc.dtScale) % m.pts.length;
+    m.angle += (0.004 + rc.motion.stereo * 0.012 + rc.motion.high * 0.006 + m.kick * 0.025) * rc.dtScale;
+    m.head = (m.head + (8 + frame.rmsLevel * 18 + rc.motion.bass * 18 + rc.motion.high * 12) * rc.dtScale) % m.pts.length;
     m.kick = beat.kick || beat.newBeat ? 1 : m.kick * Math.pow(0.9, rc.dtScale);
   }
   const size = Math.min(w, h) * (h > w ? 0.45 : 0.3) * (1 + m.kick * 0.07);
