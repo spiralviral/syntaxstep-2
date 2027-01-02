@@ -301,12 +301,12 @@ export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
 /** 254 — Copperplate burin engraving with phrase-cached flowing cuts */
 export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, pal, s } = rc;
-  const phase = resolveDitherPhase(rc, 'burin');
+  const audioPhase = resolveDitherPhase(rc, 'burin');
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(90 + complexity * 38), maxSteps: 138, stepSize: 0.0034, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
-    const phase = epoch * 0.31 + phase * 0.12;
+    const phase = epoch * 0.31 + audioPhase * 0.12;
     const radialX = x - 0.5, radialY = y - 0.5;
     const wave = Math.sin((x + y) * Math.PI * 9 + phase);
     if (family === 0) return [0.78 + Math.cos(y * Math.PI * 8 + phase) * 0.22, 0.24 * Math.sin(x * Math.PI * 5 + phase) + wave * 0.16];
