@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
 import { drawMarbledInk } from '../src/visuals/styles/material';
-import { drawNeuralWeb } from '../src/visuals/styles/fieldFlow3';
+import { drawNeuralWeb, drawBoidsSwarm } from '../src/visuals/styles/fieldFlow3';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
   createGpuUniformValues, getGpuTargetSize, parsePaletteHex, type GpuLayerRequest,
@@ -55,6 +55,19 @@ const tesseractRequest: GpuLayerRequest = {
 assert.equal(createGpuUniformValues(tesseractRequest).dtScale, 0.5);
 assert.equal(createGpuUniformValues(tesseractRequest).eventSeed, 0.0005);
 
+
+const signalRequest: GpuLayerRequest = {
+  ...request, shader: 'signal-corrupt', dtScale: 1, eventSeed: 3, kick: 0.2, snare: 0.4, drop: 1,
+  source: {} as HTMLCanvasElement, sourceRect: [0, 0, 1080, 1920],
+};
+assert.equal(createGpuUniformValues(signalRequest).dtScale, 1);
+assert.equal(createGpuUniformValues(signalRequest).eventSeed, 0.0003);
+const lifeRequest: GpuLayerRequest = {
+  ...request, shader: 'particle-life', dtScale: 1.25, eventSeed: 6, kick: 0.4, snare: 0.3, drop: 1,
+};
+assert.equal(createGpuUniformValues(lifeRequest).dtScale, 1.25);
+assert.equal(createGpuUniformValues(lifeRequest).eventSeed, 0.0006);
+
 const reactionRequest: GpuLayerRequest = {
   ...request, shader: 'reaction-diffusion', dtScale: 1, eventSeed: 2,
   kick: 0, snare: 0, drop: 0, hat: 1,
@@ -80,7 +93,7 @@ const frame = { spectrum, subEnergy: 0.82, midEnergy: 0.54, highEnergy: 0.31 } a
 const context = {
   ctx: {} as CanvasRenderingContext2D, mx: 20, my: 30, w: 1080, h: 1920, frame,
   phase: 2.25,
-  beat: { build: 0.76, isDrop: false, kick: false, snare: false, hat: false, newBar: false, beatInBar: 0 },
+  beat: { build: 0.76, isDrop: false, kick: false, snare: false, hat: false, bar: 2, newBar: false, beatInBar: 0 },
   seedOffset: 473.5, density: 0.8, complexity: 0.92,
   pal: { bg: '#000000', fg: '#ffffff', fgHigh: '#ffffff', accent: '#ff0000' },
   s: 1, dtScale: 1, memory: <T,>(init: () => T): T => init(),
@@ -119,6 +132,15 @@ if (calls[0].shader === 'physarum') {
   assert.equal(calls[0].foodPeaks[1], 26 / 63);
   assert.equal(calls[0].foodPeaks[2], 32 / 63);
   assert.equal(calls[0].foodPeaks[3], 28 / 63);
+  assert.equal(calls[0].dtScale, 1);
+}
+
+calls.length = 0;
+drawBoidsSwarm(context);
+assert.equal(calls.length, 1);
+assert.equal(calls[0].shader, 'particle-life');
+if (calls[0].shader === 'particle-life') {
+  assert.equal(calls[0].eventSeed, 2);
   assert.equal(calls[0].dtScale, 1);
 }
 
