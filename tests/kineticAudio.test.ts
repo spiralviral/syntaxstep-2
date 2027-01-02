@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { resolveKineticPhase, type KineticPhaseRole } from '../src/visuals/styles/kineticAudio';
 import { resolveOscilloscopePhase, type OscilloscopePhaseRole } from '../src/visuals/styles/oscilloscopeAudio';
+import { drawAztecBullseye, drawPdf417Stack, drawDataMatrixGrid } from '../src/visuals/styles/scanCode2';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
   drawEcgTelemetry, drawRosslerRibbon, drawButterflyCurve, drawTorusKnotScope,
@@ -85,6 +86,7 @@ Object.defineProperty(globalThis, 'Path2D', {
 function renderTrace(
   renderer: (rc: StyleRenderCtx) => void,
   overrides: Record<string, number> = {},
+  phase = 1.25,
 ): string {
   const calls: string[] = [];
   const ctx = new Proxy({}, {
@@ -99,7 +101,7 @@ function renderTrace(
   pathCalls.length = 0;
   const rc = {
     ctx, mx: 0, my: 0, w: 960, h: 540, s: 1, vectorScale: 1,
-    complexity: 0.7, density: 0.6, energyFlux: 0.2, phase: 1.25,
+    complexity: 0.7, density: 0.6, energyFlux: 0.2, phase,
     frame: {
       spectrum: new Uint8Array(256).fill(120),
       leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
@@ -168,3 +170,12 @@ for (const [name, renderer, band] of renderedScopes) {
   assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
     `${name} must change its actual drawing geometry when ${band} changes.`);
 }
+for (const [name, renderer] of [
+  ['Aztec', drawAztecBullseye],
+  ['PDF417', drawPdf417Stack],
+  ['DataMatrix', drawDataMatrixGrid],
+] as const) {
+  assert.equal(renderTrace(renderer, {}, 1.25), renderTrace(renderer, {}, 9.75),
+    name + ' encoded cells must remain stable while the readout phase advances.');
+}
+console.log('Scan & Code tests passed: encoded payload geometry remains stable across readout phase.');
