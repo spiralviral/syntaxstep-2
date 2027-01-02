@@ -24,9 +24,9 @@ const base = {
 } as StyleRenderCtx;
 
 assert.equal(getStyleAudioProfileCount(), VISUAL_STYLES.length);
-assert.equal(VISUAL_STYLES.length, 432, 'The complete catalogue must have a semantic audio archetype.');
+assert.equal(VISUAL_STYLES.length, 436, 'The complete catalogue must have a semantic audio archetype.');
 const signatures = getStyleAudioProfileSignatures();
-assert.equal(signatures.length, 432);
+assert.equal(signatures.length, 436);
 const distinctResponses = new Set(signatures);
 assert.ok(distinctResponses.size >= 200, 'The catalogue should retain hundreds of distinct, semantically calibrated band/gain responses.');
 const profileObjects = VISUAL_STYLES.map((style) => getStyleAudioProfile(style.id));
@@ -112,5 +112,9 @@ assert.equal(getStyleAudioProfile('splat_dissolve')?.archetype, 'material');
 assert.equal(getStyleAudioProfile('voxel_decay')?.archetype, 'fractured');
 assert.equal(getStyleAudioProfile('cable_harness')?.archetype, 'mechanical');
 assert.equal(getStyleAudioProfile('rutt_etra_relief')?.archetype, 'optical');
+assert.equal(getStyleAudioProfile('exploded_assembly')?.archetype, 'mechanical');
+assert.equal(getStyleAudioProfile('fold_engine')?.archetype, 'sculptural');
+assert.equal(getStyleAudioProfile('mercury_studio')?.archetype, 'optical');
+assert.equal(getStyleAudioProfile('macroblock_rot')?.archetype, 'fractured');
 
-console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 432 styles.');
+console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 436 styles.');

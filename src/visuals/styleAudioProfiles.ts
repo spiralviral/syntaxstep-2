@@ -167,6 +167,10 @@ function resolveArchetype(id: string, label: string, description: string, catego
   if (id === 'voxel_decay') return 'fractured';
   if (id === 'cable_harness') return 'mechanical';
   if (id === 'rutt_etra_relief') return 'optical';
+  if (id === 'exploded_assembly') return 'mechanical';
+  if (id === 'fold_engine') return 'sculptural';
+  if (id === 'mercury_studio') return 'optical';
+  if (id === 'macroblock_rot') return 'fractured';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';

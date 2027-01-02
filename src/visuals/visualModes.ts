@@ -445,4 +445,8 @@ export type VisualMode =
   | 'splat_dissolve'
   | 'voxel_decay'
   | 'cable_harness'
-  | 'rutt_etra_relief';
+  | 'rutt_etra_relief'
+  | 'exploded_assembly'
+  | 'fold_engine'
+  | 'mercury_studio'
+  | 'macroblock_rot';

@@ -17,6 +17,10 @@ import { drawSplatDissolve } from './splatDissolve';
 import { drawVoxelDecay } from './voxelDecay';
 import { drawCableHarness } from './cableHarness';
 import { drawRuttEtraRelief } from './ruttEtraRelief';
+import { drawExplodedAssembly } from './explodedAssembly';
+import { drawFoldEngine } from './foldEngine';
+import { drawMercuryStudio } from './mercuryStudio';
+import { drawMacroblockRot } from './macroblockRot';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -91,6 +95,10 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   voxel_decay: drawVoxelDecay,
   cable_harness: drawCableHarness,
   rutt_etra_relief: drawRuttEtraRelief,
+  exploded_assembly: drawExplodedAssembly,
+  fold_engine: drawFoldEngine,
+  mercury_studio: drawMercuryStudio,
+  macroblock_rot: drawMacroblockRot,
 
   // Material
   marbled_ink: mt.drawMarbledInk,
