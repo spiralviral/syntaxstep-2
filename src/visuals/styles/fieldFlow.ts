@@ -7,20 +7,17 @@ import { advanceCavaFalloff, createCavaFalloffState } from '../audioMotion';
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
+  const state = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
+  const dropEdge = rc.beat.isDrop && !state.wasDrop;
+  state.wasDrop = rc.beat.isDrop;
+  if (dropEdge) state.eventSeed += 1;
   const gpuRendered = rc.gpu?.({
-    shader: 'curl-flow',
-    x: mx,
-    y: my,
-    width: w,
-    height: h,
-    time: phase,
-    bass: frame.subEnergy,
-    mid: frame.midEnergy,
-    high: frame.highEnergy,
-    build: rc.beat.build,
-    complexity,
-    density: rc.density,
-    seed: rc.seedOffset,
+    shader: 'fieldplay-particles',
+    x: mx, y: my, width: w, height: h,
+    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
+    build: rc.beat.build, complexity, density: rc.density, seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: state.eventSeed,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
   });
   if (gpuRendered) return;
@@ -31,7 +28,6 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
   const len = Math.min(cw, ch) * 0.44;
   const fg = new Path2D();
   const red = new Path2D();
-
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const px = mx + (c + 0.5) * cw;
@@ -39,10 +35,8 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
       const nx = c / cols;
       const ny = r / rows;
       const sp = specAt(frame, Math.hypot(nx - 0.5, ny - 0.5) * 1.3);
-      const ang =
-        Math.sin(nx * 4.5 + phase * 0.7) * Math.PI +
-        Math.cos(ny * 4.2 - phase * 0.6) * Math.PI * 0.8 +
-        sp * 2.2;
+      const ang = Math.sin(nx * 4.5 + phase * 0.7) * Math.PI
+        + Math.cos(ny * 4.2 - phase * 0.6) * Math.PI * 0.8 + sp * 2.2;
       const curLen = len * (0.45 + sp * 0.95 + frame.subPulse * 0.25);
       const ex = px + Math.cos(ang) * curLen;
       const ey = py + Math.sin(ang) * curLen;
@@ -59,7 +53,6 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
   ctx.lineWidth = Math.max(1.4, 2 * s);
   ctx.stroke(red);
 }
-
 /** 38: Moiré Interference — overlapping concentric rings generating optical beats */
 export function drawMoireInterference(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;

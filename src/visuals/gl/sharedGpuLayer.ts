@@ -1,5 +1,6 @@
 import createREGL from 'regl';
 import { MARBLE_FRAGMENT_SHADER } from './marbledInkShader';
+import { FIELDPLAY_FRAGMENT_SHADER } from './fieldplayParticleShader';
 
 export const GPU_MAX_EDGE = 1920;
 export const GPU_MAX_PIXELS = 1920 * 1080;
@@ -20,7 +21,11 @@ export interface MarbledInkGpuRequest extends GpuBaseRequest {
   shader: 'marbled-ink';
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
 }
-export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest;
+export interface FieldplayGpuRequest extends GpuBaseRequest {
+  shader: 'fieldplay-particles';
+  dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
+}
+export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest;
 
 export interface GpuTargetSize { width: number; height: number; scale: number; }
 export interface GpuUniformValues {
@@ -45,6 +50,7 @@ type ReglFramebuffer = ReturnType<ReglInstance['framebuffer']>;
 type ReglBuffer = ReturnType<ReglInstance['buffer']>;
 type DrawScene = (props: SceneProps) => void;
 type DrawMarble = (props: MarbleProps) => void;
+type DrawField = (props: MarbleProps) => void;
 type DrawPalette = (props: PaletteProps) => void;
 
 interface GpuRuntime {
@@ -52,6 +58,7 @@ interface GpuRuntime {
   target: ReglFramebuffer; simulationTexture: ReglTexture;
   simulationTarget: ReglFramebuffer; quad: ReglBuffer;
   drawScene: DrawScene; drawMarbleA: DrawMarble; drawMarbleB: DrawMarble;
+  drawFieldA: DrawField; drawFieldB: DrawField;
   drawPalette: DrawPalette; width: number; height: number; contextLost: boolean;
   marbleIndex: 0 | 1; activeShader: GpuLayerRequest['shader'] | null;
   activeSeed: number; resetMarble: boolean;
@@ -130,18 +137,18 @@ export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
 
 /** Normalize GPU inputs before they cross the Canvas2D/WebGL boundary. */
 export function createGpuUniformValues(request: GpuLayerRequest): GpuUniformValues {
-  const marble = request.shader === 'marbled-ink' ? request : null;
+  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' ? request : null;
   return {
     time: finite(request.time), bass: clamp01(request.bass), mid: clamp01(request.mid),
     high: clamp01(request.high), build: clamp01(request.build),
     complexity: Math.max(0, Math.min(1.8, finite(request.complexity))),
     density: clamp01(request.density),
     seed: (Math.abs(finite(request.seed)) % 10000) / 10000,
-    dtScale: marble ? Math.max(0, Math.min(8, finite(marble.dtScale))) : 0,
-    eventSeed: marble ? (Math.abs(finite(marble.eventSeed)) % 10000) / 10000 : 0,
-    kick: marble ? clamp01(marble.kick) : 0,
-    snare: marble ? clamp01(marble.snare) : 0,
-    drop: marble ? clamp01(marble.drop) : 0,
+    dtScale: stateful ? Math.max(0, Math.min(8, finite(stateful.dtScale))) : 0,
+    eventSeed: stateful ? (Math.abs(finite(stateful.eventSeed)) % 10000) / 10000 : 0,
+    kick: stateful ? clamp01(stateful.kick) : 0,
+    snare: stateful ? clamp01(stateful.snare) : 0,
+    drop: stateful ? clamp01(stateful.drop) : 0,
   };
 }
 
@@ -204,6 +211,9 @@ function createRuntime(): GpuRuntime | null {
     };
     const drawMarbleA = regl({ ...marbleConfig, framebuffer: target } as never) as unknown as DrawMarble;
     const drawMarbleB = regl({ ...marbleConfig, framebuffer: simulationTarget } as never) as unknown as DrawMarble;
+    const fieldConfig = { ...marbleConfig, frag: FIELDPLAY_FRAGMENT_SHADER };
+    const drawFieldA = regl({ ...fieldConfig, framebuffer: target } as never) as unknown as DrawField;
+    const drawFieldB = regl({ ...fieldConfig, framebuffer: simulationTarget } as never) as unknown as DrawField;
     const drawPalette = regl({
       vert: VERTEX_SHADER, frag: PALETTE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {
@@ -216,7 +226,7 @@ function createRuntime(): GpuRuntime | null {
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
       regl, canvas, texture, target, simulationTexture, simulationTarget, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawPalette, width: 2, height: 2,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };
@@ -268,10 +278,12 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       const props: MarbleProps = {
         ...uniforms, resolution: [size.width, size.height], previous, reset: reset ? 1 : 0,
       };
+      const drawA = request.shader === 'marbled-ink' ? runtime.drawMarbleA : runtime.drawFieldA;
+      const drawB = request.shader === 'marbled-ink' ? runtime.drawMarbleB : runtime.drawFieldB;
       if (nextIndex === 0) {
-        runtime.drawMarbleA(props); output = runtime.texture;
+        drawA(props); output = runtime.texture;
       } else {
-        runtime.drawMarbleB(props); output = runtime.simulationTexture;
+        drawB(props); output = runtime.simulationTexture;
       }
       runtime.marbleIndex = nextIndex; runtime.activeShader = request.shader;
       runtime.activeSeed = request.seed; runtime.resetMarble = false;

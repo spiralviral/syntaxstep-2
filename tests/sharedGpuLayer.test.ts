@@ -55,9 +55,10 @@ const context = {
 
 drawCurlFlowfield(context);
 assert.equal(calls.length, 1);
-assert.equal(calls[0].shader, 'curl-flow');
+assert.equal(calls[0].shader, 'fieldplay-particles');
 assert.equal(calls[0].build, 0.76);
 assert.equal(calls[0].time, 2.25);
+assert.equal(calls[0].dtScale, 1);
 assert.equal(calls[0].palette.accent, '#ff0000');
 
 calls.length = 0;
