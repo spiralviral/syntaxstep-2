@@ -4,6 +4,24 @@ import { StyleRenderCtx, specAt, waveAt } from './types';
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
+  const gpuRendered = rc.gpu?.({
+    shader: 'curl-flow',
+    x: mx,
+    y: my,
+    width: w,
+    height: h,
+    time: phase,
+    bass: frame.subEnergy,
+    mid: frame.midEnergy,
+    high: frame.highEnergy,
+    build: rc.beat.build,
+    complexity,
+    density: rc.density,
+    seed: rc.seedOffset,
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
+  if (gpuRendered) return;
+
   const cols = Math.round(18 + complexity * 16);
   const rows = Math.max(10, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
