@@ -76,5 +76,9 @@ assert.equal(calls[0].source, canvas, 'The full-frame source canvas must be pass
 assert.deepEqual(calls[0].sourceRect, [0, 0, 1080, 1920]);
 drawTrueDatamosh(rc);
 assert.equal(calls.length, 2, 'The source must evolve autonomously without audio or BPM.');
+(rc as unknown as { seedOffset: number }).seedOffset = 30;
+drawTrueDatamosh(rc);
+assert.equal(calls.length, 3);
+assert.equal(calls[2].seed, calls[0].seed, 'Beat-seed shifts must not reset temporal GPU history.');
 
 console.log('True Datamosh tests passed: full-frame source, patch-gradient search, displaced temporal feedback, tears and deterministic autonomous motion.');
