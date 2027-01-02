@@ -48,6 +48,7 @@ const renderContext = {
   dtScale: 1,
   reducedMotion: false,
   motion: { phase: 0, energy: 0, movement: 0, flux: 0, bass: 0, mid: 0, high: 0, transient: 0, low: 0 },
+  frame:{spectrum:new Uint8Array(256),subEnergy:.3,midEnergy:.25,highEnergy:.2,leftTime:new Float32Array(8),rightTime:new Float32Array(8)},
   beat: { phase:0, beatInBar:0, beatsPerBar:4, bar:0, isDrop:false, build:0, newBeat:false, newBar:false, kick:false, snare:false, hat:false },
   composition: { profile: { layout: 'portrait' } },
   memory: <T,>(init: () => T): T => {
