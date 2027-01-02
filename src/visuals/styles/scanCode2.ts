@@ -56,7 +56,7 @@ export function drawPdf417Stack(rc: StyleRenderCtx): void {
     fg.rect(ox + cw * 2, y, cw * 0.6, bh);
     red.rect(ox + w * 0.88 - cw * 1.4, y, cw * 1.4, bh);
     for (let c = 4; c < cols - 4; c++) {
-      const hVal = hash2(c, r, seedOffset);
+      const hVal = hash2(c, r, 17017);
       if (hVal < 0.36 + sp * 0.48) {
         const bw = cw * (0.4 + hVal * 0.65);
         (sp > 0.65 || (c % 12 === 0 && frame.subPulse > 0.5) ? red : fg).rect(ox + c * cw, y, bw, bh);
@@ -90,7 +90,7 @@ export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
         if ((r + c) % 2 === 0) fg.rect(ox + c * cell, oy + r * cell, cell - 0.8, cell - 0.8);
       } else {
         const sp = specAt(frame, c / n);
-        const on = hash2(c, r, seedOffset) < 0.25 + sp * 0.62;
+        const on = hash2(c, r, 17017) < 0.25 + sp * 0.62;
         if (on) (sp > 0.66 ? red : fg).rect(ox + c * cell, oy + r * cell, cell - 1, cell - 1);
       }
     }
