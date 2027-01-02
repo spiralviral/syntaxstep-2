@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 import { drawLiveSequencerWall } from './liveCodeWall';
 
 /** 51: Live Hex Dump Wall — monospace memory wall driven by live audio bytes */
@@ -102,8 +103,7 @@ export function drawSignalCorrupt(rc: StyleRenderCtx): void {
   rc.gpu?.({
     shader: 'signal-corrupt',
     x: mx, y: my, width: w, height: h,
-    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: rc.beat.build, complexity, density: rc.density, seed: seedOffset,
+    time: phase, ...gpuAudioInputs(rc), seed: seedOffset,
     dtScale: rc.dtScale, eventSeed: dropState.eventSeed,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
     source: ctx.canvas, sourceRect: [mx, my, w, h],

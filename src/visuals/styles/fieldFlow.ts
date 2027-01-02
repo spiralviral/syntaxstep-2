@@ -1,4 +1,5 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
 import { advanceCavaFalloff, createCavaFalloffState } from '../audioMotion';
@@ -14,8 +15,7 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
   const gpuRendered = rc.gpu?.({
     shader: 'fieldplay-particles',
     x: mx, y: my, width: w, height: h,
-    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: rc.beat.build, complexity, density: rc.density, seed: rc.seedOffset,
+    time: phase, ...gpuAudioInputs(rc), seed: rc.seedOffset,
     dtScale: rc.dtScale, eventSeed: state.eventSeed,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },

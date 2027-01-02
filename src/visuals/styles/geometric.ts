@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, project3D, specAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 
 /** 22: Isometric Monolith — orthographic 3D FFT skyline extruded cleanly */
 export function drawIsometricMonolith(rc: StyleRenderCtx): void {
@@ -240,8 +241,7 @@ export function drawPerspectiveTunnel(rc: StyleRenderCtx): void {
   rc.gpu?.({
     shader: 'feedback-tunnel',
     x: mx, y: my, width: w, height: h,
-    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: rc.beat.build, complexity, density: rc.density, seed: rc.seedOffset,
+    time: phase, ...gpuAudioInputs(rc), seed: rc.seedOffset,
     dtScale: rc.dtScale, eventSeed: dropState.eventSeed,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },

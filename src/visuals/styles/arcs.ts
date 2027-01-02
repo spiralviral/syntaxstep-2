@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2 } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { layer } from './material2';
 import { drawMarkovMaze } from './markovMaze';
@@ -220,8 +221,7 @@ const reaction: Render = (rc) => {
   rc.gpu?.({
     shader: 'reaction-diffusion',
     x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
-    time: rc.phase, bass: rc.frame.subEnergy, mid: rc.frame.midEnergy, high: rc.frame.highEnergy,
-    build: rc.beat.build, complexity: rc.complexity, density: rc.density, seed: rc.seedOffset,
+    time: rc.phase, ...gpuAudioInputs(rc), seed: rc.seedOffset,
     dtScale: rc.dtScale, eventSeed: state.eventSeed,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0,
     drop: dropEdge ? 1 : 0, hat: rc.beat.hat ? 1 : 0,
@@ -375,8 +375,7 @@ const attractor: Render = (rc) => {
   rc.gpu?.({
     shader: 'particle-body',
     x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
-    time: m.angle, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: beat.build, complexity: rc.complexity, density: rc.density, seed: rc.seedOffset,
+    time: m.angle, ...gpuAudioInputs(rc), seed: rc.seedOffset,
     dtScale: rc.dtScale, eventSeed: beat.bar,
     kick: m.kick, snare: beat.snare ? 1 : 0, drop: beat.isDrop ? 1 : 0,
     palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },

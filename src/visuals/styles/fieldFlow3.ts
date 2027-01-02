@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
 
@@ -17,8 +18,7 @@ export function drawNeuralWeb(rc: StyleRenderCtx): void {
   };
   const gpuRendered = rc.gpu?.({
     shader: 'physarum', x: mx, y: my, width: w, height: h,
-    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: rc.beat.build, complexity, density: rc.density, seed: seedOffset,
+    time: phase, ...gpuAudioInputs(rc), seed: seedOffset,
     dtScale: rc.dtScale, eventSeed: state.eventSeed,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
     foodPeaks: [peakPosition(0, 64), peakPosition(64, 128), peakPosition(128, 192), peakPosition(192, 256)],
@@ -65,8 +65,7 @@ export function drawBoidsSwarm(rc: StyleRenderCtx): void {
   const gpuRendered = rc.gpu?.({
     shader: 'particle-life',
     x: mx, y: my, width: w, height: h,
-    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: rc.beat.build, complexity, density: rc.density, seed: seedOffset,
+    time: phase, ...gpuAudioInputs(rc), seed: seedOffset,
     dtScale: rc.dtScale, eventSeed: rc.beat.bar,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },

@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2 } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 
 const TAU = Math.PI * 2;
 
@@ -105,9 +106,7 @@ export function drawMarbledInk(rc: StyleRenderCtx): void {
   const gpuRendered = rc.gpu?.({
     shader: 'marbled-ink',
     x: mx, y: my, width: w, height: h,
-    time: rc.phase,
-    bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: beat.build, complexity, density: rc.density, seed: m.seed,
+    time: rc.phase, ...gpuAudioInputs(rc), seed: m.seed,
     eventSeed: m.n, dtScale: rc.dtScale,
     kick: beat.kick ? 1 : 0, snare: beat.snare ? 1 : 0, drop: dropPulse ? 1 : 0,
     palette: { background: pal.bg, foreground: pal.fgHigh, accent: pal.accent },

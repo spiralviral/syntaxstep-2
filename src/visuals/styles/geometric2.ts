@@ -1,4 +1,5 @@
 import { StyleRenderCtx, project3D, specAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 
 /** 4D Hypercube (Tesseract) — rotating XW/ZW projection pulsing on sub energy */
 export function drawTesseract4d(rc: StyleRenderCtx): void {
@@ -48,8 +49,7 @@ export function drawTesseract4d(rc: StyleRenderCtx): void {
   rc.gpu?.({
     shader: 'tesseract-depth',
     x: mx, y: my, width: w, height: h,
-    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
-    build: rc.beat.build, complexity: rc.complexity, density: rc.density, seed: rc.seedOffset,
+    time: phase, ...gpuAudioInputs(rc), seed: rc.seedOffset,
     dtScale: rc.dtScale, eventSeed: rc.beat.bar,
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
