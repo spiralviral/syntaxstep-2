@@ -247,3 +247,13 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Regression coverage now checks ten unique driver signatures, assigned-band sensitivity and actual Canvas-command changes for all ten renderers. The dither algorithms themselves remain distinct: Atkinson/Floyd error diffusion, ordered Bayer thresholds, deterministic blue-noise-like sampling, Hilbert traversal, FM screen geometry and two-screen registration are not collapsed into one quantizer.
 - No preset IDs, dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
 - Validation: fresh CI on the latest head is required. Preview/export parity, portrait composition, real-track listening and visual quality review remain outstanding.
+
+## Formal and computational visual systems
+
+- Added `src/visuals/styles/syntaxAudio.ts` with ten distinct audio drivers for recursive L-systems, AST traversal, BNF rails, Artin braids, Turing machines, Markov transitions, Langton ants, Petri nets, elementary cellular automata and sorting networks.
+- Rebuilt preset 259 as a persistent three-state deterministic Turing machine with an explicit read/write/move/state transition table and a frame-rate-normalized tick accumulator.
+- Rebuilt preset 261 as a persistent four-ant Langton grid with per-cell state, turning rules, trail memory and frame-rate-normalized simulation steps.
+- Reworked preset 260 into a deterministic weighted Markov walk with signal-dependent transition weights; reworked preset 262 into a Petri marking with enabled transitions and conserved token counts.
+- Other systems retain their native construction: recursive branching, AST edges, railroad branches, braid-generator swaps, rule-based CA evolution and odd-even comparator stages. They now receive separate audio controls rather than the same geometry-phase formula.
+- Added unique-signature, isolated-band and actual Canvas-output regression checks for all ten systems. No preset IDs, dependencies or lockfiles changed; no third-party code copied. Changed source/test files remain below 500 lines.
+- Validation: fresh CI on the latest head is required. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
