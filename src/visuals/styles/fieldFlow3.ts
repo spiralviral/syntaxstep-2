@@ -1,11 +1,13 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { resolveFieldMaterialPhase } from './fieldMaterialAudio';
 import { gpuAudioInputs } from './gpuAudio';
 import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
 
 /** Neural Synaptic Graph — interconnected node web firing on transients */
 export function drawNeuralWeb(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'neural');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const state = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
   const dropEdge = rc.beat.isDrop && !state.wasDrop;
@@ -60,7 +62,8 @@ export function drawNeuralWeb(rc: StyleRenderCtx): void {
 
 /** Flock Boids Vectors — schooling arrow triangles steering around center */
 export function drawBoidsSwarm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'boids');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const gpuRendered = rc.gpu?.({
     shader: 'particle-life',
@@ -94,7 +97,8 @@ export function drawBoidsSwarm(rc: StyleRenderCtx): void {
 
 /** Lightning Branch Bolts — recursive midpoint fractal discharges on peaks */
 export function drawLightningArcs(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'lightning');
   const bolts = 4 + Math.round(frame.clickPulse * 4);
   const fg = new Path2D();
   const red = new Path2D();
@@ -127,7 +131,7 @@ export function drawLightningArcs(rc: StyleRenderCtx): void {
 export function drawTectonicStrata(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
-  const phase = rc.motion.phase * 0.1;
+  const phase = resolveFieldMaterialPhase(rc, 'tectonic') * 0.1;
   const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(62 + complexity * 30), maxSteps: 152, stepSize: 0.0038, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
@@ -155,7 +159,8 @@ export function drawTectonicStrata(rc: StyleRenderCtx): void {
 
 /** Audio Sand Dunes — crisp overlapping parabolic desert ridge waves */
 export function drawSandDunes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'dunes');
   const layers = 9;
   for (let l = 0; l < layers; l++) {
     const baseY = my + h * (0.18 + (l / layers) * 0.72);
@@ -179,7 +184,8 @@ export function drawSandDunes(rc: StyleRenderCtx): void {
 
 /** Plasma Filament Web — high-energy arcing sine tendrils from center */
 export function drawPlasmaFilaments(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'filaments');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.45 * vectorScale;
@@ -211,7 +217,8 @@ export function drawPlasmaFilaments(rc: StyleRenderCtx): void {
 
 /** Pulsar Timing Jets — rotating dual relativistic beam cones */
 export function drawPulsarJets(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'pulsar');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.min(w, h) * 0.46 * vectorScale;
@@ -250,7 +257,8 @@ export function drawDrumheadGrid(rc: StyleRenderCtx): void {
 
 /** Magnetic Ferrofluid Spikes — spiked organic crown radiating from dark sphere */
 export function drawFerrofluidCrown(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'ferrofluid');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const baseR = Math.min(w, h) * 0.2 * vectorScale;
@@ -281,7 +289,8 @@ export function drawFerrofluidCrown(rc: StyleRenderCtx): void {
 
 /** Streamline Rain — slanted diagonal velocity streaks modulated by highEnergy */
 export function drawVelocityRain(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldMaterialPhase(rc, 'rain');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const drops = Math.round(90 + complexity * 140);
   const fg = new Path2D();
