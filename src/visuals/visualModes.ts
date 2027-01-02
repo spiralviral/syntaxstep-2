@@ -449,4 +449,7 @@ export type VisualMode =
   | 'exploded_assembly'
   | 'fold_engine'
   | 'mercury_studio'
-  | 'macroblock_rot';
+  | 'macroblock_rot'
+  | 'time_cube'
+  | 'monitor_loop'
+  | 'stride_break';

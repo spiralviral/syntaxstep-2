@@ -21,6 +21,9 @@ import { drawExplodedAssembly } from './explodedAssembly';
 import { drawFoldEngine } from './foldEngine';
 import { drawMercuryStudio } from './mercuryStudio';
 import { drawMacroblockRot } from './macroblockRot';
+import { drawTimeCube } from './timeCube';
+import { drawMonitorLoop } from './monitorLoop';
+import { drawStrideBreak } from './strideBreak';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -99,6 +102,9 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   fold_engine: drawFoldEngine,
   mercury_studio: drawMercuryStudio,
   macroblock_rot: drawMacroblockRot,
+  time_cube: drawTimeCube,
+  monitor_loop: drawMonitorLoop,
+  stride_break: drawStrideBreak,
 
   // Material
   marbled_ink: mt.drawMarbledInk,

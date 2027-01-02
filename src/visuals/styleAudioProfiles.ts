@@ -171,6 +171,9 @@ function resolveArchetype(id: string, label: string, description: string, catego
   if (id === 'fold_engine') return 'sculptural';
   if (id === 'mercury_studio') return 'optical';
   if (id === 'macroblock_rot') return 'fractured';
+  if (id === 'time_cube') return 'fractured';
+  if (id === 'monitor_loop') return 'fractured';
+  if (id === 'stride_break') return 'fractured';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';

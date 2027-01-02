@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
+import { createTimeCubeState, advanceTimeCube, drawTemporalSource, drawTimeCube } from '../src/visuals/styles/timeCube';
+import { createMonitorLoopState, advanceMonitorLoop, drawMonitorLoop } from '../src/visuals/styles/monitorLoop';
+import { createStrideBreakState, advanceStrideBreak, buildWrongStridePixels, drawStrideBreak } from '../src/visuals/styles/strideBreak';
+const createCtx=()=>{const calls=new Set<string>(),ctx=new Proxy({canvas:{}} as object,{get:(t,k)=>{if(typeof k==='string')calls.add(k);if(k==='canvas')return (t as {canvas:object}).canvas;return()=>undefined;}}) as CanvasRenderingContext2D;return {ctx,calls};};
+const render=(fn:(rc:StyleRenderCtx)=>void,seed:number)=>{const m=createCtx();let state:unknown;fn({ctx:m.ctx,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:seed,dtScale:1,reducedMotion:false,pal:{bg:'#050505',fg:'#eee',fgHigh:'#fff',accent:'#f33'},memory:<T,>(init:()=>T)=>{if(state===undefined)state=init();return state as T;}} as unknown as StyleRenderCtx);return m.calls;};
+const t=createTimeCubeState(4),t2=createTimeCubeState(4);advanceTimeCube(t,180);advanceTimeCube(t2,180);assert.equal(t.elapsed,t2.elapsed);assert.equal(t.captures,t2.captures);if(t.source)drawTemporalSource(t.source,2,4);assert.ok(render(drawTimeCube,4).has('fillText'));
+const m=createMonitorLoopState(6),m2=createMonitorLoopState(6);advanceMonitorLoop(m,120);advanceMonitorLoop(m2,120);assert.equal(m.elapsed,m2.elapsed);assert.ok(render(drawMonitorLoop,6).has('fillText'));
+const s=createStrideBreakState(9),s2=createStrideBreakState(9);advanceStrideBreak(s,120);advanceStrideBreak(s2,120);assert.equal(s.elapsed,s2.elapsed);
+const source=new Uint8ClampedArray(192*192*4);for(let i=0;i<source.length;i++)source[i]=i%251;
+const out=buildWrongStridePixels(source,211);assert.equal(out.length,source.length);assert.ok(out.some((v,i)=>v!==source[i]));assert.ok(render(drawStrideBreak,9).has('fillText'));
+console.log('Temporal buffer systems passed: time-indexed frame mosaic, recursive feedback state and wrong-row-stride pixel remapping.');
