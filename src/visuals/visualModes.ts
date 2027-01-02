@@ -427,4 +427,5 @@ export type VisualMode =
   | 'morphic_network'
   | 'spectral_cube'
   | 'network_typography'
-  | 'texture_matrix';
+  | 'texture_matrix'
+  | 'blob_hunter';

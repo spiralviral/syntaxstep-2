@@ -29,4 +29,11 @@ export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
     category: 'Generative Systems',
     description: 'A full-frame grid of independently seeded procedural abstract textures with fluid colour, tile replacement and neighbour swaps; sound-agnostic by design.',
   },
+  {
+    id: 'blob_hunter',
+    index: '415',
+    label: 'Blob Hunter',
+    category: 'Generative Systems',
+    description: 'An autonomous spatial tracking instrument: organic point-cloud clusters, persistent identities, live bounding boxes, confidence telemetry, coordinate readouts, leader lines and visible lock-loss/reacquisition behaviour.',
+  },
 ];

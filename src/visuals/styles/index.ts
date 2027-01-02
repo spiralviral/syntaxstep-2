@@ -1,5 +1,6 @@
 import { VisualMode } from '../../types';
 import * as gen from '../generative';
+import { drawBlobHunter } from './blobHunter';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -57,6 +58,7 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   spectral_cube: gen.drawSpectralCube,
   network_typography: gen.drawNetworkTypography,
   texture_matrix: gen.drawTextureMatrix,
+  blob_hunter: drawBlobHunter,
 
   // Material
   marbled_ink: mt.drawMarbledInk,
