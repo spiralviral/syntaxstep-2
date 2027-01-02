@@ -10,7 +10,7 @@ assert.equal(state.parts[0].role,'core');
 const panel=state.parts.find(part=>part.role==='panel');
 assert.ok(panel);
 assert.notDeepEqual(getGreeblePartPose(panel,8),getGreeblePartPose(panel,0),'Panels must slide and hinge independently.');
-advanceGreebleState(state,240);advanceGreebleState(replay,240);
+for(let frame=0;frame<240;frame++){advanceGreebleState(state,1);advanceGreebleState(replay,1);}
 assert.deepEqual(state,replay,'Assembly animation must be deterministic.');
 assert.ok(state.elapsed>3.9&&state.elapsed<4.1);
 const vertices=getGreebleBoxVertices(panel,state);
