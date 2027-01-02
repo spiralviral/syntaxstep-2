@@ -56,7 +56,7 @@ export function createFirstDropTransition(
               return {
                 ...clip,
                 startSec: dropTime,
-                transitionIn: { kind: 'grid-flip', durationSec, generated: true, finishOnDrop: true },
+                transitionIn: { kind: 'grid-flip' as const, durationSec, generated: true, finishOnDrop: true },
               };
             }
             return clip;
