@@ -300,6 +300,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_circuit_traces', 'Circuit Traces', 'Orthogonal copper-like routes carry moving signal pulses between pin terminals.', {
     audioHeight: (x, y, e) => { const route = Math.min(Math.abs((x / e.u * 8) % 1 - 0.5), Math.abs((y / e.u * 8) % 1 - 0.5)); const pulse = Math.sin((x + y) / e.u * 38 - e.motion.high * 12); return Math.exp(-route * 35) * e.motion.mid * 0.42 + Math.max(0, pulse) * e.motion.high * 0.28; },
     
+    clock: (e) => 0.004 + e.motion.flux * 0.022 + e.motion.mid * 0.014,
+    trigger: (rc) => rc.frame.bytePulse > 0.72 || rc.motion.flux > 0.84,
     head: 'dash',
     z: (x, y, e) => {
       const sx = Math.sin(x / e.u * 21), sy = Math.sin(y / e.u * 21);
@@ -317,6 +319,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_harmonic_scape', 'Harmonic Scape', 'Layered frequency ridges form a stepped mountain range of resonant overtones.', {
     audioHeight: (x, y, e) => { const fundamental = Math.sin(y / e.u * 11 + e.motion.low * 4); const overtone = Math.sin(y / e.u * 33 + x / e.u * 7 + e.motion.mid * 7); const partial = Math.sin(y / e.u * 77 + e.motion.high * 10); return fundamental * e.motion.low * 0.28 + overtone * e.motion.mid * 0.28 + partial * e.motion.high * 0.14; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.014 + e.motion.mid * 0.016 + e.motion.high * 0.008,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.high > 0.86,
     head: 'dash',
     z: (x, y, e) => {
       const nx = x / e.u;
@@ -330,6 +334,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_subwoofer_cone', 'Subwoofer Cone', 'A speaker membrane flexes as a conical bowl under each low-frequency impact.', {
     audioHeight: (x, y, e) => { const [r] = polar(x, y, e); const cone = Math.max(0, 1 - r * 1.65); return cone * cone * e.motion.bass * 1.15 + Math.cos(r * 32) * e.motion.transient * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.03 + e.motion.low * 0.012,
+    trigger: (rc) => rc.beat.kick || rc.frame.subPulse > 0.74,
     head: 'dot',
     z: (x, y, e) => {
       const [r] = polar(x, y, e);
@@ -341,6 +347,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_crystal_quadrants', 'Crystal Quadrants', 'Four faceted growth fronts collide at a luminous central mineral seam.', {
     audioHeight: (x, y, e) => { const quadrant = Math.sign(x - e.w * 0.5) * Math.sign(y - e.h * 0.5); const seam = Math.exp(-Math.abs(x - e.w * 0.5) / (e.u * (0.025 + e.motion.mid * 0.05))); const facets = Math.cos((x + y) / e.u * 34 + quadrant * e.motion.high * 6); return seam * e.motion.mid * 0.55 + facets * e.motion.high * 0.24 + quadrant * e.motion.bass * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.high * 0.014,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.high > 0.86,
     head: 'square',
     z: (x, y, e) => {
       const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.5) / e.u;
@@ -352,6 +360,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_lens_array', 'Lens Array', 'A grid of shallow optical lenses focuses and releases circular pin highlights.', {
     audioHeight: (x, y, e) => { const gx = Math.round(x / (e.u * 0.16)) * e.u * 0.16, gy = Math.round(y / (e.u * 0.16)) * e.u * 0.16; const r = Math.hypot(x - gx, y - gy) / e.u; const lens = Math.cos(r * (42 + e.motion.air * 28)); return bell(r / (0.075 + e.motion.mid * 0.03)) * e.motion.mid * 0.46 + lens * e.motion.air * 0.22 + Math.sin(r * 110) * e.motion.high * 0.08; },
     
+    clock: (e) => 0.004 + e.motion.centroid * 0.022 + e.motion.air * 0.014,
+    trigger: (rc) => rc.motion.centroid > 0.84 || rc.motion.air > 0.86,
     head: 'ring', gap: 1.24,
     z: (x, y, e) => {
       const gx = x / (e.u * 0.26), gy = y / (e.u * 0.26);
