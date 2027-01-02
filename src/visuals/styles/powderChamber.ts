@@ -31,7 +31,7 @@ export function powderStep(s:PowderState,bass=0,mid=0,high=0,kick=false,build=0)
   else if(c[diag]===0&&r<.88)move(c,index,diag,3);
  }
  if(s.tick%2===0){
-  for(let k=0;k<5;k++){const x=22+Math.floor(hash2(k,s.tick,s.seed)*9),index=2*cols+x;if(c[index]===0)c[index]=1;}
+  for(let k=0;k<5+Math.floor(bass*4+build*3);k++){const x=22+Math.floor(hash2(k,s.tick,s.seed)*9),index=2*cols+x;if(c[index]===0)c[index]=1;}
   for(let k=0;k<4+Math.floor(mid*4);k++){const x=55+Math.floor(hash2(k+9,s.tick,s.seed)*7),index=2*cols+x;if(c[index]===0)c[index]=2;}
  }
  if(s.tick%Math.max(4,17-Math.floor(high*8))===0){const x=69+Math.floor(hash2(s.tick,5,s.seed)*6),index=(rows-14)*cols+x;if(c[index]===0)c[index]=3;}\n if(kick){for(let k=0;k<9;k++){const x=40+Math.floor(hash2(k,s.tick,s.seed)*8),index=2*cols+x;if(c[index]===0)c[index]=3;}}
