@@ -24,9 +24,9 @@ const base = {
 } as StyleRenderCtx;
 
 assert.equal(getStyleAudioProfileCount(), VISUAL_STYLES.length);
-assert.equal(VISUAL_STYLES.length, 417, 'The complete catalogue must have a semantic audio archetype.');
+assert.equal(VISUAL_STYLES.length, 418, 'The complete catalogue must have a semantic audio archetype.');
 const signatures = getStyleAudioProfileSignatures();
-assert.equal(signatures.length, 417);
+assert.equal(signatures.length, 418);
 const distinctResponses = new Set(signatures);
 assert.ok(distinctResponses.size >= 200, 'The catalogue should retain hundreds of distinct, semantically calibrated band/gain responses.');
 const profileObjects = VISUAL_STYLES.map((style) => getStyleAudioProfile(style.id));
@@ -69,6 +69,7 @@ assert.equal(getStyleAudioProfile('clockwork_escapement' as never)?.archetype, '
 assert.equal(getStyleAudioProfile('blob_hunter')?.archetype, 'telemetry');
 assert.equal(getStyleAudioProfile('greeble_core')?.archetype, 'mechanical');
 assert.equal(getStyleAudioProfile('true_datamosh')?.archetype, 'fractured');
+assert.equal(getStyleAudioProfile('curl_smoke')?.archetype, 'flow');
 
 const phraseContext = (kind: 'build' | 'drop' | 'breakdown') => ({
   phraseIndex: 2,
@@ -97,4 +98,4 @@ assert.ok(build.motion.low > neutral.motion.low, 'Build sections must affect the
 assert.ok(drop.motion.transient > build.motion.transient, 'Drop sections must affect the transient band consumed by renderer functions.');
 assert.ok(breakdown.density < neutral.density, 'Breakdowns should thin the visual field.');
 
-console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 417 styles.');
+console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 418 styles.');

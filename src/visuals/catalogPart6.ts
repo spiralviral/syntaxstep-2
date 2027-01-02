@@ -50,4 +50,11 @@ export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
     category: 'Glitch & Data',
     description: 'Motion-compensated frame-history corruption: current and previous source frames are block-matched to estimate displacement vectors, which drag persistent pixels from the prior rendered frame into the new image.',
   },
+  {
+    id: 'curl_smoke',
+    index: '418',
+    label: 'Curl Smoke',
+    category: 'Generative Systems',
+    description: 'A persistent GPU-resident field of 65,536 agents advected through interacting curl and orbital vector fields, rendered as layered depth-scaled point sprites with soft particle halos and emergent silk-like flow sheets.',
+  },
 ];

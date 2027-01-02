@@ -9,6 +9,7 @@ import { FEEDBACK_TUNNEL_FRAGMENT_SHADER } from './feedbackTunnelShader';
 import { SIGNAL_CORRUPT_FRAGMENT_SHADER } from './signalCorruptShader';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from './trueDatamoshShader';
 import { PARTICLE_LIFE_FRAGMENT_SHADER } from './particleLifeShader';
+import { createGpuParticleAgentRenderer, type GpuParticleAgentRenderer } from './gpuParticleAgents';
 
 export const GPU_MAX_EDGE = 1920;
 export const GPU_MAX_PIXELS = 1920 * 1080;
@@ -65,11 +66,16 @@ export interface TrueDatamoshGpuRequest extends GpuBaseRequest {
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
   source: HTMLCanvasElement; sourceRect: [number, number, number, number];
 }
+export interface GpuParticleAgentsRequest extends GpuBaseRequest {
+  shader: 'gpu-particle-agents';
+  dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
+  pointScale: number;
+}
 export interface ParticleLifeGpuRequest extends GpuBaseRequest {
   shader: 'particle-life';
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
 }
-export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest | SignalCorruptGpuRequest | TrueDatamoshGpuRequest | ParticleLifeGpuRequest;
+export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest | SignalCorruptGpuRequest | TrueDatamoshGpuRequest | ParticleLifeGpuRequest | GpuParticleAgentsRequest;
 
 export interface GpuTargetSize { width: number; height: number; scale: number; }
 export interface GpuUniformValues {
@@ -111,6 +117,7 @@ type DrawPalette = (props: PaletteProps) => void;
 
 interface GpuRuntime {
   regl: ReglInstance; canvas: HTMLCanvasElement; texture: ReglTexture;
+  particleAgents: GpuParticleAgentRenderer | null;
   sourceCanvas: HTMLCanvasElement; sourceContext: CanvasRenderingContext2D;
   sourceTexture: ReglTexture; previousSourceTexture: ReglTexture;
   target: ReglFramebuffer; simulationTexture: ReglTexture;
@@ -150,7 +157,7 @@ export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
 
 /** Normalize GPU inputs before they cross the Canvas2D/WebGL boundary. */
 export function createGpuUniformValues(request: GpuLayerRequest): GpuUniformValues {
-  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' || request.shader === 'signal-corrupt' || request.shader === 'true-datamosh' || request.shader === 'particle-life' ? request : null;
+  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' || request.shader === 'signal-corrupt' || request.shader === 'true-datamosh' || request.shader === 'particle-life' || request.shader === 'gpu-particle-agents' ? request : null;
   return {
     time: finite(request.time), bass: clamp01(request.bass), mid: clamp01(request.mid),
     high: clamp01(request.high), build: clamp01(request.build),
@@ -194,6 +201,7 @@ function createRuntime(): GpuRuntime | null {
     const simulationTarget = regl.framebuffer({ color: simulationTexture, depth: false, stencil: false });
     const sourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const previousSourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
+    const particleAgents = createGpuParticleAgentRenderer(regl, quad, target);
     const drawScene = regl({
       vert: VERTEX_SHADER, frag: SCENE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {
@@ -297,7 +305,7 @@ function createRuntime(): GpuRuntime | null {
       primitive: 'triangle strip', count: 4,
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
-      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, previousSourceTexture, quad,
+      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, previousSourceTexture, particleAgents, quad,
       drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawDatamoshA, drawDatamoshB, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
@@ -343,7 +351,18 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
     runtime.regl.poll();
     const uniforms = createGpuUniformValues(request);
     let output = runtime.texture;
-    if (request.shader === 'curl-flow') {
+    if (request.shader === 'gpu-particle-agents') {
+      const rendered = runtime.particleAgents?.render({
+        time: uniforms.time, dtScale: uniforms.dtScale, seed: uniforms.seed,
+        bass: uniforms.bass, mid: uniforms.mid, high: uniforms.high,
+        complexity: uniforms.complexity, density: uniforms.density,
+        resolution: [size.width, size.height], pointScale: request.pointScale,
+        forceReset: runtime.resetMarble || runtime.activeShader !== request.shader || runtime.activeSeed !== request.seed,
+      }) ?? false;
+      if (!rendered) return false;
+      output = runtime.texture;
+      runtime.activeShader = request.shader; runtime.activeSeed = request.seed; runtime.resetMarble = false;
+    } else if (request.shader === 'curl-flow') {
       runtime.drawScene({ ...uniforms, resolution: [size.width, size.height] });
       runtime.activeShader = request.shader; runtime.activeSeed = request.seed;
     } else if (request.shader === 'signal-corrupt') {

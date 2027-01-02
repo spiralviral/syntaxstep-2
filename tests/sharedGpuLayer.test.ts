@@ -12,6 +12,7 @@ import {
 } from '../src/visuals/gl/sharedGpuLayer';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
 import { PALETTE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuCompositeShaders';
+import { GPU_PARTICLE_UPDATE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuParticleShaders';
 
 assert.deepEqual(getGpuTargetSize(3840, 2160), { width: 1920, height: 1080, scale: 0.5 });
 assert.deepEqual(getGpuTargetSize(1080, 1920), { width: 1080, height: 1920, scale: 1 });
@@ -37,6 +38,13 @@ assert.deepEqual(createGpuUniformValues({ ...request, bass: 2, build: -1 }), {
   complexity: 0.92, density: 0.8, seed: 0.04735,
   dtScale: 0, eventSeed: 0, kick: 0, snare: 0, drop: 0,
 });
+
+const particleRequest: GpuLayerRequest = {
+  ...request, shader: 'gpu-particle-agents', dtScale: 1.5, eventSeed: 6, kick: 0.3, snare: 0.2, drop: 0, pointScale: 1.2,
+};
+assert.equal(createGpuUniformValues(particleRequest).dtScale, 1.5);
+assert.equal(createGpuUniformValues(particleRequest).eventSeed, 0.0006);
+assert.match(GPU_PARTICLE_UPDATE_FRAGMENT_SHADER, /uPrevious/);
 
 const marbleRequest: GpuLayerRequest = {
   ...request, shader: 'marbled-ink', dtScale: 2, eventSeed: 17, kick: 1, snare: 0.5, drop: 1,

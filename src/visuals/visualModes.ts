@@ -430,4 +430,5 @@ export type VisualMode =
   | 'texture_matrix'
   | 'blob_hunter'
   | 'greeble_core'
-  | 'true_datamosh';
+  | 'true_datamosh'
+  | 'curl_smoke';
