@@ -68,11 +68,11 @@ export function createBlobHunterState(seed: number): BlobHunterState {
 }
 
 /** Autonomous multi-frequency motion and synthetic occlusion; no audio input is used. */
-export function advanceBlobHunterState(state: BlobHunterState, dtScale: number): void {
+export function advanceBlobHunterState(state: BlobHunterState, dtScale: number, bass=0, mid=0, high=0, build=0): void {
   const dt = clamp(dtScale, 0, 8) / 60;
   if (dt <= 0) return;
   state.elapsed += dt;
-  state.scan = (state.scan + dt * 0.115) % 1;
+  state.scan = (state.scan + dt * (0.115 + high * 0.16)) % 1;
 
   for (let index = 0; index < state.tracks.length; index++) {
     const track = state.tracks[index];
@@ -80,17 +80,17 @@ export function advanceBlobHunterState(state: BlobHunterState, dtScale: number):
     const a = t * (0.19 + index * 0.013) + track.offset;
     const b = t * (0.31 + index * 0.009) + track.offset * 1.73;
     const c = t * (0.11 + index * 0.006) - track.offset * 0.63;
-    const targetX = track.baseX + Math.sin(a) * 0.065 + Math.sin(b * 0.71) * 0.024;
-    const targetY = track.baseY + Math.cos(b) * 0.052 + Math.sin(c * 1.31) * 0.027;
+    const targetX = track.baseX + Math.sin(a) * (0.065 + bass * 0.035) + Math.sin(b * 0.71) * 0.024;
+    const targetY = track.baseY + Math.cos(b) * (0.052 + mid * 0.028) + Math.sin(c * 1.31) * 0.027;
     const ease = 1 - Math.pow(0.88, dtScale);
     track.x += (targetX - track.x) * ease;
     track.y += (targetY - track.y) * ease;
     track.phase = a + Math.sin(c) * 0.34;
 
-    const occlusionWave = Math.sin(t * (0.59 + index * 0.041) + track.offset * 1.7);
+    const occlusionWave = Math.sin(t * (0.59 + index * 0.041 + high * 0.18) + track.offset * 1.7);
     const occlusion = clamp((occlusionWave - 0.75) / 0.25, 0, 1);
     track.confidence = clamp(
-      0.84 + Math.sin(t * 0.23 + track.offset) * 0.065 - occlusion * 0.88,
+      0.84 + build * 0.09 + Math.sin(t * 0.23 + track.offset) * 0.065 - occlusion * (0.88 + mid * 0.08),
       0.035,
       0.99,
     );
@@ -280,7 +280,7 @@ export function drawBlobHunter(rc: StyleRenderCtx): void {
     slot.seed = rc.seedOffset;
     slot.state = createBlobHunterState(rc.seedOffset);
   }
-  advanceBlobHunterState(slot.state, rc.reducedMotion ? rc.dtScale * 0.22 : rc.dtScale);
+  advanceBlobHunterState(slot.state, rc.reducedMotion ? rc.dtScale * 0.22 : rc.dtScale, rc.motion.bass, rc.motion.mid, rc.motion.high, rc.beat.build);
   const state = slot.state;
 
   const panelWidth = Math.min(w * 0.31, 208 * unit);
