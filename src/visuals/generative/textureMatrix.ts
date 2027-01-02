@@ -44,14 +44,15 @@ interface TextureState {
   flashB: number;
 }
 
-const PALETTES = [
-  ['#080610', '#35102d', '#ff492f', '#ffae3e'],
-  ['#03111a', '#07505b', '#19d6c3', '#3278ff'],
-  ['#0d0618', '#32164e', '#9645e6', '#ff477d'],
-  ['#111116', '#37313c', '#aeb8c2', '#f28d48'],
-  ['#080c16', '#102e5c', '#3184ff', '#8af5ef'],
-  ['#10070a', '#48151c', '#d12d28', '#ffb04a'],
-];
+const PALETTE_VARIANTS = 3;
+type TilePalette = [string, string, string, string];
+function resolveTilePalette(tile: Tile, rc: StyleRenderCtx): TilePalette {
+  return tile.palette % 3 === 1
+    ? [rc.pal.bg, rc.pal.accent, rc.pal.fg, rc.pal.fgHigh]
+    : tile.palette % 3 === 2
+      ? [rc.pal.bg, rc.pal.fgHigh, rc.pal.accent, rc.pal.fg]
+      : [rc.pal.bg, rc.pal.fg, rc.pal.accent, rc.pal.fgHigh];
+}
 
 function createState(seedText: string): TextureState {
   const seed = seedFromString(seedText);
@@ -62,15 +63,14 @@ function createState(seedText: string): TextureState {
       seed: Math.floor(seededValue(seed, i, 2) * 100000),
       phase: seededValue(seed, i, 3) * Math.PI * 2,
       speed: 0.45 + seededValue(seed, i, 4) * 0.95,
-      palette: Math.floor(seededValue(seed, i, 5) * PALETTES.length),
+      palette: Math.floor(seededValue(seed, i, 5) * PALETTE_VARIANTS),
       weight: 0.45 + seededValue(seed, i, 6) * 0.55,
     });
   }
   return { tiles, clock: 0, swapClock: 0, mutation: 0, flashFrames: 0, flashA: -1, flashB: -1 };
 }
 
-function tileColor(tile: Tile, slot: number): string {
-  const palette = PALETTES[tile.palette];
+function tileColor(tile: Tile, slot: number, palette: TilePalette): string {
   return palette[Math.floor(seededValue(tile.seed, slot, tile.family) * palette.length)];
 }
 
@@ -81,11 +81,11 @@ function drawTilePattern(
   seconds: number,
   unit: number,
   controls: TextureMatrixControls,
+  colors: TilePalette,
 ): void {
   const half = size * 0.5;
   const phase = seconds * tile.speed * (0.78 + controls.flow * 0.5) + tile.phase;
   const detail = 4 + Math.round(tile.weight * 5 * controls.microDetail);
-  const colors = PALETTES[tile.palette];
   ctx.save();
   ctx.rotate(Math.sin(phase * 0.31) * 0.18);
   ctx.scale(1 + Math.sin(phase * 0.7) * 0.025, 1 + Math.cos(phase * 0.53) * 0.025);
@@ -167,7 +167,7 @@ function drawTilePattern(
         ctx.lineTo(Math.cos(angle + spread + 0.45) * radius * 0.4,
           Math.sin(angle + spread + 0.45) * radius * 0.4);
         ctx.closePath();
-        ctx.fillStyle = tileColor(tile, i + 20);
+        ctx.fillStyle = tileColor(tile, i + 20, colors);
         ctx.globalAlpha = 0.28 + tile.weight * 0.47;
         ctx.fill();
         ctx.stroke();
@@ -180,7 +180,7 @@ function drawTilePattern(
       for (let i = 0; i < bars; i++) {
         const x = -half + i * size / bars;
         const height = size * (0.22 + seededValue(tile.seed, i, 14) * 0.68);
-        ctx.fillStyle = tileColor(tile, i + 30);
+        ctx.fillStyle = tileColor(tile, i + 30, colors);
         ctx.globalAlpha = 0.35 + tile.weight * 0.38;
         ctx.fillRect(x, half - height, size / bars * 0.68, height);
         ctx.globalAlpha = 0.18;
@@ -231,7 +231,7 @@ function drawTilePattern(
         for (let x = 0; x < cells; x++) {
           const value = seededValue(tile.seed, x, y, 15);
           if (value < 0.38) continue;
-          ctx.fillStyle = tileColor(tile, x + y * 17);
+          ctx.fillStyle = tileColor(tile, x + y * 17, colors);
           ctx.globalAlpha = 0.34 + value * 0.5;
           ctx.fillRect(-half + x * cell, -half + y * cell, cell * (0.7 + value * 0.28), cell * 0.88);
         }
@@ -259,7 +259,7 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
   state.swapClock += dt / 60 * (0.82 + controls.replacement * 0.52);
   state.flashFrames = Math.max(0, state.flashFrames - dt);
 
-  const portrait = h > w;
+  const portrait = rc.composition?.profile.layout === 'portrait';
   const shortCount = 9;
   const ratio = Math.max(1, Math.max(w, h) / Math.max(1, Math.min(w, h)));
   const longCount = Math.max(9, Math.min(20, Math.round(shortCount * ratio)));
@@ -273,7 +273,7 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
     state.tiles[first] = state.tiles[second];
     state.tiles[second] = temporary;
     state.tiles[first].family = (state.tiles[first].family + 1) % 7;
-    state.tiles[first].palette = (state.tiles[first].palette + 1) % PALETTES.length;
+    state.tiles[first].palette = (state.tiles[first].palette + 1) % PALETTE_VARIANTS;
     state.mutation++;
     state.flashA = first;
     state.flashB = second;
@@ -309,10 +309,10 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
     ctx.rect(x, y, tileW, tileH);
     ctx.clip();
     ctx.translate(x + tileW * 0.5, y + tileH * 0.5);
-    drawTilePattern(ctx, tile, Math.min(width, height), state.clock, rc.s, controls);
+    drawTilePattern(ctx, tile, Math.min(width, height), state.clock, rc.s, controls, resolveTilePalette(tile, rc));
     if (state.flashFrames > 0 && (i === state.flashA || i === state.flashB)) {
       ctx.globalAlpha = Math.min(0.62, state.flashFrames * 0.075);
-      ctx.strokeStyle = '#f5f6f7';
+      ctx.strokeStyle = rc.pal.fg;
       ctx.lineWidth = 2 * rc.s;
       ctx.strokeRect(-tileW * 0.5, -tileH * 0.5, tileW, tileH);
     }

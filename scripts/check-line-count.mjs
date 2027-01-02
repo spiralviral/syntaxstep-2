@@ -1,12 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const LIMIT = 500;
 const REVIEW_THRESHOLD = 400;
 const REPORT_LIMIT = 10;
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.html', '.json', '.yml', '.yaml']);
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage', '.vite', 'build']);
-const IGNORED_FILES = new Set(['package-lock.json']);
 const GENERATED_LINE_HEAVY_MANIFESTS = new Set([
   'benchmarks/seed-quality/corpus.v1.json',
   'benchmarks/seed-quality/corpus.seed-lab.v1.json',
@@ -21,15 +20,17 @@ async function inspect(directory) {
       if (!IGNORED_DIRS.has(entry.name)) await inspect(join(directory, entry.name));
       continue;
     }
-    if (!entry.isFile() || IGNORED_FILES.has(entry.name)) continue;
+    if (!entry.isFile()) continue;
+    if (/^package-lock(?:\..+)?\.json$/i.test(entry.name)) continue;
     const file = join(directory, entry.name);
     const extension = entry.name.slice(entry.name.lastIndexOf('.'));
     if (!EXTENSIONS.has(extension)) continue;
-    if (GENERATED_LINE_HEAVY_MANIFESTS.has(relative(root, file))) continue;
+    const relativePath = relative(root, file).split(sep).join('/');
+    if (GENERATED_LINE_HEAVY_MANIFESTS.has(relativePath)) continue;
     const content = await readFile(file, 'utf8');
     const lines = content.split(/\r?\n/);
     if (lines.at(-1) === '') lines.pop();
-    inspected.push({ file: relative(root, file), lines: lines.length });
+    inspected.push({ file: relativePath, lines: lines.length });
   }
 }
 

@@ -71,7 +71,7 @@ export function projectPoint(
 }
 
 export function clearStage(rc: StyleRenderCtx): void {
-  rc.ctx.fillStyle = '#050506';
+  rc.ctx.fillStyle = rc.pal.bg;
   rc.ctx.fillRect(rc.mx, rc.my, rc.w, rc.h);
 }
 
@@ -89,7 +89,7 @@ export function drawSystemHeading(
   ctx.fillStyle = accent;
   ctx.fillText(title, mx + 22 * s, my + 18 * s);
   ctx.font = '400 ' + Math.max(7, 8 * s) + 'px ui-monospace, SFMono-Regular, Consolas, monospace';
-  ctx.fillStyle = '#8c949b';
+  ctx.fillStyle = rc.pal.fg;
   ctx.fillText(detail, mx + 22 * s, my + 34 * s);
   ctx.restore();
 }

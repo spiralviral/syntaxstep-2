@@ -18,6 +18,7 @@ type Marble = {
   grow: { x: number; y: number; left: number }[];
   comb: { a: number; o: number; left: number; gap: number }[];
   wasDrop: boolean;
+  wasBass: boolean;
 };
 
 /** Ink of area `add` entering at (x,y) pushes every existing point outward */
@@ -94,14 +95,18 @@ function rake(m: Marble, a: number, o: number, z: number, gap: number) {
 
 export function drawMarbledInk(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, beat, pal, complexity: baseComplexity } = rc;
+  const spectralDrive = Math.min(1, rc.motion.mid * 0.34 + rc.motion.high * 0.24
+    + rc.motion.stereo * 0.2 + rc.motion.flux * 0.22);
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const aspect = w / h;
   const m = rc.memory<Marble>(() => ({
-    drops: [], n: 0, seed: rc.seedOffset, grow: [], comb: [], wasDrop: false,
+    drops: [], n: 0, seed: rc.seedOffset, grow: [], comb: [], wasDrop: false, wasBass: false,
   }));
   if (!m.n) for (let i = 0; i < 16; i++) addDrop(m, aspect, 0.11 + 0.1 * hash2(i, 0, m.seed), false);
   const dropPulse = beat.isDrop && !m.wasDrop;
+  const bassRise = frame.subEnergy > 0.52 && !m.wasBass;
   m.wasDrop = beat.isDrop;
+  m.wasBass = frame.subEnergy > 0.52;
 
   const gpuRendered = rc.gpu?.({
     shader: 'marbled-ink',
@@ -118,6 +123,19 @@ export function drawMarbledInk(rc: StyleRenderCtx): void {
 
   if (beat.newBar) m.drops.forEach(refine);
   if (beat.kick) addDrop(m, aspect, 0.08 + frame.subEnergy * 0.12, true);
+  if (rc.isPlaying && !rc.reducedMotion && bassRise) {
+    addDrop(m, aspect, 0.045 + frame.subEnergy * 0.075, true);
+  }
+  if (rc.isPlaying && !rc.reducedMotion && spectralDrive > 0.16) {
+    const a = (rc.motion.stereo - 0.5) * TAU + frame.spectralCentroid * TAU * 0.5;
+    m.comb.push({
+      a,
+      o: Math.sin(frame.spectralCentroid * TAU) * 0.32,
+      left: 0.12 + spectralDrive * 0.2,
+      gap: 0.025 + (1 - rc.motion.high) * 0.08,
+    });
+    if (m.comb.length > 4) m.comb.shift();
+  }
   if (beat.snare) {
     const a = hash2(m.n, 3, m.seed) * TAU;
     m.comb.push({ a, o: hash2(m.n, 4, m.seed) - 0.3, left: 0.16, gap: 0 });

@@ -11,7 +11,7 @@ export function drawMarkovMaze(rc:StyleRenderCtx):void {
   if(open.length){const next=open[Math.floor(hash2(state.steps,current,rc.seedOffset+state.rule*101)*open.length)];state.seen[next]=1;state.stack.push(next);state.edges.push([current,next]);}else state.stack.pop();
   state.steps++;while(state.edges.length>state.seen.length*.55){const[a]=state.edges.shift()!;state.seen[a]=0;state.stack=state.stack.filter(n=>n!==a);}
  };
- if(rc.isPlaying&&!rc.reducedMotion){if(rc.beat.isDrop&&!state.wasDrop)state.rule=(state.rule+1)%4;if(rc.beat.newBeat)step();if(rc.beat.kick)for(let i=0;i<3;i++)step();state.buildAcc+=rc.beat.build*rc.dtScale*.08;while(state.buildAcc>=1){state.buildAcc--;step();}}
+ if(rc.isPlaying&&!rc.reducedMotion){if(rc.beat.isDrop&&!state.wasDrop)state.rule=(state.rule+1)%4;if(rc.beat.newBeat)step();if(rc.beat.kick)for(let i=0;i<3;i++)step();const spectralDrive=Math.min(1,rc.motion.low*.3+rc.motion.mid*.3+rc.motion.flux*.2+rc.motion.transient*.2);state.buildAcc+=Math.max(rc.beat.build,spectralDrive*.85)*rc.dtScale*.2;while(state.buildAcc>=1){state.buildAcc--;step();}}
  state.wasDrop=rc.beat.isDrop;
  const{ctx,mx,my,w,h,pal,s}=rc,cell=Math.min(w/(cols+2),h/(rows+2)),ox=mx+(w-cols*cell)*.5,oy=my+(h-rows*cell)*.5;
  ctx.save();ctx.lineCap='square';ctx.lineWidth=Math.max(1,cell*.12,s*.8);

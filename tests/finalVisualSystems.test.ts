@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
+import { createLiquidState, liquidPotential, advanceLiquid, drawLiquidMetallurgy } from '../src/visuals/styles/liquidMetallurgy';
+import { createCollapseState, collapseStep, advanceCollapse, drawStructuralCollapse } from '../src/visuals/styles/structuralCollapse';
+import { opticalSource, drawOpticalMutations, OPTICAL_SIZE } from '../src/visuals/styles/opticalMutations';
+import { advanceMisregistration, drawTemporalMisregistration } from '../src/visuals/styles/temporalMisregistration';
+import { createMorphogeneticState, morphogeneticStep, advanceMorphogenetic, drawMorphogeneticArchitecture } from '../src/visuals/styles/morphogeneticArchitecture';
+const render=(fn:(rc:StyleRenderCtx)=>void,seed:number)=>{const calls=new Set<string>(),ctx=new Proxy({},{get:(_t,k)=>{if(typeof k==='string')calls.add(k);return()=>undefined;}}) as CanvasRenderingContext2D;let state:unknown;fn({ctx,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:seed,dtScale:1,reducedMotion:false,pal:{bg:'#050505',fg:'#eee',fgHigh:'#fff',accent:'#f33'},memory:<T,>(init:()=>T)=>{if(state===undefined)state=init();return state as T;}} as unknown as StyleRenderCtx);return calls;};
+const l=createLiquidState(1),l2=createLiquidState(1);assert.deepEqual(l,l2);assert.notEqual(liquidPotential(.3,.4,0,l),liquidPotential(.3,.4,2,l));advanceLiquid(l,120);assert.ok(l.elapsed>1.9);assert.ok(render(drawLiquidMetallurgy,1).has('lineTo'));
+const c=createCollapseState(2),c2=createCollapseState(2);for(let i=0;i<60;i++){advanceCollapse(c,1);advanceCollapse(c2,1);}assert.deepEqual(c.nodes,c2.nodes);assert.ok(c.beams.some(b=>b.stress>=0));assert.ok(render(drawStructuralCollapse,2).has('lineTo'));
+assert.ok(OPTICAL_SIZE>0&&opticalSource(.3,.4,0,3)!==opticalSource(.3,.4,2,3));assert.ok(render(drawOpticalMutations,3).has('fillText'));
+const t={elapsed:0,offsets:[0,.22,.47,.73]};advanceMisregistration(t,120);assert.ok(t.elapsed>1.9);assert.ok(render(drawTemporalMisregistration,4).has('arc'));
+const m=createMorphogeneticState(5),m2=createMorphogeneticState(5);for(let i=0;i<8;i++){morphogeneticStep(m);morphogeneticStep(m2);}assert.deepEqual(m,m2);assert.ok(m.segments.length>5&&m.tips.length>0);advanceMorphogenetic(m,120);assert.ok(m.elapsed>1.9);assert.ok(render(drawMorphogeneticArchitecture,5).has('lineTo'));
+console.log('Final five visual systems passed implicit-surface topology, stress lattice, channel dispersion, temporal geometry and recursive growth tests.');

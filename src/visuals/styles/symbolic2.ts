@@ -92,11 +92,11 @@ export function drawLunarEphemeris(rc: StyleRenderCtx): void {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const idx = r * cols + c;
-      const p = ((idx / 28) + phase * 0.12) % 1;
       const sp = specAt(frame, idx / 28);
+      const p = ((idx / 28) + phase * 0.12 + (sp - 0.4) * 0.08) % 1;
       const cx = mx + (c + 0.5) * cw;
       const cy = my + (r + 0.5) * ch;
-      const rad = Math.min(cw, ch) * 0.34;
+      const rad = Math.min(cw, ch) * 0.34 * (0.82 + sp * 0.36);
       fgStroke.moveTo(cx + rad, cy);
       fgStroke.arc(cx, cy, rad, 0, Math.PI * 2);
       const target = Math.abs(p - 0.5) < 0.09 || sp > 0.68 ? red : fg;

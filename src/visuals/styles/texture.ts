@@ -1,13 +1,15 @@
 import { Env, Fn, G, Pt, TAU, batched, hatch, mix, path, stroke, style } from './textureShared';
 
 import { hash2, specAt } from './types';
+import { resolveTextureDrive } from './textureAudio';
 
 const facets = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
+  const drive = resolveTextureDrive(rc, 'facets');
   const size = Math.min(w, h) / (3 + Math.round(rc.complexity * 3));
   const cols = Math.ceil(w / size), rows = Math.ceil(h / size);
   const vert = (i: number, j: number): Pt => {
-    const edge = i <= 0 || j <= 0 || i >= cols || j >= rows ? 0 : size * 0.34;
-    const a = hash2(i, j, seed) * TAU + t * (0.6 + hash2(j, i, seed));
+    const edge = i <= 0 || j <= 0 || i >= cols || j >= rows ? 0 : size * (0.24 + drive.deform * 0.3);
+    const a = hash2(i, j, seed) * TAU + t * (0.6 + hash2(j, i, seed)) + drive.orient * Math.PI / 3;
     return [(i * w) / cols + Math.cos(a) * edge, (j * h) / rows + Math.sin(a) * edge];
   };
   const front = (1 - kick) * Math.hypot(w, h);
@@ -22,8 +24,8 @@ const facets = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
         const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
         const wave = Math.exp(-(((Math.hypot(cx - w / 2, cy - h / 2) - front) / (size * 0.8)) ** 2)) * kick;
         const level = specAt(rc.frame, hash2(id, 3, seed) * 0.8);
-        const angle = Math.floor(hash2(id, 1, seed) * 6) * (Math.PI / 6) + wave * Math.PI * 0.5;
-        const gap = u * (8 + 16 * hash2(id, 2, seed)) * (1.15 - level * 0.55);
+        const angle = Math.floor(hash2(id, 1, seed) * 6) * (Math.PI / 6) + wave * Math.PI * 0.5 + drive.orient * 0.5;
+        const gap = u * (8 + 16 * hash2(id, 2, seed)) * (1.15 - level * 0.55 - drive.detail * 0.18);
         g.beginPath();
         hatch(g, tri, angle, gap, t * u * 30);
         if (level > 0.45 || hash2(id, 5, seed) > 0.78) hatch(g, tri, angle + Math.PI / 2, gap * 1.6);
@@ -38,6 +40,7 @@ const facets = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
 
 // ---------- 343 Grain Spheres ----------
 const spheres = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg, cache }) => {
+  const drive = resolveTextureDrive(rc, 'spheres');
   const balls = cache(`${w}x${h}`, () => {
     // Greedy circle packing, largest first
     const out: number[][] = [];
@@ -56,12 +59,12 @@ const spheres = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg, cac
   hatch(g, [[0, 0], [w, 0], [w, h], [0, h]], -0.6, u * 14, t * u * 40);
   stroke(g, ink, u * 1.1);
   balls.forEach(([x, y, r0], n) => {
-    const r = r0 * (1 + (n % 3 === 0 ? kick * 0.07 : 0) + rc.frame.subEnergy * 0.03);
+    const r = r0 * (1 + (n % 3 === 0 ? kick * 0.07 : 0) + rc.frame.subEnergy * 0.03 + drive.deform * 0.06);
     g.beginPath();
     g.arc(x, y, r + u * 8, 0, TAU);
     g.fillStyle = bg;
     g.fill();
-    const az = t * (n % 2 ? 1.3 : -1) + n;
+    const az = t * (n % 2 ? 1.3 : -1) + n + drive.orient * TAU;
     const lx = Math.cos(az) * 0.7, ly = Math.sin(az) * 0.7, lz = 0.55;
     const count = Math.min(5200, Math.round((r * r) / (u * u * 9)));
     const dot = u * 3.4;
@@ -71,7 +74,7 @@ const spheres = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg, cac
       const px = Math.cos(a) * q, py = Math.sin(a) * q;
       const light = Math.max(0, px * lx + py * ly + Math.sqrt(1 - q * q) * lz);
       if (hash2(i, n, 13) > light * light * 1.3 + 0.03) continue;
-      const s = dot * (0.7 + light);
+      const s = dot * (0.7 + light + drive.detail * 0.3);
       g.rect(x + px * r - s / 2, y + py * r - s / 2, s, s);
     }
     g.fillStyle = n % 4 === 1 ? red : ink;
@@ -94,6 +97,7 @@ const spheres = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg, cac
 
 // ---------- 344 Segment Dial ----------
 const dial = style(({ g, w, h, u, t, rc, seed, beats, hat, ink, red, bg }) => {
+  const drive = resolveTextureDrive(rc, 'dial');
   const cx = w / 2, cy = h / 2, max = Math.hypot(w, h) / 2;
   const band = Math.min(w, h) / (13 + Math.round(rc.complexity * 5));
   g.fillStyle = bg;
@@ -101,7 +105,7 @@ const dial = style(({ g, w, h, u, t, rc, seed, beats, hat, ink, red, bg }) => {
   for (let k = 1; k * band < max; k++) {
     const r0 = k * band + u * 4, r1 = (k + 1) * band - u * 4;
     const n = 4 + Math.floor(hash2(k, 1, seed) * 4) + Math.floor(k / 2);
-    const turn = (k % 2 ? 1 : -1) * ((beats * TAU) / (n * 4) + t * 0.15);
+    const turn = (k % 2 ? 1 : -1) * ((beats * TAU) / (n * 4) + t * 0.15 + drive.orient * 0.32);
     const level = specAt(rc.frame, (k % 20) / 24);
     for (let i = 0; i < n; i++) {
       const id = k * 61 + i;
@@ -159,6 +163,7 @@ const dial = style(({ g, w, h, u, t, rc, seed, beats, hat, ink, red, bg }) => {
 
 // ---------- 345 Pursuit Tiles ----------
 const pursuit = style(({ g, w, h, u, t, rc, seed, kick, beats, ink, red, bg }) => {
+  const drive = resolveTextureDrive(rc, 'pursuit');
   const size = Math.min(w, h) / (3 + Math.round(rc.complexity * 3));
   const cols = Math.ceil(w / size), rows = Math.ceil(h / size);
   const ox = (w - cols * size) / 2, oy = (h - rows * size) / 2;
@@ -172,8 +177,8 @@ const pursuit = style(({ g, w, h, u, t, rc, seed, kick, beats, ink, red, bg }) =
       shapes.forEach((shape, s) => {
         let pts = (i + j + s) % 2 ? shape : [...shape].reverse();
         const level = specAt(rc.frame, ((i + j * 2) % 9) / 11);
-        const k = 0.07 + 0.035 * Math.sin(t * 2 + (i - j) * 0.6) + level * 0.07 + kick * 0.02;
-        const hot = (i + j + Math.floor(beats)) % 7 === 0 && s === 0;
+        const k = 0.07 + 0.035 * Math.sin(t * 2 + (i - j) * 0.6 + drive.orient) + level * 0.07 + kick * 0.02 + drive.deform * 0.05;
+        const hot = (i + j + Math.floor(beats + drive.pulse * 2)) % 7 === 0 && s === 0;
         const depth = Math.round(16 + rc.complexity * 10);
         for (let n = 0; n < depth; n++) {
           (hot && n % 3 === 0 ? accents : lines).push(pts);
@@ -194,6 +199,7 @@ const pursuit = style(({ g, w, h, u, t, rc, seed, kick, beats, ink, red, bg }) =
 
 // ---------- 346 Stripe Ledger ----------
 const ledger = style(({ g, w, h, u, t, rc, seed, snare, ink, red, bg, cache }) => {
+  const drive = resolveTextureDrive(rc, 'ledger');
   const era = Math.floor(rc.beat.bar / 2);
   const blocks = cache(`${w}x${h}:${era}`, () => {
     let out = [[0, 0, w, h]];
@@ -214,8 +220,8 @@ const ledger = style(({ g, w, h, u, t, rc, seed, snare, ink, red, bg, cache }) =
     const kind = Math.floor(hash2(n, era + 3, seed) * 6);
     const flip = snare > 0.25 && hash2(n, rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar, seed) > 0.8;
     const color = flip ? bg : hash2(n, 9, seed) > 0.82 ? red : ink;
-    const gap = u * (12 + 14 * hash2(n, 4, seed));
-    const slide = t * u * (40 + 80 * hash2(n, 5, seed)) * (n % 2 ? 1 : -1);
+    const gap = u * (12 + 14 * hash2(n, 4, seed)) * (1 - drive.detail * 0.16);
+    const slide = (t * (40 + 80 * hash2(n, 5, seed)) + drive.orient * 24 + drive.pulse * 12) * u * (n % 2 ? 1 : -1);
     const rect: Pt[] = [[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh]];
     g.save();
     g.beginPath();

@@ -1,17 +1,19 @@
 import { Env, Fn, G, Pt, TAU, batched, hatch, mix, path, stroke, style } from './textureShared';
 
 import { hash2, specAt } from './types';
+import { resolveTextureDrive } from './textureAudio';
 
 const scales = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
-  const R = Math.min(w, h) / (7 + Math.round(rc.complexity * 3));
-  const front = (1 - kick) * h * 1.2;
+  const drive = resolveTextureDrive(rc, 'scales');
+  const R = Math.min(w, h) / (7 + Math.round(rc.complexity * 3)) * (1 - drive.detail * 0.08);
+  const front = (1 - Math.min(1, kick + drive.pulse * 0.35)) * h * 1.2;
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
   for (let j = 0; j * R * 0.5 < h + R; j++)
     for (let i = -1; i * R * 2 < w + R; i++) {
       const x = (i + (j % 2) / 2) * R * 2, y = j * R * 0.5;
       const id = j * 97 + i;
-      const swell = Math.sin(x / (R * 3) + y / (R * 2.2) - t * 3);
+      const swell = Math.sin(x / (R * 3) + y / (R * 2.2) - t * 3 + drive.orient * 2) * (1 + drive.deform * 0.55);
       const level = specAt(rc.frame, (j % 16) / 20);
       const hit = Math.abs(h - y - front) < R && kick > 0.1;
       g.beginPath();
@@ -50,6 +52,7 @@ const scales = style(({ g, w, h, u, t, rc, seed, kick, ink, red, bg }) => {
 
 // ---------- 348 Quasi Quilt (Penrose rhombs) ----------
 const quilt = style(({ g, w, h, u, t, rc, kick, beats, ink, red, bg, cache }) => {
+  const drive = resolveTextureDrive(rc, 'quilt');
   const levels = rc.complexity > 0.7 ? 6 : 5;
   const R = Math.hypot(w, h) * 0.68;
   const tris = cache(`${w}x${h}:${levels}`, () => {
@@ -79,9 +82,9 @@ const quilt = style(({ g, w, h, u, t, rc, kick, beats, ink, red, bg, cache }) =>
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
   g.translate(w / 2, h / 2);
-  g.rotate(t * 0.04);
-  g.scale(1 + kick * 0.02, 1 + kick * 0.02);
-  const ring = (((beats / 4) % 1) * R) / 1.2;
+  g.rotate(t * 0.04 + drive.orient * 0.18);
+  g.scale(1 + kick * 0.02 + drive.deform * 0.025, 1 + kick * 0.02 + drive.deform * 0.025);
+  const ring = ((((beats / 4) + drive.pulse * 0.18) % 1) * R) / 1.2;
   const reach = Math.hypot(w, h) / 2 + R / 8;
   const plain: typeof tris = [], hot: typeof tris = [];
   for (const tri of tris) {
@@ -114,19 +117,20 @@ const quilt = style(({ g, w, h, u, t, rc, kick, beats, ink, red, bg, cache }) =>
 
 // ---------- 349 Spiral Mosaic ----------
 const spiral = style(({ g, w, h, u, t, rc, seed, beats, ink, red, bg }) => {
+  const drive = resolveTextureDrive(rc, 'spiral');
   const cx = w / 2, cy = h / 2;
   const n = 18 + Math.round(rc.complexity * 10);
   const q = 1 + (TAU / n) * 0.85; // ring ratio that keeps the cells near square
   const r0 = Math.min(w, h) * 0.085;
   const max = Math.hypot(w, h) / 2;
-  const zoom = beats * 0.25 + t * 0.2;
+  const zoom = beats * 0.25 + t * 0.2 + drive.pulse * 0.22 + drive.deform * 0.12;
   const whole = Math.floor(zoom), part = zoom - whole;
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
   for (let k = 0; r0 * q ** (k + part - 1) < max; k++) {
     const id = k - whole;
     const ra = r0 * q ** (k + part - 1), rb = r0 * q ** (k + part);
-    const twist = ((id * Math.PI) / n) % TAU;
+    const twist = (((id * Math.PI) / n) + drive.orient * 0.2) % TAU;
     const level = specAt(rc.frame, (((id % 14) + 14) % 14) / 18);
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * TAU + twist, a1 = ((i + 1) / n) * TAU + twist;
@@ -175,11 +179,12 @@ const spiral = style(({ g, w, h, u, t, rc, seed, beats, ink, red, bg }) => {
 
 // ---------- 350 Slice Monolith ----------
 const monolith = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg }) => {
+  const drive = resolveTextureDrive(rc, 'monolith');
   const short = Math.min(w, h);
   // Each shape returns where a horizontal line at y enters and leaves it
   const shapes: ((y: number) => [number, number] | null)[] = [];
   for (let i = 0; i < 9; i++) {
-    const cx = w * (0.15 + 0.7 * hash2(i, 1, seed)) + Math.sin(t * (0.7 + i * 0.13) + i) * short * 0.08;
+    const cx = w * (0.15 + 0.7 * hash2(i, 1, seed)) + Math.sin(t * (0.7 + i * 0.13) + i + drive.orient) * short * (0.05 + drive.deform * 0.08);
     const cy = h * ((i + 0.5) / 9) + Math.cos(t * (0.5 + i * 0.11) + i * 2) * short * 0.08;
     const r = short * (0.16 + 0.22 * hash2(i, 2, seed)) * (i === 0 ? 1.35 + kick * 0.08 : 1);
     const kind = i === 0 ? 0 : Math.floor(hash2(i, 3, seed) * 4);
@@ -196,10 +201,10 @@ const monolith = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg }) 
   }
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
-  const gap = u * (15 - rc.complexity * 6);
+  const gap = u * (15 - rc.complexity * 6) * (1 - drive.detail * 0.12);
   for (let y = gap / 2, row = 0; y < h; y += gap, row++) {
     const level = specAt(rc.frame, (1 - y / h) * 0.85);
-    const tear = (hash2(row >> 2, Math.floor(t * 9), seed) - 0.5) * (snare * 90 * u) + Math.sin(y / (short * 0.09) + t * 4) * level * 34 * u;
+    const tear = (hash2(row >> 2, Math.floor(t * 9), seed) - 0.5) * ((snare + drive.pulse * 0.5) * 90 * u) + Math.sin(y / (short * 0.09) + t * 4 + drive.orient) * (level + drive.deform * 0.25) * 34 * u;
     const thick = gap * (0.3 + level * 0.5);
     const spans = shapes.map((f) => f(y));
     const edges = [0, w, ...spans.flatMap((s) => s ?? [])].filter((x) => x >= 0 && x <= w).sort((a, b) => a - b);
@@ -231,12 +236,13 @@ const monolith = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg }) 
 
 // ---------- 351 Punch Plates ----------
 const plates = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg }) => {
+  const drive = resolveTextureDrive(rc, 'plates');
   const size = Math.min(w, h) / (4 + Math.round(rc.complexity * 2));
   const cols = Math.ceil(w / size) + 1, rows = Math.ceil(h / size);
   g.fillStyle = bg;
   g.fillRect(0, 0, w, h);
   for (let j = 0; j < rows; j++) {
-    const slide = (j % 2 ? 1 : -1) * kick * size * 0.16 - (j % 2) * size * 0.5;
+    const slide = (j % 2 ? 1 : -1) * (kick + drive.pulse * 0.25) * size * 0.16 - (j % 2) * size * 0.5;
     for (let i = 0; i < cols; i++) {
       const id = j * 53 + i;
       const x = i * size + slide, y = j * size;
@@ -255,8 +261,8 @@ const plates = style(({ g, w, h, u, t, rc, seed, kick, snare, ink, red, bg }) =>
       for (let a = 0; a < n; a++)
         for (let b = 0; b < n; b++) {
           const px = x + size * 0.05 + (a + 0.5) * cell, py = y + size * 0.05 + (b + 0.5) * cell;
-          const wave = 0.5 + 0.5 * Math.sin((px + py * 0.7) / (size * 0.5) - t * 5 + Math.hypot(px - w / 2, py - h / 2) / (size * 0.8));
-          const r = cell * (0.1 + 0.3 * wave + level * 0.12);
+          const wave = 0.5 + 0.5 * Math.sin((px + py * 0.7) / (size * 0.5) - t * 5 + Math.hypot(px - w / 2, py - h / 2) / (size * 0.8) + drive.orient * 2);
+          const r = cell * (0.1 + 0.3 * wave + level * 0.12 + drive.deform * 0.12);
           if (kind === 0) {
             g.moveTo(px + r, py);
             g.arc(px, py, r, 0, TAU);

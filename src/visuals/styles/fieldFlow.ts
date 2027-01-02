@@ -1,4 +1,5 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { resolveFieldFlowPhase } from './fieldFlowAudio';
 import { gpuAudioInputs } from './gpuAudio';
 import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
@@ -6,7 +7,8 @@ import { advanceCavaFalloff, createCavaFalloffState } from '../audioMotion';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldFlowPhase(rc, 'vector-field');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const state = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
   const dropEdge = rc.beat.isDrop && !state.wasDrop;
@@ -55,7 +57,8 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
 }
 /** 38: Moiré Interference — overlapping concentric rings generating optical beats */
 export function drawMoireInterference(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldFlowPhase(rc, 'moire');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -93,7 +96,8 @@ export function drawMoireInterference(rc: StyleRenderCtx): void {
 
 /** 39: Magnetic Dipole Flux — true field streamlines between orbiting poles */
 export function drawMagneticDipoles(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldFlowPhase(rc, 'dipole');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -148,7 +152,8 @@ export function drawRippleTank(rc: StyleRenderCtx): void {
 
 /** 41: Resonant String Harp — plucked tension strings with harmonic standing waves */
 export function drawStringHarp(rc: StyleRenderCtx): void {
-  const { ctx, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldFlowPhase(rc, 'strings');
   const portrait = rc.composition?.profile.layout === 'portrait';
   const bounds = rc.composition?.frame;
   const mx = bounds?.x ?? rc.mx, my = bounds?.y ?? rc.my;
@@ -189,7 +194,7 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
 export function drawContourTopo(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, pal, s } = rc;
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const phase = rc.motion.phase * 0.12;
+  const phase = resolveFieldFlowPhase(rc, 'contour') * 0.12;
   const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(70 + complexity * 34), maxSteps: 148, stepSize: 0.0036, aspect: w / Math.max(1, h),
   }, (x, y, epoch) => {
@@ -215,7 +220,8 @@ export function drawContourTopo(rc: StyleRenderCtx): void {
 
 /** 43: Harmonic Orbital Orrery — nested orbits linked by chord vectors */
 export function drawOrbitalOrrery(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const phase = resolveFieldFlowPhase(rc, 'orrery');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;

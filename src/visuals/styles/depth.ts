@@ -91,7 +91,7 @@ const contourRelief = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg
     }
     g.stroke();
   }
-});
+}, 'contour');
 
 // ---------- 353 Normal Hatch ----------
 // Surface normals steer engraving hatch angle & density inside each cell.
@@ -143,7 +143,7 @@ const normalHatch = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, 
 
   flushSegments(g, inkSegs, ink, Math.max(1, 1.55 * u));
   flushSegments(g, redSegs, red, Math.max(1.2, 2.0 * u));
-});
+}, 'hatch');
 
 // ---------- 354 Z-Slice Strata ----------
 // Back-to-front hidden-line horizontal slices displaced by depth, torn on the snare.
@@ -203,7 +203,7 @@ const zSlices = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, zAt 
     g.lineWidth = isRed ? Math.max(1.8, 3.0 * u) : Math.max(1.1, 1.8 * u);
     g.stroke();
   }
-});
+}, 'slices');
 
 // ---------- 355 Depth Columns ----------
 // Extruded oblique plinth columns rising out of the live depth field.
@@ -274,7 +274,7 @@ const voxelTowers = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, 
       g.stroke();
     }
   }
-});
+}, 'columns');
 
 // ---------- 356 Parallax Twins ----------
 // Stereo red-and-ink horizontal parallax displacement from one crisp depth map.

@@ -1,4 +1,7 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
+import { drawTrueDatamoshSource } from './trueDatamoshSource';
+import { drawTrueDatamoshFallback, type DatamoshFallbackState } from './trueDatamoshFallback';
 
 /** Pixel Sort Columns — vertical brightness-sorted streak columns warped by FFT */
 export function drawPixelSortCols(rc: StyleRenderCtx): void {
@@ -359,4 +362,33 @@ export function drawAnalogSyncDropout(rc: StyleRenderCtx): void {
   ctx.fill(fg);
   ctx.fillStyle = pal.accent;
   ctx.fill(red);
+}
+
+
+/** True Datamosh — full-frame patch matching and temporal pixel advection. */
+export function drawTrueDatamosh(rc: StyleRenderCtx): void {
+  const { ctx, mx, my, w, h, pal, seedOffset } = rc;
+  const state = rc.memory<{ seed: number; elapsed: number; fallback: DatamoshFallbackState | null }>(
+    () => ({ seed: seedOffset, elapsed: 0, fallback: null }),
+  );
+  // seedOffset includes beat-triggered shifts; history must survive those events.
+  // The style memory itself is reset by the engine when the project seed changes.
+  state.elapsed += Math.max(0, Math.min(8, rc.dtScale)) * (rc.reducedMotion ? 0.2 : 1) / 60;
+  const t = state.elapsed;
+  const audioDrive = Math.min(1, rc.motion.bass * 0.22 + rc.motion.low * 0.18
+    + rc.motion.mid * 0.18 + rc.motion.high * 0.16 + rc.motion.flux * 0.14
+    + rc.motion.transient * 0.12);
+
+  const stableRc = { ...rc, seedOffset: state.seed };
+  drawTrueDatamoshSource(stableRc, t, audioDrive);
+  const rendered = rc.gpu?.({
+    shader: 'true-datamosh',
+    x: mx, y: my, width: w, height: h,
+    time: t, ...gpuAudioInputs(rc), seed: state.seed,
+    dtScale: rc.dtScale, eventSeed: Math.floor(t * 0.17),
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
+    source: ctx.canvas, sourceRect: [mx, my, w, h],
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  }) ?? false;
+  if (!rendered) drawTrueDatamoshFallback(stableRc, state);
 }

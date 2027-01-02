@@ -7,16 +7,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, Square } from 'lucide-react';
 import { SyntaxstepAudioEngine } from './audio/engine';
 import { CanvasStage } from './components/CanvasStage';
-import { ReferencesView } from './components/ReferencesView';
-import { SequencerView } from './components/SequencerView';
+import {
+  DiscoveryView,
+  ReferencesView,
+  SeedComparisonView,
+  SequencerView,
+  ShortsWorkflow,
+  SynthesisView,
+  VideoEditor,
+} from './components/lazyStudioViews';
 import { StageMatrixRack, StageSideRack } from './components/StageDeck';
-import { SynthesisView } from './components/SynthesisView';
-import { SeedComparisonView } from './components/SeedComparisonView';
 import { ProjectToolbar } from './components/ProjectToolbar';
 import { StudioHeader } from './components/StudioHeader';
-import { ShortsWorkflow } from './components/ShortsWorkflow';
-import { DiscoveryView } from './components/DiscoveryView';
-import { VideoEditor } from './components/VideoEditor';
+
+
+
 import type { StudioMode } from './components/StudioSwitcher';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
@@ -429,7 +434,7 @@ export default function App() {
           currentTimeSec={track.trackPlayerRef.current?.getCurrentTime() ?? 0} getCurrentTime={() => track.trackPlayerRef.current?.getCurrentTime() ?? 0}
           isPlaying={track.isTrackPlaying} hasAudio={Boolean(track.trackAnalysis)} onTimelineChange={editor.setTimeline}
           onSeek={track.handleSeekTrack} onPlay={track.playPlayback} onPause={track.pausePlayback}
-          onSetExportDuration={(durationSec) => setPatch((previous) => ({ ...previous, exportConfig: { ...previous.exportConfig, durationSec } }))} />}
+          onSetExportDuration={(durationSec: number) => setPatch((previous) => ({ ...previous, exportConfig: { ...previous.exportConfig, durationSec } }))} />}
 
         {studio === 'music' && view === 'sequencer' && (
           <SequencerView

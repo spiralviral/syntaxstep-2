@@ -148,9 +148,10 @@ export function drawBauhausArcs(rc: StyleRenderCtx): void {
       const t = sp > 0.6 || (col === 2 && row === 1) ? red : fg;
       const cx = mode === 0 || mode === 3 ? x : x + cw;
       const cy = mode === 0 || mode === 1 ? y : y + ch;
-      const start = mode * (Math.PI * 0.5);
+      const localRadius = r * (0.78 + sp * 0.42);
+      const start = mode * (Math.PI * 0.5) + (sp - 0.4) * 0.18;
       t.moveTo(cx, cy);
-      t.arc(cx, cy, r, start, start + Math.PI * 0.5);
+      t.arc(cx, cy, localRadius, start, start + Math.PI * 0.5);
       t.closePath();
     }
   }
@@ -256,12 +257,13 @@ export function drawArchColonnade(rc: StyleRenderCtx): void {
   const red = new Path2D();
 
   for (let i = 0; i < count; i++) {
+    const sp = specAt(frame, i / count);
     const z = ((i / count) + phase * 0.35) % 1;
-    const sc = z * z;
-    const aw = w * sc * 0.9;
-    const ah = h * sc * 0.85;
-    const r = aw * 0.35;
-    const t = i % 3 === 0 || z > 0.82 ? red : fg;
+    const sc = z * z * (0.82 + sp * 0.3);
+    const aw = w * sc * (0.82 + sp * 0.18);
+    const ah = h * sc * (0.72 + sp * 0.34);
+    const r = aw * (0.29 + sp * 0.11);
+    const t = i % 3 === 0 || z > 0.82 || sp > 0.72 ? red : fg;
     t.moveTo(cx - r, baseY);
     t.lineTo(cx - r, baseY - ah + r);
     t.arc(cx, baseY - ah + r, r, Math.PI, Math.PI * 2);

@@ -151,6 +151,34 @@ function hasAny(id: string, terms: string[]): boolean {
 /** Resolve by the visual's actual form and material, not catalogue order or a hash. */
 function resolveArchetype(id: string, label: string, description: string, category: VisualCategory): Archetype {
   const text = `${id} ${label} ${description}`.toLowerCase();
+  if (id === 'blob_hunter') return 'telemetry';
+  if (id === 'curl_smoke') return 'flow';
+  if (id === 'latent_atlas') return 'electromagnetic';
+  if (id === 'slice_scanner') return 'telemetry';
+  if (id === 'schlieren') return 'optical';
+  if (id === 'electron_scope') return 'scan';
+  if (id === 'shape_migration') return 'sculptural';
+  if (id === 'mycelium_volume') return 'biological';
+  if (id === 'lenia_bestiary') return 'cellular';
+  if (id === 'fractal_flame') return 'fractal';
+  if (id === 'powder_chamber') return 'material';
+  if (id === 'ct_stack') return 'scan';
+  if (id === 'splat_dissolve') return 'material';
+  if (id === 'voxel_decay') return 'fractured';
+  if (id === 'cable_harness') return 'mechanical';
+  if (id === 'rutt_etra_relief') return 'optical';
+  if (id === 'exploded_assembly') return 'mechanical';
+  if (id === 'fold_engine') return 'sculptural';
+  if (id === 'mercury_studio') return 'optical';
+  if (id === 'macroblock_rot') return 'fractured';
+  if (id === 'time_cube') return 'fractured';
+  if (id === 'monitor_loop') return 'fractured';
+  if (id === 'stride_break') return 'fractured';
+  if (id === 'machine_archaeology') return 'mechanical';
+  if (id === 'circuit_organisms') return 'electromagnetic';
+  if (id === 'mechanical_metamorphosis') return 'mechanical';
+  if (id === 'fractured_architecture') return 'fractured';
+  if (id === 'synthetic_nervous_system') return 'biological';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';

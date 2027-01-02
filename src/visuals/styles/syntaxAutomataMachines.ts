@@ -1,18 +1,42 @@
 import type { StyleRenderCtx } from './types';
 import { hash2, specAt } from './types';
+import { resolveSyntaxPhase } from './syntaxAudio';
 
 /** 259 — Turing Tape Loop: infinite binary tape around a Lissajous figure-8 */
 export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity, vectorScale, motion, dtScale } = rc;
+  const phase = resolveSyntaxPhase(rc, 'turing');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const rx = w * 0.34 * vectorScale * (0.94 + frame.subPulse * 0.12);
   const ry = h * 0.3 * vectorScale * (0.94 + frame.midEnergy * 0.16);
   const cells = Math.round(44 + complexity * 28);
-  const headIdx = Math.floor((phase * 8 + frame.bytePulse * 7) % cells);
+  const state = rc.memory(() => {
+    const tape = new Uint8Array(cells);
+    for (let i = 0; i < cells; i++) tape[i] = hash2(i, 19, rc.seedOffset) > 0.78 ? 1 : 0;
+    tape[Math.floor(cells * 0.5)] = 1;
+    return { tape, head: Math.floor(cells * 0.5), machine: 0 as 0 | 1 | 2, accumulator: 0 };
+  });
+  state.accumulator += Math.max(0, dtScale) * (0.48 + motion.flux * 0.9
+    + motion.low * 0.28 + frame.bytePulse * 0.42);
+  let ticks = 0;
+  while (state.accumulator >= 1 && ticks < 8) {
+    const symbol = state.tape[state.head] === 1 ? 1 : 0;
+    // A deterministic three-state machine: read, write, move, change state.
+    const transitions = [
+      [{ write: 1, move: 1, next: 1 }, { write: 0, move: -1, next: 2 }],
+      [{ write: 1, move: -1, next: 0 }, { write: 1, move: 1, next: 2 }],
+      [{ write: 0, move: 1, next: 0 }, { write: 0, move: -1, next: 1 }],
+    ] as const;
+    const transition = transitions[state.machine][symbol];
+    state.tape[state.head] = transition.write;
+    state.head = (state.head + transition.move + cells) % cells;
+    state.machine = transition.next;
+    state.accumulator -= 1;
+    ticks++;
+  }
 
-  // Connecting figure-8 tape rail
+  // Figure-eight tape transport; the tape is a persistent machine, not a decorative bit loop.
   ctx.strokeStyle = pal.fg;
   ctx.lineWidth = Math.max(1.2, 2.0 * s);
   ctx.beginPath();
@@ -32,21 +56,19 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
     const tx = Math.cos(t) * rx;
     const ty = Math.cos(t * 2) * ry * 1.16;
     const ang = Math.atan2(ty, tx);
-    const sp = specAt(frame, i / cells);
-    const bit = ((i * 7 + Math.floor(phase * 3)) % 2 === 1) || sp > 0.48;
-    const isHead = i === headIdx;
+    const isHead = i === state.head;
+    const bit = state.tape[i] === 1;
+    const cw = (isHead ? 22 : 14) * s;
+    const ch = (isHead ? 32 : 18 + (bit ? frame.midEnergy : frame.highEnergy) * 12) * s;
 
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
-    const cw = (isHead ? 22 : 14) * s;
-    const ch = (isHead ? 32 : 20 + sp * 14) * s;
     ctx.fillStyle = isHead ? pal.accent : bit ? pal.fgHigh : pal.bg;
     ctx.strokeStyle = isHead ? pal.fgHigh : pal.fgHigh;
     ctx.lineWidth = Math.max(1, 1.5 * s);
     ctx.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
     ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
-
     if (isHead) {
       ctx.fillStyle = pal.accent;
       ctx.beginPath();
@@ -58,20 +80,44 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
     }
     ctx.restore();
   }
+
+  // Machine state indicator: three discrete states, with write activity encoded in the accent.
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(cx - 24 * s + state.machine * 18 * s, my + h * 0.08, 12 * s, 5 * s);
 }
 
 /** 260 — Markov Automaton: directed state machine ring firing red transition arcs */
 export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, currentStep, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity, vectorScale, motion, dtScale, seedOffset } = rc;
+  const phase = resolveSyntaxPhase(rc, 'markov');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.33 * vectorScale * (0.92 + frame.subPulse * 0.14);
   const count = Math.round(10 + complexity * 6);
-  const active = (Math.max(0, currentStep) + Math.floor(frame.bytePulse * 3)) % count;
+  const state = rc.memory(() => ({ current: 0, previous: 0, step: 0, accumulator: 0 }));
+  state.accumulator += Math.max(0, dtScale) * (0.38 + motion.mid * 0.62
+    + motion.flux * 0.48 + frame.tonePulse * 0.28);
+  let ticks = Math.min(6, Math.floor(state.accumulator));
+  state.accumulator -= ticks;
+  while (ticks-- > 0) {
+    const candidates = [(state.current + 1) % count, (state.current + 3) % count, (state.current + 5) % count];
+    const weights = candidates.map((index) => 0.18 + specAt(frame, index / count) * 0.62
+      + (index === (state.current + 1) % count ? motion.mid * 0.24 : motion.high * 0.16));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let pick = hash2(state.step, state.current, seedOffset) * total;
+    let selected = candidates[0];
+    for (let i = 0; i < candidates.length; i++) {
+      pick -= weights[i];
+      if (pick <= 0) { selected = candidates[i]; break; }
+    }
+    state.previous = state.current;
+    state.current = selected;
+    state.step++;
+  }
+  const active = state.current;
 
   const pts = Array.from({ length: count }, (_, i) => {
-    const a = (i / count) * Math.PI * 2 - Math.PI * 0.5 + phase * 0.12 + frame.phaseCorrelation * 0.2;
+    const a = (i / count) * Math.PI * 2 - Math.PI * 0.5 + resolveSyntaxPhase(rc, 'markov') * 0.12 + frame.phaseCorrelation * 0.2;
     const rr = R * (1 + specAt(frame, i / count) * 0.22);
     return { x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, a };
   });
@@ -89,7 +135,7 @@ export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
   ctx.stroke();
 
   // Active blazing transition arc
-  const next = (active + 3 + (active % 2)) % count;
+  const next = state.previous;
   ctx.strokeStyle = pal.accent;
   ctx.lineWidth = Math.max(2.4, 4.2 * s);
   ctx.beginPath();
@@ -114,51 +160,109 @@ export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
 
 /** 261 — Langton Swarm: emergent trail walkers laying pure B/W/R symmetry highways */
 export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, seedOffset, pal, s, complexity, vectorScale, energyFlux } = rc;
-  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
-  const cols = Math.round((44 + complexity * 24) / Math.max(0.65, vectorScale));
-  const rows = Math.max(24, Math.round(cols * (h / Math.max(1, w))));
-  const cw = w / cols;
-  const ch = h / rows;
-
-  const whiteP = new Path2D();
-  const redP = new Path2D();
-  const steps = Math.round(280 + complexity * 240 + frame.subPulse * 90);
-
-  for (let ant = 0; ant < 4; ant++) {
-    let x = Math.floor(cols * (0.25 + (ant % 2) * 0.5));
-    let y = Math.floor(rows * (0.25 + Math.floor(ant / 2) * 0.5));
-    let dir = (ant + Math.floor(phase * 1.4 + frame.bytePulse * 3)) % 4;
-    for (let k = 0; k < steps; k++) {
-      const turn = hash2(x + Math.floor(phase * 2 + energyFlux * 4), y + ant * 17, seedOffset) > 0.5 - frame.subPulse * 0.12 ? 1 : 3;
-      dir = (dir + turn) % 4;
-      if (dir === 0) x = (x + 1) % cols;
-      else if (dir === 1) y = (y + 1) % rows;
-      else if (dir === 2) x = (x + cols - 1) % cols;
-      else y = (y + rows - 1) % rows;
-
-      if (k > steps - 42 || (ant === 0 && frame.subPulse > 0.4 && k % 3 === 0)) {
-        redP.rect(mx + x * cw, my + y * ch, cw * 0.92, ch * 0.92);
-      } else {
-        whiteP.rect(mx + x * cw, my + y * ch, cw * 0.88, ch * 0.88);
-      }
+  const { ctx, mx, my, w, h, pal, s, complexity, vectorScale, motion, dtScale } = rc;
+  const phase = resolveSyntaxPhase(rc, 'langton');
+  const cols = Math.max(24, Math.round((44 + complexity * 24) / Math.max(0.65, vectorScale)));
+  const rows = Math.max(18, Math.round(cols * (h / Math.max(1, w))));
+  const state = rc.memory(() => ({
+    cols, rows, cells: new Uint8Array(cols * rows), recent: new Uint8Array(cols * rows),
+    ants: [
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.25), dir: 0 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.25), dir: 1 },
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.75), dir: 2 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.75), dir: 3 },
+    ],
+    accumulator: 0, steps: 0,
+  }));
+  if (state.cols !== cols || state.rows !== rows) {
+    state.cols = cols; state.rows = rows;
+    state.cells = new Uint8Array(cols * rows);
+    state.recent = new Uint8Array(cols * rows);
+    state.ants = [
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.25), dir: 0 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.25), dir: 1 },
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.75), dir: 2 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.75), dir: 3 },
+    ];
+    state.accumulator = 0; state.steps = 0;
+  }
+  state.accumulator += Math.max(0, dtScale) * (1.4 + motion.flux * 4.2
+    + motion.low * 1.2 + rc.frame.subPulse * 1.4);
+  const ticks = Math.min(48, Math.floor(state.accumulator));
+  state.accumulator -= ticks;
+  const decay = Math.floor(Math.max(0, dtScale));
+  if (decay > 0) for (let i = 0; i < state.recent.length; i++) state.recent[i] = Math.max(0, state.recent[i] - decay);
+  for (let tick = 0; tick < ticks; tick++) {
+    for (const ant of state.ants) {
+      const index = ant.y * cols + ant.x;
+      const black = state.cells[index] === 1;
+      ant.dir = (ant.dir + (black ? 3 : 1)) & 3;
+      state.cells[index] = black ? 0 : 1;
+      state.recent[index] = 18;
+      if (ant.dir === 0) ant.x = (ant.x + 1) % cols;
+      else if (ant.dir === 1) ant.y = (ant.y + 1) % rows;
+      else if (ant.dir === 2) ant.x = (ant.x + cols - 1) % cols;
+      else ant.y = (ant.y + rows - 1) % rows;
+      state.steps++;
     }
-    // Ant head beacon
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(mx + x * cw - 4 * s, my + y * ch - 4 * s, cw + 8 * s, ch + 8 * s);
+  }
+
+  const cw = w / cols, ch = h / rows;
+  const whiteP = new Path2D(), redP = new Path2D();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const index = y * cols + x;
+    if (state.cells[index] === 0) continue;
+    const path = state.recent[index] > 0 && state.steps % 2 === 0 ? redP : whiteP;
+    path.rect(mx + x * cw, my + y * ch, cw * 0.92, ch * 0.92);
   }
   ctx.fillStyle = pal.fgHigh;
   ctx.fill(whiteP);
   ctx.fillStyle = pal.accent;
   ctx.fill(redP);
+  for (const ant of state.ants) {
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(mx + ant.x * cw - 2 * s, my + ant.y * ch - 2 * s, cw + 4 * s, ch + 4 * s);
+  }
+  // The continuous audio phase modulates the border pulse, not the ant rules.
+  ctx.strokeStyle = pal.fg;
+  ctx.lineWidth = Math.max(1, (1 + motion.transient * 1.5 + Math.sin(phase) * 0.18) * s);
+  ctx.strokeRect(mx + 2 * s, my + 2 * s, w - 4 * s, h - 4 * s);
 }
 
 /** 262 — Petri Token Dance: bipartite concurrency net firing red tokens across bars */
 export function drawPetriTokenNet(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity, vectorScale, dtScale, motion } = rc;
+  const phase = resolveSyntaxPhase(rc, 'petri');
   const places = Math.round(5 + complexity * 2);
   const transitions = places - 1;
+  const marking = rc.memory(() => {
+    const tokens = new Uint8Array(places * 2);
+    tokens[0] = 1; tokens[places] = 1;
+    tokens[Math.floor(places * 0.5)] = 1;
+    tokens[places + Math.floor(places * 0.5)] = 1;
+    return { tokens, cursor: 0, lastFired: -1, accumulator: 0 };
+  });
+  marking.accumulator += Math.max(0, dtScale) * (0.3 + motion.transient * 0.9
+    + motion.bass * 0.4 + frame.clickPulse * 0.5);
+  let firings = Math.min(4, Math.floor(marking.accumulator));
+  marking.accumulator -= firings;
+  while (firings-- > 0) {
+    let fired = false;
+    for (let offset = 0; offset < transitions; offset++) {
+      const i = (marking.cursor + offset) % transitions;
+      const next = (i + 1) % places;
+      if (marking.tokens[i] === 0 || marking.tokens[places + i] === 0) continue;
+      marking.tokens[i]--;
+      marking.tokens[places + i]--;
+      marking.tokens[next] = Math.min(7, marking.tokens[next] + 1);
+      marking.tokens[places + next] = Math.min(7, marking.tokens[places + next] + 1);
+      marking.cursor = next;
+      marking.lastFired = i;
+      fired = true;
+      break;
+    }
+    if (!fired) break;
+  }
   const px = (i: number) => mx + ((i + 0.5) / places) * w;
 
   ctx.strokeStyle = pal.fg;
@@ -181,14 +285,10 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
         ctx.lineTo(px(i + 1), my + h * (row === 0 ? 0.7 : 0.3));
         ctx.stroke();
 
-        // Moving token dot
-        const u = (phase * 1.4 + i * 0.28 + row * 0.5) % 1;
-        const mxP = u < 0.5 ? x + (tx - x) * (u * 2) : tx + (px(i + 1) - tx) * ((u - 0.5) * 2);
-        const myP = u < 0.5 ? y + (ty - y) * (u * 2) : ty + (my + h * (row === 0 ? 0.7 : 0.3) - ty) * ((u - 0.5) * 2);
-        ctx.fillStyle = pal.accent;
-        ctx.beginPath();
-        ctx.arc(mxP, myP, 6 * s, 0, Math.PI * 2);
-        ctx.fill();
+        if (marking.lastFired === i) {
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(tx - 3 * s, ty - 3 * s, 6 * s, 6 * s);
+        }
       }
 
       // Place circle
@@ -201,7 +301,7 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
       ctx.stroke();
 
       // Token count pips inside place
-      const pips = Math.max(1, Math.min(4, Math.round(1 + sp * 3)));
+      const pips = marking.tokens[row * places + i];
       ctx.fillStyle = sp > 0.48 ? pal.accent : pal.fgHigh;
       for (let k = 0; k < pips; k++) {
         const pa = (k / pips) * Math.PI * 2 + phase;
@@ -215,7 +315,7 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
   // Central transition firing bars
   for (let i = 0; i < transitions; i++) {
     const tx = (px(i) + px(i + 1)) * 0.5;
-    const hot = frame.subPulse > 0.45 && (i + Math.floor(phase * 2)) % 2 === 0;
+    const hot = marking.lastFired === i || (frame.clickPulse > 0.45 && (i + Math.floor(phase * 2)) % 2 === 0);
     ctx.fillStyle = hot ? pal.accent : pal.fgHigh;
     ctx.fillRect(tx - 5 * s, my + h * 0.5 - 32 * s, 10 * s, 64 * s);
   }
@@ -223,8 +323,8 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
 
 /** 264 — CA Drum Cylinder: 3D wrapped elementary cellular automaton spinning on beat */
 export function drawElementaryRuleCylinder(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, patch, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const { ctx, mx, my, w, h, frame, pal, s, patch, vectorScale } = rc;
+  const phase = resolveSyntaxPhase(rc, 'cellular');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const radX = Math.min(w * 0.33, 300 * s) * vectorScale * (0.94 + frame.subPulse * 0.12);
@@ -262,8 +362,8 @@ export function drawElementaryRuleCylinder(rc: StyleRenderCtx): void {
 
 /** 266 — Sorting Network: live comparator dance swapping FFT bars across red gates */
 export function drawSortingNetworkBars(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale, energyFlux } = rc;
-  const phase = basePhase + (rc.geometry?.branching ?? 0) * 0.38 + (rc.geometry?.growth ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale, energyFlux } = rc;
+  const phase = resolveSyntaxPhase(rc, 'sorting');
   const wires = 16;
   const stages = 14;
   const wireY = (i: number) => my + h * (0.5 + (((i + 0.7) / (wires + 0.4)) - 0.5) * Math.min(1, vectorScale * 0.96));
@@ -280,7 +380,7 @@ export function drawSortingNetworkBars(rc: StyleRenderCtx): void {
   ctx.stroke();
 
   // Odd-even comparator stages with live red swap gates
-  const activeStage = Math.floor((phase * 4.5 + frame.subPulse * 3 + energyFlux * 2) % stages);
+  const activeStage = Math.floor((phase * 4.5 + frame.subPulse * 3 + energyFlux * 2 + rc.motion.flux * 3.5) % stages);
   for (let st = 0; st < stages; st++) {
     const x = mx + ((st + 0.5) / stages) * w;
     const start = st % 2;

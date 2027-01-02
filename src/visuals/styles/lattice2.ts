@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { resolveLatticePhase } from './latticeAudio';
 import { getDitherConfig, orderedThreshold } from './ditherPrint';
 import { createTruchetCells } from './truchetTiling';
 
@@ -34,7 +35,8 @@ export function drawBayerDither(rc: StyleRenderCtx): void {
 
 /** Cairo Pentagonal Tiling — architectural interlocking basketweave grid */
 export function drawCairoPentagons(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'cairo');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const tile = Math.max(28, (64 - complexity * 22) * s);
   const cols = Math.ceil(w / tile) + 1;
@@ -117,7 +119,8 @@ export function drawWeaveWarpWeft(rc: StyleRenderCtx): void {
 
 /** Bridget Riley Op-Art Waves — sinuous high-contrast optical zebra bands */
 export function drawOpartWaves(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'op-art');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const stripes = Math.round(18 + complexity * 18);
   const sh = h / stripes;

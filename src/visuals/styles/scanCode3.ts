@@ -122,27 +122,37 @@ export function drawSemaphoreGrid(rc: StyleRenderCtx): void {
 
 /** Magnetic Stripe Head — dense horizontal flux transition stripes */
 export function drawMagstripeFlux(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const tracks = 3;
   const trackH = (h * 0.72) / tracks;
   const yStart = my + h * 0.14;
+  const cols = Math.round(90 + complexity * 70);
+  const cw = w / cols;
+  const readHead = ((phase * 42) % cols + cols) % cols;
   const fg = new Path2D();
   const red = new Path2D();
-  const scroll = Math.floor(phase * 42);
 
   for (let tr = 0; tr < tracks; tr++) {
     const ty = yStart + tr * trackH;
-    const cols = Math.round(90 + complexity * 70);
-    const cw = w / cols;
     for (let c = 0; c < cols; c++) {
+      // The magnetic domains are fixed; audio changes their width, not the stored data.
+      const domain = hash2(c, tr, 26041);
+      if (domain <= 0.45) continue;
       const sp = specAt(frame, c / cols);
-      const v = hash2(c + scroll * (tr + 1), tr, seedOffset);
-      if (v > 0.45 - sp * 0.3) {
-        (sp > 0.68 || c % 16 === 0 ? red : fg).rect(mx + c * cw, ty + 4, Math.max(1, cw * 0.72), trackH - 8);
-      }
+      const distance = Math.abs(c - readHead);
+      const nearHead = Math.min(distance, cols - distance) < 1.6;
+      const domainW = cw * (0.42 + sp * 0.34 + (domain - 0.45) * 0.24);
+      (nearHead || sp > 0.72 ? red : fg).rect(
+        mx + c * cw,
+        ty + 4,
+        Math.max(1, domainW),
+        trackH - 8,
+      );
     }
   }
+  // The moving red head is the reader, not a rewrite of the magnetic stripe.
+  red.rect(mx + readHead * cw - Math.max(1, 1.5 * rc.s), yStart - 8 * rc.s, Math.max(2, 3 * rc.s), h * 0.72 + 16 * rc.s);
   ctx.fillStyle = pal.fg;
   ctx.fill(fg);
   ctx.fillStyle = pal.accent;

@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { resolveDepthDrive, depthAudioWarp, type DepthAudioRole } from './depthAudio';
 
 // Ten procedural depth-map styles. Pure ground, ink, and red only (works in both polarities).
 // Everything renders as crisp vectors in frame units for sharp 1080p/2K/4K output.
@@ -110,7 +111,8 @@ export function depthPrimitive(kind: number, x: number, y: number, t: number, se
   }
 }
 
-export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
+export const makeStyle = (draw: (e: Env) => void, role: DepthAudioRole): Fn => (rc) => {
+  const drive = resolveDepthDrive(rc, role);
   const st = rc.memory<DepthState>(() => ({
     seed: rc.seedOffset,
     kick: 0,
@@ -142,7 +144,7 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
       st.shapeT = 0;
     }
   }
-  st.shapeT = Math.min(1, st.shapeT + 0.018 * dtScale);
+  st.shapeT = Math.min(1, st.shapeT + (0.012 + drive.deformation * 0.018) * dtScale);
 
   // Spawn depth shockwave ripples on kick/snare
   if (beat.kick) {
@@ -150,8 +152,8 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
       x: (hash2(beat.bar, beat.beatInBar, st.seed) - 0.5) * 0.45,
       y: (hash2(beat.beatInBar, beat.bar, st.seed + 3) - 0.5) * 0.35,
       r: 0.02,
-      amp: 0.38 + frame.subEnergy * 0.28,
-      speed: 0.032,
+      amp: 0.3 + frame.subEnergy * 0.2 + drive.pulse * 0.22,
+      speed: 0.026 + drive.depth * 0.018,
       decay: 0.945,
     });
   } else if (beat.snare) {
@@ -159,8 +161,8 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
       x: (hash2(beat.beatInBar, st.seed, beat.bar + 7) - 0.5) * 0.9,
       y: (hash2(st.seed, beat.bar, beat.beatInBar + 5) - 0.5) * 0.7,
       r: 0.02,
-      amp: 0.28 + frame.midEnergy * 0.2,
-      speed: 0.042,
+      amp: 0.22 + frame.midEnergy * 0.16 + drive.pulse * 0.18,
+      speed: 0.034 + drive.detail * 0.018,
       decay: 0.92,
     });
   }
@@ -174,15 +176,15 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
   }
 
   // Advance light, focus plane, and snare tear smoothly with dtScale
-  const spinSpeed = rc.reducedMotion ? 0 : 0.01 + frame.midEnergy * 0.012;
+  const spinSpeed = rc.reducedMotion ? 0 : 0.004 + frame.midEnergy * 0.006 + drive.orientation * 0.022;
   st.lightAngle += spinSpeed * dtScale;
-  const targetFocus = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(rc.phase * 0.6 + st.seed));
+  const targetFocus = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(rc.phase * 0.6 + st.seed + drive.orientation * 2)) + drive.depth * 0.06;
   st.focusZ += (targetFocus - st.focusZ) * (1 - Math.pow(0.92, dtScale));
   if (beat.snare) st.tearShift = 1;
-  else st.tearShift *= Math.pow(0.84, dtScale);
+  else st.tearShift = Math.max(drive.pulse * 0.22, st.tearShift * Math.pow(0.84, dtScale));
 
   const blend = smoothstep(0, 1, st.shapeT);
-  const subBoost = 0.16 * frame.subEnergy + 0.22 * st.kick;
+  const subBoost = 0.12 * frame.subEnergy + 0.18 * st.kick + drive.depth * 0.2;
   const t = rc.phase;
   const seed = st.seed;
   const ripples = st.ripples;
@@ -190,7 +192,7 @@ export const makeStyle = (draw: (e: Env) => void): Fn => (rc) => {
   const zAt = (nx: number, ny: number): number => {
     const a = depthPrimitive(st.shapeA, nx, ny, t, seed);
     const b = depthPrimitive(st.shapeB, nx, ny, t, seed + 1.1);
-    let z = a + (b - a) * blend;
+    let z = a + (b - a) * blend + depthAudioWarp(role, drive, nx, ny, t);
     for (let i = 0; i < ripples.length; i++) {
       const rp = ripples[i];
       const d = Math.hypot(nx - rp.x, ny - rp.y);

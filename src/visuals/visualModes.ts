@@ -427,4 +427,17 @@ export type VisualMode =
   | 'morphic_network'
   | 'spectral_cube'
   | 'network_typography'
-  | 'texture_matrix';
+  | 'texture_matrix'
+  | 'blob_hunter'
+  | 'greeble_core'
+  | 'true_datamosh'
+  | 'curl_smoke'
+  | 'latent_atlas'
+  | 'slice_scanner'
+  | 'schlieren'
+  | 'electron_scope'
+  | 'shape_migration'
+  | 'mycelium_volume'
+  | 'lenia_bestiary'
+  | 'fractal_flame'
+  | 'powder_chamber';

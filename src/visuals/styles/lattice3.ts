@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { resolveLatticePhase } from './latticeAudio';
 import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { createTruchetCells } from './truchetTiling';
 
@@ -30,7 +31,8 @@ function hilbertD2XY(n: number, d: number): [number, number] {
 
 /** Hilbert Space-Filling Curve — continuous fractal mapping FFT bins across 2D */
 export function drawHilbertCurve(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveLatticePhase(rc, 'hilbert');
   const n = 16;
   const total = n * n;
   const sz = Math.min(w, h) * 0.88;
@@ -61,7 +63,8 @@ export function drawHilbertCurve(rc: StyleRenderCtx): void {
 
 /** Heighway Dragon Fractal — folded binary curve flexing with sub energy */
 export function drawDragonFractal(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveLatticePhase(rc, 'dragon');
   const steps = 1024;
   let x = 0;
   let y = 0;
@@ -94,7 +97,8 @@ export function drawDragonFractal(rc: StyleRenderCtx): void {
 
 /** Dynamic Triangle Mesh — perturbed vertex lattice with red hotspot facets */
 export function drawTriangleMesh(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'mesh');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(10 + complexity * 8);
   const rows = Math.round(6 + complexity * 6);
@@ -143,9 +147,11 @@ export function drawTriangleMesh(rc: StyleRenderCtx): void {
 
 /** Kagome Lattice — Japanese basket-weave tri-hexagonal grid */
 export function drawKagomeLattice(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'kagome');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const r = Math.max(18, (42 - complexity * 14) * s);
+  const pressure = rc.motion.low * 0.18 + rc.motion.bass * 0.08;
+  const r = Math.max(18, (42 - complexity * 14) * s * (0.9 + pressure));
   const dx = r * 2;
   const dy = r * Math.sqrt(3);
   const fg = new Path2D();
@@ -179,7 +185,8 @@ export function drawKagomeLattice(rc: StyleRenderCtx): void {
 
 /** Crossed Moiré Grid — rotating fine line grids producing optical interference */
 export function drawMoireGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveLatticePhase(rc, 'moire');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const span = Math.hypot(w, h) * 0.6;
@@ -208,7 +215,8 @@ export function drawMoireGrid(rc: StyleRenderCtx): void {
 
 /** Dot Wave Matrix — precision uniform grid shifting dot radius on wave crests */
 export function drawDotWaveMatrix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'dot-wave');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(28 + complexity * 20);
   const rows = Math.max(14, Math.round(cols * (h / Math.max(1, w))));
@@ -237,7 +245,8 @@ export function drawDotWaveMatrix(rc: StyleRenderCtx): void {
 
 /** Plus-Cross Registration Field — rotating Swiss crosshair lattice */
 export function drawPlusCrossField(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'cross-field');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(14 + complexity * 10);
   const rows = Math.max(8, Math.round(cols * (h / Math.max(1, w))));
@@ -311,7 +320,8 @@ export function drawChevronWeave(rc: StyleRenderCtx): void {
 
 /** Organic Cellular Coral — multi-scale binary reaction-like islands */
 export function drawCellularCoral(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'coral');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const gx = Math.round(48 + complexity * 24);
   const gy = Math.max(26, Math.round(gx * (h / Math.max(1, w))));

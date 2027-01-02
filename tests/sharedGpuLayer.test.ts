@@ -2,23 +2,37 @@ import assert from 'node:assert/strict';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
+import { resolveFieldFlowPhase } from '../src/visuals/styles/fieldFlowAudio';
 import { drawMarbledInk } from '../src/visuals/styles/material';
 import { drawNeuralWeb, drawBoidsSwarm } from '../src/visuals/styles/fieldFlow3';
 import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
 import { applyAudioControlRoutes } from '../src/visuals/audioControlRouting';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
-  createGpuUniformValues, getGpuTargetSize, parsePaletteHex, type GpuLayerRequest,
+  createGpuUniformValues, getGpuTargetSize, getGpuPaletteMode, parsePaletteHex, type GpuLayerRequest,
 } from '../src/visuals/gl/sharedGpuLayer';
+import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
+import { TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshMotionShader';
+import { PALETTE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuCompositeShaders';
+import { GPU_PARTICLE_UPDATE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuParticleShaders';
 
 assert.deepEqual(getGpuTargetSize(3840, 2160), { width: 1920, height: 1080, scale: 0.5 });
+assert.deepEqual(getGpuTargetSize(3840, 2160, 3840 * 2160, 3840), { width: 3840, height: 2160, scale: 1 });
+assert.deepEqual(getGpuTargetSize(2160, 3840, 3840 * 2160, 3840), { width: 2160, height: 3840, scale: 1 });
 assert.deepEqual(getGpuTargetSize(1080, 1920), { width: 1080, height: 1920, scale: 1 });
 assert.deepEqual(getGpuTargetSize(2160, 3840), { width: 1080, height: 1920, scale: 0.5 });
 assert.ok(getGpuTargetSize(2160, 2160).width * getGpuTargetSize(2160, 2160).height <= 1920 * 1080);
+assert.equal(getGpuPaletteMode('true-datamosh'), 2, 'Datamosh must preserve source RGB rather than reinterpret red as an intensity channel.');
+assert.equal(getGpuPaletteMode('signal-corrupt'), 2);
+assert.equal(getGpuPaletteMode('reaction-diffusion'), 1);
+assert.equal(getGpuPaletteMode('marbled-ink'), 0);
 assert.deepEqual(parsePaletteHex('#000000'), [0, 0, 0]);
 assert.deepEqual(parsePaletteHex('#ffffff'), [1, 1, 1]);
 assert.deepEqual(parsePaletteHex('#ff0000'), [1, 0, 0]);
 assert.deepEqual(parsePaletteHex('not-a-colour'), [0, 0, 0]);
+assert.match(PALETTE_FRAGMENT_SHADER, /smoothstep\(0\.018, 0\.94, signal\.r\)/, 'Default palette must interpolate continuous white tones.');
+assert.match(PALETTE_FRAGMENT_SHADER, /smoothstep\(0\.055, 0\.91, signal\.g\)/, 'Accent channel must preserve intermediate shades.');
+assert.doesNotMatch(PALETTE_FRAGMENT_SHADER, /if\s*\(signal\.[rg]\s*>/, 'Palette must not hard-threshold signal values into flat colours.');
 
 const palette = { background: '#000000', foreground: '#ffffff', accent: '#ff0000' };
 const request: GpuLayerRequest = {
@@ -32,6 +46,13 @@ assert.deepEqual(createGpuUniformValues({ ...request, bass: 2, build: -1 }), {
   complexity: 0.92, density: 0.8, seed: 0.04735,
   dtScale: 0, eventSeed: 0, kick: 0, snare: 0, drop: 0,
 });
+
+const particleRequest: GpuLayerRequest = {
+  ...request, shader: 'gpu-particle-agents', dtScale: 1.5, eventSeed: 6, kick: 0.3, snare: 0.2, drop: 0, pointScale: 1.2,
+};
+assert.equal(createGpuUniformValues(particleRequest).dtScale, 1.5);
+assert.equal(createGpuUniformValues(particleRequest).eventSeed, 0.0006);
+assert.match(GPU_PARTICLE_UPDATE_FRAGMENT_SHADER, /uPrevious/);
 
 const marbleRequest: GpuLayerRequest = {
   ...request, shader: 'marbled-ink', dtScale: 2, eventSeed: 17, kick: 1, snare: 0.5, drop: 1,
@@ -65,6 +86,16 @@ const signalRequest: GpuLayerRequest = {
 };
 assert.equal(createGpuUniformValues(signalRequest).dtScale, 1);
 assert.equal(createGpuUniformValues(signalRequest).eventSeed, 0.0003);
+const datamoshRequest: GpuLayerRequest = {
+  ...request, shader: 'true-datamosh', dtScale: 1.25, eventSeed: 6, kick: 0.4, snare: 0.3, drop: 1,
+  source: {} as HTMLCanvasElement, sourceRect: [0, 0, 1080, 1920],
+};
+assert.equal(createGpuUniformValues(datamoshRequest).dtScale, 1.25);
+assert.equal(createGpuUniformValues(datamoshRequest).eventSeed, 0.0006);
+assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /uPreviousSource/);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uPrevious/);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uSource/);
+
 const lifeRequest: GpuLayerRequest = {
   ...request, shader: 'particle-life', dtScale: 1.25, eventSeed: 6, kick: 0.4, snare: 0.3, drop: 1,
 };
@@ -135,7 +166,7 @@ drawCurlFlowfield(context);
 assert.equal(calls.length, 1);
 assert.equal(calls[0].shader, 'fieldplay-particles');
 assert.equal(calls[0].build, 0.76);
-assert.equal(calls[0].time, 2.25);
+assert.equal(calls[0].time, resolveFieldFlowPhase(context, 'vector-field'));
 assert.equal(calls[0].dtScale, 1);
 assert.equal(calls[0].palette.accent, '#ff0000');
 

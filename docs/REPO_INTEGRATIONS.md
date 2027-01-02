@@ -154,3 +154,228 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Prompt 24: completed the existing clip-attached transition pipeline. Auto Choreography detects adjacent 034 Truchet Maze → 136 PCB Traces clips already aligned to an analyzed drop, then attaches a deterministic grid-flip to the destination clip, beginning at the previous downbeat and finishing on the drop. The editor inspector also exposes wipe, slices and grid-flip for manual clip transitions.
 - The compiled timeline resolves the incoming clip before its cut; both clip engines stay alive through the transition and the shared EditorLayerRenderer draws it in preview and Mediabunny export. Pair 137 → 040 remains untouched.
 - No upstream shader/code copied and no new dependency or lockfile change. Automated routing, timeline, schema round-trip and transition progress tests are included. The full Node 22/24 and Windows regression workflow passed on integration head `364693be`; final visual acceptance and preview/export frame comparison are deferred to the consolidated review.
+
+## Visual systems and renderer foundation — 2027-01-02
+
+- Added the first visual-system batch: **415 Blob Hunter**, **416 Greeble Core**, **417 True Datamosh**, **418 Curl Smoke**, plus **419 Latent Atlas**, **420 Slice Scanner**, **421 Schlieren**, **422 Electron Scope**, **423 Shape Migration**, **424 Mycelium Volume**, **425 Lenia Bestiary**, **426 Fractal Flame**, and **427 Powder Chamber**. These are autonomous procedural visuals; audio modulation is supplemental, not their only source of motion.
+- Renderer foundations now include continuous black/white/red tone interpolation, previous-frame/source buffers for motion-compensated datamosh, and a persistent 65,536-agent GPU particle simulation with point-sprite rendering and a Canvas2D fallback.
+- Added deterministic unit coverage for tracking, projected hard-surface geometry, temporal buffer displacement, GPU particle state/UV addressing, and the scientific/data systems. No dependencies or lockfile changes; no upstream code copied. Repository tree has no root licence file, and no external code was copied.
+- Validation passed on Node 22 and 24: lint, strict typecheck, line-count check, full unit suite, production/offline/vintage builds and browser tests. Windows installer, packaged desktop launch and MP4 export smoke test also passed. [CI run](https://github.com/spiralviral/syntaxstep-2/actions/runs/53236655140).
+- Remaining: inspect the new presets in the running app, especially 9:16 composition, long-run performance, real-audio response, GPU fallback and preview/export frame parity. The GPU particle path still needs visual review on actual supported hardware. Do not begin another preset batch until this visual review is approved.
+
+
+## True Datamosh visual rebuild — 2027-01-02
+
+- Rebuilt only preset 417. Replaced the small five-polygon source with a full-frame deterministic layered composition containing deforming contours, intersecting planes, nested shells, radial ribs, orbital structures and fine perimeter modules.
+- Replaced four cardinal luminance probes with a dedicated low-resolution 3×3 patch-matching pass scored on centre luminance and directional gradients; the full-resolution composite samples one motion vector per block instead of repeating the search for every output pixel. Bass expands search range, mids add vertical shear, highs create fine fragmentation, build increases displacement, and kick/snare/drop alter persistence and tearing. Portrait framing has its own composition branch.
+- Corrected the final palette path to preserve the source's actual black/white/red pixels rather than reinterpreting red as a white intensity channel.
+- Added a bounded 640px CPU fallback with patch matching and previous-output smears when WebGL is unavailable. No new dependency and no upstream code copied.
+- Automated tests now assert the richer source geometry, patch-gradient search, displaced history sampling, tear path, and autonomous source evolution. Motion estimation runs once per macroblock in a dedicated low-resolution GPU pass; the final datamosh composite can render up to native 4K when the device texture limit permits. Hardware performance, export parity and visual acceptance still require review.
+
+- Scope correction: removed the unapproved 428–444 and 450–464 catalogue expansion from this branch. The catalogue now stops at 427; no further presets are being added during the visual rebuild.
+
+
+## Visual systems batch refinement — 2027-01-02
+
+- Reworked preset 417's autonomous datamosh field: block-coherent time-varying advection, moving macroblock tears, persistent displaced frame history and stronger echo paths now operate even when optical matching returns near-zero motion. The style's source geometry, GPU seed and CPU fallback history retain a stable project seed across beat-seed shifts rather than resetting on every beat.
+- Fixed the underlying precision bug in the shared RGBA8 motion target: signed, sub-quantization UV offsets were previously clipped or rounded to zero. The motion pass now encodes signed block offsets around 0.5 and the composite pass decodes them, preserving small vectors in both directions without float-texture extensions.
+- Added unit precision assertions and a Playwright WebGL regression that compiles the actual motion/composite shaders and compares pixels after two successive GPU feedback frames. This closes the prior gap where a mocked GPU callback only proved dispatch, not shader execution or visible pixel change.
+- Refined the rest of presets 415–427 without changing IDs: Blob Hunter now has independent bass/mid/high/build tracking behaviour and a stacked portrait registry; Greeble Core articulates from separate spectral bands; Latent Atlas morph speed and build locking are audio-routed; Slice Scanner has its own portrait cross-section layout and spectral plane controls; Electron Scope's refresh cadence follows highs; Shape Migration's spring and morph lock respond to bass/build/drop; Mycelium uses spectral chemotaxis/branching and a bounded rolling 3,000-segment history; Lenia accumulates fractional timesteps and applies bass/mid kernel shifts; Fractal Flame varies iteration density and swirl selection from bass/highs while using only the black/white/red palette; Schlieren uses palette-safe monochrome/red output and bass-modulated field evolution; Powder Chamber routes bass/mids/highs/build/kicks to granular emitters and fire bursts. Curl Smoke retains its existing shared GPU-agent audio routing.
+- Audio routing for the batch now blends continuous `rc.motion`, measured `rc.frame` bands, beat/build state and optional `rc.choreography` phrase roles; the bands drive different physical parameters per style rather than a shared flash/scale response.
+- No preset numbers or IDs changed; 288, 289 and 290 remain untouched. No dependencies or lockfiles changed and no upstream code was copied.
+- Validation is pending on this batch's latest commit: `npm run lint`, `npm test`, `npm run check:lines`, `npm run build`, offline/vintage builds, Playwright WebGL test and Windows packaging/export smoke test`. Manual visual acceptance remains pending for the 415–427 group, especially 16:9/9:16 composition, real-audio nuance, GPU fallback, long-run stability and preview/export parity.
+
+## Kinetic preset audio separation
+
+- Added `src/visuals/styles/kineticAudio.ts` with ten role-specific phase drivers for the walker, gear train, pantograph, iris, acoustic levitator, zoetrope, loom, epitrochoid, prism and chronophoto systems.
+- Replaced the identical splitting/deformation/reconfiguration phase formula in the two kinetic renderer modules. Each mechanism now uses different spectral, stereo, transient or structural controls appropriate to its visual role.
+- Added `tests/kineticAudio.test.ts` to verify distinct phase signatures and isolated-band response for all ten mechanisms. No third-party source or dependency was added.
+- Remaining: verify rendered geometry differences (not only phase values), inspect 16:9 and 9:16, compare preview/export, and run the full regression workflow.
+
+## Oscilloscope preset audio separation
+
+- Added `src/visuals/styles/oscilloscopeAudio.ts` with eight role-specific phase drivers for the Maurer Rose, Lorenz orbit, Fourier epicycles, Z-mod ring, ECG telemetry, Rössler ribbon, Butterfly curve and Torus knot.
+- Replaced the repeated deformation/splitting/reconfiguration phase formula in those eight renderers. The dual-trace scope and correlation arc remain direct signal instruments and were not given artificial phase animation.
+- Extended `tests/kineticAudio.test.ts` to assert distinct phase signatures and actual Canvas command changes under isolated band changes for both the ten kinetic systems and eight oscilloscope systems.
+- Remaining: run CI, inspect all 18 systems in 16:9/9:16, and compare preview/export at 1080p and 4K.
+
+## Scan & Code payload stability — 2027-01-02
+
+- Stabilised the deterministic pseudo-payload in QR Telemetry, Aztec Bullseye, PDF417 Stack and DataMatrix Grid. Their encoded cell layouts no longer shift with the renderer phase or beat-seed offset; the scan/readout animation remains separate from the underlying pattern.
+- This prevents a moving read head from appearing to rewrite the code continuously. The instruments remain audio-responsive through their spectral readout, signal marks and scan position; this change does not claim standards-compliant QR/Aztec/PDF417/DataMatrix encoding.
+- No preset IDs, dependencies, lockfiles or third-party code changed. The two renderer modules remain below 500 lines.
+- Added renderer-level Canvas-command regression tests asserting Aztec, PDF417 and DataMatrix payload geometry remains unchanged as the readout phase advances. QR Telemetry also uses a fixed payload seed while its red read beam continues to move.
+- Preset 070 Magstripe Flux now keeps its magnetic-domain pattern fixed and moves a separate red read head across it; spectral energy changes domain width/readout emphasis rather than shifting the stored bits. Added a Canvas-command test for read-head movement.
+- Validation: CI for the preceding kinetic/oscilloscope commit had Node 22 unit tests, lint, strict typecheck, line-count, production, offline and vintage builds passing; browser and Windows packaging jobs were still running. This scan-payload commit requires a fresh full CI run. Visual review and preview/export comparison remain pending.
+
+## Field & Flow audio separation
+
+- Added `src/visuals/styles/fieldFlowAudio.ts` with six role-specific continuous-audio drivers: vector-field advection, optical moiré interference, magnetic dipole movement, resonant string excitation, topographic contour flow and orbital motion.
+- Updated presets 037–043 where applicable: Vector Flow Field, Moiré Interference, Magnetic Dipoles, String Harp, Contour Topography and Orbital Orrery. Ripple Tank remains routed through its dedicated Chladni simulation rather than receiving an unrelated phase driver.
+- Added unit assertions for distinct phase signatures and isolated-band sensitivity, plus renderer-level Canvas-command checks for five systems. This tests actual geometry changes instead of only checking profile metadata.
+- No preset IDs, dependencies or lockfiles changed. No third-party code copied. The new helper, renderer and test files remain below 500 lines.
+- Validation: latest commit still needs a fresh CI run. Full visual acceptance, portrait composition, preview/export parity and longer real-audio tests remain outstanding.
+
+## Field dynamics audio separation
+
+- Added `src/visuals/styles/fieldDynamicsAudio.ts` with nine role-specific drivers for gravity, coronal plasma, weather pressure contours, twin vortices, acoustic wavefronts, wind-tunnel flow, star streams, double-pendulum chaos and pendulum-wave interference.
+- Updated presets 138–156 where those renderers are used; Chladni Plate remains on its modal-plate solver. The systems now consume different continuous bands, transient/flux measures, centroid/stereo data and structural controls rather than sharing the same raw phase.
+- Extended the Canvas-command regression suite with distinct phase signatures, isolated-band assertions and renderer-level geometry checks for all nine systems.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. All changed source and test files remain below 500 lines.
+- Validation: fresh CI is required for the latest branch head. Visual acceptance, portrait checks, preview/export parity and real-track performance remain pending.
+
+## Field material and agent audio separation
+
+- Added `src/visuals/styles/fieldMaterialAudio.ts` with nine independent drivers for neural event propagation, boid steering, electrical branching, tectonic deformation, granular dunes, plasma filaments, pulsar jets, ferrofluid spikes and velocity-rain trajectories.
+- Updated presets 147–156 where applicable. Drumhead Grid stays on its Chladni modal solver. The drivers now use different combinations of transients, spectral flux, stereo correlation, bass pressure, air/high-frequency energy and continuous movement.
+- Added phase-signature and isolated-band tests for all nine roles, plus actual Canvas-command response checks for eight renderers.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. The new helper, renderer and test files remain below 500 lines.
+- Validation: CI is still required for the latest commit; visual acceptance, portrait composition, preview/export parity and real-track performance remain outstanding.
+
+## Lattice, tiling and recursive-geometry audio separation
+
+- Added `src/visuals/styles/latticeAudio.ts` with 13 construction-specific continuous-audio drivers for Voronoi partitions, halftone screens, honeycomb cells, Cairo pentagons, Op-Art bands, Hilbert traversal, Dragon recursion, triangle meshes, Kagome lattices, moiré grids, dot-wave matrices, registration crosses and coral growth.
+- Updated presets 030–036 and 118–136 where applicable. Existing Truchet, weave and circuit route solvers retain their own stateful mechanisms rather than being replaced by the new helper.
+- Added distinct-signature and isolated-band assertions for all 13 roles, plus renderer-level Canvas-command comparisons for 13 implementations, including the crossed moiré grid. These tests are intended to catch profile-only changes that never reach geometry.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: latest commit requires fresh CI. Preview/export parity, portrait composition, real-track behaviour and full visual review remain outstanding.
+
+## Print, halftone and dither process separation
+
+- Added `src/visuals/styles/ditherAudio.ts` with ten process-specific drivers for Atkinson diffusion, Floyd–Steinberg torus shading, Bayer ordered relief, blue-noise caustics, Hilbert stipple, FM vortex screening, clustered rosette printing, burin engraving, mezzotint and dual-screen morphing.
+- Updated presets 247–256 so the primary phase/geometry response is not a shared bass-driven dot-size or generic spectrum pulse. The burin field uses its role driver when phrase-cached streamlines are rebuilt and independently changes engraving weight with low/mid energy.
+- Regression coverage now checks ten unique driver signatures, assigned-band sensitivity and actual Canvas-command changes for all ten renderers. The dither algorithms themselves remain distinct: Atkinson/Floyd error diffusion, ordered Bayer thresholds, deterministic blue-noise-like sampling, Hilbert traversal, FM screen geometry and two-screen registration are not collapsed into one quantizer.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: fresh CI on the latest head is required. Preview/export parity, portrait composition, real-track listening and visual quality review remain outstanding.
+
+## Formal and computational visual systems
+
+- Added `src/visuals/styles/syntaxAudio.ts` with ten distinct audio drivers for recursive L-systems, AST traversal, BNF rails, Artin braids, Turing machines, Markov transitions, Langton ants, Petri nets, elementary cellular automata and sorting networks.
+- Rebuilt preset 259 as a persistent three-state deterministic Turing machine with an explicit read/write/move/state transition table and a frame-rate-normalized tick accumulator.
+- Rebuilt preset 261 as a persistent four-ant Langton grid with per-cell state, turning rules, trail memory and frame-rate-normalized simulation steps.
+- Reworked preset 260 into a deterministic weighted Markov walk with signal-dependent transition weights; reworked preset 262 into a Petri marking with enabled transitions and conserved token counts.
+- Other systems retain their native construction: recursive branching, AST edges, railroad branches, braid-generator swaps, rule-based CA evolution and odd-even comparator stages. They now receive separate audio controls rather than the same geometry-phase formula.
+- Added unique-signature, isolated-band and actual Canvas-output regression checks for all ten systems. No preset IDs, dependencies or lockfiles changed; no third-party code copied. Changed source/test files remain below 500 lines.
+- Validation: fresh CI on the latest head is required. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Material and surface-process audio separation
+
+- Added `src/visuals/styles/materialAudio.ts` with 14 independent force profiles for drip viscosity, glaze fracture, shibori folds, scratchboard cuts, cross-stitch, cut-grid layering, scrawl, string-loom tension, plumage, louvres, growth rings, grass wind, quarry loading and velvet folds.
+- Updated the accumulating-paint and living-surface factories in `material4.ts` to use the relevant profile for mark scale, autonomous growth, pulse speed/width and event placement. Domino Run remains on its dedicated physics solver.
+- Added tests for all 14 unique force profiles and each profile's assigned audio band. Protected presets 288–290 were not edited.
+- No dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: latest CI must be rerun after the lattice and material test updates. Preview/export parity, portrait composition and visual review remain outstanding.
+
+## Morphogenesis, growth and material-process systems
+
+- Added `src/visuals/styles/arcAudio.ts` with ten process-specific force profiles for differential growth, leaf venation, frost aggregation, maze carving, circuit propagation, reaction-diffusion, strange attractors, fracture propagation, circle packing and non-crossing flow ribbons.
+- Reworked the shared persistent-growth scheduler in `arcs.ts`: each system now advances from its own acoustic force and event signal instead of the same generic growth/branching profile.
+- Differential growth now changes neighbour spacing and branch insertion; venation changes attraction radius, branch angle and vein taper; frost aggregation changes walker count and nucleation; reaction-diffusion changes diffusion/feed/kill behaviour and reseeding; fracture propagation changes crack spawning, directional drift and fracture shading; circle packing changes candidate search and insertion scale; flow ribbons respond through field curvature and drift.
+- Maze carving now combines transient, mid-band and build energy while drop events alter its rewrite ordering. The strange attractor's rotation and orbit tracer respond separately to stereo, high and bass energy. Circuit Collapse retains its constraint-based wave-collapse solver.
+- Added distinct-profile and assigned-band tests for all ten systems. No catalogue IDs or indices changed; presets 288–290 remain untouched. No dependencies or lockfiles changed and no third-party code was copied.
+- Validation: latest CI is required after this wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Pin-board presets 322–331
+
+- The ten original pin-board mechanisms now have independent simulation clocks and edge-triggered excitation: Pin Vortex (low/stereo circulation), Pin Tide (bass swell), Pin Studs (high/transient impacts), Pin Exodus (spectral-flux release), Pin Craters (sub impacts), Pin Mandala (mid/centroid deformation), Pin Eye (high-frequency blink aperture), Pin Cast (stereo/phase-correlation tumbling), Pin Stitch (high/transient stitch excitation) and Pin Towers (bass-pressure lift).
+- The shared renderer now creates a hit only on a trigger's rising edge, preventing sustained high-energy bands from depositing a new hit on every frame. Each preset may define its own clock and trigger while preserving the existing authored relief and audio-height functions.
+- Added actual Canvas-geometry regression checks for all ten presets. Preset numbers and IDs are unchanged; 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. Changed TypeScript files remain below 500 lines.
+- Validation: latest CI is required after this wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Interference and moiré systems 332–341
+
+- Added ten role-specific spectral drivers in `moire.ts`: ring spacing/circulation, grid shear, radial fan density, counter-spiral rotation, halftone screen pitch, liquid-line drift, box/ring scale, zone-plate frequency, red-tide radial swell and iris meshing.
+- The shared grating renderer now applies each role's signal to pitch, relative layer rotation, translation, scale and interference pulse. The authored grating primitives remain distinct; this is not a generic FFT overlay.
+- Added ten Canvas geometry regression checks and distinct drive-signature tests. No IDs or preset numbers changed; protected 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. Source files remain below 500 lines.
+- Validation: latest CI is required after the pin-board and interference waves. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Texture and surface treatments 342–351
+
+- Added `src/visuals/styles/textureAudio.ts` with ten independent drivers for facet folding, sphere illumination/grain, calibrated dial sectors, recursive pursuit tiles, ledger cuts, fan-scale swell, Penrose quilt rotation, spiral-cell traversal, scanline monolith tearing and perforated-plate breathing.
+- Updated `texture.ts` and `textureExtra.ts` so those signals alter each treatment's actual construction parameters: vertex displacement, hatch angle/spacing, light direction, recursion, cut offsets, tile rotation, scanline spacing and perforation dimensions.
+- Added `tests/textureAudio.test.ts` to verify distinct drive signatures and actual Canvas output changes for all ten renderers; registered it in `npm test`.
+- No dependencies or lockfiles changed; no third-party code copied. Source and test files remain below 500 lines.
+- Validation: latest CI is required after the texture wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Depth-map and optical instruments 352–361
+
+- Added ten independent depth audio profiles in `depthAudio.ts` and role-specific surface warps for contour relief, normal-directed hatch, Z-slices, voxel columns, stereo parallax, depth of field, cast shadows, displacement grids, ambient stipple and refractive lenses.
+- Updated `depthShared.ts` so the selected instrument's audio profile affects its depth field, ripple propagation, light orientation, focus plane, deformation and detail response. The renderers continue to use their native measurements (surface normals, height slices, parallax, focus, shadow and gradients).
+- Added `tests/depthAudio.test.ts` with ten drive-signature and actual Canvas-output checks; registered it in `npm test`.
+- No IDs or preset numbers changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: latest CI is required after the depth wave. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Expanded pin-board processes 362–371
+
+- Added ten distinct simulation clocks and edge-triggered excitations for Aurora Curtain (mid/air shear), Faultline Shear (low/bass slip), Cymatic Plate (mid/high modal response), Magnetic Dipole (stereo/correlation field), Fingerprint Helix (centroid/ridge drift), Accretion Disk (bass/low compression), Solar Corona (high/air streamer flare), Nebula Cloud (air/movement drift), Voronoi Crust (flux/high fracture) and Leaf Venation (mid/stereo branching).
+- The shared pin renderer now applies each variant's clock and trigger callbacks; sustained high levels produce one excitation per rising edge rather than depositing a hit every frame.
+- Existing per-variant surface-height functions remain intact. All 60 Pushpins audio-height functions retain distinct isolated-band signatures. No preset IDs or indices changed; 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
+- Validation: latest CI is required after the pin-board expansion. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Expanded pin-board processes 372–381
+
+- Added independent clocks and edge-triggered excitations for Fractal Bough (bass/mid branching), Geodesic Dome (high/bass facet loading), Gear Sun (low/high tooth rotation), Clock Escapement (transient impulse), Warp/Weft (mid/low interlacing), Tornado Funnel (low/stereo circulation), Vortex Street (mid/high wake shedding), Rainfall Basin (transient impacts), River Delta (low/mid distributary flow) and Cascade Steps (bass-driven terrace surges).
+- These ten designs retain their distinct authored surface-height fields; their simulation clocks and impact events now respond to their own acoustic drivers through the shared pin renderer.
+- The 60 Pushpins entries remain registered with unique IDs, labels, descriptions and isolated-band response functions. No IDs or preset numbers changed; 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
+- Validation: latest CI is required after the additional pin-board wave. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Expanded pin-board processes 382–386
+
+- Added independent clocks and rising-edge excitations to Foam Cells (high/low membrane swell), Bubble Chamber (transient track/bubble events), Lava Crust (bass-driven plate pressure), Quartz Growth (high/mid facet accretion) and Glacier Crevasse (low/high fracture propagation).
+- Existing per-preset height and lean functions remain the source of the geometry; the added clocks and events deepen the material-process behaviour without changing the pin renderer's deterministic construction.
+- No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
+- Validation: latest CI is required after the extended pin-board wave.
+
+## Expanded pin-board processes 387–396
+
+- Added independent clocks and rising-edge excitation for Dune Ridges (air/low wind transport), Mountain Spine (bass/mid ridge loading), Canyon Strata (mid/bass sediment bands), Tectonic Plates (bass/low fault slip), Braid Field (mid/high strand crossings), Rosette Engine (mid/high petal serration), Helix Column (mid/low helical twist), Heartbeat Membrane (bass/transient contraction), Skull Relief (bass/mid sculptural loading) and Palm Terrain (mid/low crease relief).
+- Each retains its own authored height and lean geometry; the shared renderer now advances and deposits events according to the preset's acoustic process.
+- No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraB.ts` remains below 500 lines.
+- Validation: latest CI is required after the additional pin-board wave.
+
+## Expanded pin-board processes 397–406
+
+- Added independent clocks and rising-edge excitations for Muscle Fibers (high/low striation), Gear Train (low/mid transmission), Cyclone Eye (bass/low storm wall), Waveguide Modes (mid/high resonant modes), Sonar Basin (transient/high range sweep), Pendulum Wave (mid/low coupled oscillation), Bloom Disk (mid/high petal opening), Moiré Saddle (mid/high interference), Honeycomb Relief (bass/low cell pressure) and City Grid (bass/high tower loading).
+- These ten designs retain their separate authored geometry and overlays; the shared pin renderer now gives each a distinct simulation rate and event source.
+- No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraB.ts` remains below 500 lines.
+- Validation: latest CI is required after the pin-board wave.
+
+## Expanded pin-board processes 407–411
+
+- Completed distinct simulation clocks and edge-triggered events for Circuit Traces (flux/byte propagation), Harmonic Scape (low/mid/high partial structure), Subwoofer Cone (bass/subwoofer membrane), Crystal Quadrants (mid/high facet fronts) and Lens Array (centroid/air focusing).
+- All 50 expanded pin-board variants now have preset-specific simulation clocks and event excitation on top of their individual authored height and lean functions. The shared renderer still uses deterministic seeded positions and rising-edge hit creation.
+- The 60 Pushpins catalogue entries retain their original IDs and indices; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. Both expanded pin source files remain below 500 lines.
+- Validation: latest CI is required after the full expanded pin-board pass. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Generative and simulation systems 412–427
+
+- **412 Spectral Cube:** retained the projected 3D filament volume, spectral density, bass pressure, mid/low twist, high-band sparks and transient/flux event edges. Replaced non-project colors with `rc.pal` and added a portrait-specific cube scale and vertical anchor.
+- **413 Network Typography:** retained glyph slicing, graph proximity and fragmentation/reassembly controls; replaced green/purple colors with project foreground/accent and arranged the word fragments vertically in portrait composition.
+- **414 Texture Matrix:** intentionally remains sound-agnostic. Its six former multicolor palettes are now three permutations of `rc.pal.bg`, `fg`, `fgHigh` and `accent`; the 9:16 grid uses `rc.composition` rather than inferred dimensions.
+- **415 Blob Hunter** and **416 Greeble Core:** retain persistent identity tracking and articulated part geometry. Greeble now has a larger portrait-specific mechanical assembly layout.
+- **417 True Datamosh:** retains deterministic source generation, previous-frame patch matching and persistent-output smearing. GPU and bounded CPU paths remain separate; the fallback's 640px working limit is deliberate.
+- **418 Curl Smoke:** GPU path retains 65,536 persistent agents; the bounded CPU fallback uses 720. Both now use the same clamped frame delta and reduced-motion time scale. The fallback and GPU viewport have explicit portrait insets; catalogue wording now states the fallback count.
+- **419–427 scientific/simulation systems:** Latent Atlas keeps tagged cluster/sphere/lattice migration; Slice Scanner retains plane intersection and histogram; Schlieren derives its offscreen luminance from the project palette; Electron Scope retains seeded grains and scan refresh; Shape Migration retains spring-driven 3D morphing; Mycelium retains nutrient-gradient branching; Lenia retains continuous-state convolution; Fractal Flame maps its density histogram through the project palette and uses a square portrait field; Powder Chamber keeps its material automaton and centers its 2:3 simulation field in portrait.
+- Updated the generative renderer smoke suite to supply composition/palette context and assert black/white/red-only output for Spectral Cube, Network Typography and Texture Matrix. Texture Matrix's sound-agnostic assertion remains in place. Existing scientific, simulation, GPU-agent and True Datamosh regression suites remain registered in `npm test`.
+- Corrected the stale shared-GPU test to assert Curl Flow's resolved audio-modulated phase instead of the obsolete static phase value.
+- No preset IDs or indices changed. Protected 288–290 remain untouched; index 411 remains unchanged. No dependencies or lockfiles changed; no third-party code copied. All touched source and test files remain below 500 lines.
+- Validation: latest CI is running after this wave. Local preview/export comparison, full-track visual review and 4K/60fps performance review remain outstanding.
+
+## Studio bundle splitting
+
+- Moved Discovery, Shorts Workflow, Video Editor, Sequencer, Synthesis, Seed Comparison and References views behind typed React lazy boundaries. These secondary workspaces now load only when their corresponding view is opened; the Video Studio stage and audio/visual transport remain eager.
+- Each lazy view has a small in-app loading fallback. This is intended to reduce the initial Studio entry chunk without changing workspace behaviour or adding dependencies.
+- Validation required: Windows lint, full tests, line-count check and production build; inspect emitted chunk sizes and exercise each lazy route in the desktop/browser preview. Do not treat chunk splitting as complete until route loading and Electron packaging are checked.
+
+- Follow-up typecheck fix: lazy wrappers now derive each view's props from its exported component type; the Video Editor export-duration callback is explicitly numeric. This removes the temporary `any` prop boundary and restores strict callback inference.
+
+
+## Full-catalogue renderer audit
+
+- Added `tests/visualPresetAudit.test.ts` to exercise every non-core catalogue renderer through the actual extended-style dispatcher.
+- The audit checks registry coverage, fixed-context deterministic replay, 9:16 drawing output, and whether a contrasting audio passage changes each sound-reactive renderer's actual Canvas command trace. Texture Matrix is excluded from audio-response checks by design.
+- This is a regression gate, not a claim that visual quality can be judged by command traces alone. Human review of composition, legibility, material plausibility, long-run simulation stability and export parity remains required.

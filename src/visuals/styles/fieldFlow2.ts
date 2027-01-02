@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { resolveFieldDynamicsPhase } from './fieldDynamicsAudio';
 import { drawChladniField, getChladniState } from './chladniField';
 
 /** Chladni Nodal Plate — 3D modal slice with grains settling on nodal lines */
@@ -9,7 +10,8 @@ export function drawChladniPlate(rc: StyleRenderCtx): void {
 
 /** Gravity Slingshot Streamlines — orbital trajectories curving around twin masses */
 export function drawGravityStreams(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'gravity');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -54,7 +56,8 @@ export function drawGravityStreams(rc: StyleRenderCtx): void {
 
 /** Solar Flare Loops — arching coronal plasma ribbons around dark disk */
 export function drawSolarCorona(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'corona');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const r = Math.min(w, h) * 0.2 * vectorScale;
@@ -89,7 +92,8 @@ export function drawSolarCorona(rc: StyleRenderCtx): void {
 
 /** Isobaric Weather Front — swirling cyclonic pressure contours */
 export function drawWeatherIsobars(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'isobars');
   const cx = mx + w * 0.5 + Math.cos(phase * 0.4) * w * 0.14;
   const cy = my + h * 0.5 + Math.sin(phase * 0.35) * h * 0.12;
   const rings = 16;
@@ -123,7 +127,8 @@ export function drawWeatherIsobars(rc: StyleRenderCtx): void {
 
 /** Fluid Vortex Field — counter-rotating twin whirlpools of particle dashes */
 export function drawTwinVortex(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'vortex');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const count = Math.round(180 + complexity * 180);
   const v1 = { x: mx + w * 0.34, y: my + h * 0.5 };
@@ -152,7 +157,8 @@ export function drawTwinVortex(rc: StyleRenderCtx): void {
 
 /** Acoustic Wavefront — expanding circular pressure pulses from beat center */
 export function drawAcousticWavefront(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'wavefront');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const maxR = Math.hypot(w, h) * 0.55;
@@ -183,7 +189,8 @@ export function drawAcousticWavefront(rc: StyleRenderCtx): void {
 
 /** Wind Tunnel Streamlines — laminar air ribbons deflecting around airfoil */
 export function drawWindTunnel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'wind-tunnel');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const lines = Math.round(18 + complexity * 16);
   const cx = mx + w * 0.45;
@@ -223,7 +230,8 @@ export function drawWindTunnel(rc: StyleRenderCtx): void {
 
 /** Lissajous Particle Drift — shimmering star-stream ribbons sweeping space */
 export function drawStarStream(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'star-stream');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -250,7 +258,8 @@ export function drawStarStream(rc: StyleRenderCtx): void {
 
 /** Double Pendulum Chaos — coupled kinetic vector arms & orbit trace */
 export function drawDoublePendulum(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'double-pendulum');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.44;
   const l1 = Math.min(w, h) * 0.22 * vectorScale;
@@ -282,7 +291,8 @@ export function drawDoublePendulum(rc: StyleRenderCtx): void {
 
 /** Vector Metronome Fan — synchronized ticking pendulum array */
 export function drawPendulumWave(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveFieldDynamicsPhase(rc, 'pendulum-wave');
   const count = 20;
   const pivotX = mx + w * 0.5;
   const pivotY = my + 12 * s;

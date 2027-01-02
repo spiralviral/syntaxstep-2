@@ -1,6 +1,7 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 import { diffuseGrid, getDitherConfig, orderedThreshold } from './ditherPrint';
 import { getCachedStreamlineLayers } from './streamlineField';
+import { resolveDitherPhase } from './ditherAudio';
 
 let ditherBuf = new Float32Array(128 * 72);
 let torusZBuf = new Float32Array(128 * 72);
@@ -16,7 +17,8 @@ function ensureZBuf(len: number): Float32Array {
 
 /** 247 — Atkinson/Floyd error diffusion over a live stereo interference field */
 export function drawAtkinsonWaveField(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, pal, energyFlux } = rc;
+  const phase = resolveDitherPhase(rc, 'atkinson');
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const config = getDitherConfig(rc, 9.2 - complexity * 1.4, 3);
   const cols = Math.max(24, Math.round(w / config.step));
@@ -52,7 +54,8 @@ export function drawAtkinsonWaveField(rc: StyleRenderCtx): void {
 
 /** 248 — Rotating 3D shaded torus rendered exclusively through Floyd-Steinberg B/W/R dithering */
 export function drawFloydSteinbergTorus(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, pal, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const phase = resolveDitherPhase(rc, 'torus');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cols = Math.round(76 + complexity * 42);
   const rows = Math.max(40, Math.round(cols * (h / Math.max(1, w))));
@@ -128,7 +131,8 @@ export function drawFloydSteinbergTorus(rc: StyleRenderCtx): void {
 
 /** 249 — Bayer ordered threshold screen carving live FFT mountain ridges */
 export function drawBayerOrderedRelief(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal } = rc;
+  const { ctx, mx, my, w, h, frame, pal } = rc;
+  const phase = resolveDitherPhase(rc, 'bayer');
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const config = getDitherConfig(rc, 9.5 - complexity * 1.3, 3);
   const cols = Math.ceil(w / config.step), rows = Math.ceil(h / config.step);
@@ -155,7 +159,8 @@ export function drawBayerOrderedRelief(rc: StyleRenderCtx): void {
 
 /** 250 — Blue-noise void-and-cluster inspired stipple condensing into caustic arcs */
 export function drawBlueNoiseCaustics(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const phase = resolveDitherPhase(rc, 'blue-noise');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const count = Math.round(900 + complexity * 900);
   const whiteP = new Path2D();
@@ -185,7 +190,8 @@ export function drawBlueNoiseCaustics(rc: StyleRenderCtx): void {
 
 /** 251 — Hilbert stipple with bar-stable ordered thresholds and bass-sized grains */
 export function drawRiemersmaHilbertDither(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, vectorScale, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, vectorScale, s } = rc;
+  const phase = resolveDitherPhase(rc, 'hilbert');
   const config = getDitherConfig(rc, 10.5, 3);
   const order = config.pattern === 1 || config.build > 0.72 ? 6 : 5;
   const N = 1 << order, total = N * N;
@@ -229,7 +235,8 @@ export function drawRiemersmaHilbertDither(rc: StyleRenderCtx): void {
 
 /** 252 — Stochastic FM halftone vortex compressing inside beat shockwaves */
 export function drawStochasticFmVortex(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity, vectorScale } = rc;
+  const phase = resolveDitherPhase(rc, 'fm-vortex');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -265,7 +272,8 @@ export function drawStochasticFmVortex(rc: StyleRenderCtx): void {
 
 /** 253 — Two-ink rosette screen with build-driven frequency and bass-sized dots */
 export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, pal, complexity: baseComplexity, energyFlux } = rc;
+  const phase = resolveDitherPhase(rc, 'rosette');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const config = getDitherConfig(rc, 28 - complexity * 10, 7);
   const cx = mx + w * 0.5, cy = my + h * 0.5;
@@ -293,11 +301,12 @@ export function drawClusteredRosettePress(rc: StyleRenderCtx): void {
 /** 254 — Copperplate burin engraving with phrase-cached flowing cuts */
 export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, pal, s } = rc;
+  const audioPhase = resolveDitherPhase(rc, 'burin');
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const layers = getCachedStreamlineLayers(rc, {
     count: Math.round(90 + complexity * 38), maxSteps: 138, stepSize: 0.0034, aspect: w / Math.max(1, h),
   }, (x, y, epoch, family) => {
-    const phase = epoch * 0.31;
+    const phase = epoch * 0.31 + audioPhase * 0.12;
     const radialX = x - 0.5, radialY = y - 0.5;
     const wave = Math.sin((x + y) * Math.PI * 9 + phase);
     if (family === 0) return [0.78 + Math.cos(y * Math.PI * 8 + phase) * 0.22, 0.24 * Math.sin(x * Math.PI * 5 + phase) + wave * 0.16];
@@ -307,10 +316,10 @@ export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
   ctx.lineCap = 'round';
   for (const layer of layers) {
     ctx.strokeStyle = pal.fg;
-    ctx.lineWidth = Math.max(1, (0.95 + rc.motion.bass * 2.7) * s);
+    ctx.lineWidth = Math.max(1, (0.85 + rc.motion.mid * 2.1 + rc.motion.low * 0.8) * s);
     ctx.stroke(layer.white);
     ctx.strokeStyle = pal.accent;
-    ctx.lineWidth = Math.max(1.2, (1.2 + rc.motion.bass * 3) * s);
+    ctx.lineWidth = Math.max(1.2, (1.1 + rc.motion.mid * 1.8 + rc.motion.low * 1.2) * s);
     ctx.stroke(layer.red);
   }
   ctx.restore();
@@ -319,12 +328,13 @@ export function drawWoodcutBurinDither(rc: StyleRenderCtx): void {
 
 /** 255 — Mezzotint cross-rocked burrs carved open along acoustic shock fronts */
 export function drawMezzotintRockerField(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity, vectorScale, energyFlux } = rc;
+  const phase = resolveDitherPhase(rc, 'mezzotint');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const count = Math.round(800 + complexity * 700);
-  const len = (9 + frame.midEnergy * 16 + frame.noisePulse * 12) * s * Math.max(0.65, vectorScale);
+  const len = (8 + rc.motion.mid * 18 + frame.noisePulse * 10) * s * Math.max(0.65, vectorScale);
   const shockR = (((phase * 0.38) + frame.subPulse * 0.28) % 1.15) * Math.hypot(w, h) * 0.55;
-  const bandW = (38 + energyFlux * 48) * s;
+  const bandW = (30 + energyFlux * 36 + rc.motion.bass * 24) * s;
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
 
@@ -358,7 +368,8 @@ export function drawMezzotintRockerField(rc: StyleRenderCtx): void {
 
 /** 256 — Dual counter-rotating line screens with drop-switched print angles */
 export function drawHalftoneMorphMask(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, complexity: baseComplexity } = rc;
+  const phase = resolveDitherPhase(rc, 'morph-mask');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.erosion ?? 0) * 0.24 + (rc.geometry?.splitting ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
   const config = getDitherConfig(rc, 15 - complexity * 4, 4);
   const cx = mx + w * 0.5, cy = my + h * 0.5;
@@ -372,7 +383,7 @@ export function drawHalftoneMorphMask(rc: StyleRenderCtx): void {
   };
   ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
   const swap = config.pattern === 1 ? Math.PI / 4 : 0;
-  drawScreen(phase * 0.12 + frame.tonePulse * 0.18 + swap, pal.fg, 0.3 + frame.subEnergy * 0.16 + frame.subPulse * 0.08);
-  drawScreen(-phase * 0.16 + frame.phaseCorrelation * 0.42 - swap, pal.accent, 0.24 + frame.highEnergy * 0.18 + frame.clickPulse * 0.1);
+  drawScreen(phase * 0.12 + frame.tonePulse * 0.18 + swap, pal.fg, 0.26 + frame.subEnergy * 0.12 + rc.motion.bass * 0.18);
+  drawScreen(-phase * 0.16 + frame.phaseCorrelation * 0.42 - swap, pal.accent, 0.2 + frame.highEnergy * 0.12 + rc.motion.high * 0.2);
   ctx.restore();
 }

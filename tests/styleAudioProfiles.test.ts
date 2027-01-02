@@ -24,9 +24,9 @@ const base = {
 } as StyleRenderCtx;
 
 assert.equal(getStyleAudioProfileCount(), VISUAL_STYLES.length);
-assert.equal(VISUAL_STYLES.length, 414, 'The complete catalogue must have a semantic audio archetype.');
+assert.equal(VISUAL_STYLES.length, 427, 'The complete catalogue must have a semantic audio archetype.');
 const signatures = getStyleAudioProfileSignatures();
-assert.equal(signatures.length, 414);
+assert.equal(signatures.length, 427);
 const distinctResponses = new Set(signatures);
 assert.ok(distinctResponses.size >= 200, 'The catalogue should retain hundreds of distinct, semantically calibrated band/gain responses.');
 const profileObjects = VISUAL_STYLES.map((style) => getStyleAudioProfile(style.id));
@@ -66,6 +66,14 @@ assert.equal(getStyleAudioProfile('pin_vortex' as never)?.archetype, 'radial');
 assert.equal(getStyleAudioProfile('lsystem_syntax_tree' as never)?.archetype, 'fractal');
 assert.equal(getStyleAudioProfile('datamosh_blocks' as never)?.archetype, 'fractured');
 assert.equal(getStyleAudioProfile('clockwork_escapement' as never)?.archetype, 'mechanical');
+assert.equal(getStyleAudioProfile('blob_hunter')?.archetype, 'telemetry');
+assert.equal(getStyleAudioProfile('greeble_core')?.archetype, 'mechanical');
+assert.equal(getStyleAudioProfile('true_datamosh')?.archetype, 'fractured');
+assert.equal(getStyleAudioProfile('curl_smoke')?.archetype, 'flow');
+assert.equal(getStyleAudioProfile('latent_atlas')?.archetype, 'electromagnetic');
+assert.equal(getStyleAudioProfile('slice_scanner')?.archetype, 'telemetry');
+assert.equal(getStyleAudioProfile('schlieren')?.archetype, 'optical');
+assert.equal(getStyleAudioProfile('electron_scope')?.archetype, 'scan');
 
 const phraseContext = (kind: 'build' | 'drop' | 'breakdown') => ({
   phraseIndex: 2,
@@ -94,4 +102,9 @@ assert.ok(build.motion.low > neutral.motion.low, 'Build sections must affect the
 assert.ok(drop.motion.transient > build.motion.transient, 'Drop sections must affect the transient band consumed by renderer functions.');
 assert.ok(breakdown.density < neutral.density, 'Breakdowns should thin the visual field.');
 
-console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 414 styles.');
+assert.equal(getStyleAudioProfile('shape_migration')?.archetype, 'sculptural');
+assert.equal(getStyleAudioProfile('mycelium_volume')?.archetype, 'biological');
+assert.equal(getStyleAudioProfile('lenia_bestiary')?.archetype, 'cellular');
+assert.equal(getStyleAudioProfile('fractal_flame')?.archetype, 'fractal');
+assert.equal(getStyleAudioProfile('powder_chamber')?.archetype, 'material');
+console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 427 styles.');

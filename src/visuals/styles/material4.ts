@@ -1,6 +1,7 @@
 import { StyleRenderCtx, hash2 } from './types';
 import { layer } from './material2';
 import { drawDominoPhysics } from './dominoPhysics';
+import { resolveMaterialDrive, type MaterialProcessRole } from './materialAudio';
 
 const TAU = Math.PI * 2;
 type G = CanvasRenderingContext2D;
@@ -22,7 +23,8 @@ const poly = (g: G, c: string, pts: number[]) => {
 };
 
 /** Accumulating styles: one mark per drum hit on a layer that persists */
-const paint = (start: number, mark: (g: G, w: number, h: number, r: R, size: number, n: number, c: string[]) => void): Fn => (rc) => {
+const paint = (start: number, role: MaterialProcessRole, mark: (g: G, w: number, h: number, r: R, size: number, n: number, c: string[]) => void): Fn => (rc) => {
+  const drive = resolveMaterialDrive(rc, role);
   const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, n: 0, acc: 0, seed: rc.seedOffset }));
   const { g, fresh } = layer(m, rc.w, rc.h);
   const add = (size: number) => {
@@ -32,16 +34,14 @@ const paint = (start: number, mark: (g: G, w: number, h: number, r: R, size: num
     g.restore();
   };
   if (fresh) for (let i = 0; i < start; i++) add(0.7);
-  if (rc.beat.kick) add(1.4);
-  if (rc.beat.snare) add(1);
-  if (rc.beat.hat) add(0.4);
-  if (rc.beat.newBeat) add(0.8);
+  if (rc.beat.kick) add(0.95 + drive.kick * 0.8);
+  if (rc.beat.snare) add(0.7 + drive.snare * 0.7);
+  if (rc.beat.hat) add(0.2 + drive.hat * 0.5);
+  if (rc.beat.newBeat) add(0.55 + drive.growth * 0.45);
   if (rc.isPlaying && !rc.reducedMotion) {
-    const build = (rc.geometry?.growth ?? 0) * 0.42
-      + (rc.geometry?.layering ?? 0) * 0.3
-      + rc.motion.movement * 0.18
-      + rc.motion.flux * 0.12;
-    m.acc = (m.acc ?? 0) + build * rc.dtScale * 0.32;
+    const build = drive.growth + (rc.geometry?.growth ?? 0) * 0.18
+      + (rc.geometry?.layering ?? 0) * 0.12;
+    m.acc = (m.acc ?? 0) + build * rc.dtScale * 0.28;
     while (m.acc >= 1) {
       m.acc -= 1;
       add(0.55 + (rc.geometry?.branching ?? 0) * 0.7);
@@ -51,18 +51,19 @@ const paint = (start: number, mark: (g: G, w: number, h: number, r: R, size: num
 };
 
 /** Living surfaces: redrawn each frame, with a pulse that travels out from each kick */
-const live = (draw: (g: G, w: number, h: number, t: number, pulse: (x: number, y: number) => number, rc: StyleRenderCtx, c: string[]) => void): Fn => (rc) => {
+const live = (role: MaterialProcessRole, draw: (g: G, w: number, h: number, t: number, pulse: (x: number, y: number) => number, rc: StyleRenderCtx, c: string[]) => void): Fn => (rc) => {
+  const drive = resolveMaterialDrive(rc, role);
   const m = rc.memory(() => ({ hits: [] as number[][], n: 0 }));
   const { ctx, w, h, beat } = rc;
   if (beat.kick) m.hits.push([hash2(++m.n, 1, 5) * w, hash2(m.n, 2, 5) * h, 0]);
   if (m.hits.length > 5) m.hits.shift();
   for (const p of m.hits) p[2] += rc.dtScale;
-  if (rc.isPlaying && !rc.reducedMotion && (rc.motion.flux > 0.42 || rc.motion.transient > 0.5)) {
-    m.hits.push([w * (0.12 + rc.motion.mid * 0.76), h * (0.12 + rc.motion.high * 0.76), 0]);
+  if (rc.isPlaying && !rc.reducedMotion && drive.growth > drive.eventThreshold) {
+    m.hits.push([w * (0.12 + drive.pulseWidth * 0.76), h * (0.12 + drive.pulseSpeed * 0.76), 0]);
     if (m.hits.length > 7) m.hits.shift();
   }
   const pulse = (x: number, y: number) =>
-    m.hits.reduce((z, [hx, hy, age]) => z + Math.exp(-(((Math.hypot(x - hx, y - hy) - age * h * (0.018 + rc.motion.bass * 0.018)) / (h * (0.06 + rc.motion.low * 0.05))) ** 2) - age / 50), 0);
+    m.hits.reduce((z, [hx, hy, age]) => z + Math.exp(-(((Math.hypot(x - hx, y - hy) - age * h * (0.012 + drive.pulseSpeed * 0.024)) / (h * (0.035 + drive.pulseWidth * 0.075))) ** 2) - age / 50), 0) * (0.7 + drive.growth * 0.55);
   ctx.save();
   ctx.translate(rc.mx, rc.my);
   ctx.beginPath();
@@ -72,7 +73,7 @@ const live = (draw: (g: G, w: number, h: number, t: number, pulse: (x: number, y
   ctx.restore();
 };
 
-const dripWall = paint(30, (g, w, h, r, s, n, c) => {
+const dripWall = paint(30, 'drip', (g, w, h, r, s, n, c) => {
   const x = r(1) * w, y = r(2) * h * 0.7, size = h * 0.035 * s;
   g.fillStyle = c[n % 3];
   for (let i = 0; i < 14; i++) {
@@ -90,7 +91,7 @@ const dripWall = paint(30, (g, w, h, r, s, n, c) => {
   }
 });
 
-const crackle = paint(70, (g, w, h, r, s, n, c) => {
+const crackle = paint(70, 'crackle', (g, w, h, r, s, n, c) => {
   let x = r(1) * w, y = r(2) * h, a = r(3) * TAU;
   const pts = [x, y];
   for (let i = 0; i < 40 * s; i++) {
@@ -103,7 +104,7 @@ const crackle = paint(70, (g, w, h, r, s, n, c) => {
   line(g, c[0], h * 0.0015, pts);
 });
 
-const shibori = paint(16, (g, w, h, r, s, n, c) => {
+const shibori = paint(16, 'shibori', (g, w, h, r, s, n, c) => {
   const cx = (Math.floor(r(1) * 4) + 0.5) * (w / 4), cy = (Math.floor(r(2) * 2) + 0.5) * (h / 2);
   const rad = h * (0.06 + r(3) * 0.2) * s, folds = 4 + 2 * Math.floor(r(4) * 4);
   for (let ring = 0; ring < 3; ring++)
@@ -118,7 +119,7 @@ const shibori = paint(16, (g, w, h, r, s, n, c) => {
     }
 });
 
-const scratchboard = paint(90, (g, w, h, r, s, n, c) => {
+const scratchboard = paint(90, 'scratch', (g, w, h, r, s, n, c) => {
   const x = r(1) * w, y = r(2) * h, a = r(3) * Math.PI, len = h * 0.16 * s;
   const dx = Math.cos(a), dy = Math.sin(a);
   for (let i = -9; i <= 9; i++) {
@@ -127,7 +128,7 @@ const scratchboard = paint(90, (g, w, h, r, s, n, c) => {
   }
 });
 
-const crossStitch = paint(60, (g, w, h, r, s, n, c) => {
+const crossStitch = paint(60, 'stitch', (g, w, h, r, s, n, c) => {
   const cell = h / 48, cx = Math.floor((r(1) * w) / cell), cy = Math.floor((r(2) * h) / cell), rad = Math.round(3 + 6 * s * r(3));
   for (let i = -rad; i <= rad; i++)
     for (let j = -rad; j <= rad; j++) {
@@ -141,7 +142,7 @@ const crossStitch = paint(60, (g, w, h, r, s, n, c) => {
     }
 });
 
-const cutGrid = paint(30, (g, w, h, r, s, n, c) => {
+const cutGrid = paint(30, 'cut-grid', (g, w, h, r, s, n, c) => {
   const cw = w * (0.08 + r(3) * 0.2 * s), ch = h * (0.1 + r(4) * 0.3 * s);
   const x = Math.round((r(1) * w - cw / 2) / (w / 24)) * (w / 24), y = Math.round((r(2) * h - ch / 2) / (h / 16)) * (h / 16);
   g.fillStyle = c[n % 3];
@@ -153,13 +154,13 @@ const cutGrid = paint(30, (g, w, h, r, s, n, c) => {
     for (let i = 1; i < 8; i++) line(g, c[(n + 1) % 3], h * 0.006, r(6) > 0.5 ? [x + (cw * i) / 8, y, x + (cw * i) / 8, y + ch] : [x, y + (ch * i) / 8, x + cw, y + (ch * i) / 8]);
 });
 
-const scrawl = paint(20, (g, w, h, r, s, n, c) => {
+const scrawl = paint(20, 'scrawl', (g, w, h, r, s, n, c) => {
   const x = r(1) * w, y = r(2) * h, rad = h * 0.09 * s, pts: number[] = [];
   for (let t = 0; t < 60; t += 0.35) pts.push(x + Math.cos(t) * rad * (1 + 0.5 * Math.sin(t * 0.31)) + (t - 30) * (r(3) - 0.5) * h * 0.012, y + Math.sin(t * 1.07) * rad + (t - 30) * (r(4) - 0.5) * h * 0.008);
   line(g, c[n % 5 === 0 ? 2 : n % 2], h * 0.0035 * s, pts);
 });
 
-const stringArt = paint(24, (g, w, h, r, s, n, c) => {
+const stringArt = paint(24, 'string-loom', (g, w, h, r, s, n, c) => {
   const edge = (u: number) => {
     const p = (((u % 1) + 1) % 1) * 4, f = p % 1;
     return p < 1 ? [f * w, 0] : p < 2 ? [w, f * h] : p < 3 ? [(1 - f) * w, h] : [0, (1 - f) * h];
@@ -168,7 +169,7 @@ const stringArt = paint(24, (g, w, h, r, s, n, c) => {
   for (let i = 0; i < 28; i++) line(g, c[n % 7 === 0 ? 0 : n % 3 === 0 ? 2 : 1], h * 0.0016 * s, [...edge(a + i * 0.006), ...edge(b - i * 0.006)]);
 });
 
-const plumage = live((g, w, h, t, pulse, rc, c) => {
+const plumage = live('plumage', (g, w, h, t, pulse, rc, c) => {
   const s = h / 17;
   for (let j = -1; j < 20; j++)
     for (let i = -1; i * s < w + s; i++) {
@@ -191,28 +192,32 @@ const plumage = live((g, w, h, t, pulse, rc, c) => {
 
 const dominoes: Fn = drawDominoPhysics;
 
-const louvres = live((g, w, h, t, pulse, _rc, c) => {
+const louvres = live('louvre', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
   const s = h / 26;
   for (let y = 0; y < h; y += s)
     for (let x = 0; x < w; x += s * 3) {
-      const a = Math.sin(x / h * 3 + y / h * 4 - t * 2) + pulse(x, y) * 2;
-      const th = Math.abs(Math.sin(a)) * s * 0.9 + 1;
+      const a = Math.sin(x / h * 3 + y / h * 4 - t * 2 + rc.motion.mid * 0.55)
+        + pulse(x, y) * 2 + (rc.motion.stereo - 0.5) * 0.35;
+      const th = Math.abs(Math.sin(a)) * s * 0.9 + 1 + rc.motion.high * s * 0.24;
       g.fillStyle = c[a > 1.6 ? 2 : 1];
       g.fillRect(x + 1, y + (s - th) / 2, s * 3 - 3, th);
     }
 });
 
-const rings = live((g, w, h, t, pulse, rc, c) => {
+const rings = live('growth-rings', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
-  const max = Math.hypot(w, h) * 0.6, gap = h / 34, drift = ((rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar + rc.beat.phase) * gap) / 2;
+  const max = Math.hypot(w, h) * 0.6, gap = h / 34;
+  const drift = ((rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar + rc.beat.phase) * gap) / 2
+    + (rc.motion.bass * 0.75 + rc.motion.low * 0.5) * gap;
   for (let k = 0; k * gap < max; k++) {
     const id = k - Math.floor(drift / gap), r = k * gap + (drift % gap), pts: number[] = [];
     for (let i = 0; i <= 120; i++) {
       const a = (i / 120) * TAU;
-      const q = r * (1 + 0.09 * Math.sin(a * 3 + id * 0.4) + 0.05 * Math.sin(a * 7 - id * 0.7));
+      const q = r * (1 + 0.09 * Math.sin(a * 3 + id * 0.4)
+        + (0.05 + rc.motion.mid * 0.08) * Math.sin(a * 7 - id * 0.7 + rc.motion.high * 0.3));
       const x = w * 0.42 + Math.cos(a) * q, y = h * 0.54 + Math.sin(a) * q;
       pts.push(x + Math.cos(a) * pulse(x, y) * gap, y + Math.sin(a) * pulse(x, y) * gap);
     }
@@ -220,12 +225,14 @@ const rings = live((g, w, h, t, pulse, rc, c) => {
   }
 });
 
-const grass = live((g, w, h, t, pulse, rc, c) => {
+const grass = live('tall-grass', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2600; i++) {
-    const x = hash2(i, 1, 2) * w, y = (i / 2600) * h * 1.2, len = h * (0.07 + hash2(i, 2, 2) * 0.1);
-    const bend = (Math.sin(x / h * 4 - t * 3 + y / h * 3) * 0.35 + pulse(x, y) * 1.2) * len;
+    const x = hash2(i, 1, 2) * w, y = (i / 2600) * h * 1.2;
+    const len = h * (0.07 + hash2(i, 2, 2) * 0.1) * (0.82 + rc.motion.air * 0.35);
+    const bend = (Math.sin(x / h * 4 - t * 3 + y / h * 3) * 0.35
+      + pulse(x, y) * 1.2 + rc.motion.high * 0.28 + (rc.motion.stereo - 0.5) * 0.2) * len;
     g.strokeStyle = c[i % 13 === 0 ? 2 : 1];
     g.lineWidth = h * 0.0028;
     g.beginPath();
@@ -235,7 +242,7 @@ const grass = live((g, w, h, t, pulse, rc, c) => {
   }
 });
 
-const quarry = live((g, w, h, t, pulse, _rc, c) => {
+const quarry = live('quarry', (g, w, h, t, pulse, _rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
   const s = h / 18;
@@ -251,7 +258,7 @@ const quarry = live((g, w, h, t, pulse, _rc, c) => {
     }
 });
 
-const curtain = live((g, w, h, t, pulse, rc, c) => {
+const curtain = live('velvet', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
   const n = 70;

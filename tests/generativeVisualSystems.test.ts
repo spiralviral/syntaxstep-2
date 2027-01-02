@@ -39,8 +39,8 @@ const profiles = [
   deriveNetworkTypographyControls(bass),
   deriveTextureMatrixControls(bass),
 ];
-assert.equal(VISUAL_STYLES.length, 414);
-assert.equal(getStyleAudioProfileCount(), 414);
+assert.equal(VISUAL_STYLES.length, 427);
+assert.equal(getStyleAudioProfileCount(), 427);
 assert.ok(profiles.every((profile) => Object.values(profile).every((value) => value >= 0 && value <= 1)));
 
 assert.ok(deriveMorphicNetworkControls(bass).expansion > deriveMorphicNetworkControls(highs).expansion);
@@ -77,10 +77,10 @@ const outputs = [
 ];
 assert.equal(new Set(outputs).size, 4, 'Each generative system must keep a distinct structural design.');
 
-function createCanvasStub(): CanvasRenderingContext2D {
+function createCanvasStub(colors: string[] = []): CanvasRenderingContext2D {
   const noop = () => undefined;
-  const gradient = { addColorStop: noop };
-  return {
+  const gradient = { addColorStop: (_offset: number, color: string) => colors.push(color) };
+  return new Proxy({
     save: noop, restore: noop, beginPath: noop, closePath: noop,
     moveTo: noop, lineTo: noop, arc: noop, ellipse: noop,
     bezierCurveTo: noop, rect: noop, clip: noop,
@@ -88,17 +88,26 @@ function createCanvasStub(): CanvasRenderingContext2D {
     translate: noop, rotate: noop, scale: noop, fillText: noop,
     measureText: () => ({ width: 120 }) as TextMetrics,
     createRadialGradient: () => gradient as unknown as CanvasGradient,
-  } as unknown as CanvasRenderingContext2D;
+    createLinearGradient: () => gradient as unknown as CanvasGradient,
+  } as unknown as CanvasRenderingContext2D, {
+    set(target, key, value) {
+      if ((key === 'fillStyle' || key === 'strokeStyle') && typeof value === 'string') colors.push(value);
+      return Reflect.set(target, key, value);
+    },
+  });
 }
 
 function createRenderContext(
   visualMotion: ReturnType<typeof createAudioMotionState>,
   width: number,
   height: number,
+  colors: string[] = [],
 ): StyleRenderCtx {
   let remembered: unknown;
   return {
-    ctx: createCanvasStub(),
+    ctx: createCanvasStub(colors),
+    pal: { bg: '#000000', fg: '#ffffff', fgHigh: '#ffffff', accent: '#ff0000' },
+    composition: { profile: { layout: height > width ? 'portrait' : 'landscape' } },
     mx: 0, my: 0, w: width, h: height, s: 1,
     motion: visualMotion,
     dtScale: 1,
@@ -116,12 +125,17 @@ const renderers = [
   drawSpectralCube,
   drawNetworkTypography,
   drawTextureMatrix,
-];
+]
 for (const [width, height] of [[1080, 1920], [1920, 1080], [1080, 1080]]) {
   for (const render of renderers) {
-    const context = createRenderContext(motion({ mid: 0.62, high: 0.43, flux: 0.32 }), width, height);
+    const colors: string[] = [];
+    const context = createRenderContext(motion({ mid: 0.62, high: 0.43, flux: 0.32 }), width, height, colors);
     render(context);
     render(context);
+    if (render === drawSpectralCube || render === drawNetworkTypography || render === drawTextureMatrix) {
+      assert.ok(colors.every(color => ['#000000', '#ffffff', '#ff0000'].includes(color)),
+        'Spectral Cube, Network Typography and Texture Matrix must use only the supplied black/white/red palette.');
+    }
   }
 }
 
