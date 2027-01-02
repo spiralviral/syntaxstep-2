@@ -32,7 +32,7 @@ export function advanceFlame(s:FlameState,dt:number,reduced=false,bass=0,high=0)
 }
 export function drawFractalFlame(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<FlameState>(()=>createFlameState(rc.seedOffset));
- if(slot.seed!==rc.seedOffset)Object.assign(slot,createFlameState(rc.seedOffset));advanceFlame(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.high);
+ if(slot.seed!==rc.seedOffset)Object.assign(slot,createFlameState(rc.seedOffset));advanceFlame(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1));
  if(slot.surface&&slot.canvas){
   const image=slot.surface.createImageData(FLAME_SIZE,FLAME_SIZE),data=image.data;
   for(let i=0;i<slot.density.length;i++){const v=1-Math.exp(-slot.density[i]*.7),index=i*4;
