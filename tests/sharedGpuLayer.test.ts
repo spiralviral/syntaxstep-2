@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
 import { drawMarbledInk } from '../src/visuals/styles/material';
@@ -104,7 +105,7 @@ const context = {
 } as unknown as StyleRenderCtx;
 
 
-const routeVisual = { ...context.patch.visual, complexity: 0.2, audioControlRoutes: [{
+const routeVisual = { ...clonePatch(BUILTIN_PRESETS[0]).visual, complexity: 0.2, audioControlRoutes: [{
   id: 'low-to-complexity', enabled: true, minHz: 80, maxHz: 120,
   target: 'complexity' as const, amount: 0.8, smoothing: 0.5,
 }] };
