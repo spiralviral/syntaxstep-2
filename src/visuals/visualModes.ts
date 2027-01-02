@@ -429,4 +429,5 @@ export type VisualMode =
   | 'network_typography'
   | 'texture_matrix'
   | 'blob_hunter'
-  | 'greeble_core';
+  | 'greeble_core'
+  | 'true_datamosh';

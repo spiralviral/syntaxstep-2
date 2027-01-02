@@ -8,7 +8,7 @@ import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
 import { applyAudioControlRoutes } from '../src/visuals/audioControlRouting';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
-  createGpuUniformValues, getGpuTargetSize, parsePaletteHex, PALETTE_FRAGMENT_SHADER, type GpuLayerRequest,
+  createGpuUniformValues, getGpuTargetSize, parsePaletteHex, PALETTE_FRAGMENT_SHADER, TRUE_DATAMOSH_FRAGMENT_SHADER, type GpuLayerRequest,
 } from '../src/visuals/gl/sharedGpuLayer';
 
 assert.deepEqual(getGpuTargetSize(3840, 2160), { width: 1920, height: 1080, scale: 0.5 });
@@ -68,6 +68,16 @@ const signalRequest: GpuLayerRequest = {
 };
 assert.equal(createGpuUniformValues(signalRequest).dtScale, 1);
 assert.equal(createGpuUniformValues(signalRequest).eventSeed, 0.0003);
+const datamoshRequest: GpuLayerRequest = {
+  ...request, shader: 'true-datamosh', dtScale: 1.25, eventSeed: 6, kick: 0.4, snare: 0.3, drop: 1,
+  source: {} as HTMLCanvasElement, sourceRect: [0, 0, 1080, 1920],
+};
+assert.equal(createGpuUniformValues(datamoshRequest).dtScale, 1.25);
+assert.equal(createGpuUniformValues(datamoshRequest).eventSeed, 0.0006);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uPreviousSource/);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uPrevious/);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uSource/);
+
 const lifeRequest: GpuLayerRequest = {
   ...request, shader: 'particle-life', dtScale: 1.25, eventSeed: 6, kick: 0.4, snare: 0.3, drop: 1,
 };

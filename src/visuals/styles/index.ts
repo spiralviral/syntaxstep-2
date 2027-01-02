@@ -266,6 +266,7 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   drop_frame_shutter: d1.drawDropFrameShutter,
   pixel_sort_cols: d2.drawPixelSortCols,
   datamosh_blocks: d2.drawDatamoshBlocks,
+  true_datamosh: d2.drawTrueDatamosh,
   static_snow: d2.drawStaticSnow,
   scan_tear_split: d2.drawScanTearSplit,
   block_element_bars: d2.drawBlockElementBars,

@@ -7,6 +7,7 @@ import { PARTICLE_BODY_FRAGMENT_SHADER } from './particleBodyShader';
 import { TESSERACT_FRAGMENT_SHADER } from './tesseractShader';
 import { FEEDBACK_TUNNEL_FRAGMENT_SHADER } from './feedbackTunnelShader';
 import { SIGNAL_CORRUPT_FRAGMENT_SHADER } from './signalCorruptShader';
+import { TRUE_DATAMOSH_FRAGMENT_SHADER } from './trueDatamoshShader';
 import { PARTICLE_LIFE_FRAGMENT_SHADER } from './particleLifeShader';
 
 export const GPU_MAX_EDGE = 1920;
@@ -59,11 +60,16 @@ export interface SignalCorruptGpuRequest extends GpuBaseRequest {
   source: HTMLCanvasElement;
   sourceRect: [number, number, number, number];
 }
+export interface TrueDatamoshGpuRequest extends GpuBaseRequest {
+  shader: 'true-datamosh';
+  dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
+  source: HTMLCanvasElement; sourceRect: [number, number, number, number];
+}
 export interface ParticleLifeGpuRequest extends GpuBaseRequest {
   shader: 'particle-life';
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
 }
-export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest | SignalCorruptGpuRequest | ParticleLifeGpuRequest;
+export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest | SignalCorruptGpuRequest | TrueDatamoshGpuRequest | ParticleLifeGpuRequest;
 
 export interface GpuTargetSize { width: number; height: number; scale: number; }
 export interface GpuUniformValues {
@@ -78,6 +84,7 @@ interface MarbleProps extends GpuUniformValues {
 interface PhysarumProps extends MarbleProps { foodPeaks: [number, number, number, number]; }
 interface ReactionProps extends MarbleProps { hat: number; }
 interface SignalProps extends GpuUniformValues { resolution: [number, number]; source: ReglTexture; }
+interface DatamoshProps extends MarbleProps { source: ReglTexture; previousSource: ReglTexture; }
 interface PaletteProps {
   scene: ReglTexture; mode: number;
   background: [number, number, number];
@@ -98,13 +105,14 @@ type DrawBody = (props: MarbleProps) => void;
 type DrawTesseract = (props: MarbleProps) => void;
 type DrawTunnel = (props: MarbleProps) => void;
 type DrawSignal = (props: SignalProps) => void;
+type DrawDatamosh = (props: DatamoshProps) => void;
 type DrawLife = (props: MarbleProps) => void;
 type DrawPalette = (props: PaletteProps) => void;
 
 interface GpuRuntime {
   regl: ReglInstance; canvas: HTMLCanvasElement; texture: ReglTexture;
   sourceCanvas: HTMLCanvasElement; sourceContext: CanvasRenderingContext2D;
-  sourceTexture: ReglTexture;
+  sourceTexture: ReglTexture; previousSourceTexture: ReglTexture;
   target: ReglFramebuffer; simulationTexture: ReglTexture;
   simulationTarget: ReglFramebuffer; quad: ReglBuffer;
   drawScene: DrawScene; drawMarbleA: DrawMarble; drawMarbleB: DrawMarble;
@@ -114,7 +122,7 @@ interface GpuRuntime {
   drawBodyA: DrawBody; drawBodyB: DrawBody;
   drawTesseractA: DrawTesseract; drawTesseractB: DrawTesseract;
   drawTunnelA: DrawTunnel; drawTunnelB: DrawTunnel;
-  drawSignal: DrawSignal;
+  drawSignal: DrawSignal; drawDatamoshA: DrawDatamosh; drawDatamoshB: DrawDatamosh;
   drawLifeA: DrawLife; drawLifeB: DrawLife;
   drawPalette: DrawPalette; width: number; height: number; contextLost: boolean;
   marbleIndex: 0 | 1; activeShader: GpuLayerRequest['shader'] | null;
@@ -206,7 +214,7 @@ export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
 
 /** Normalize GPU inputs before they cross the Canvas2D/WebGL boundary. */
 export function createGpuUniformValues(request: GpuLayerRequest): GpuUniformValues {
-  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' || request.shader === 'signal-corrupt' || request.shader === 'particle-life' ? request : null;
+  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' || request.shader === 'signal-corrupt' || request.shader === 'true-datamosh' || request.shader === 'particle-life' ? request : null;
   return {
     time: finite(request.time), bass: clamp01(request.bass), mid: clamp01(request.mid),
     high: clamp01(request.high), build: clamp01(request.build),
@@ -249,6 +257,7 @@ function createRuntime(): GpuRuntime | null {
     const simulationTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const simulationTarget = regl.framebuffer({ color: simulationTexture, depth: false, stencil: false });
     const sourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
+    const previousSourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const drawScene = regl({
       vert: VERTEX_SHADER, frag: SCENE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {
@@ -328,6 +337,13 @@ function createRuntime(): GpuRuntime | null {
       framebuffer: target, primitive: 'triangle strip', count: 4,
     };
     const drawSignal = regl(signalConfig as never) as unknown as DrawSignal;
+    const datamoshConfig = { ...marbleConfig, frag: TRUE_DATAMOSH_FRAGMENT_SHADER, uniforms: {
+      ...marbleConfig.uniforms,
+      uSource: (_c: unknown, p: DatamoshProps) => p.source,
+      uPreviousSource: (_c: unknown, p: DatamoshProps) => p.previousSource,
+    } };
+    const drawDatamoshA = regl({ ...datamoshConfig, framebuffer: target } as never) as unknown as DrawDatamosh;
+    const drawDatamoshB = regl({ ...datamoshConfig, framebuffer: simulationTarget } as never) as unknown as DrawDatamosh;
     const lifeConfig = { ...marbleConfig, frag: PARTICLE_LIFE_FRAGMENT_SHADER };
     const drawLifeA = regl({ ...lifeConfig, framebuffer: target } as never) as unknown as DrawLife;
     const drawLifeB = regl({ ...lifeConfig, framebuffer: simulationTarget } as never) as unknown as DrawLife;
@@ -345,8 +361,8 @@ function createRuntime(): GpuRuntime | null {
       primitive: 'triangle strip', count: 4,
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
-      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
+      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, previousSourceTexture, quad,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawDatamoshA, drawDatamoshB, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };
@@ -383,6 +399,7 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       runtime.canvas.width = size.width; runtime.canvas.height = size.height;
       runtime.sourceCanvas.width = size.width; runtime.sourceCanvas.height = size.height;
       runtime.sourceTexture.resize(size.width, size.height);
+      runtime.previousSourceTexture.resize(size.width, size.height);
       runtime.target.resize(size.width, size.height);
       runtime.simulationTarget.resize(size.width, size.height);
       runtime.width = size.width; runtime.height = size.height; runtime.resetMarble = true;
@@ -402,7 +419,15 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       output = runtime.texture;
       runtime.activeShader = request.shader; runtime.activeSeed = request.seed;
     } else {
+      const isDatamosh = request.shader === 'true-datamosh';
+      if (isDatamosh) {
+        const [sx, sy, sw, sh] = request.sourceRect;
+        runtime.sourceContext.clearRect(0, 0, size.width, size.height);
+        runtime.sourceContext.drawImage(request.source, sx, sy, sw, sh, 0, 0, size.width, size.height);
+        runtime.sourceTexture.subimage(runtime.sourceCanvas, 0, 0);
+      }
       const reset = runtime.resetMarble || runtime.activeShader !== request.shader || runtime.activeSeed !== request.seed;
+      if (isDatamosh && reset) runtime.previousSourceTexture.subimage(runtime.sourceCanvas, 0, 0);
       const nextIndex: 0 | 1 = reset ? 0 : runtime.marbleIndex === 0 ? 1 : 0;
       const previous = nextIndex === 0 ? runtime.simulationTexture : runtime.texture;
       const props: MarbleProps = {
@@ -428,6 +453,10 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       } else if (request.shader === 'tesseract-depth') {
         if (nextIndex === 0) { runtime.drawTesseractA(props); output = runtime.texture; }
         else { runtime.drawTesseractB(props); output = runtime.simulationTexture; }
+      } else if (request.shader === 'true-datamosh') {
+        const datamoshProps: DatamoshProps = { ...props, source: runtime.sourceTexture, previousSource: runtime.previousSourceTexture };
+        if (nextIndex === 0) { runtime.drawDatamoshA(datamoshProps); output = runtime.texture; }
+        else { runtime.drawDatamoshB(datamoshProps); output = runtime.simulationTexture; }
       } else if (request.shader === 'particle-life') {
         if (nextIndex === 0) { runtime.drawLifeA(props); output = runtime.texture; }
         else { runtime.drawLifeB(props); output = runtime.simulationTexture; }
@@ -437,6 +466,7 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       }
       runtime.marbleIndex = nextIndex; runtime.activeShader = request.shader;
       runtime.activeSeed = request.seed; runtime.resetMarble = false;
+      if (isDatamosh) runtime.previousSourceTexture.subimage(runtime.sourceCanvas, 0, 0);
     }
     drawPalette(runtime, output, request.palette, request.shader === 'signal-corrupt' ? 2 : request.shader === 'reaction-diffusion' ? 1 : 0);
     ctx.save(); ctx.imageSmoothingEnabled = true;

@@ -43,4 +43,11 @@ export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
     category: 'Generative Systems',
     description: 'A mechanical gearworks assembly of individually articulated machined panels, chassis plates, vents, fasteners and central locks, with perspective-sorted 3D faces, continuous material shading and independent autonomous reconfiguration.',
   },
+  {
+    id: 'true_datamosh',
+    index: '417',
+    label: 'True Datamosh',
+    category: 'Glitch & Data',
+    description: 'Motion-compensated frame-history corruption: current and previous source frames are block-matched to estimate displacement vectors, which drag persistent pixels from the prior rendered frame into the new image.',
+  },
 ];
