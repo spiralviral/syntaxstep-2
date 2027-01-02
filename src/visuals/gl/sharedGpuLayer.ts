@@ -215,6 +215,7 @@ function createRuntime(): GpuRuntime | null {
     const simulationTarget = regl.framebuffer({ color: simulationTexture, depth: false, stencil: false });
     const sourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const previousSourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
+    // RGBA8 motion storage: the shader midpoint-encodes signed block offsets before quantization.
     const datamoshMotionTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'nearest', mag: 'nearest' });
     const datamoshMotionTarget = regl.framebuffer({ color: datamoshMotionTexture, depth: false, stencil: false });
     const particleAgents = createGpuParticleAgentRenderer(regl, quad, target);
