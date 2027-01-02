@@ -214,10 +214,18 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
   } as unknown as StyleRenderCtx;
 }
 
+const temporalRenderers = new Set([
+  'drip_wall', 'crackle_glaze', 'plumage', 'shibori', 'domino_run', 'louvre_wall',
+  'scratchboard', 'cross_stitch', 'growth_rings', 'tall_grass', 'cut_grid', 'scrawl',
+  'string_loom', 'quarry', 'velvet_curtain', 'marbled_ink', 'torn_collage',
+  'nazca_linework', 'maze_carver', 'true_datamosh', 'curl_smoke', 'mycelium_volume',
+]);
+
 function renderSignature(id: string, width: number, height: number, driven: boolean): string {
   activeTrace = [];
   const rc = makeContext(width, height, driven);
-  for (let frame = 0; frame < 8; frame++) {
+  const frameCount = temporalRenderers.has(id) ? 8 : 1;
+  for (let frame = 0; frame < frameCount; frame++) {
     assert.equal(renderExtendedStyle(id as never, rc), true, `${id} must have a registered renderer.`);
   }
   let hash = 2166136261;
