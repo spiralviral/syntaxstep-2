@@ -29,7 +29,7 @@ export function leniaStep(s:LeniaState,dt=1,bass=0,mid=0):void{
 }
 export function advanceLenia(s:LeniaState,dt:number,reduced=false,bass=0,mid=0):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;
- const ticks=Math.min(2,Math.floor(factor));for(let i=0;i<ticks;i++)leniaStep(s,1);
+ s.accumulator+=factor;let ticks=0;while(s.accumulator>=1&&ticks<3){leniaStep(s,1,bass,mid);s.accumulator-=1;ticks++;}
 }
 export function drawLeniaBestiary(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<LeniaState>(()=>createLeniaState(rc.seedOffset));
