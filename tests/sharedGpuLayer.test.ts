@@ -40,6 +40,17 @@ assert.deepEqual(createGpuUniformValues(marbleRequest), {
 assert.equal(createGpuUniformValues({ ...marbleRequest, dtScale: 99, kick: -2 }).dtScale, 8);
 assert.equal(createGpuUniformValues({ ...marbleRequest, dtScale: 99, kick: -2 }).kick, 0);
 
+const fieldplayRequest: GpuLayerRequest = {
+  ...request, shader: 'fieldplay-particles', dtScale: 1.5, eventSeed: 3, kick: 0.7, snare: 0.2, drop: 1,
+};
+const fieldplayUniforms = createGpuUniformValues(fieldplayRequest);
+assert.equal(fieldplayUniforms.dtScale, 1.5);
+assert.equal(fieldplayUniforms.eventSeed, 0.0003);
+assert.equal(fieldplayUniforms.kick, 0.7);
+assert.equal(fieldplayUniforms.snare, 0.2);
+assert.equal(fieldplayUniforms.drop, 1);
+
+
 const calls: GpuLayerRequest[] = [];
 const frame = { spectrum: new Uint8Array(256), subEnergy: 0.82, midEnergy: 0.54, highEnergy: 0.31 } as never;
 const context = {

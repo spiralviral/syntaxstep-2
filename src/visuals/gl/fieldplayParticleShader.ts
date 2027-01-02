@@ -16,7 +16,7 @@ void main() {
   vec2 uv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
   float aspect = uResolution.x / max(1.0, uResolution.y);
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-  float t = uTime * 0.23 + uSeed * 19.0;
+  float t = uTime * 0.23 + uSeed * 19.0 + uEventSeed * 6.2831;
   vec2 curl = vec2(
     sin(p.y * (8.0 + uMid * 5.0) + t) - cos(p.x * 5.0 - t * 0.7),
     cos(p.x * (7.0 + uHigh * 4.0) - t * 0.8) + sin(p.y * 4.0 + t)
