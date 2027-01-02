@@ -140,43 +140,73 @@ export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
 
 /** 261 — Langton Swarm: emergent trail walkers laying pure B/W/R symmetry highways */
 export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, seedOffset, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, pal, s, complexity, vectorScale, motion, dtScale } = rc;
   const phase = resolveSyntaxPhase(rc, 'langton');
-  const cols = Math.round((44 + complexity * 24) / Math.max(0.65, vectorScale));
-  const rows = Math.max(24, Math.round(cols * (h / Math.max(1, w))));
-  const cw = w / cols;
-  const ch = h / rows;
-
-  const whiteP = new Path2D();
-  const redP = new Path2D();
-  const steps = Math.round(280 + complexity * 240 + frame.subPulse * 90);
-
-  for (let ant = 0; ant < 4; ant++) {
-    let x = Math.floor(cols * (0.25 + (ant % 2) * 0.5));
-    let y = Math.floor(rows * (0.25 + Math.floor(ant / 2) * 0.5));
-    let dir = (ant + Math.floor(phase * 1.4 + frame.bytePulse * 3)) % 4;
-    for (let k = 0; k < steps; k++) {
-      const turn = hash2(x + Math.floor(phase * 2 + energyFlux * 4), y + ant * 17, seedOffset) > 0.5 - frame.subPulse * 0.12 ? 1 : 3;
-      dir = (dir + turn) % 4;
-      if (dir === 0) x = (x + 1) % cols;
-      else if (dir === 1) y = (y + 1) % rows;
-      else if (dir === 2) x = (x + cols - 1) % cols;
-      else y = (y + rows - 1) % rows;
-
-      if (k > steps - 42 || (ant === 0 && frame.subPulse > 0.4 && k % 3 === 0)) {
-        redP.rect(mx + x * cw, my + y * ch, cw * 0.92, ch * 0.92);
-      } else {
-        whiteP.rect(mx + x * cw, my + y * ch, cw * 0.88, ch * 0.88);
-      }
+  const cols = Math.max(24, Math.round((44 + complexity * 24) / Math.max(0.65, vectorScale)));
+  const rows = Math.max(18, Math.round(cols * (h / Math.max(1, w))));
+  const state = rc.memory(() => ({
+    cols, rows, cells: new Uint8Array(cols * rows), recent: new Uint8Array(cols * rows),
+    ants: [
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.25), dir: 0 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.25), dir: 1 },
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.75), dir: 2 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.75), dir: 3 },
+    ],
+    accumulator: 0, steps: 0,
+  }));
+  if (state.cols !== cols || state.rows !== rows) {
+    state.cols = cols; state.rows = rows;
+    state.cells = new Uint8Array(cols * rows);
+    state.recent = new Uint8Array(cols * rows);
+    state.ants = [
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.25), dir: 0 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.25), dir: 1 },
+      { x: Math.floor(cols * 0.25), y: Math.floor(rows * 0.75), dir: 2 },
+      { x: Math.floor(cols * 0.75), y: Math.floor(rows * 0.75), dir: 3 },
+    ];
+    state.accumulator = 0; state.steps = 0;
+  }
+  state.accumulator += Math.max(0, dtScale) * (1.4 + motion.flux * 4.2
+    + motion.low * 1.2 + rc.frame.subPulse * 1.4);
+  const ticks = Math.min(48, Math.floor(state.accumulator));
+  state.accumulator -= ticks;
+  for (let i = 0; i < state.recent.length; i++) if (state.recent[i] > 0) state.recent[i]--;
+  for (let tick = 0; tick < ticks; tick++) {
+    for (const ant of state.ants) {
+      const index = ant.y * cols + ant.x;
+      const black = state.cells[index] === 1;
+      ant.dir = (ant.dir + (black ? 3 : 1)) & 3;
+      state.cells[index] = black ? 0 : 1;
+      state.recent[index] = 18;
+      if (ant.dir === 0) ant.x = (ant.x + 1) % cols;
+      else if (ant.dir === 1) ant.y = (ant.y + 1) % rows;
+      else if (ant.dir === 2) ant.x = (ant.x + cols - 1) % cols;
+      else ant.y = (ant.y + rows - 1) % rows;
+      state.steps++;
     }
-    // Ant head beacon
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(mx + x * cw - 4 * s, my + y * ch - 4 * s, cw + 8 * s, ch + 8 * s);
+  }
+
+  const cw = w / cols, ch = h / rows;
+  const whiteP = new Path2D(), redP = new Path2D();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const index = y * cols + x;
+    if (state.cells[index] === 0) continue;
+    const path = state.recent[index] > 0 && state.steps % 2 === 0 ? redP : whiteP;
+    path.rect(mx + x * cw, my + y * ch, cw * 0.92, ch * 0.92);
   }
   ctx.fillStyle = pal.fgHigh;
   ctx.fill(whiteP);
   ctx.fillStyle = pal.accent;
   ctx.fill(redP);
+  for (const ant of state.ants) {
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(mx + ant.x * cw - 2 * s, my + ant.y * ch - 2 * s, cw + 4 * s, ch + 4 * s);
+  }
+  // The continuous audio phase modulates the border pulse, not the ant rules.
+  ctx.strokeStyle = pal.fg;
+  ctx.lineWidth = Math.max(1, (1 + motion.transient * 1.8) * s);
+  ctx.strokeRect(mx + 2 * s, my + 2 * s, w - 4 * s, h - 4 * s);
+  void phase;
 }
 
 /** 262 — Petri Token Dance: bipartite concurrency net firing red tokens across bars */
