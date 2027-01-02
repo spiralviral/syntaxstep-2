@@ -236,6 +236,6 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 
 - Added `src/visuals/styles/latticeAudio.ts` with 13 construction-specific continuous-audio drivers for Voronoi partitions, halftone screens, honeycomb cells, Cairo pentagons, Op-Art bands, Hilbert traversal, Dragon recursion, triangle meshes, Kagome lattices, moiré grids, dot-wave matrices, registration crosses and coral growth.
 - Updated presets 030–036 and 118–136 where applicable. Existing Truchet, weave and circuit route solvers retain their own stateful mechanisms rather than being replaced by the new helper.
-- Added distinct-signature and isolated-band assertions for all 13 roles, plus renderer-level Canvas-command comparisons for 12 implementations. These tests are intended to catch profile-only changes that never reach geometry.
+- Added distinct-signature and isolated-band assertions for all 13 roles, plus renderer-level Canvas-command comparisons for 13 implementations, including the crossed moiré grid. These tests are intended to catch profile-only changes that never reach geometry.
 - No preset IDs, dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
 - Validation: latest commit requires fresh CI. Preview/export parity, portrait composition, real-track behaviour and full visual review remain outstanding.
