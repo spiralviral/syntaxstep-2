@@ -1,4 +1,8 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawLnIsoCubes } from './lnPlotter';
+import { getDitherConfig } from './ditherPrint';
+import { getCachedStreamlineLayers } from './streamlineField';
+import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
 
 /** 30: Seeded Voronoi Field — audio-warped cellular partition grid with red nuclei */
 export function drawVoronoiCells(rc: StyleRenderCtx): void {
@@ -62,36 +66,29 @@ export function drawVoronoiCells(rc: StyleRenderCtx): void {
   ctx.fill(nuc);
 }
 
-/** 31: Halftone Screen — 45°-angled circular dot matrix sized by FFT waves */
+/** 31: Halftone Screen — bass-sized dots on a drop-switched print grid */
 export function drawHalftoneDots(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const step = Math.max(12, Math.round((34 - complexity * 14) * s));
-  const cols = Math.ceil(w / step) + 1;
-  const rows = Math.ceil(h / step) + 1;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < rows; r++) {
-    const xOff = (r % 2) * step * 0.5;
-    for (let c = 0; c < cols; c++) {
-      const px = mx + c * step + xOff;
-      const py = my + r * step;
+  const { ctx, mx, my, w, h, frame, phase, pal } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
+  const config = getDitherConfig(rc, 34 - complexity * 14, 8);
+  const cols = Math.ceil(w / config.step) + 1, rows = Math.ceil(h / config.step) + 1;
+  const fg = new Path2D(), red = new Path2D();
+  for (let row = 0; row < rows; row++) {
+    const offset = config.pattern === 0 ? (row % 2) * config.step * 0.5 : 0;
+    for (let col = 0; col < cols; col++) {
+      const px = mx + col * config.step + offset, py = my + row * config.step;
       if (px > mx + w || py > my + h) continue;
-      const nx = (px - mx) / w - 0.5;
-      const ny = (py - my) / h - 0.5;
-      const dist = Math.hypot(nx, ny) * 2;
-      const sp = specAt(frame, Math.abs(Math.sin(dist * 2.2 - phase * 1.4)));
-      const rad = Math.max(0.8, Math.min(step * 0.48, (sp * 0.85 + frame.subPulse * 0.25) * step * 0.48));
-      const target = sp > 0.62 || (dist < 0.35 && frame.subPulse > 0.55) ? red : fg;
-      target.moveTo(px + rad, py);
-      target.arc(px, py, rad, 0, Math.PI * 2);
+      const nx = (px - mx) / w - 0.5, ny = (py - my) / h - 0.5;
+      const distance = Math.hypot(nx, ny) * 2;
+      const spectrum = specAt(frame, Math.abs(Math.sin(distance * 2.2 - phase * 1.4)));
+      const radius = Math.max(0.8 * rc.s, Math.min(config.step * 0.48,
+        (spectrum * 0.85 + frame.subPulse * 0.25) * config.step * 0.48 * config.dotScale));
+      const target = spectrum > 0.62 || (distance < 0.35 && frame.subPulse > 0.55) ? red : fg;
+      target.moveTo(px + radius, py); target.arc(px, py, radius, 0, Math.PI * 2);
     }
   }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  ctx.fillStyle = pal.fg; ctx.fill(fg);
+  ctx.fillStyle = pal.accent; ctx.fill(red);
 }
 
 /** 32: Hexagonal Honeycomb — flat-top hex lattice toggling solid cores per band */
@@ -183,149 +180,87 @@ export function drawConwayMatrix(rc: StyleRenderCtx): void {
   ctx.fill(red);
 }
 
-/** 34: Truchet Labyrinth — seamless quarter-arc tiling flipping on transients */
+/** 34: Truchet Labyrinth — isohedral-inspired curved tiles with a drop-shifted lattice */
 export function drawTruchetTiles(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const tile = Math.max(24, Math.round((68 - complexity * 26) * s));
-  const cols = Math.ceil(w / tile);
-  const rows = Math.ceil(h / tile);
-  const fg = new Path2D();
-  const red = new Path2D();
-  const r = tile * 0.5;
-  const flipTick = Math.floor(phase * 1.8);
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const x = mx + col * tile;
-      const y = my + row * tile;
-      const sp = specAt(frame, (col + row) / (cols + rows));
-      const orient = hash2(col, row, seedOffset + (sp > 0.5 ? flipTick : 0)) > 0.5;
-      const target = sp > 0.66 ? red : fg;
-      if (orient) {
-        target.moveTo(x + r, y);
-        target.arc(x, y, r, 0, Math.PI * 0.5);
-        target.moveTo(x + r, y + tile);
-        target.arc(x + tile, y + tile, r, Math.PI, Math.PI * 1.5);
-      } else {
-        target.moveTo(x + r, y);
-        target.arc(x + tile, y, r, Math.PI, Math.PI * 0.5, true);
-        target.moveTo(x, y + r);
-        target.arc(x, y + tile, r, Math.PI * 1.5, 0);
-      }
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s } = rc;
+  const state = rc.memory(() => ({ oblique: false, epoch: 0, wasDrop: false, bend: 0 }));
+  if (rc.beat.isDrop && !state.wasDrop) {
+    state.oblique = !state.oblique;
+    state.epoch += 1;
+  }
+  state.wasDrop = rc.beat.isDrop;
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const unit = Math.min(w, h);
+  const tileWidth = Math.max(28, unit * (portrait ? 0.135 : 0.108));
+  const tileHeight = tileWidth * (portrait ? 1.04 : 0.94);
+  const bendTarget = getTruchetBendStrength(rc.motion.mid, rc.motion.low, rc.motion.flux, rc.beat.build);
+  const blend = 1 - Math.pow(0.86, Math.max(0, rc.dtScale));
+  state.bend += (bendTarget - state.bend) * blend;
+  const skew = state.oblique ? (portrait ? 0.26 : 0.34) : 0;
+  const cells = createTruchetCells({
+    x:mx-tileWidth*2,y:my-tileHeight*2,width:w+tileWidth*4,height:h+tileHeight*4,
+    tileWidth,tileHeight,skew,bend:tileHeight*0.115*state.bend,
+    phase:rc.motion.phase,seed:seedOffset,epoch:state.epoch,
+  });
+  const outlines=new Path2D(),white=new Path2D(),red=new Path2D();
+  for(const cell of cells){
+    const [a,b,c,d]=cell.corners;
+    const [top,right,bottom,left]=cell.controls;
+    const [topMid,rightMid,bottomMid,leftMid]=cell.edgeMids;
+    outlines.moveTo(a.x,a.y);
+    outlines.quadraticCurveTo(top.x,top.y,b.x,b.y);
+    outlines.quadraticCurveTo(right.x,right.y,c.x,c.y);
+    outlines.quadraticCurveTo(bottom.x,bottom.y,d.x,d.y);
+    outlines.quadraticCurveTo(left.x,left.y,a.x,a.y);
+    const t=((cell.col*0.173+cell.row*0.317)%1+1)%1;
+    const spectrum=specAt(frame,t);
+    const target=spectrum>0.68||(rc.motion.high>0.76&&spectrum>0.38)?red:white;
+    if(cell.turn){
+      target.moveTo(topMid.x,topMid.y);target.quadraticCurveTo(b.x,b.y,rightMid.x,rightMid.y);
+      target.moveTo(bottomMid.x,bottomMid.y);target.quadraticCurveTo(d.x,d.y,leftMid.x,leftMid.y);
+    }else{
+      target.moveTo(topMid.x,topMid.y);target.quadraticCurveTo(a.x,a.y,leftMid.x,leftMid.y);
+      target.moveTo(bottomMid.x,bottomMid.y);target.quadraticCurveTo(c.x,c.y,rightMid.x,rightMid.y);
     }
   }
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(2, 4 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(2.5, 5 * s);
-  ctx.stroke(red);
+  ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();
+  ctx.lineWidth=Math.max(1.5,(2.2+rc.motion.bass*2.2)*s);
+  ctx.lineJoin='round';ctx.strokeStyle=pal.fg;ctx.stroke(outlines);
+  ctx.lineWidth=Math.max(2,(3.2+rc.motion.bass*2.4)*s);
+  ctx.strokeStyle=pal.fg;ctx.stroke(white);
+  ctx.strokeStyle=pal.accent;ctx.stroke(red);
   ctx.restore();
 }
 
-/** 35: Copperplate Crosshatch — engraved parallel hatching shifting in 3 tiers */
 export function drawCrosshatchEtch(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const cols = Math.round(10 + complexity * 8);
-  const rows = Math.round(6 + complexity * 6);
-  const cw = w / cols;
-  const ch = h / rows;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = mx + c * cw;
-      const y = my + r * ch;
-      const sp = specAt(frame, Math.abs(Math.sin((c + r * 0.7) * 0.28 + phase * 0.9)));
-      const lines = sp > 0.65 ? 6 : sp > 0.35 ? 4 : 2;
-      const target = sp > 0.68 ? red : fg;
-      for (let i = 0; i < lines; i++) {
-        const off = (i / Math.max(1, lines - 1)) * cw;
-        target.moveTo(x + off, y);
-        target.lineTo(x + Math.max(0, off - cw * 0.6), y + ch);
-      }
-      if (sp > 0.45) {
-        for (let i = 0; i < lines; i++) {
-          const off = (i / Math.max(1, lines - 1)) * ch;
-          target.moveTo(x, y + off);
-          target.lineTo(x + cw, y + Math.max(0, off - ch * 0.5));
-        }
-      }
+  const { ctx, mx, my, w, h, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
+  const layers = getCachedStreamlineLayers(rc, {
+    count: Math.round(76 + complexity * 30), maxSteps: 116, stepSize: 0.0042, aspect: w / Math.max(1, h),
+  }, (x, y, epoch, family) => {
+    const phase = epoch * 0.43;
+    const density = 5 + complexity * 2;
+    if (family === 0) {
+      return [1, Math.sin(x * Math.PI * density * 2 + phase) * (0.18 + rc.motion.mid * 0.18)];
     }
+    return [Math.sin(y * Math.PI * density * 2 - phase) * (0.18 + rc.motion.high * 0.16), 1];
+  });
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.2) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.25 + rc.motion.bass * 2.6) * s);
+    ctx.stroke(layer.red);
   }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(1.2, 1.5 * s);
-  ctx.stroke(red);
+  ctx.restore();
+
 }
 
 /** 36: Stacked Isometric Cubes — Escher-style 3-face cube lattice */
 export function drawIsometricCubes(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const size = Math.max(22, (58 - complexity * 22) * s);
-  const dx = size * Math.sqrt(3);
-  const dy = size * 1.5;
-  const cols = Math.ceil(w / dx) + 2;
-  const rows = Math.ceil(h / dy) + 2;
-
-  const fg = new Path2D();
-  const red = new Path2D();
-  const stroke = new Path2D();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const cx = mx + c * dx + (r % 2 === 1 ? dx * 0.5 : 0);
-      const cy = my + r * dy;
-      const dist = Math.hypot((cx - mx) / w - 0.5, (cy - my) / h - 0.5);
-      const wave = Math.sin(dist * 8 - phase * 2.2) * 0.5 + 0.5;
-      const sp = specAt(frame, dist * 1.4);
-      const topFill = sp > 0.65 ? red : wave + sp > 0.85 ? fg : null;
-
-      // Top diamond
-      const topX = [cx, cx + dx * 0.5, cx, cx - dx * 0.5];
-      const topY = [cy - size, cy - size * 0.5, cy, cy - size * 0.5];
-      if (topFill) {
-        topFill.moveTo(topX[0], topY[0]);
-        topFill.lineTo(topX[1], topY[1]);
-        topFill.lineTo(topX[2], topY[2]);
-        topFill.lineTo(topX[3], topY[3]);
-        topFill.closePath();
-      }
-      stroke.moveTo(topX[0], topY[0]);
-      stroke.lineTo(topX[1], topY[1]);
-      stroke.lineTo(topX[2], topY[2]);
-      stroke.lineTo(topX[3], topY[3]);
-      stroke.closePath();
-      // Left edge
-      stroke.moveTo(cx, cy);
-      stroke.lineTo(cx, cy + size);
-      stroke.lineTo(cx - dx * 0.5, cy + size * 0.5);
-      stroke.lineTo(cx - dx * 0.5, cy - size * 0.5);
-      // Right edge
-      stroke.moveTo(cx, cy + size);
-      stroke.lineTo(cx + dx * 0.5, cy + size * 0.5);
-      stroke.lineTo(cx + dx * 0.5, cy - size * 0.5);
-    }
-  }
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, s);
-  ctx.stroke(stroke);
-  ctx.restore();
+  drawLnIsoCubes(rc);
 }

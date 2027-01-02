@@ -1,4 +1,5 @@
 import { StyleRenderCtx, project3D, specAt } from './types';
+import { createTruchetCells } from './truchetTiling';
 
 /** Nested Octahedron Cage — rotating dual-pyramid 3D wireframe */
 export function drawOctahedronCage(rc: StyleRenderCtx): void {
@@ -160,46 +161,51 @@ export function drawBauhausArcs(rc: StyleRenderCtx): void {
   void s;
 }
 
-/** Islamic 8-Point Star Girih — crisp rotating star rosette lattice */
+/** Islamic 8-Point Star Girih — morphing star rosettes locked into shared curved tiles */
 export function drawIslamicStar(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
-  const tile = Math.max(54, (124 - complexity * 42) * s);
-  const cols = Math.ceil(w / tile) + 1;
-  const rows = Math.ceil(h / tile) + 1;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const cx = mx + (c + 0.5) * tile;
-      const cy = my + (r + 0.5) * tile;
-      const sp = specAt(frame, (c + r) / (cols + rows));
-      const rad = tile * (0.28 + sp * 0.22);
-      const rot = phase * 0.25 * ((r + c) % 2 === 0 ? 1 : -1);
-      const t = sp > 0.6 ? red : fg;
-      for (let sq = 0; sq < 2; sq++) {
-        const sr = rot + sq * (Math.PI / 4);
-        for (let k = 0; k < 4; k++) {
-          const a = sr + k * (Math.PI / 2);
-          const px = cx + Math.cos(a) * rad;
-          const py = cy + Math.sin(a) * rad;
-          if (k === 0) t.moveTo(px, py);
-          else t.lineTo(px, py);
-        }
-        t.closePath();
-      }
+  const { ctx, mx, my, w, h, frame, pal, s, seedOffset } = rc;
+  const state = rc.memory(() => ({ oblique: false, epoch: 0, wasDrop: false, bend: 0 }));
+  if (rc.beat.isDrop && !state.wasDrop) { state.oblique = !state.oblique; state.epoch += 1; }
+  state.wasDrop = rc.beat.isDrop;
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const unit = Math.min(w, h);
+  const tileWidth = Math.max(42, unit * (portrait ? 0.17 : 0.13));
+  const tileHeight = tileWidth * (portrait ? 1.08 : 0.92);
+  const target = Math.max(0, Math.min(1, rc.motion.mid * 0.56 + rc.motion.low * 0.3 + rc.motion.flux * 0.14)) * (1 - rc.beat.build);
+  state.bend += (target - state.bend) * (1 - Math.pow(0.88, Math.max(0, rc.dtScale)));
+  const cells = createTruchetCells({
+    x: mx - tileWidth * 2, y: my - tileHeight * 2, width: w + tileWidth * 4, height: h + tileHeight * 4,
+    tileWidth, tileHeight, skew: state.oblique ? 0.22 : 0, bend: tileHeight * 0.08 * state.bend,
+    phase: rc.motion.phase, seed: seedOffset, epoch: state.epoch,
+  });
+  const tileEdges = new Path2D(), stars = new Path2D(), red = new Path2D(), centers = new Path2D();
+  for (const cell of cells) {
+    const [a, b, c, d] = cell.corners;
+    const [top, right, bottom, left] = cell.controls;
+    tileEdges.moveTo(a.x, a.y); tileEdges.quadraticCurveTo(top.x, top.y, b.x, b.y);
+    tileEdges.quadraticCurveTo(right.x, right.y, c.x, c.y);
+    tileEdges.quadraticCurveTo(bottom.x, bottom.y, d.x, d.y);
+    tileEdges.quadraticCurveTo(left.x, left.y, a.x, a.y);
+    const cx = (a.x + b.x + c.x + d.x) * 0.25;
+    const cy = (a.y + b.y + c.y + d.y) * 0.25;
+    const sp = specAt(frame, ((cell.col * 0.13 + cell.row * 0.29) % 1 + 1) % 1);
+    const radius = Math.min(tileWidth, tileHeight) * (0.24 + sp * 0.16);
+    const rotation = (cell.turn ? 1 : -1) * rc.motion.high * 0.12;
+    const targetPath = sp > 0.66 ? red : stars;
+    for (let vertex = 0; vertex < 8; vertex++) {
+      const angle = rotation + vertex * Math.PI / 4;
+      const r = vertex % 2 === 0 ? radius : radius * (0.52 + rc.motion.mid * 0.1);
+      const px = cx + Math.cos(angle) * r, py = cy + Math.sin(angle) * r;
+      if (vertex === 0) targetPath.moveTo(px, py); else targetPath.lineTo(px, py);
     }
+    targetPath.closePath();
+    centers.rect(cx - Math.max(1, 2 * s), cy - Math.max(1, 2 * s), Math.max(2, 4 * s), Math.max(2, 4 * s));
   }
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(mx, my, w, h);
-  ctx.clip();
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, 1.4 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.stroke(red);
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, 1.15 * s); ctx.stroke(tileEdges);
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1.5, 2 * s); ctx.stroke(stars);
+  ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(1.8, 2.4 * s); ctx.stroke(red);
+  ctx.fillStyle = pal.accent; ctx.fill(centers);
   ctx.restore();
 }
 

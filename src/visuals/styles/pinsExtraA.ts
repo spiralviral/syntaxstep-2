@@ -1,4 +1,7 @@
 import { hash2 } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
+import type { StyleRenderCtx } from './types';
+import { getCachedStreamlineLayers } from './streamlineField';
 import { pinStyle, type Env, type Variant } from './pins';
 
 const TAU = Math.PI * 2;
@@ -56,6 +59,11 @@ const VARIANTS: [string, string, string, Variant][] = [
     
     head: 'dot', gap: 0.92,
     z: (x, y, e) => Math.abs(Math.sin(x / e.u * 29 + e.t) * Math.sin(y / e.u * 23 - e.t * 0.73)) * (0.68 + e.bass * 0.6),
+    overlay: (rc: StyleRenderCtx, e: Env) => {
+      const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory ? e.memory('cymatic-chladni', init) : init() };
+      const state = getChladniState(streamRc, { particles: 480, variant: 'pins' });
+      drawChladniField(streamRc, state, 'pins', 0.72);
+    },
   }],
   ['pin_magnetic_dipole', 'Magnetic Dipole', 'A two-pole magnetic field bends pin lean around opposing charged centres.', {
     audioHeight: (x, y, e) => { const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u; const field = (dx * dx - dy * dy) / Math.pow(0.12 + dx * dx + dy * dy, 1.5); return Math.max(-0.55, Math.min(0.55, field * e.motion.low * 0.28)); }, audioLean: (x, y, e) => { const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u; const q = 0.16 + dx * dx + dy * dy; return [2 * dx * dy / q * e.motion.bass * 1.8, (dx * dx - dy * dy) / q * e.motion.bass * 1.8]; },
@@ -78,6 +86,33 @@ const VARIANTS: [string, string, string, Variant][] = [
       const [r, a] = polar(x, y, e);
       const warped = r + 0.045 * Math.sin(a * 2 + e.t * 0.18);
       return 0.25 + bell(Math.sin(warped * 82 + a * 1.8) * 0.32) * 0.95;
+    },
+    overlay: (rc: StyleRenderCtx, e: Env) => {
+      const cx = 0.5 + (rc.motion.low - 0.5) * 0.055;
+      const cy = 0.5 + (rc.motion.mid - 0.5) * 0.035;
+      const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory ? e.memory('fingerprint-streamlines', init) : init() };
+      const layers = getCachedStreamlineLayers(streamRc, {
+        count: Math.round(88 + rc.complexity * 24), maxSteps: 154, stepSize: 0.0032,
+        aspect: rc.w / Math.max(1, rc.h),
+      }, (x, y, epoch, family) => {
+        const dx = x - cx, dy = y - cy;
+        const radius = Math.max(0.055, Math.hypot(dx, dy));
+        const angle = Math.atan2(dy, dx);
+        const radial = Math.sin(radius * (34 + rc.motion.high * 16) + Math.sin(angle * 2 + epoch * 0.2) * 2) * (0.08 + rc.motion.mid * 0.12);
+        const tangent = family === 0 ? 1 : -1;
+        return [
+          (-dy / radius) * tangent + (dx / radius) * radial,
+          (dx / radius) * tangent + (dy / radius) * radial,
+        ];
+      });
+      rc.ctx.save(); rc.ctx.beginPath(); rc.ctx.rect(rc.mx, rc.my, rc.w, rc.h); rc.ctx.clip();
+      rc.ctx.lineCap = 'round';
+      for (const layer of layers) {
+        rc.ctx.strokeStyle = rc.pal.fg; rc.ctx.lineWidth = Math.max(0.8, (0.85 + rc.motion.bass * 2.2) * rc.s); rc.ctx.stroke(layer.white);
+        rc.ctx.strokeStyle = rc.pal.accent; rc.ctx.lineWidth = Math.max(1, (1.05 + rc.motion.bass * 2.6) * rc.s); rc.ctx.stroke(layer.red);
+      }
+      rc.ctx.restore();
+      void e;
     },
   }],
   ['pin_accretion_disk', 'Accretion Disk', 'A tilted spiral disk compresses into a bright central gravitational well.', {

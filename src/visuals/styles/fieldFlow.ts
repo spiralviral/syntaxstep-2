@@ -1,4 +1,7 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
+import { getCachedStreamlineLayers } from './streamlineField';
+import { advanceCavaFalloff, createCavaFalloffState } from '../audioMotion';
 
 /** 37: Vector Flow Field — directional needle array driven by smooth audio curl */
 export function drawCurlFlowfield(rc: StyleRenderCtx): void {
@@ -21,7 +24,6 @@ export function drawCurlFlowfield(rc: StyleRenderCtx): void {
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
   });
   if (gpuRendered) return;
-
   const cols = Math.round(18 + complexity * 16);
   const rows = Math.max(10, Math.round(cols * (h / Math.max(1, w))));
   const cw = w / cols;
@@ -145,60 +147,32 @@ export function drawMagneticDipoles(rc: StyleRenderCtx): void {
   ctx.fillRect(p2.x - 8 * s, p2.y - 8 * s, 16 * s, 16 * s);
 }
 
-/** 40: Ripple Tank — multi-source circular standing-wave binary interference */
+/** 40: Ripple Tank — radial modal interference with inertial nodal grains */
 export function drawRippleTank(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const gx = Math.round(52 + complexity * 28);
-  const gy = Math.max(28, Math.round(gx * (h / Math.max(1, w))));
-  const cw = w / gx;
-  const ch = h / gy;
-  const srcs = [
-    [0.32 + Math.sin(phase * 0.4) * 0.08, 0.42],
-    [0.68 - Math.cos(phase * 0.35) * 0.08, 0.58],
-    [0.5, 0.5 + Math.sin(phase * 0.6) * 0.12],
-  ];
-  const k = 18 + frame.spectralCentroid * 26;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < gy; r++) {
-    const ny = r / gy;
-    for (let c = 0; c < gx; c++) {
-      const nx = c / gx;
-      let sum = 0;
-      for (let sIdx = 0; sIdx < srcs.length; sIdx++) {
-        const d = Math.hypot(nx - srcs[sIdx][0], (ny - srcs[sIdx][1]) * (h / w));
-        sum += Math.sin(d * k - phase * 3.5);
-      }
-      if (sum > 1.35) {
-        red.rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      } else if (sum > 0.35) {
-        fg.rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      }
-    }
-  }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  const state = getChladniState(rc, { particles: 660, variant: 'ripple' });
+  drawChladniField(rc, state, 'ripple', 0.96);
 }
 
 /** 41: Resonant String Harp — plucked tension strings with harmonic standing waves */
 export function drawStringHarp(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const bounds = rc.composition?.frame;
+  const mx = bounds?.x ?? rc.mx, my = bounds?.y ?? rc.my;
+  const w = bounds?.width ?? rc.w, h = bounds?.height ?? rc.h;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const strings = Math.round(14 + complexity * 14);
+  const strings = Math.round(portrait ? 18 + complexity * 8 : 14 + complexity * 14);
+  const falloffState = rc.memory(() => createCavaFalloffState(strings));
+  const falloff = advanceCavaFalloff(falloffState, frame, rc.dtScale, strings);
   const gap = w / (strings + 1);
   const fg = new Path2D();
   const red = new Path2D();
 
   for (let i = 1; i <= strings; i++) {
     const bx = mx + i * gap;
-    const sp = specAt(frame, i / strings);
     const modeN = 1 + (i % 4);
-    const amp = (sp * 0.7 + Math.abs(waveAt(frame.leftTime, i / strings)) * 0.5) * gap * 1.45;
-    const hot = sp > 0.6 || (i % 4 === 0 && frame.subPulse > 0.5);
+    const amp = (falloff.values[i - 1] * 0.82 + falloff.peaks[i - 1] * 0.18 + Math.abs(waveAt(frame.leftTime, i / strings)) * 0.38 + rc.motion.transient * 0.12) * gap * 1.45;
+    const hot = falloff.peaks[i - 1] > 0.62 || (i % 4 === 0 && frame.subPulse > 0.5);
     const target = hot ? red : fg;
     const segs = 40;
     for (let j = 0; j <= segs; j++) {
@@ -219,39 +193,31 @@ export function drawStringHarp(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** 42: Topographic Contours — binary elevation bands through 2D harmonic field */
 export function drawContourTopo(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const gx = Math.round(54 + complexity * 24);
-  const gy = Math.max(28, Math.round(gx * (h / Math.max(1, w))));
-  const cw = w / gx;
-  const ch = h / gy;
-  const fg = new Path2D();
-  const red = new Path2D();
-  const levels = 6;
-
-  for (let r = 0; r < gy; r++) {
-    const ny = r / gy;
-    for (let c = 0; c < gx; c++) {
-      const nx = c / gx;
-      const v =
-        (Math.sin(nx * 6 + phase * 0.8) * Math.cos(ny * 5 - phase * 0.5) +
-          Math.sin((nx + ny) * 4 + frame.subEnergy * 3) * 0.6 +
-          specAt(frame, Math.hypot(nx - 0.5, ny - 0.5) * 1.4) * 0.9) *
-        0.5 +
-        0.5;
-      const band = Math.floor(v * levels);
-      const frac = v * levels - band;
-      if (frac < 0.14) {
-        (band >= levels - 1 ? red : fg).rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      }
-    }
+  const { ctx, mx, my, w, h, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
+  const phase = rc.motion.phase * 0.12;
+  const layers = getCachedStreamlineLayers(rc, {
+    count: Math.round(70 + complexity * 34), maxSteps: 148, stepSize: 0.0036, aspect: w / Math.max(1, h),
+  }, (x, y, epoch) => {
+    const px = x * 6 + phase + epoch * 0.12, py = y * 5 - phase * 0.7;
+    const q = (x + y) * 4 + epoch * 0.08;
+    const dx = 6 * Math.cos(px) * Math.cos(py) + 2.4 * Math.cos(q);
+    const dy = -5 * Math.sin(px) * Math.sin(py) + 2.4 * Math.cos(q);
+    return [-dy + rc.motion.low * 0.12, dx + rc.motion.mid * 0.12];
+  });
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (1.1 + rc.motion.bass * 2.3) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.3 + rc.motion.bass * 2.7) * s);
+    ctx.stroke(layer.red);
   }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  ctx.restore();
+
 }
 
 /** 43: Harmonic Orbital Orrery — nested orbits linked by chord vectors */

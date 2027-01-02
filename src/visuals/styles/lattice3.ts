@@ -1,4 +1,6 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
+import { createTruchetCells } from './truchetTiling';
 
 function hilbertRot(n: number, x: number, y: number, rx: number, ry: number): [number, number] {
   if (ry === 0) {
@@ -266,37 +268,45 @@ export function drawPlusCrossField(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** Herringbone Chevron Weave — rhythmic zigzag parquet flooring pattern */
+/** Herringbone Chevron Weave — audio-morphed interlocking chevron tiles */
 export function drawChevronWeave(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const cols = Math.round(10 + complexity * 10);
-  const rows = Math.round(14 + complexity * 14);
-  const cw = w / cols;
-  const ch = h / rows;
-  const fg = new Path2D();
-  const red = new Path2D();
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = mx + c * cw;
-      const y = my + r * ch;
-      const sp = specAt(frame, ((c / cols) + phase * 0.2) % 1);
-      const tilt = (c % 2 === 0 ? 1 : -1) * ch * 0.5;
-      const t = sp > 0.62 ? red : fg;
-      if ((r + c) % 2 === 0) {
-        t.moveTo(x, y);
-        t.lineTo(x + cw, y + tilt);
-        t.lineTo(x + cw, y + ch * 0.6 + tilt);
-        t.lineTo(x, y + ch * 0.6);
-        t.closePath();
-      }
-    }
+  const { ctx, mx, my, w, h, frame, pal, s, seedOffset } = rc;
+  const state = rc.memory(() => ({ oblique: false, epoch: 0, wasDrop: false, bend: 0 }));
+  if (rc.beat.isDrop && !state.wasDrop) { state.oblique = !state.oblique; state.epoch += 1; }
+  state.wasDrop = rc.beat.isDrop;
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const unit = Math.min(w, h);
+  const tileWidth = Math.max(26, unit * (portrait ? 0.11 : 0.085));
+  const tileHeight = tileWidth * (portrait ? 0.92 : 0.72);
+  const target = Math.max(0, Math.min(1, rc.motion.mid * 0.7 + rc.motion.low * 0.18 + rc.motion.flux * 0.12)) * (1 - rc.beat.build);
+  state.bend += (target - state.bend) * (1 - Math.pow(0.86, Math.max(0, rc.dtScale)));
+  const cells = createTruchetCells({
+    x: mx - tileWidth * 2, y: my - tileHeight * 2, width: w + tileWidth * 4, height: h + tileHeight * 4,
+    tileWidth, tileHeight, skew: state.oblique ? 0.34 : 0, bend: tileHeight * 0.12 * state.bend,
+    phase: rc.motion.phase, seed: seedOffset, epoch: state.epoch,
+  });
+  const edges = new Path2D(), chevrons = new Path2D(), red = new Path2D();
+  for (const cell of cells) {
+    const [a, b, c, d] = cell.corners;
+    const [top, right, bottom, left] = cell.controls;
+    const [tm, rm, bm, lm] = cell.edgeMids;
+    edges.moveTo(a.x, a.y); edges.quadraticCurveTo(top.x, top.y, b.x, b.y);
+    edges.quadraticCurveTo(right.x, right.y, c.x, c.y);
+    edges.quadraticCurveTo(bottom.x, bottom.y, d.x, d.y);
+    edges.quadraticCurveTo(left.x, left.y, a.x, a.y);
+    const sp = specAt(frame, ((cell.col * 0.21 + cell.row * 0.37) % 1 + 1) % 1);
+    const path = sp > 0.68 ? red : chevrons;
+    const direction = cell.turn ? 1 : -1;
+    path.moveTo(tm.x, tm.y);
+    path.quadraticCurveTo((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + direction * tileHeight * 0.22, rm.x, rm.y);
+    path.moveTo(bm.x, bm.y);
+    path.quadraticCurveTo((c.x + d.x) * 0.5, (c.y + d.y) * 0.5 - direction * tileHeight * 0.22, lm.x, lm.y);
   }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
-  void s;
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, 1.25 * s); ctx.stroke(edges);
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(2, (2.5 + rc.motion.bass * 2.2) * s); ctx.stroke(chevrons);
+  ctx.strokeStyle = pal.accent; ctx.stroke(red);
+  ctx.restore();
 }
 
 /** Organic Cellular Coral — multi-scale binary reaction-like islands */
@@ -327,35 +337,12 @@ export function drawCellularCoral(rc: StyleRenderCtx): void {
   ctx.fill(red);
 }
 
-/** PCB Circuit Traces — crisp Manhattan/45° copper routing with via pads */
+/** PCB Circuit Traces — seeded constraint tiles complete on the drop */
 export function drawCircuitBoard(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const traces = Math.round(28 + complexity * 28);
-  const fg = new Path2D();
-  const red = new Path2D();
-  const tick = Math.floor(phase * 1.2);
-
-  for (let i = 0; i < traces; i++) {
-    let x = mx + hash2(i, 1, seedOffset) * w;
-    let y = my + hash2(i, 2, seedOffset) * h;
-    const sp = specAt(frame, i / traces);
-    const t = sp > 0.62 ? red : fg;
-    t.moveTo(x, y);
-    for (let seg = 0; seg < 4; seg++) {
-      const len = (28 + hash2(i, seg + tick, seedOffset) * 70) * s;
-      const dir = Math.floor(hash2(i + seg, tick, seedOffset) * 8) * (Math.PI / 4);
-      x = Math.max(mx, Math.min(mx + w, x + Math.cos(dir) * len));
-      y = Math.max(my, Math.min(my + h, y + Math.sin(dir) * len));
-      t.lineTo(x, y);
-    }
-    red.rect(x - 3 * s, y - 3 * s, 6 * s, 6 * s);
-  }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1.2, 2 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.stroke(red);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  const state = getWaveCollapseState(rc, { cells: 260, durationSeconds: 105 });
+  drawWaveCollapseRoutes(rc, state, 1.05);
+  const progress = state.solved / state.tiles.length;
+  rc.ctx.fillStyle = rc.pal.accent;
+  rc.ctx.fillRect(rc.mx, rc.my + rc.h - Math.max(2, 2 * rc.s), rc.w * progress, Math.max(2, 2 * rc.s));
 }
+

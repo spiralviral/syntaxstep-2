@@ -1,4 +1,6 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
+import { getCachedStreamlineLayers } from './streamlineField';
 
 /** Neural Synaptic Graph — interconnected node web firing on transients */
 export function drawNeuralWeb(rc: StyleRenderCtx): void {
@@ -94,33 +96,33 @@ export function drawLightningArcs(rc: StyleRenderCtx): void {
   ctx.stroke(red);
 }
 
-/** Seismic Fault Waves — horizontal tectonic strata buckling cleanly */
 export function drawTectonicStrata(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
-  const strata = Math.round(14 + complexity * 14);
-  const gap = h / strata;
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let i = 0; i < strata; i++) {
-    const baseY = my + (i + 0.5) * gap;
-    const sp = specAt(frame, i / strata);
-    const t = sp > 0.62 ? red : fg;
-    for (let xStep = 0; xStep <= 48; xStep++) {
-      const u = xStep / 48;
-      const x = mx + u * w;
-      const fault = u > 0.48 && u < 0.52 ? 18 * s * (frame.subPulse + 0.3) : 0;
-      const y = baseY + Math.sin(u * 8 + phase * 1.4 + i * 0.4) * gap * 0.42 * (0.6 + sp) + fault;
-      if (xStep === 0) t.moveTo(x, y);
-      else t.lineTo(x, y);
-    }
+  const { ctx, mx, my, w, h, pal, s } = rc;
+  const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
+  const phase = rc.motion.phase * 0.1;
+  const layers = getCachedStreamlineLayers(rc, {
+    count: Math.round(62 + complexity * 30), maxSteps: 152, stepSize: 0.0038, aspect: w / Math.max(1, h),
+  }, (x, y, epoch, family) => {
+    const ridge = Math.sin(x * Math.PI * (3.2 + complexity) + phase + epoch * 0.18);
+    const fold = Math.cos(x * Math.PI * 1.1 - epoch * 0.13);
+    const fault = Math.exp(-Math.pow((x - 0.5) * 22, 2));
+    const slope = (3.2 + complexity) * Math.PI * Math.cos(x * Math.PI * (3.2 + complexity) + phase + epoch * 0.18) * 0.025
+      - 1.1 * Math.PI * Math.sin(x * Math.PI * 1.1 - epoch * 0.13) * 0.06;
+    if (family === 0) return [1, slope + ridge * 0.12 + rc.motion.low * 0.08];
+    return [0.22 + Math.abs(fold) * 0.3, (fault * (0.45 + rc.motion.bass * 0.7) + Math.sin(y * Math.PI * 8 + phase) * 0.1) * (x < 0.5 ? -1 : 1)];
+  });
+  ctx.save(); ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
+  ctx.lineCap = 'round';
+  for (const layer of layers) {
+    ctx.strokeStyle = pal.fg;
+    ctx.lineWidth = Math.max(1, (1.2 + rc.motion.bass * 2.5) * s);
+    ctx.stroke(layer.white);
+    ctx.strokeStyle = pal.accent;
+    ctx.lineWidth = Math.max(1.2, (1.4 + rc.motion.bass * 2.8) * s);
+    ctx.stroke(layer.red);
   }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1.2, 2 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.stroke(red);
+  ctx.restore();
+
 }
 
 /** Audio Sand Dunes — crisp overlapping parabolic desert ridge waves */
@@ -212,30 +214,10 @@ export function drawPulsarJets(rc: StyleRenderCtx): void {
   ctx.stroke();
 }
 
-/** Standing Wave Strings — orthogonal acoustic drumhead grid */
+/** Standing Wave Strings — drumhead grains settle along driven modal nodes */
 export function drawDrumheadGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
-  const n = 12;
-  const fg = new Path2D();
-  const red = new Path2D();
-  for (let r = 0; r <= n; r++) {
-    const t = r % 4 === 0 ? red : fg;
-    for (let c = 0; c <= 40; c++) {
-      const u = c / 40;
-      const v = r / n;
-      const disp = Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * Math.sin(u * Math.PI * 3 + phase * 3) * (22 + frame.subEnergy * 55) * s;
-      const px = mx + u * w;
-      const py = my + v * h + disp;
-      if (c === 0) t.moveTo(px, py);
-      else t.lineTo(px, py);
-    }
-  }
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, 1.4 * s);
-  ctx.stroke(fg);
-  ctx.strokeStyle = pal.accent;
-  ctx.lineWidth = Math.max(1.5, 2.2 * s);
-  ctx.stroke(red);
+  const state = getChladniState(rc, { particles: 620, variant: 'drum' });
+  drawChladniField(rc, state, 'drum', 0.88);
 }
 
 /** Magnetic Ferrofluid Spikes — spiked organic crown radiating from dark sphere */

@@ -199,3 +199,45 @@ export function getAudioMotionTransform(
     translateY: clamp(motion.transient - 0.12, -0.12, 0.88) * height * 0.024 * strength,
   };
 }
+
+/** CAVA-style bar smoothing and peak gravity, opt-in for individual renderers. */
+export interface CavaFalloffState {
+  values: Float32Array;
+  peaks: Float32Array;
+}
+
+export function createCavaFalloffState(size: number): CavaFalloffState {
+  const count = Math.max(1, Math.floor(size));
+  return { values: new Float32Array(count), peaks: new Float32Array(count) };
+}
+
+export function advanceCavaFalloff(
+  state: CavaFalloffState,
+  frame: AudioFrameData,
+  dtScale: number,
+  size = state.values.length
+): CavaFalloffState {
+  const count = Math.max(1, Math.floor(size));
+  if (state.values.length !== count) {
+    state.values = new Float32Array(count);
+    state.peaks = new Float32Array(count);
+  }
+  const dt = Math.max(0, Math.min(8, Number.isFinite(dtScale) ? dtScale : 0));
+  if (dt === 0) return state;
+  const spectrum = frame.spectrum;
+  for (let i = 0; i < count; i++) {
+    const first = Math.floor((i / count) * spectrum.length);
+    const last = Math.max(first + 1, Math.floor(((i + 1) / count) * spectrum.length));
+    let sum = 0;
+    for (let bin = first; bin < Math.min(spectrum.length, last); bin++) sum += spectrum[bin] / 255;
+    const target = Math.sqrt(Math.max(0, sum / Math.max(1, last - first)));
+    const current = state.values[i];
+    const attack = 1 - Math.pow(0.58, dt);
+    const release = 1 - Math.pow(0.91, dt);
+    state.values[i] = current + (target - current) * (target > current ? attack : release);
+    state.peaks[i] = target >= state.peaks[i]
+      ? target
+      : Math.max(target, state.peaks[i] - 0.018 * dt);
+  }
+  return state;
+}
