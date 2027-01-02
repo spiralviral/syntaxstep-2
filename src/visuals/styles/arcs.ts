@@ -372,6 +372,15 @@ const attractor: Render = (rc) => {
     dot(ctx, q[0], q[1], rc.s * (0.5 + (i / 260) * 3), rc.pal.accent);
   }
   ctx.restore();
+  rc.gpu?.({
+    shader: 'particle-body',
+    x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
+    time: m.angle, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
+    build: beat.build, complexity: rc.complexity, density: rc.density, seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: beat.bar,
+    kick: m.kick, snare: beat.snare ? 1 : 0, drop: beat.isDrop ? 1 : 0,
+    palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },
+  });
 };
 
 export const ARCS: [string, string, string, Render][] = [
