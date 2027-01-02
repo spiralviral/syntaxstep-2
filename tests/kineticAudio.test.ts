@@ -120,7 +120,7 @@ function renderTrace(
     ctx, mx: 0, my: 0, w: 960, h: 540, s: 1, vectorScale: 1, seedOffset: 17,
     complexity: 0.7, density: 0.6, energyFlux: 0.2, phase,
     frame: {
-      spectrum: new Uint8Array(256).fill(120),
+      spectrum: Uint8Array.from({ length: 256 }, (_, i) => Math.round(72 + 68 * Math.sin(i * 0.071) + 42 * Math.cos(i * 0.023))),
       leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
       rightTime: Float32Array.from({ length: 256 }, (_, i) => Math.cos(i * 0.07)),
       subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15,
