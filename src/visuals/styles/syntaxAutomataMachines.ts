@@ -190,7 +190,8 @@ export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
     + motion.low * 1.2 + rc.frame.subPulse * 1.4);
   const ticks = Math.min(48, Math.floor(state.accumulator));
   state.accumulator -= ticks;
-  for (let i = 0; i < state.recent.length; i++) if (state.recent[i] > 0) state.recent[i]--;
+  const decay = Math.floor(Math.max(0, dtScale));
+  if (decay > 0) for (let i = 0; i < state.recent.length; i++) state.recent[i] = Math.max(0, state.recent[i] - decay);
   for (let tick = 0; tick < ticks; tick++) {
     for (const ant of state.ants) {
       const index = ant.y * cols + ant.x;
@@ -284,14 +285,10 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
         ctx.lineTo(px(i + 1), my + h * (row === 0 ? 0.7 : 0.3));
         ctx.stroke();
 
-        // Moving token dot
-        const u = (phase * 1.4 + i * 0.28 + row * 0.5) % 1;
-        const mxP = u < 0.5 ? x + (tx - x) * (u * 2) : tx + (px(i + 1) - tx) * ((u - 0.5) * 2);
-        const myP = u < 0.5 ? y + (ty - y) * (u * 2) : ty + (my + h * (row === 0 ? 0.7 : 0.3) - ty) * ((u - 0.5) * 2);
-        ctx.fillStyle = pal.accent;
-        ctx.beginPath();
-        ctx.arc(mxP, myP, 6 * s, 0, Math.PI * 2);
-        ctx.fill();
+        if (marking.lastFired === i) {
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(tx - 3 * s, ty - 3 * s, 6 * s, 6 * s);
+        }
       }
 
       // Place circle
