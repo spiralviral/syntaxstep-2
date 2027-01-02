@@ -298,3 +298,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added `tests/textureAudio.test.ts` to verify distinct drive signatures and actual Canvas output changes for all ten renderers; registered it in `npm test`.
 - No dependencies or lockfiles changed; no third-party code copied. Source and test files remain below 500 lines.
 - Validation: latest CI is required after the texture wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Depth-map and optical instruments 352–361
+
+- Added ten independent depth audio profiles in `depthAudio.ts` and role-specific surface warps for contour relief, normal-directed hatch, Z-slices, voxel columns, stereo parallax, depth of field, cast shadows, displacement grids, ambient stipple and refractive lenses.
+- Updated `depthShared.ts` so the selected instrument's audio profile affects its depth field, ripple propagation, light orientation, focus plane, deformation and detail response. The renderers continue to use their native measurements (surface normals, height slices, parallax, focus, shadow and gradients).
+- Added `tests/depthAudio.test.ts` with ten drive-signature and actual Canvas-output checks; registered it in `npm test`.
+- No IDs or preset numbers changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: latest CI is required after the depth wave. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
