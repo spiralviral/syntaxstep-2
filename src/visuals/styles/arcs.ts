@@ -248,7 +248,7 @@ const substrate = arc((w, h, g, rnd, c, drive) => {
   for (let i = 0; i < 5; i++) spawn();
   return () => {
     const force = drive();
-    for (let spawn = 0; spawn < Math.floor(force.branch * 3); spawn++) if (cracks.length < 40) spawn();
+    for (let spawnCount = 0; spawnCount < Math.floor(force.branch * 3); spawnCount++) if (cracks.length < 40) spawn();
     for (let i = cracks.length - 1; i >= 0; i--) {
       const k = cracks[i];
       k[0] += Math.cos(k[2]);
