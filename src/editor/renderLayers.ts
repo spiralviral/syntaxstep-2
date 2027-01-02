@@ -66,7 +66,8 @@ export class EditorLayerRenderer {
     }
     const ctx = this.context;
     if (!ctx) return;
-    for (const layer of layers) {
+    for (let index = 0; index < layers.length; index++) {
+      const layer = layers[index];
       const engine = this.getEngine(layer, basePatch);
       ctx.setTransform(outputWidth / baseWidth, 0, 0, outputHeight / baseHeight, 0, 0);
       ctx.globalAlpha = 1;
@@ -79,7 +80,7 @@ export class EditorLayerRenderer {
       engine.render(ctx, baseWidth, baseHeight, frame, layerPatch, step, isPlaying, reducedMotion, options);
       target.save();
       target.setTransform(outputWidth / baseWidth, 0, 0, outputHeight / baseHeight, 0, 0);
-      target.globalCompositeOperation = layer.inverted ? 'multiply' : 'screen';
+      target.globalCompositeOperation = index === 0 ? 'source-over' : layer.inverted ? 'multiply' : 'screen';
       target.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
       if (layer.transition) {
         drawEditorTransition(

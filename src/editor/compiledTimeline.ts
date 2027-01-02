@@ -146,7 +146,7 @@ export function resolveCompiledEditorFrame(
   }
   return {
     patch: { ...basePatch, seed, visual },
-    visualLayers: activeVisuals.slice(1).map((entry) => entry.snapshot),
+    visualLayers: activeVisuals.map((entry) => entry.snapshot),
     overlays,
     ...(transition ? { transition } : {}),
   };
