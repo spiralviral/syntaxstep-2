@@ -141,11 +141,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - All kernels use the shared regl context and bounded ping-pong targets where state is required. The signal filter uses a reusable source texture downsampled to the GPU target size. Preview and offline export both call the same renderer; rc.dtScale, deterministic seeds, beat/build inputs and rc.pal are used.
 - Only the first listed preset from each Stage 3 prompt was changed. Other presets remain untouched; presets 288, 289 and 290 remain untouched. No new dependency, lockfile change, copied upstream source or asset. The repository has no root LICENSE file; the regl MIT notice already exists in THIRD_PARTY_NOTICES.md.
 
-### Remaining acceptance checks
+### Validation and final acceptance
 
-- Run the complete Node 22/24 workflow: line-count, lint, strict typecheck, unit tests, production/offline/vintage builds, Playwright, Windows installer and packaged MP4 export smoke test.
-- Review all nine adapted presets together after Stage 3 is complete. Check 16:9 and 9:16, long continuous runs, clear kicks/snares/hats/build/drop events, GPU fallback, preview/export parity, and output sharpness at 1080p/4K.
-- The shader math and dispatch are automated; visual quality, performance under real audio, and manual preview/export acceptance remain pending.
+- Full automated regression passed on Node 22 and Node 24 at integration head `364693be`: line-count, lint, strict typecheck, unit tests, production/offline/vintage builds, Playwright browser suite, Windows installer, installation smoke test and packaged MP4 export smoke test. [CI run](https://github.com/spiralviral/syntaxstep-2/actions/runs/53229386014).
+- Manual review is intentionally deferred until all stages are complete. Review all nine adapted presets together in 16:9 and 9:16, including long continuous runs, clear kick/snare/hat/build/drop response, GPU fallback, preview/export parity, and 1080p/4K sharpness.
+- Automated shader and dispatch tests do not replace visual quality, real-audio performance, or final preview/export frame comparison.
 
 
 ## Stage 4 — whole-app audiovisual integration
@@ -153,4 +153,4 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Prompt 2: added optional, project-saved spectrum routes for Composite controls. Each route maps a bounded Hz range to complexity, barcode density, glow or visual scale, with amount and deterministic dt-scaled smoothing. The Stage rack exposes up to four routes; absent routes preserve legacy project behaviour.
 - Prompt 24: completed the existing clip-attached transition pipeline. Auto Choreography detects adjacent 034 Truchet Maze → 136 PCB Traces clips already aligned to an analyzed drop, then attaches a deterministic grid-flip to the destination clip, beginning at the previous downbeat and finishing on the drop. The editor inspector also exposes wipe, slices and grid-flip for manual clip transitions.
 - The compiled timeline resolves the incoming clip before its cut; both clip engines stay alive through the transition and the shared EditorLayerRenderer draws it in preview and Mediabunny export. Pair 137 → 040 remains untouched.
-- No upstream shader/code copied and no new dependency or lockfile change. Automated routing, timeline, schema round-trip and transition progress tests are included; final visual acceptance and preview/export frame comparison remain outstanding.
+- No upstream shader/code copied and no new dependency or lockfile change. Automated routing, timeline, schema round-trip and transition progress tests are included. The full Node 22/24 and Windows regression workflow passed on integration head `364693be`; final visual acceptance and preview/export frame comparison are deferred to the consolidated review.
