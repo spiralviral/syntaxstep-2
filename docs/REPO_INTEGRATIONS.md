@@ -343,3 +343,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - These ten designs retain their separate authored geometry and overlays; the shared pin renderer now gives each a distinct simulation rate and event source.
 - No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraB.ts` remains below 500 lines.
 - Validation: latest CI is required after the pin-board wave.
+
+## Expanded pin-board processes 407–411
+
+- Completed distinct simulation clocks and edge-triggered events for Circuit Traces (flux/byte propagation), Harmonic Scape (low/mid/high partial structure), Subwoofer Cone (bass/subwoofer membrane), Crystal Quadrants (mid/high facet fronts) and Lens Array (centroid/air focusing).
+- All 50 expanded pin-board variants now have preset-specific simulation clocks and event excitation on top of their individual authored height and lean functions. The shared renderer still uses deterministic seeded positions and rising-edge hit creation.
+- The 60 Pushpins catalogue entries retain their original IDs and indices; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. Both expanded pin source files remain below 500 lines.
+- Validation: latest CI is required after the full expanded pin-board pass. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
