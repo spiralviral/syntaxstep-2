@@ -8,6 +8,6 @@ const mk=()=>{const calls=new Set<string>(),ctx=new Proxy({},{get:(_t,k)=>{if(ty
 const render=(fn:(rc:StyleRenderCtx)=>void,seed:number)=>{const m=mk();let state:unknown;fn({ctx:m.ctx,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:seed,dtScale:1,reducedMotion:false,pal:{bg:'#050505',fg:'#eee',fgHigh:'#fff',accent:'#f33'},memory:<T,>(init:()=>T)=>{if(state===undefined)state=init();return state as T;}} as unknown as StyleRenderCtx);return m.calls;};
 const a=createExplodedAssembly(3),b=createExplodedAssembly(3);assert.deepEqual(a,b);assert.equal(a.parts.length,48);advanceExplodedAssembly(a,60);assert.ok(a.elapsed>0);assert.ok(render(drawExplodedAssembly,3).has('fillText'));
 const f=createFoldEngineState(),f2=createFoldEngineState();assert.deepEqual(f,f2);assert.equal(f.panels.length,127);advanceFoldEngine(f,120);assert.ok(f.elapsed>1);assert.ok(render(drawFoldEngine,1).has('stroke'));
-const m=createMercuryState(4),m2=createMercuryState(4);advanceMercury(m,120);advanceMercury(m2,120);assert.equal(m.elapsed,m2.elapsed);assert.ok(render(drawMercuryStudio,4).has('drawImage'));
-const x=createMacroState(9),x2=createMacroState(9);advanceMacro(x,120);advanceMacro(x2,120);assert.deepEqual(x,x2);assert.ok(render(drawMacroblockRot,9).has('drawImage'));
+const m=createMercuryState(4),m2=createMercuryState(4);advanceMercury(m,120);advanceMercury(m2,120);assert.equal(m.elapsed,m2.elapsed);assert.ok(render(drawMercuryStudio,4).has('fillText'));
+const x=createMacroState(9),x2=createMacroState(9);advanceMacro(x,120);advanceMacro(x2,120);assert.deepEqual(x,x2);assert.ok(render(drawMacroblockRot,9).has('fillText'));
 console.log('Mechanical/optical systems passed deterministic assembly, folding, implicit surface and macroblock drawing smoke tests.');

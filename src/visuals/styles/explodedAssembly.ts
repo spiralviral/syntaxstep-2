@@ -8,7 +8,7 @@ export function createExplodedAssembly(seed:number):ExplodedState{
  const parts:AssemblyPart[]=[];
  for(let i=0;i<48;i++){
   const shell=i<6,face=i%6,ring=Math.floor(i/6),angle=ring/7*Math.PI*2;
-  const center:V=shell?[(face===0?.0:face===1?-.0:Math.cos(angle)*.35),Math.sin(angle)*.33,(face-2.5)*.09]:[Math.cos(angle)*(.22+(ring%3)*.12),(hash2(i,1,seed)-.5)*.75,Math.sin(angle)*(.22+(ring%3)*.12)];
+  const center:V=shell?[(face===0?0:face===1?0:Math.cos(angle)*.35),Math.sin(angle)*.33,(face-2.5)*.09]:[Math.cos(angle)*(.22+(ring%3)*.12),(hash2(i,1,seed)-.5)*.75,Math.sin(angle)*(.22+(ring%3)*.12)];
   parts.push({id:i,center,size:shell?[.74,.08,.74]:[.12+hash2(i,2,seed)*.18,.055+hash2(i,3,seed)*.11,.13+hash2(i,4,seed)*.18],
    axis:[center[0]*.7+(hash2(i,5,seed)-.5)*.4,center[1]*.7+(hash2(i,6,seed)-.5)*.35,center[2]*.7+(hash2(i,7,seed)-.5)*.4],phase:hash2(i,8,seed)*Math.PI*2,role:i%5});
  }
