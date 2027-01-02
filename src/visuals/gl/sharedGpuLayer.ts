@@ -159,7 +159,7 @@ void main() {
 }
 `;
 
-const PALETTE_FRAGMENT_SHADER = `
+export const PALETTE_FRAGMENT_SHADER = `
 precision highp float;
 uniform sampler2D uScene;
 uniform vec3 uBackground, uForeground, uAccent;
@@ -171,11 +171,15 @@ void main() {
   if (uMode > 1.5) {
     color = signal.rgb;
   } else if (uMode > 0.5) {
-    if (signal.g > 0.15) color = uForeground;
-    if (signal.g > 0.32) color = uAccent;
+    float bodyTone = smoothstep(0.025, 0.92, signal.g);
+    float accentTone = smoothstep(0.34, 0.94, signal.g) * 0.68;
+    color = mix(uBackground, uForeground, bodyTone);
+    color = mix(color, uAccent, accentTone);
   } else {
-    if (signal.r > 0.34) color = uForeground;
-    if (signal.g > 0.14) color = uAccent;
+    float whiteTone = smoothstep(0.018, 0.94, signal.r);
+    float redTone = smoothstep(0.055, 0.91, signal.g) * 0.82;
+    color = mix(uBackground, uForeground, whiteTone);
+    color = mix(color, uAccent, redTone);
   }
   gl_FragColor = vec4(color, 1.0);
 }
