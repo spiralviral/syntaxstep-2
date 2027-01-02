@@ -30,7 +30,7 @@ void main() {
     phaseA * 0.72 + sin(cell.y * 5.0 + t * 0.31) * 0.38,
     phaseB * 0.52 + cos(cell.x * 6.0 - t * 0.37) * 0.34
   );
-  autonomous *= (0.24 + uBass * 0.18 + uBuild * 0.16) / uBlockCount;
+  autonomous *= (0.42 + uBass * 0.25 + uBuild * 0.2) / uBlockCount;
 
   float eventCell = floor(uTime * (1.25 + uHigh * 1.8));
   float cellSeed = hash21(blockId + vec2(uSeed * 37.0, uEventSeed * 19.0 + eventCell));
@@ -42,20 +42,20 @@ void main() {
   float tear = max(macroTear, fineTear * (0.42 + uHigh * 0.58));
 
   vec2 shear = vec2(
-    direction * (cellSeed - 0.5) * (0.48 + uBass * 0.55 + uBuild * 0.72),
-    (phaseA - phaseB) * (0.18 + uMid * 0.38)
+    direction * (cellSeed - 0.5) * (0.72 + uBass * 0.75 + uBuild * 0.85),
+    (phaseA - phaseB) * (0.24 + uMid * 0.48)
   ) / uBlockCount;
   vec2 motion = matchedMotion * (1.0 + confidence * 1.8) + autonomous + shear;
-  motion *= 1.0 + tear * (1.25 + uDrop * 1.7);
+  motion *= 1.0 + tear * (2.1 + uDrop * 2.1);
   motion = clamp(motion, vec2(-0.075), vec2(0.075));
 
   float hold = step(0.38, hash21(blockId + vec2(uSeed, eventCell * 0.13)));
-  float drag = clamp(0.68 + confidence * 0.16 + novelty * 0.12
+  float drag = clamp(0.72 + confidence * 0.14 + novelty * 0.1
     + uKick * 0.06 + uSnare * 0.1 + uDrop * 0.1, 0.0, 0.97);
 
-  vec2 oldUv = clamp(uv + motion * (2.5 + uDtScale * 0.22), vec2(0.001), vec2(0.999));
-  vec2 echoUv = clamp(uv + motion * (4.2 + uBass * 2.0) + shear * 2.1, vec2(0.001), vec2(0.999));
-  vec2 tearUv = clamp(uv + vec2(shear.x * 4.8, shear.y * 0.42), vec2(0.001), vec2(0.999));
+  vec2 oldUv = clamp(uv + motion * (3.4 + uDtScale * 0.3), vec2(0.001), vec2(0.999));
+  vec2 echoUv = clamp(uv + motion * (5.2 + uBass * 2.6) + shear * 2.1, vec2(0.001), vec2(0.999));
+  vec2 tearUv = clamp(uv + vec2(shear.x * 6.2, shear.y * 0.6), vec2(0.001), vec2(0.999));
   vec4 current = texture2D(uSource, uv);
   vec4 oldFrame = uReset > 0.5 ? current : texture2D(uPrevious, oldUv);
   vec4 echoFrame = uReset > 0.5 ? current : texture2D(uPrevious, echoUv);
