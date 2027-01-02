@@ -18,6 +18,8 @@ for (let frame = 0; frame < 2400; frame++) {
 }
 assert.deepEqual(first, replay, 'Autonomous tracker evolution must be deterministic.');
 assert.ok(first.elapsed > 39 && first.elapsed < 41);
+const bassDriven=createBlobHunterState(42),neutral=createBlobHunterState(42);advanceBlobHunterState(bassDriven,60,1,0,0,0);advanceBlobHunterState(neutral,60,0,0,0,0);assert.notDeepEqual(bassDriven.tracks.map(t=>t.x),neutral.tracks.map(t=>t.x),'Bass must widen spatial tracking orbits.');
+const highDriven=createBlobHunterState(42);advanceBlobHunterState(highDriven,60,0,0,1,0);assert.notEqual(highDriven.scan,neutral.scan,'Highs must independently accelerate the scan field.');
 assert.ok(first.tracks.some(track => track.transitions >= 2), 'At least one target must lose and reacquire lock.');
 assert.ok(first.tracks.some(track => !track.locked), 'Some targets should be in a search state during the simulation.');
 for (const track of first.tracks) {
