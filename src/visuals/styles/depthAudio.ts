@@ -22,3 +22,18 @@ export function resolveDepthDrive(rc: StyleRenderCtx, role: DepthAudioRole): Dep
     case 'refract': return { deformation: motion.centroid * .34 + motion.high * .24, orientation: motion.stereo * .2, pulse: frame.tonePulse, depth: motion.centroid * .28, detail: motion.high * .36 + motion.centroid * .2 };
   }
 }
+
+export function depthAudioWarp(role: DepthAudioRole, drive: DepthDrive, x: number, y: number, t: number): number {
+  switch (role) {
+    case 'contour': return Math.cos(Math.hypot(x, y) * 20 + t * 2) * drive.depth * .1;
+    case 'hatch': return Math.sin(x * 22 + y * 15 + drive.orientation * 4) * drive.detail * .06;
+    case 'slices': return Math.sin(y * 40 + t * 4) * drive.detail * .05;
+    case 'columns': return Math.sin(x * 15) * Math.cos(y * 15) * drive.depth * .09;
+    case 'anaglyph': return Math.sin(x * 12 + drive.orientation * 3) * drive.deformation * .07;
+    case 'focus': return Math.exp(-(x * x + y * y) * 4) * drive.depth * .08;
+    case 'shadow': return Math.sin(x * 5 + y * 7) * drive.orientation * .05;
+    case 'displacement': return Math.sin(x * 18 + y * 13) * drive.deformation * .1;
+    case 'stipple': return Math.sin(x * 60 + y * 45) * drive.detail * .035;
+    case 'refract': return Math.cos(x * 12) * Math.sin(y * 12) * drive.deformation * .08;
+  }
+}
