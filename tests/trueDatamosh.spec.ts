@@ -101,6 +101,33 @@ test('True Datamosh compiles and changes actual GPU pixels across frames', async
       uSeed:.17,uDtScale:1,uEventSeed:.2,uKick:0,uSnare:0,uDrop:0,uReset:0,
     })) set1(compositeProgram,name,value);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+    // Frame two: translate the source patch and feed frame one's actual GPU output back.
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,source);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,96,64,gl.RGBA,gl.UNSIGNED_BYTE,makeFrame(4));
+    gl.bindFramebuffer(gl.FRAMEBUFFER,motionFb); gl.viewport(0,0,24,16);
+    bindQuad(motionProgram);
+    bindTex(motionProgram,'uSource',source,0);
+    bindTex(motionProgram,'uPreviousSource',previousSource,1);
+    set2(motionProgram,'uBlockCount',24,16);
+    set1(motionProgram,'uBass',0.6); set1(motionProgram,'uBuild',0.7);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+    const output2 = texture(96,64);
+    const outputFb2 = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,outputFb2);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,output2,0);
+    gl.viewport(0,0,96,64);
+    bindQuad(compositeProgram);
+    bindTex(compositeProgram,'uPrevious',output,0);
+    bindTex(compositeProgram,'uSource',source,1);
+    bindTex(compositeProgram,'uMotion',motion,2);
+    set2(compositeProgram,'uResolution',96,64); set2(compositeProgram,'uBlockCount',24,16);
+    for (const [name,value] of Object.entries({
+      uTime:1.74,uBass:.6,uMid:.55,uHigh:.5,uBuild:.7,uComplexity:1.0,uDensity:.9,
+      uSeed:.17,uDtScale:1,uEventSeed:.21,uKick:0,uSnare:0,uDrop:0,uReset:0,
+    })) set1(compositeProgram,name,value);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     const pixels=new Uint8Array(96*64*4);
     gl.readPixels(0,0,96,64,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
     let changed=0;
