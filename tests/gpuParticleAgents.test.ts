@@ -25,7 +25,7 @@ assert.equal(large[large.length - 1], 255.5 / 256);
 assert.match(GPU_PARTICLE_UPDATE_FRAGMENT_SHADER, /sampler2D uPrevious/);
 assert.match(GPU_PARTICLE_UPDATE_FRAGMENT_SHADER, /uReset/);
 assert.match(GPU_PARTICLE_UPDATE_FRAGMENT_SHADER, /velocity \*= pow/);
-assert.match(GPU_PARTICLE_VERTEX_SHADER, /texture2D\\(uState, aParticleUv\\)/);
+assert.match(GPU_PARTICLE_VERTEX_SHADER, /texture2D\(uState, aParticleUv\)/);
 assert.match(GPU_PARTICLE_VERTEX_SHADER, /gl_PointSize/);
 assert.match(GPU_PARTICLE_FRAGMENT_SHADER, /gl_PointCoord/);
 assert.match(GPU_PARTICLE_FRAGMENT_SHADER, /haze/);
