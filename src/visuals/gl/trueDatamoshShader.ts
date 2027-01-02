@@ -1,4 +1,4 @@
-export const TRUE_DATAMOSH_FRAGMENT_SHADER = `
+export const TRUE_DATAMOSH_FRAGMENT_SHADER = \`
 precision highp float;
 uniform sampler2D uPrevious, uPreviousSource, uSource;
 uniform vec2 uResolution;
@@ -12,50 +12,72 @@ float hash21(vec2 p) {
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
+vec3 descriptor(sampler2D image, vec2 uv, vec2 radius) {
+  float center = luma(texture2D(image, uv).rgb);
+  float horizontal = luma(texture2D(image, clamp(uv + vec2(radius.x, 0.0), 0.001, 0.999)).rgb) - center;
+  float vertical = luma(texture2D(image, clamp(uv + vec2(0.0, radius.y), 0.001, 0.999)).rgb) - center;
+  return vec3(center, horizontal, vertical);
+}
+float patchDistance(vec3 a, vec3 b) {
+  return abs(a.x - b.x) * 0.56 + abs(a.y - b.y) * 0.22 + abs(a.z - b.z) * 0.22;
+}
 
 void main() {
   vec2 uv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
-  vec2 texel = 1.0 / max(uResolution, vec2(1.0));
-  vec2 blockCount = vec2(26.0 + uComplexity * 22.0, 18.0 + uDensity * 17.0);
-  vec2 blockCenter = (floor(uv * blockCount) + 0.5) / blockCount;
-  vec2 search = texel * (2.0 + uHigh * 5.0);
-  float currentLuma = luma(texture2D(uSource, blockCenter).rgb);
-  float previousCenter = luma(texture2D(uPreviousSource, blockCenter).rgb);
-  float bestScore = abs(currentLuma - previousCenter);
+  vec2 blockCount = vec2(16.0 + uComplexity * 10.0 + uDensity * 7.0,
+    11.0 + uDensity * 13.0 + uComplexity * 3.0);
+  vec2 blockId = floor(uv * blockCount);
+  vec2 blockCenter = (blockId + 0.5) / blockCount;
+  vec2 patchRadius = 0.18 / blockCount;
+  vec2 search = (0.44 + uBass * 0.42 + uBuild * 0.24) / blockCount;
+  vec3 currentPatch = descriptor(uSource, blockCenter, patchRadius);
+  vec3 previousPatch = descriptor(uPreviousSource, blockCenter, patchRadius);
+  float bestScore = patchDistance(currentPatch, previousPatch);
   vec2 bestMotion = vec2(0.0);
 
-  vec2 candidate = blockCenter + vec2(search.x, 0.0);
-  float score = abs(currentLuma - luma(texture2D(uPreviousSource, candidate).rgb));
-  if (score < bestScore) { bestScore = score; bestMotion = vec2(search.x, 0.0); }
-  candidate = blockCenter - vec2(search.x, 0.0);
-  score = abs(currentLuma - luma(texture2D(uPreviousSource, candidate).rgb));
-  if (score < bestScore) { bestScore = score; bestMotion = vec2(-search.x, 0.0); }
-  candidate = blockCenter + vec2(0.0, search.y);
-  score = abs(currentLuma - luma(texture2D(uPreviousSource, candidate).rgb));
-  if (score < bestScore) { bestScore = score; bestMotion = vec2(0.0, search.y); }
-  candidate = blockCenter - vec2(0.0, search.y);
-  score = abs(currentLuma - luma(texture2D(uPreviousSource, candidate).rgb));
-  if (score < bestScore) { bestScore = score; bestMotion = vec2(0.0, -search.y); }
+  // A 3x3 patch search compares local luminance and directional gradients.
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 offset = vec2(float(x), float(y)) * search;
+      vec3 candidate = descriptor(uPreviousSource, clamp(blockCenter + offset, 0.001, 0.999), patchRadius);
+      float score = patchDistance(currentPatch, candidate);
+      if (score < bestScore) {
+        bestScore = score;
+        bestMotion = offset;
+      }
+    }
+  }
 
-  float confidence = 1.0 - smoothstep(0.035, 0.24, bestScore);
-  float novelty = smoothstep(0.018, 0.21, abs(currentLuma - previousCenter));
-  float row = floor(uv.y * blockCount.y);
-  float column = floor(uv.x * blockCount.x);
-  float seed = hash21(vec2(row + uSeed, column + uEventSeed));
+  float confidence = 1.0 - smoothstep(0.018, 0.19, bestScore);
+  float novelty = smoothstep(0.012, 0.16, abs(currentPatch.x - previousPatch.x));
+  float row = blockId.y;
+  float column = blockId.x;
+  float cellSeed = hash21(vec2(row + uSeed * 37.0, column + uEventSeed * 19.0));
   float direction = mod(row + column, 2.0) < 1.0 ? 1.0 : -1.0;
-  vec2 shear = vec2(direction * (seed - 0.5) * texel.x * (4.0 + uBass * 20.0 + uBuild * 18.0),
-    (hash21(vec2(column, row + 13.0)) - 0.5) * texel.y * (2.0 + uMid * 10.0));
-  vec2 motion = bestMotion * (0.55 + confidence * 0.9) + shear;
-  float drag = clamp(0.24 + novelty * 0.58 + uKick * 0.12 + uSnare * 0.14 + uDrop * 0.34, 0.0, 0.96);
-  vec2 oldUv = clamp(uv + motion * (0.8 + uDtScale * 0.12), vec2(0.001), vec2(0.999));
-  vec2 echoUv = clamp(uv + motion * 1.7 + shear * 1.4, vec2(0.001), vec2(0.999));
+  float tear = step(0.78, cellSeed);
+  float tearAmount = (cellSeed - 0.5) * (0.42 + uBass * 0.6 + uBuild * 0.9);
+  vec2 shear = vec2(direction * tearAmount / blockCount.x,
+    (hash21(vec2(column + 7.0, row + 13.0)) - 0.5) * (0.12 + uMid * 0.32) / blockCount.y);
+  vec2 motion = bestMotion * (1.0 + confidence * 1.65) + shear;
+  motion *= 1.0 + tear * (1.2 + uDrop * 1.5);
+  float hold = step(0.64, hash21(vec2(column + uSeed, row - uSeed)));
+  float drag = clamp(0.48 + confidence * 0.28 + novelty * 0.19
+    + uKick * 0.08 + uSnare * 0.12 + uDrop * 0.18, 0.0, 0.98);
+
+  vec2 oldUv = clamp(uv + motion * (2.0 + uDtScale * 0.18), 0.001, 0.999);
+  vec2 echoUv = clamp(uv + motion * (3.6 + uBass * 1.8) + shear * 1.7, 0.001, 0.999);
+  vec2 tearUv = clamp(uv + vec2(shear.x * 3.8, shear.y * 0.25), 0.001, 0.999);
   vec4 current = texture2D(uSource, uv);
   vec4 oldFrame = uReset > 0.5 ? current : texture2D(uPrevious, oldUv);
   vec4 echoFrame = uReset > 0.5 ? current : texture2D(uPrevious, echoUv);
-  vec4 result = mix(current, oldFrame, drag * (0.45 + confidence * 0.55));
-  result = mix(result, echoFrame, novelty * 0.19);
-  float raster = 0.992 + 0.008 * sin(uv.y * uResolution.y * 3.14159);
-  result.rgb *= raster;
+  vec4 tornFrame = uReset > 0.5 ? current : texture2D(uPrevious, tearUv);
+  float persistence = drag * mix(0.72, 1.0, hold);
+  vec4 result = mix(current, oldFrame, persistence);
+  result = mix(result, echoFrame, (0.12 + novelty * 0.28 + tear * 0.2) * (1.0 - uReset));
+  result = mix(result, tornFrame, tear * (0.16 + uDrop * 0.28) * (1.0 - uReset));
+
+  float scan = 0.985 + 0.015 * sin(uv.y * uResolution.y * 3.14159);
+  result.rgb *= scan;
   gl_FragColor = vec4(result.rgb, 1.0);
 }
-`;
+\`;

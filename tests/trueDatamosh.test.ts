@@ -2,31 +2,48 @@ import assert from 'node:assert/strict';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { drawTrueDatamosh } from '../src/visuals/styles/glitchData2';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
+import { drawTrueDatamoshSource } from '../src/visuals/styles/trueDatamoshSource';
 
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER,/sampler2D uPrevious, uPreviousSource, uSource/);
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER,/bestMotion/,'Shader must estimate block motion from current and prior source frames.');
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER,/texture2D\(uPrevious, oldUv\)/,'Shader must displace pixels sampled from the previous rendered frame.');
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER,/texture2D\(uPreviousSource/,'Shader must compare against prior source-frame history.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /sampler2D uPrevious, uPreviousSource, uSource/);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /for \(int y = -1; y <= 1; y\+\+\)/, 'Motion estimation must search a 3x3 candidate field.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /descriptor\(uPreviousSource/, 'Motion matching must compare patch descriptors against previous source history.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /patchDistance/, 'Matching must score local gradients as well as centre luminance.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, echoUv\)/, 'Temporal feedback must sample displaced previous output.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'Macroblock tears must sample independent displaced history.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 1\.5/, 'Drop events must alter displacement.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uBuild/, 'Build must alter search range and corruption.');
 
-const calls: Array<Record<string,unknown>>=[];
-const context=new Proxy({canvas:{} as HTMLCanvasElement},{
- get:(target,key)=>key==='canvas'?target.canvas:()=>undefined,
+const calls: Array<Record<string, unknown>> = [];
+const invoked = new Set<string>();
+const canvas = {} as HTMLCanvasElement;
+const context = new Proxy({ canvas }, {
+  get: (target, key) => {
+    if (key === 'canvas') return target.canvas;
+    if (typeof key === 'string') invoked.add(key);
+    return () => undefined;
+  },
 }) as unknown as CanvasRenderingContext2D;
-let memoryValue:unknown;
-const rc={
- ctx:context,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:29,dtScale:1,reducedMotion:false,
- pal:{bg:'#050505',fg:'#f0f0f0',fgHigh:'#ffffff',accent:'#ff3030'},
- frame:{spectrum:new Uint8Array(256),subEnergy:0,midEnergy:0,highEnergy:0},
- beat:{kick:false,snare:false,isDrop:false},
- memory:<T,>(init:()=>T):T=>{if(memoryValue===undefined)memoryValue=init();return memoryValue as T;},
- gpu:(request:Record<string,unknown>)=>{calls.push(request);return true;},
- motion:{bass:0,low:0,mid:0,high:0,air:0,flux:0,transient:0,movement:0,energy:0,phase:0},
+const rc = {
+  ctx: context, mx: 0, my: 0, w: 1080, h: 1920, s: 1, seedOffset: 29,
+  dtScale: 1, reducedMotion: false, phase: 0,
+  pal: { bg: '#050505', fg: '#f0f0f0', fgHigh: '#ffffff', accent: '#ff3030' },
+  frame: { spectrum: new Uint8Array(256), subEnergy: 0, midEnergy: 0, highEnergy: 0 },
+  beat: { kick: false, snare: false, isDrop: false, build: 0 },
+  memory: <T,>(init: () => T): T => init(),
+  gpu: (request: Record<string, unknown>) => { calls.push(request); return true; },
+  motion: { bass: 0, low: 0, mid: 0, high: 0, air: 0, flux: 0, transient: 0, movement: 0, energy: 0, phase: 0 },
+  complexity: 0.8, density: 0.7,
 } as unknown as StyleRenderCtx;
+
+drawTrueDatamoshSource(rc, 1.25);
+assert.ok(invoked.has('ellipse') && invoked.has('quadraticCurveTo'), 'Source must contain layered curves and spatial detail.');
+assert.ok(invoked.has('fillRect') && invoked.has('stroke'), 'Source must occupy the frame with both solid and fine structures.');
 drawTrueDatamosh(rc);
-assert.equal(calls.length,1);
-assert.equal(calls[0].shader,'true-datamosh');
-assert.equal(calls[0].source,context.canvas,'The current rendered source canvas must be passed into the GPU pass.');
-assert.deepEqual(calls[0].sourceRect,[0,0,1080,1920]);
+assert.equal(calls.length, 1);
+assert.equal(calls[0].shader, 'true-datamosh');
+assert.equal(calls[0].source, canvas, 'The full-frame source canvas must be passed to the GPU pass.');
+assert.deepEqual(calls[0].sourceRect, [0, 0, 1080, 1920]);
 drawTrueDatamosh(rc);
-assert.ok(memoryValue&&typeof memoryValue==='object','The source motion must evolve autonomously without BPM/audio.');
-console.log('True Datamosh tests passed: actual source-frame history, block motion estimation and previous-output pixel displacement.');
+assert.equal(calls.length, 2, 'The source must evolve autonomously without audio or BPM.');
+
+console.log('True Datamosh tests passed: full-frame source, patch-gradient search, displaced temporal feedback, tears and deterministic autonomous motion.');

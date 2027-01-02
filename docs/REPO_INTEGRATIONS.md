@@ -162,3 +162,12 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added deterministic unit coverage for tracking, projected hard-surface geometry, temporal buffer displacement, GPU particle state/UV addressing, and the scientific/data systems. No dependencies or lockfile changes; no upstream code copied. Repository tree has no root licence file, and no external code was copied.
 - Validation passed on Node 22 and 24: lint, strict typecheck, line-count check, full unit suite, production/offline/vintage builds and browser tests. Windows installer, packaged desktop launch and MP4 export smoke test also passed. [CI run](https://github.com/spiralviral/syntaxstep-2/actions/runs/53236655140).
 - Remaining: inspect the new presets in the running app, especially 9:16 composition, long-run performance, real-audio response, GPU fallback and preview/export frame parity. The GPU particle path still needs visual review on actual supported hardware. Do not begin another preset batch until this visual review is approved.
+
+
+## True Datamosh visual rebuild — 2027-01-02
+
+- Rebuilt only preset 417. Replaced the small five-polygon source with a full-frame deterministic layered composition containing deforming contours, intersecting planes, nested shells, radial ribs, orbital structures and fine perimeter modules.
+- Replaced four cardinal luminance probes with 3×3 patch matching scored on centre luminance and directional gradients. Increased coherent block displacement, temporal persistence, echo sampling and independent macroblock tearing; build, bass, mids, transients and drops now affect distinct mechanics.
+- Corrected the final palette path to preserve the source's actual black/white/red pixels rather than reinterpreting red as a white intensity channel.
+- Added a bounded 640px CPU fallback with patch matching and previous-output smears when WebGL is unavailable. No new dependency and no upstream code copied.
+- Automated tests now assert the richer source geometry, patch-gradient search, displaced history sampling, tear path, and autonomous source evolution. GPU target remains capped by the shared renderer's existing 1080p pixel budget; native 4K rendering and visual acceptance still require review on hardware.

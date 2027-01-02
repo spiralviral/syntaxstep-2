@@ -1,5 +1,7 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 import { gpuAudioInputs } from './gpuAudio';
+import { drawTrueDatamoshSource } from './trueDatamoshSource';
+import { drawTrueDatamoshFallback } from './trueDatamoshFallback';
 
 /** Pixel Sort Columns — vertical brightness-sorted streak columns warped by FFT */
 export function drawPixelSortCols(rc: StyleRenderCtx): void {
@@ -363,56 +365,16 @@ export function drawAnalogSyncDropout(rc: StyleRenderCtx): void {
 }
 
 
-/** True Datamosh — source-frame block matching advects persistent previous-frame pixels. */
+/** True Datamosh — full-frame patch matching and temporal pixel advection. */
 export function drawTrueDatamosh(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, pal, s, seedOffset } = rc;
+  const { ctx, mx, my, w, h, pal, seedOffset } = rc;
   const state = rc.memory<{ seed: number; elapsed: number }>(() => ({ seed: seedOffset, elapsed: 0 }));
   if (state.seed !== seedOffset) { state.seed = seedOffset; state.elapsed = 0; }
   state.elapsed += Math.max(0, Math.min(8, rc.dtScale)) * (rc.reducedMotion ? 0.2 : 1) / 60;
   const t = state.elapsed;
-  const unit = Math.max(0.55, Math.min(1.2, s));
-  const cx = mx + w * (0.5 + Math.sin(t * 0.31) * 0.12);
-  const cy = my + h * (0.5 + Math.cos(t * 0.23) * 0.08);
-  const width = Math.min(w, h) * (0.28 + Math.sin(t * 0.19) * 0.025);
-  const height = width * (0.78 + Math.sin(t * 0.27) * 0.12);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
-  ctx.fillStyle = pal.bg; ctx.fillRect(mx, my, w, h);
-  ctx.save(); ctx.translate(cx, cy);
-  const yaw = Math.sin(t * 0.37) * 0.31;
-  ctx.rotate(yaw);
-  for (let layer = 0; layer < 5; layer++) {
-    const offset = (layer - 2) * width * 0.105;
-    const layerWidth = width * (0.76 + layer * 0.055);
-    const layerHeight = height * (0.82 - layer * 0.035);
-    ctx.save();
-    ctx.translate(offset + Math.sin(t * (0.17 + layer * 0.027) + layer) * width * 0.035,
-      Math.cos(t * (0.13 + layer * 0.019) + layer * 1.4) * height * 0.045);
-    ctx.rotate(Math.sin(t * 0.22 + layer * 0.7) * 0.035);
-    ctx.fillStyle = layer === 2 ? pal.accent : pal.fg;
-    ctx.globalAlpha = 0.94 - layer * 0.075;
-    ctx.beginPath();
-    ctx.moveTo(-layerWidth * 0.46, -layerHeight * 0.34);
-    ctx.lineTo(layerWidth * 0.28, -layerHeight * 0.5);
-    ctx.lineTo(layerWidth * 0.49, layerHeight * 0.11);
-    ctx.lineTo(layerWidth * 0.16, layerHeight * 0.47);
-    ctx.lineTo(-layerWidth * 0.43, layerHeight * 0.27);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = pal.bg; ctx.lineWidth = Math.max(1, 2 * unit);
-    for (let stripe = 0; stripe < 7; stripe++) {
-      const x = (stripe / 6 - 0.5) * layerWidth * 0.78;
-      ctx.beginPath(); ctx.moveTo(x, -layerHeight * 0.31); ctx.lineTo(x * 0.72, layerHeight * 0.32); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-  ctx.save(); ctx.strokeStyle = pal.accent; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.2 * unit;
-  const scanY = my + ((t * 0.13) % 1) * h;
-  ctx.beginPath(); ctx.moveTo(mx, scanY); ctx.lineTo(mx + w, scanY); ctx.stroke();
-  ctx.restore();
-  ctx.restore();
 
-  rc.gpu?.({
+  drawTrueDatamoshSource(rc, t);
+  const rendered = rc.gpu?.({
     shader: 'true-datamosh',
     x: mx, y: my, width: w, height: h,
     time: t, ...gpuAudioInputs(rc), seed: seedOffset,
@@ -420,5 +382,6 @@ export function drawTrueDatamosh(rc: StyleRenderCtx): void {
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
     source: ctx.canvas, sourceRect: [mx, my, w, h],
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
-  });
+  }) ?? false;
+  if (!rendered) drawTrueDatamoshFallback(rc);
 }
