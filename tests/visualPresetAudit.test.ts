@@ -189,7 +189,11 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
     specHistoryCols: 32,
     specHistoryBins: 256,
     specHistoryPtr: 0,
-    slitCanvas: { width: 256, height: 64 } as HTMLCanvasElement,
+    slitCanvas: {
+      width: 256,
+      height: 64,
+      getContext: () => createAuditContext(256, 64),
+    } as unknown as HTMLCanvasElement,
     lifeGrid: new Uint8Array(400),
     lifeCols: 20,
     lifeRows: 20,
