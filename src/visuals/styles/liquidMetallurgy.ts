@@ -1,6 +1,5 @@
 import type { StyleRenderCtx } from './types';
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-interface Blob {x:number;y:number:never;z:number;phase:number;radius:number;}
 export interface LiquidState {seed:number;elapsed:number;blobs:Array<{x:number;y:number;phase:number;radius:number}>;}
 export function createLiquidState(seed:number):LiquidState{
  return {seed,elapsed:0,blobs:Array.from({length:6},(_,i)=>({x:.5+Math.cos(i/6*Math.PI*2)*.24,y:.5+Math.sin(i/6*Math.PI*2)*.2,phase:i*1.7,radius:.12+(i%3)*.018}))};
