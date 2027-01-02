@@ -372,3 +372,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Validation required: Windows lint, full tests, line-count check and production build; inspect emitted chunk sizes and exercise each lazy route in the desktop/browser preview. Do not treat chunk splitting as complete until route loading and Electron packaging are checked.
 
 - Follow-up typecheck fix: lazy wrappers now derive each view's props from its exported component type; the Video Editor export-duration callback is explicitly numeric. This removes the temporary `any` prop boundary and restores strict callback inference.
+
+
+## Full-catalogue renderer audit
+
+- Added `tests/visualPresetAudit.test.ts` to exercise every non-core catalogue renderer through the actual extended-style dispatcher.
+- The audit checks registry coverage, fixed-context deterministic replay, 9:16 drawing output, and whether a contrasting audio passage changes each sound-reactive renderer's actual Canvas command trace. Texture Matrix is excluded from audio-response checks by design.
+- This is a regression gate, not a claim that visual quality can be judged by command traces alone. Human review of composition, legibility, material plausibility, long-run simulation stability and export parity remains required.
