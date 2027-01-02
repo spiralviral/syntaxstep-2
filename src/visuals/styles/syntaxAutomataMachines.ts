@@ -204,9 +204,8 @@ export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
   }
   // The continuous audio phase modulates the border pulse, not the ant rules.
   ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, (1 + motion.transient * 1.8) * s);
+  ctx.lineWidth = Math.max(1, (1 + motion.transient * 1.5 + Math.sin(phase) * 0.18) * s);
   ctx.strokeRect(mx + 2 * s, my + 2 * s, w - 4 * s, h - 4 * s);
-  void phase;
 }
 
 /** 262 — Petri Token Dance: bipartite concurrency net firing red tokens across bars */
