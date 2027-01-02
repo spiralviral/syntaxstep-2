@@ -207,3 +207,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added renderer-level Canvas-command regression tests asserting Aztec, PDF417 and DataMatrix payload geometry remains unchanged as the readout phase advances. QR Telemetry also uses a fixed payload seed while its red read beam continues to move.
 - Preset 070 Magstripe Flux now keeps its magnetic-domain pattern fixed and moves a separate red read head across it; spectral energy changes domain width/readout emphasis rather than shifting the stored bits. Added a Canvas-command test for read-head movement.
 - Validation: CI for the preceding kinetic/oscilloscope commit had Node 22 unit tests, lint, strict typecheck, line-count, production, offline and vintage builds passing; browser and Windows packaging jobs were still running. This scan-payload commit requires a fresh full CI run. Visual review and preview/export comparison remain pending.
+
+## Field & Flow audio separation
+
+- Added `src/visuals/styles/fieldFlowAudio.ts` with six role-specific continuous-audio drivers: vector-field advection, optical moiré interference, magnetic dipole movement, resonant string excitation, topographic contour flow and orbital motion.
+- Updated presets 037–043 where applicable: Vector Flow Field, Moiré Interference, Magnetic Dipoles, String Harp, Contour Topography and Orbital Orrery. Ripple Tank remains routed through its dedicated Chladni simulation rather than receiving an unrelated phase driver.
+- Added unit assertions for distinct phase signatures and isolated-band sensitivity, plus renderer-level Canvas-command checks for five systems. This tests actual geometry changes instead of only checking profile metadata.
+- No preset IDs, dependencies or lockfiles changed. No third-party code copied. The new helper, renderer and test files remain below 500 lines.
+- Validation: latest commit still needs a fresh CI run. Full visual acceptance, portrait composition, preview/export parity and longer real-audio tests remain outstanding.
