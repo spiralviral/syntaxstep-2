@@ -8,6 +8,8 @@ import { resolveFieldFlowPhase, type FieldFlowRole } from '../src/visuals/styles
 import { drawCurlFlowfield, drawMoireInterference, drawMagneticDipoles, drawStringHarp, drawOrbitalOrrery } from '../src/visuals/styles/fieldFlow';
 import { resolveFieldDynamicsPhase, type FieldDynamicsRole } from '../src/visuals/styles/fieldDynamicsAudio';
 import { drawGravityStreams, drawSolarCorona, drawWeatherIsobars, drawTwinVortex, drawAcousticWavefront, drawWindTunnel, drawStarStream, drawDoublePendulum, drawPendulumWave } from '../src/visuals/styles/fieldFlow2';
+import { resolveFieldMaterialPhase, type FieldMaterialRole } from '../src/visuals/styles/fieldMaterialAudio';
+import { drawNeuralWeb, drawBoidsSwarm, drawLightningArcs, drawSandDunes, drawPlasmaFilaments, drawPulsarJets, drawFerrofluidCrown, drawVelocityRain } from '../src/visuals/styles/fieldFlow3';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
   drawEcgTelemetry, drawRosslerRibbon, drawButterflyCurve, drawTorusKnotScope,
@@ -254,3 +256,36 @@ for (const [name, renderer, band] of dynamicsRenderers) {
     name + ' must change actual Canvas geometry when its assigned ' + band + ' band changes.');
 }
 console.log('Field dynamics tests passed: nine distinct drivers and nine renderer-level geometry checks.');
+
+const materialRoles: FieldMaterialRole[] = [
+  'neural', 'boids', 'lightning', 'tectonic', 'dunes',
+  'filaments', 'pulsar', 'ferrofluid', 'rain',
+];
+const materialSignatures = materialRoles.map((role) => resolveFieldMaterialPhase(context(), role).toFixed(6));
+assert.equal(new Set(materialSignatures).size, materialRoles.length,
+  'Neural, swarm, electrical, tectonic and material fields must retain distinct phase signatures.');
+const materialBands: Record<FieldMaterialRole, string> = {
+  neural: 'transient', boids: 'stereo', lightning: 'flux', tectonic: 'bass',
+  dunes: 'low', filaments: 'air', pulsar: 'transient', ferrofluid: 'bass', rain: 'movement',
+};
+for (const role of materialRoles) {
+  const band = materialBands[role];
+  assert.ok(resolveFieldMaterialPhase(context({ [band]: 0.96 }), role) >
+    resolveFieldMaterialPhase(context(), role) + 0.04,
+  role + ' must respond to its assigned ' + band + ' signal.');
+}
+const materialRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['Neural Web', drawNeuralWeb, 'transient'],
+  ['Boids Swarm', drawBoidsSwarm, 'stereo'],
+  ['Lightning Arcs', drawLightningArcs, 'flux'],
+  ['Sand Dunes', drawSandDunes, 'low'],
+  ['Plasma Filaments', drawPlasmaFilaments, 'air'],
+  ['Pulsar Jets', drawPulsarJets, 'transient'],
+  ['Ferrofluid Crown', drawFerrofluidCrown, 'bass'],
+  ['Velocity Rain', drawVelocityRain, 'movement'],
+];
+for (const [name, renderer, band] of materialRenderers) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    name + ' must change actual Canvas geometry when its assigned ' + band + ' band changes.');
+}
+console.log('Field material tests passed: nine distinct drivers and eight renderer-level geometry checks.');
