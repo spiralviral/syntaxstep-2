@@ -51,6 +51,7 @@ const context = (overrides: Record<string, number> = {}) => ({
     branching: 0.1, splitting: 0.2, layering: 0.3, erosion: 0.1,
     growth: 0.4, deformation: 0.25, reconfiguration: 0.15,
   },
+  beat: { build: 0.2, kick: false, snare: false, hat: false, newBeat: false, isDrop: false },
   frame: { subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15, subEnergy: 0.25, noisePulse: 0.18, phaseCorrelation: 0.1 },
 }) as unknown as StyleRenderCtx;
 
