@@ -258,9 +258,9 @@ export function drawSpiralStaircase(rc: StyleRenderCtx): void {
 
   for (let i = 0; i < steps; i++) {
     const t = i / steps;
-    const a = t * Math.PI * 4 + phase * 0.65;
-    const r0 = maxR * (0.08 + t * 0.44);
-    const r1 = maxR * (0.24 + t * 0.72);
+    const a = t * Math.PI * 4 + phase * 0.65 + (sp - 0.4) * 0.22;
+    const r0 = maxR * (0.08 + t * 0.44 + sp * 0.035);
+    const r1 = maxR * (0.24 + t * 0.72 + sp * 0.14);
     const sp = specAt(frame, t);
     const target = sp > 0.62 || i % 9 === 0 ? red : fg;
     target.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
@@ -364,7 +364,7 @@ export function drawPrismRefraction(rc: StyleRenderCtx): void {
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const r = Math.min(w, h) * 0.26;
-  const rot = Math.sin(phase * 0.45) * 0.35;
+  const rot = Math.sin(phase * 0.45) * 0.35 + (frame.spectralCentroid - 0.4) * 0.24;
   const verts: Array<[number, number]> = [];
   for (let i = 0; i < 3; i++) {
     const a = (i * Math.PI * 2) / 3 - Math.PI * 0.5 + rot;
@@ -385,10 +385,11 @@ export function drawPrismRefraction(rc: StyleRenderCtx): void {
   for (let i = 0; i < rays; i++) {
     const t = i / (rays - 1);
     const sp = specAt(frame, t);
-    const ang = -0.35 + t * 0.7;
+    const ang = -0.35 + t * 0.7 + (sp - 0.4) * 0.32;
+    const spread = 0.72 + sp * 0.56;
     const target = sp > 0.6 || i === 0 || i === rays - 1 ? red : fg;
-    target.moveTo(cx + r * 0.42, cy + (t - 0.5) * 18 * s);
-    target.lineTo(mx + w, cy + Math.tan(ang) * w * 0.55);
+    target.moveTo(cx + r * 0.42, cy + (t - 0.5) * 18 * s * spread);
+    target.lineTo(mx + w, cy + Math.tan(ang) * w * (0.42 + sp * 0.24));
   }
   ctx.strokeStyle = pal.fg;
   ctx.lineWidth = Math.max(1, 2 * s);
