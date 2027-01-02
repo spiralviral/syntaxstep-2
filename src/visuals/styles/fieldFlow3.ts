@@ -62,6 +62,16 @@ export function drawNeuralWeb(rc: StyleRenderCtx): void {
 export function drawBoidsSwarm(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
+  const gpuRendered = rc.gpu?.({
+    shader: 'particle-life',
+    x: mx, y: my, width: w, height: h,
+    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
+    build: rc.beat.build, complexity, density: rc.density, seed: seedOffset,
+    dtScale: rc.dtScale, eventSeed: rc.beat.bar,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
+  if (gpuRendered) return;
   const count = Math.round(48 + complexity * 54);
   const fg = new Path2D();
   const red = new Path2D();

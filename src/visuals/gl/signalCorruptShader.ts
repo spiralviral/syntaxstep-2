@@ -21,7 +21,7 @@ void main() {
   float strength = clamp(0.08 + uBass * 0.18 + uMid * 0.12 + uHigh * 0.1 + transient * 0.42 + uDrop * 0.85, 0.0, 0.96);
   float direction = mod(row, 2.0) < 1.0 ? 1.0 : -1.0;
   float shift = (rowPhase - 0.5) * strength * (0.02 + uBuild * 0.03);
-  shift += direction * sin(uTime * 1.7 + row * 0.21) * (uKick * 0.008 + uSnare * 0.012);
+  shift += direction * sin(uTime * 1.7 + row * 0.21) * (uKick * 0.008 + uSnare * 0.012) * min(2.0, uDtScale);
   vec2 sourceUv = uv + vec2(shift, 0.0);
   float blockWidth = 0.06 + hash21(vec2(row, 9.0 + uSeed)) * 0.18;
   float block = floor(uv.x / blockWidth);
