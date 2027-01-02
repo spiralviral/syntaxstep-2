@@ -75,7 +75,7 @@ function drawSlicedText(
   alpha: number,
   scaleX = 1,
   scaleY = 1,
-  chromaticSplit = fragmentation,
+  chromaticSplit: number,
   foreground: string,
   accent: string,
 ): void {
@@ -236,27 +236,27 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
       reveal * (0.22 + fracture * 0.78), glitchPhase,
       t < 0.5 ? 1 : 0.98, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
   } else if (t < 12) {
-    drawSlicedText(ctx, 'SYN', mx + w * 0.18, my + h * 0.25,
-      baseFont * 0.74, -0.06, 0.45 + fracture * 0.35, glitchPhase, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit);
-    drawSlicedText(ctx, 'THES', mx + w * 0.72, my + h * 0.72,
-      baseFont * 0.65, (portrait ? 0 : Math.PI * 0.93), 0.42 + fracture * 0.38, glitchPhase + 1.8, 0.55, typeScaleX, typeScaleY, drive.chromaticSplit);
-    drawSlicedText(ctx, 'SIS', cx, cy, baseFont * 0.82, 0.04,
-      0.32 + fracture * 0.55, glitchPhase + 3.1, 0.7, 1.28 * typeScaleX, 0.68 * typeScaleY, drive.chromaticSplit);
+    drawSlicedText(ctx, 'SYN', portrait ? cx : mx + w * 0.18, my + h * (portrait ? 0.28 : 0.25),
+      baseFont * 0.74, -0.06, 0.45 + fracture * 0.35, glitchPhase, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
+    drawSlicedText(ctx, 'THES', portrait ? cx : mx + w * 0.72, my + h * (portrait ? 0.52 : 0.72),
+      baseFont * 0.65, (portrait ? 0 : Math.PI * 0.93), 0.42 + fracture * 0.38, glitchPhase + 1.8, 0.55, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
+    drawSlicedText(ctx, 'SIS', cx, portrait ? my + h * 0.76 : cy, baseFont * 0.82, 0.04,
+      0.32 + fracture * 0.55, glitchPhase + 3.1, 0.7, 1.28 * typeScaleX, 0.68 * typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
   } else if (t < 20) {
     const peak = clamp01(1 - Math.abs(t - 16) / 4);
-    drawSlicedText(ctx, 'SYN', mx + w * 0.28, my + h * 0.30,
-      baseFont * 0.82, (portrait ? 0 : -0.32), 0.48 + fracture * 0.48, glitchPhase * 0.92, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit);
-    drawSlicedText(ctx, 'THESIS', cx, cy, baseFont * 0.92,
-      0.06, 0.6 + fracture * 0.4, glitchPhase * 1.12, 0.88, typeScaleX, typeScaleY, drive.chromaticSplit);
-    drawSlicedText(ctx, 'SIS', mx + w * 0.78, my + h * 0.68,
-      baseFont * 0.62, (portrait ? 0 : Math.PI * 0.48), 0.55 + fracture * 0.35, glitchPhase * 1.22, 0.58, typeScaleX, typeScaleY, drive.chromaticSplit);
+    drawSlicedText(ctx, 'SYN', portrait ? cx : mx + w * 0.28, my + h * (portrait ? 0.28 : 0.30),
+      baseFont * 0.82, (portrait ? 0 : -0.32), 0.48 + fracture * 0.48, glitchPhase * 0.92, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
+    drawSlicedText(ctx, 'THESIS', cx, portrait ? my + h * 0.52 : cy, baseFont * 0.92,
+      0.06, 0.6 + fracture * 0.4, glitchPhase * 1.12, 0.88, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
+    drawSlicedText(ctx, 'SIS', portrait ? cx : mx + w * 0.78, my + h * (portrait ? 0.76 : 0.68),
+      baseFont * 0.62, (portrait ? 0 : Math.PI * 0.48), 0.55 + fracture * 0.35, glitchPhase * 1.22, 0.58, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
     drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, 0.42 + peak * 0.58, rc.pal.accent);
   } else if (t < 28) {
     const deconstruct = clamp01((t - 20) / 8);
     const finalFracture = (0.62 + fracture * 0.34) * (1 - drive.reassembly * 0.20);
     drawSlicedText(ctx, deconstruct > 0.48 ? 'SYNTH' : 'SYNTHESIS',
       cx, cy, baseFont * (1.05 + deconstruct * 0.82), 0,
-      finalFracture, glitchPhase * 0.78, 0.92, 1.1 * typeScaleX, 0.9 * typeScaleY, drive.chromaticSplit);
+      finalFracture, glitchPhase * 0.78, 0.92, 1.1 * typeScaleX, 0.9 * typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
     if (t > 22) {
       drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, (1 - deconstruct) * 0.72, rc.pal.accent);
     }
