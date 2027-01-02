@@ -119,6 +119,8 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
   const motion = driven
     ? { bass: 0.88, low: 0.72, mid: 0.81, high: 0.92, air: 0.68, rms: 0.8, centroid: 0.72, stereo: 0.84, flux: 0.86, transient: 0.78, energy: 0.88, movement: 0.82, phase: 0.74 }
     : { bass: 0.12, low: 0.16, mid: 0.18, high: 0.14, air: 0.12, rms: 0.16, centroid: 0.25, stereo: 0.08, flux: 0.04, transient: 0.03, energy: 0.14, movement: 0.08, phase: 0.02 };
+  motion.movement = 0.08;
+  motion.phase = 0.02;
   const frame = {
     leftTime: Float32Array.from({ length: 256 }, (_, index) => Math.sin(index * (driven ? 0.13 : 0.07))),
     rightTime: Float32Array.from({ length: 256 }, (_, index) => Math.cos(index * (driven ? 0.11 : 0.09))),
@@ -158,15 +160,11 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
       reconfiguration: driven ? 0.84 : 0.08,
     },
     beat: {
-      phase: driven ? 0.82 : 0.12, beatInBar: driven ? 3 : 0, beatsPerBar: 4,
-      bar: 2, isDrop: driven, build: driven ? 0.92 : 0.04,
-      newBeat: driven, newBar: driven, kick: driven, snare: driven, hat: driven,
+      phase: 0.12, beatInBar: 0, beatsPerBar: 4,
+      bar: 0, isDrop: false, build: 0,
+      newBeat: false, newBar: false, kick: false, snare: false, hat: false,
     },
-    choreography: driven ? {
-      phraseIndex: 3, phrasePhase: 0.82, kind: 'drop', intensity: 0.92,
-      low: 0.82, mid: 0.76, high: 0.9, flux: 0.88, tension: 0.92,
-      contrast: 0.86, transientDensity: 0.9, boundary: 0.82,
-    } : undefined,
+    choreography: undefined,
     composition: {
       profile: { layout },
       frame: { x: 0, y: 0, width, height, focalX: width / 2, focalY: height / 2 },
@@ -179,13 +177,13 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
         aspectRatio: layout === 'portrait' ? '9:16' : layout === 'square' ? '1:1' : '16:9',
       },
     },
-    currentStep: driven ? 8 : 0,
-    phase: driven ? 4.25 : 0.35,
-    energyFlux: driven ? 0.92 : 0.04,
+    currentStep: 0,
+    phase: 0.35,
+    energyFlux: 0.04,
     seedOffset: 23,
     pal: { bg: '#000000', fg: '#ffffff', fgHigh: '#ffffff', accent: '#ff0000' },
-    complexity: driven ? 0.92 : 0.24,
-    density: driven ? 0.86 : 0.2,
+    complexity: 0.24,
+    density: 0.2,
     glow: 0.4,
     isPlaying: true,
     reducedMotion: false,
