@@ -15,6 +15,7 @@ import { resolveSyntaxPhase, type SyntaxAudioRole } from '../src/visuals/styles/
 import { resolveMaterialDrive, type MaterialProcessRole } from '../src/visuals/styles/materialAudio';
 import { resolveArcProcessDrive, type ArcProcessRole } from '../src/visuals/styles/arcAudio';
 import { PINS } from '../src/visuals/styles/pins';
+import { MOIRE, resolveMoireDrive } from '../src/visuals/styles/moire';
 import { drawLsystemSyntaxTree, drawParseAstChoreography, drawBnfRailroadSyntax, drawBraidGroupDance } from '../src/visuals/styles/syntaxAutomataGrammar';
 import { drawTuringTapeHelix, drawMarkovStateOrbit, drawLangtonAntSwarm, drawPetriTokenNet, drawElementaryRuleCylinder, drawSortingNetworkBars } from '../src/visuals/styles/syntaxAutomataMachines';
 import { drawAtkinsonWaveField, drawFloydSteinbergTorus, drawBayerOrderedRelief, drawBlueNoiseCaustics, drawRiemersmaHilbertDither, drawStochasticFmVortex, drawClusteredRosettePress, drawWoodcutBurinDither, drawMezzotintRockerField, drawHalftoneMorphMask } from '../src/visuals/styles/ditherOptics';
@@ -478,3 +479,23 @@ for (const [id, , , renderer] of pinRenderers) {
     id + ' must alter actual pin geometry under its own ' + band + ' signal.');
 }
 console.log('Pin-board tests passed: ten presets have distinct assigned-band geometry responses.');
+
+const moireBands: Record<string, string> = {
+  mo_twin_rings: 'bass', mo_cross_grid: 'high', mo_fans: 'air',
+  mo_vortex: 'mid', mo_halftone: 'centroid', mo_liquid: 'movement',
+  mo_box_orbit: 'low', mo_zone_plate: 'high', mo_red_tide: 'bass', mo_iris: 'stereo',
+};
+const moireRenderers = MOIRE.filter(([id]) => id in moireBands);
+assert.equal(moireRenderers.length, 10, 'All ten interference systems must be registered.');
+for (const [id, , , renderer] of moireRenderers) {
+  const band = moireBands[id];
+  const neutral = renderTrace(renderer);
+  const driven = renderTrace(renderer, { [band]: 0.96 });
+  assert.notEqual(driven, neutral,
+    id + ' must change actual grating geometry under its assigned ' + band + ' signal.');
+}
+const moireRoles = ['rings', 'grid', 'fans', 'vortex', 'halftone', 'liquid', 'boxes', 'zone', 'tide', 'iris'] as const;
+const moireSignatures = moireRoles.map((role) => JSON.stringify(resolveMoireDrive(context(), role)));
+assert.equal(new Set(moireSignatures).size, moireRoles.length,
+  'Each interference system must retain a distinct spectral drive.');
+console.log('Interference tests passed: ten role-specific grating drivers and ten Canvas geometry checks.');
