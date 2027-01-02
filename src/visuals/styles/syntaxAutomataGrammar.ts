@@ -161,7 +161,8 @@ export function drawBraidGroupDance(rc: StyleRenderCtx): void {
     const swapA = (seg + Math.floor(phase * 1.6 + frame.bytePulse * 2)) % (strands - 1);
     const swapB = swapA + 1;
     const sp = specAt(frame, seg / segs);
-    const wv = waveAt(frame.leftTime, seg / segs) * (18 + frame.subPulse * 22) * s;
+    const wv = waveAt(frame.leftTime, seg / segs) * (18 + frame.subPulse * 22) * s
+      + Math.sin(resolveSyntaxPhase(rc, 'braid') + seg * 0.4) * 6 * s;
 
     for (let i = 0; i < strands; i++) {
       const cur = order[i];
