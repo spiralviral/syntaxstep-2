@@ -14,8 +14,8 @@ float hash21(vec2 p) {
 }
 vec3 descriptor(sampler2D image, vec2 uv, vec2 radius) {
   float center = luma(texture2D(image, uv).rgb);
-  float horizontal = luma(texture2D(image, clamp(uv + vec2(radius.x, 0.0), 0.001, 0.999)).rgb) - center;
-  float vertical = luma(texture2D(image, clamp(uv + vec2(0.0, radius.y), 0.001, 0.999)).rgb) - center;
+  float horizontal = luma(texture2D(image, clamp(uv + vec2(radius.x, 0.0), vec2(0.001), vec2(0.999))).rgb) - center;
+  float vertical = luma(texture2D(image, clamp(uv + vec2(0.0, radius.y), vec2(0.001), vec2(0.999))).rgb) - center;
   return vec3(center, horizontal, vertical);
 }
 float patchDistance(vec3 a, vec3 b) {
@@ -39,7 +39,7 @@ void main() {
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
       vec2 offset = vec2(float(x), float(y)) * search;
-      vec3 candidate = descriptor(uPreviousSource, clamp(blockCenter + offset, 0.001, 0.999), patchRadius);
+      vec3 candidate = descriptor(uPreviousSource, clamp(blockCenter + offset, vec2(0.001), vec2(0.999)), patchRadius);
       float score = patchDistance(currentPatch, candidate);
       if (score < bestScore) {
         bestScore = score;

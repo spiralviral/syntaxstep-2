@@ -23,8 +23,10 @@ function createCanvas(width: number, height: number): [HTMLCanvasElement, Canvas
 }
 
 function luminance(data: Uint8ClampedArray, width: number, x: number, y: number): number {
+  const height = data.length / (width * 4);
   const px = Math.max(0, Math.min(width - 1, x));
-  const index = (Math.max(0, y) * width + px) * 4;
+  const py = Math.max(0, Math.min(height - 1, y));
+  const index = (py * width + px) * 4;
   return (data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114) / 255;
 }
 
@@ -35,7 +37,8 @@ export function drawTrueDatamoshFallback(rc: StyleRenderCtx): void {
   const scale = Math.min(1, 640 / Math.max(w, h));
   const width = Math.max(96, Math.round(w * scale));
   const height = Math.max(96, Math.round(h * scale));
-  let state = rc.memory<DatamoshFallbackState | null>(() => null);
+  const slot = rc.memory<{ state: DatamoshFallbackState | null }>(() => ({ state: null }));
+  let state = slot.state;
   if (!state || state.seed !== seedOffset || state.width !== width || state.height !== height) {
     const source = createCanvas(width, height);
     const previousSource = createCanvas(width, height);
@@ -47,12 +50,8 @@ export function drawTrueDatamoshFallback(rc: StyleRenderCtx): void {
       previousSourceCanvas: previousSource[0], previousSourceContext: previousSource[1],
       previousOutputCanvas: previousOutput[0], previousOutputContext: previousOutput[1],
     };
-    // Replace the slot through the same per-style memory object on the next frame.
-    const slot = rc.memory<{ state: DatamoshFallbackState | null }>(() => ({ state: null }));
     slot.state = state;
   }
-  const slot = rc.memory<{ state: DatamoshFallbackState | null }>(() => ({ state: null }));
-  if (slot.state !== state) slot.state = state;
 
   state.sourceContext.clearRect(0, 0, width, height);
   state.sourceContext.drawImage(ctx.canvas, mx, my, w, h, 0, 0, width, height);
