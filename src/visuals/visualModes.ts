@@ -428,4 +428,5 @@ export type VisualMode =
   | 'spectral_cube'
   | 'network_typography'
   | 'texture_matrix'
-  | 'blob_hunter';
+  | 'blob_hunter'
+  | 'greeble_core';

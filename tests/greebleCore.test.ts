@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
+import { advanceGreebleState, createGreebleState, drawGreebleCore, getGreebleBoxVertices,
+  getGreeblePartPose, projectGreeblePoint } from '../src/visuals/styles/greebleCore';
+
+const state=createGreebleState(73),replay=createGreebleState(73);
+assert.deepEqual(state,replay,'Assembly must be deterministic for a fixed seed.');
+assert.ok(state.parts.length>=70,'Assembly must contain a substantial articulated part inventory.');
+assert.equal(state.parts[0].role,'core');
+const panel=state.parts.find(part=>part.role==='panel');
+assert.ok(panel);
+assert.notDeepEqual(getGreeblePartPose(panel,8),getGreeblePartPose(panel,0),'Panels must slide and hinge independently.');
+advanceGreebleState(state,240);advanceGreebleState(replay,240);
+assert.deepEqual(state,replay,'Assembly animation must be deterministic.');
+assert.ok(state.elapsed>3.9&&state.elapsed<4.1);
+const vertices=getGreebleBoxVertices(panel,state);
+assert.equal(vertices.length,8);
+for(const point of vertices)assert.ok(point.every(Number.isFinite));
+const projected=projectGreeblePoint(vertices[0],1080,1920,500);
+assert.ok(projected.every(Number.isFinite));
+assert.ok(projected[0]>-1000&&projected[0]<2080&&projected[1]>-1000&&projected[1]<2920);
+
+const calls=new Set<string>(),gradient={addColorStop:()=>undefined};
+const context=new Proxy({},{
+ get:(_target,key)=>{if(typeof key==='string')calls.add(key);if(key==='createLinearGradient')return()=>gradient;
+  if(key==='globalAlpha')return 1;if(key==='shadowBlur')return 0;return()=>undefined;}
+}) as CanvasRenderingContext2D;
+let memoryValue:unknown;
+const rc={ctx:context,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:73,dtScale:1,reducedMotion:false,
+ pal:{bg:'#050505',fg:'#eeeeee',fgHigh:'#ffffff',accent:'#ff3030'},
+ memory:<T,>(init:()=>T):T=>{if(memoryValue===undefined)memoryValue=init();return memoryValue as T;},
+} as unknown as StyleRenderCtx;
+drawGreebleCore(rc);
+assert.ok(calls.has('createLinearGradient'),'Material shading must use continuous tones, not binary palette cuts.');
+assert.ok(calls.has('fill')&&calls.has('stroke'),'Renderer must draw shaded face polygons and machined edges.');
+assert.ok(calls.has('fillText')&&calls.has('ellipse'),'Renderer must draw the technical instrument composition.');
+drawGreebleCore(rc);
+assert.ok(memoryValue&&typeof memoryValue==='object');
+console.log('Greeble Core tests passed: deterministic articulated 3D assembly, panel motion, perspective and continuous material shading.');

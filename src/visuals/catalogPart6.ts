@@ -36,4 +36,11 @@ export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
     category: 'Generative Systems',
     description: 'An autonomous spatial tracking instrument: organic point-cloud clusters, persistent identities, live bounding boxes, confidence telemetry, coordinate readouts, leader lines and visible lock-loss/reacquisition behaviour.',
   },
+  {
+    id: 'greeble_core',
+    index: '416',
+    label: 'Greeble Core',
+    category: 'Generative Systems',
+    description: 'A mechanical gearworks assembly of individually articulated machined panels, chassis plates, vents, fasteners and central locks, with perspective-sorted 3D faces, continuous material shading and independent autonomous reconfiguration.',
+  },
 ];
