@@ -69,6 +69,12 @@ class TestPath2D {
   constructor(private readonly calls: string[]) {}
   moveTo(x: number, y: number) { this.calls.push(`M${x.toFixed(4)},${y.toFixed(4)}`); }
   lineTo(x: number, y: number) { this.calls.push(`L${x.toFixed(4)},${y.toFixed(4)}`); }
+  arc(x: number, y: number, r: number, start: number, end: number) {
+    this.calls.push(`A${x.toFixed(4)},${y.toFixed(4)},${r.toFixed(4)},${start.toFixed(4)},${end.toFixed(4)}`);
+  }
+  rect(x: number, y: number, width: number, height: number) {
+    this.calls.push(`R${x.toFixed(4)},${y.toFixed(4)},${width.toFixed(4)},${height.toFixed(4)}`);
+  }
   closePath() { this.calls.push('Z'); }
 }
 const pathCalls: string[] = [];
