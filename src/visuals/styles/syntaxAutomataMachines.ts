@@ -230,10 +230,38 @@ export function drawLangtonAntSwarm(rc: StyleRenderCtx): void {
 
 /** 262 — Petri Token Dance: bipartite concurrency net firing red tokens across bars */
 export function drawPetriTokenNet(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity, vectorScale, dtScale, motion } = rc;
   const phase = resolveSyntaxPhase(rc, 'petri');
   const places = Math.round(5 + complexity * 2);
   const transitions = places - 1;
+  const marking = rc.memory(() => {
+    const tokens = new Uint8Array(places * 2);
+    tokens[0] = 1; tokens[places] = 1;
+    tokens[Math.floor(places * 0.5)] = 1;
+    tokens[places + Math.floor(places * 0.5)] = 1;
+    return { tokens, cursor: 0, lastFired: -1, accumulator: 0 };
+  });
+  marking.accumulator += Math.max(0, dtScale) * (0.3 + motion.transient * 0.9
+    + motion.bass * 0.4 + frame.clickPulse * 0.5);
+  let firings = Math.min(4, Math.floor(marking.accumulator));
+  marking.accumulator -= firings;
+  while (firings-- > 0) {
+    let fired = false;
+    for (let offset = 0; offset < transitions; offset++) {
+      const i = (marking.cursor + offset) % transitions;
+      const next = (i + 1) % places;
+      if (marking.tokens[i] === 0 || marking.tokens[places + i] === 0) continue;
+      marking.tokens[i]--;
+      marking.tokens[places + i]--;
+      marking.tokens[next] = Math.min(7, marking.tokens[next] + 1);
+      marking.tokens[places + next] = Math.min(7, marking.tokens[places + next] + 1);
+      marking.cursor = next;
+      marking.lastFired = i;
+      fired = true;
+      break;
+    }
+    if (!fired) break;
+  }
   const px = (i: number) => mx + ((i + 0.5) / places) * w;
 
   ctx.strokeStyle = pal.fg;
@@ -276,7 +304,7 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
       ctx.stroke();
 
       // Token count pips inside place
-      const pips = Math.max(1, Math.min(4, Math.round(1 + sp * 3)));
+      const pips = marking.tokens[row * places + i];
       ctx.fillStyle = sp > 0.48 ? pal.accent : pal.fgHigh;
       for (let k = 0; k < pips; k++) {
         const pa = (k / pips) * Math.PI * 2 + phase;
@@ -290,7 +318,7 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
   // Central transition firing bars
   for (let i = 0; i < transitions; i++) {
     const tx = (px(i) + px(i + 1)) * 0.5;
-    const hot = frame.subPulse > 0.45 && (i + Math.floor(phase * 2)) % 2 === 0;
+    const hot = marking.lastFired === i || (frame.clickPulse > 0.45 && (i + Math.floor(phase * 2)) % 2 === 0);
     ctx.fillStyle = hot ? pal.accent : pal.fgHigh;
     ctx.fillRect(tx - 5 * s, my + h * 0.5 - 32 * s, 10 * s, 64 * s);
   }
