@@ -18,18 +18,18 @@ export function latentTarget(p:AtlasPoint,mode:number,seed:number):[number,numbe
  const cols=27,row=Math.floor(p.id/cols),col=p.id%cols;
  return [(col/(cols-1)-.5)*1.08,(row/Math.ceil(1600/cols)-.5)*.94,Math.sin(col*.51+row*.37)*.035];
 }
-export function advanceLatentAtlas(s:AtlasState,dt:number,reduced=false):void {
+export function advanceLatentAtlas(s:AtlasState,dt:number,reduced=false,bass=0,mid=0,build=0):void {
  const factor=Math.max(0,Math.min(8,dt))*(reduced?.2:1);s.elapsed+=factor/60;
  const cycle=s.elapsed/13,from=Math.floor(cycle)%3,to=(from+1)%3,t=smooth((cycle%1-.67)/.33);
  for(const p of s.points){const a=latentTarget(p,from,s.seed),b=latentTarget(p,to,s.seed),target=a.map((v,i)=>v+(b[i]-v)*t);
-  p.vx=(p.vx+(target[0]-p.x)*.055*factor)*Math.pow(.89,factor);p.vy=(p.vy+(target[1]-p.y)*.055*factor)*Math.pow(.89,factor);p.vz=(p.vz+(target[2]-p.z)*.055*factor)*Math.pow(.89,factor);
+  p.vx=(p.vx+(target[0]-p.x)*(.055+mid*.018)*factor)*Math.pow(.89,factor);p.vy=(p.vy+(target[1]-p.y)*(.055+mid*.018)*factor)*Math.pow(.89,factor);p.vz=(p.vz+(target[2]-p.z)*(.055+mid*.018)*factor)*Math.pow(.89,factor);
   p.x+=p.vx*factor;p.y+=p.vy*factor;p.z+=p.vz*factor;
  }
 }
 export function drawLatentAtlas(rc:StyleRenderCtx):void {
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<AtlasState>(()=>createLatentAtlasState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset){const n=createLatentAtlasState(rc.seedOffset);Object.assign(slot,n);}
- advanceLatentAtlas(slot,rc.dtScale,rc.reducedMotion);const scale=Math.min(w*.43,h*.34),cx=mx+w*.49,cy=my+h*.51,r=slot.elapsed*.095,co=Math.cos(r),si=Math.sin(r);
+ advanceLatentAtlas(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.beat.build);const portrait=rc.composition?.profile.layout==='portrait',scale=Math.min(w*(portrait?.47:.43),h*(portrait?.3:.34)),cx=mx+w*.49,cy=my+h*.51,r=slot.elapsed*.095,co=Math.cos(r),si=Math.sin(r);
  const project=(p:AtlasPoint):[number,number,number]=>{const x=p.x*co-p.z*si,z=p.x*si+p.z*co,k=2.8/Math.max(1.6,2.8+z);return [cx+x*scale*k,cy-p.y*scale*k,z];};
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();
  const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.62);bg.addColorStop(0,pal.fg+'12');bg.addColorStop(1,pal.bg);ctx.fillStyle=bg;ctx.fillRect(mx,my,w,h);
