@@ -215,3 +215,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added unit assertions for distinct phase signatures and isolated-band sensitivity, plus renderer-level Canvas-command checks for five systems. This tests actual geometry changes instead of only checking profile metadata.
 - No preset IDs, dependencies or lockfiles changed. No third-party code copied. The new helper, renderer and test files remain below 500 lines.
 - Validation: latest commit still needs a fresh CI run. Full visual acceptance, portrait composition, preview/export parity and longer real-audio tests remain outstanding.
+
+## Field dynamics audio separation
+
+- Added `src/visuals/styles/fieldDynamicsAudio.ts` with nine role-specific drivers for gravity, coronal plasma, weather pressure contours, twin vortices, acoustic wavefronts, wind-tunnel flow, star streams, double-pendulum chaos and pendulum-wave interference.
+- Updated presets 138–156 where those renderers are used; Chladni Plate remains on its modal-plate solver. The systems now consume different continuous bands, transient/flux measures, centroid/stereo data and structural controls rather than sharing the same raw phase.
+- Extended the Canvas-command regression suite with distinct phase signatures, isolated-band assertions and renderer-level geometry checks for all nine systems.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. All changed source and test files remain below 500 lines.
+- Validation: fresh CI is required for the latest branch head. Visual acceptance, portrait checks, preview/export parity and real-track performance remain pending.
