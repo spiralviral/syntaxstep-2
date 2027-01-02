@@ -88,16 +88,36 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
 
 /** 260 — Markov Automaton: directed state machine ring firing red transition arcs */
 export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, currentStep, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity, vectorScale, motion, dtScale, seedOffset } = rc;
   const phase = resolveSyntaxPhase(rc, 'markov');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.33 * vectorScale * (0.92 + frame.subPulse * 0.14);
   const count = Math.round(10 + complexity * 6);
-  const active = (Math.max(0, currentStep) + Math.floor(frame.bytePulse * 3)) % count;
+  const state = rc.memory(() => ({ current: 0, previous: 0, step: 0, accumulator: 0 }));
+  state.accumulator += Math.max(0, dtScale) * (0.38 + motion.mid * 0.62
+    + motion.flux * 0.48 + frame.tonePulse * 0.28);
+  let ticks = Math.min(6, Math.floor(state.accumulator));
+  state.accumulator -= ticks;
+  while (ticks-- > 0) {
+    const candidates = [(state.current + 1) % count, (state.current + 3) % count, (state.current + 5) % count];
+    const weights = candidates.map((index) => 0.18 + specAt(frame, index / count) * 0.62
+      + (index === (state.current + 1) % count ? motion.mid * 0.24 : motion.high * 0.16));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let pick = hash2(state.step, state.current, seedOffset) * total;
+    let selected = candidates[0];
+    for (let i = 0; i < candidates.length; i++) {
+      pick -= weights[i];
+      if (pick <= 0) { selected = candidates[i]; break; }
+    }
+    state.previous = state.current;
+    state.current = selected;
+    state.step++;
+  }
+  const active = state.current;
 
   const pts = Array.from({ length: count }, (_, i) => {
-    const a = (i / count) * Math.PI * 2 - Math.PI * 0.5 + phase * 0.12 + frame.phaseCorrelation * 0.2;
+    const a = (i / count) * Math.PI * 2 - Math.PI * 0.5 + resolveSyntaxPhase(rc, 'markov') * 0.12 + frame.phaseCorrelation * 0.2;
     const rr = R * (1 + specAt(frame, i / count) * 0.22);
     return { x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, a };
   });
@@ -115,7 +135,7 @@ export function drawMarkovStateOrbit(rc: StyleRenderCtx): void {
   ctx.stroke();
 
   // Active blazing transition arc
-  const next = (active + 3 + (active % 2)) % count;
+  const next = state.previous;
   ctx.strokeStyle = pal.accent;
   ctx.lineWidth = Math.max(2.4, 4.2 * s);
   ctx.beginPath();
