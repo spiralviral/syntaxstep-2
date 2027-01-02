@@ -120,12 +120,14 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
     : { bass: 0.12, low: 0.16, mid: 0.18, high: 0.14, air: 0.12, rms: 0.16, centroid: 0.25, stereo: 0.08, flux: 0.04, transient: 0.03, energy: 0.14, movement: 0.08, phase: 0.02 };
   motion.movement = 0.08;
   motion.phase = 0.02;
+  motion.rms = 0.45;
+  motion.energy = 0.45;
   const frame = {
     leftTime: Float32Array.from({ length: 256 }, (_, index) => Math.sin(index * (driven ? 0.13 : 0.07))),
     rightTime: Float32Array.from({ length: 256 }, (_, index) => Math.cos(index * (driven ? 0.11 : 0.09))),
     spectrum,
-    peakLevel: driven ? 0.94 : 0.2,
-    rmsLevel: driven ? 0.82 : 0.16,
+    peakLevel: 0.6,
+    rmsLevel: 0.45,
     subEnergy: driven ? 0.88 : 0.12,
     midEnergy: driven ? 0.76 : 0.18,
     highEnergy: driven ? 0.9 : 0.14,
