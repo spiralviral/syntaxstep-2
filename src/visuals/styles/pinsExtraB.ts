@@ -170,6 +170,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_muscle_fibers', 'Muscle Fibers', 'Long striated bundles converge around a raised tendon-like centreline.', {
     audioHeight: (x, y, e) => { const fiber = Math.sin(x / e.u * 88 + Math.sin(y / e.u * 7) * 2); const bundle = Math.exp(-Math.abs(y / e.h - 0.5) * 9); return fiber * e.motion.high * 0.17 + bundle * e.motion.low * 0.38 + Math.sin(x / e.u * 12) * e.motion.bass * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.high * 0.02 + e.motion.low * 0.014,
+    trigger: (rc) => rc.motion.high > 0.84 || rc.motion.low > 0.86,
     head: 'hair', gap: 0.76,
     z: (x, y, e) => {
       const axis = y / e.u - 0.5 - 0.15 * Math.sin(x / e.u * 4);
@@ -181,6 +183,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_gear_train', 'Gear Train', 'Three intermeshing toothed wheels rotate in a linked mechanical transmission.', {
     audioHeight: (x, y, e) => { const a = Math.atan2(y - e.h * 0.5, x - e.w * 0.5); const teethA = Math.cos(a * 18 + e.motion.low * 7); const teethB = Math.cos(a * 13 - e.motion.mid * 6); return Math.pow(Math.max(0, teethA), 4) * e.motion.high * 0.28 + Math.pow(Math.max(0, teethB), 3) * e.motion.mid * 0.28 + e.motion.bass * 0.2; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.02 + e.motion.mid * 0.014,
+    trigger: (rc) => rc.beat.kick || rc.motion.mid > 0.86,
     head: 'square', gap: 1.18,
     z: (x, y, e) => Math.min(1.4,
       gearHeight(x, y, e.w * 0.28, e.h * 0.52, e.u * 0.19, 14, e.t) +
@@ -190,6 +194,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_cyclone_eye', 'Cyclone Eye', 'A calm central eye sits inside a rotating wall of storm-driven ridges.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const wall = Math.exp(-Math.pow((r - (0.32 + e.motion.bass * 0.1)) * 15, 2)); const spiral = Math.sin(a * 7 + r * 38 + e.motion.low * 6); return wall * e.motion.bass * 0.62 + spiral * e.motion.low * 0.2; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.024 + e.motion.low * 0.014,
+    trigger: (rc) => rc.motion.bass > 0.86 || rc.motion.low > 0.84,
     head: 'dash',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -202,6 +208,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_waveguide_modes', 'Waveguide Modes', 'Rectangular cavity modes form orthogonal resonant bands and nodal crossings.', {
     audioHeight: (x, y, e) => { const modeX = Math.sin(x / e.w * Math.PI * (2 + Math.round(e.motion.mid * 5))); const modeY = Math.sin(y / e.h * Math.PI * (3 + Math.round(e.motion.high * 6))); return modeX * modeY * (0.22 + e.motion.mid * 0.42 + e.motion.high * 0.2); },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.high * 0.014,
+    trigger: (rc) => rc.frame.tonePulse > 0.74 || rc.motion.high > 0.86,
     head: 'cross',
     z: (x, y, e) => {
       const a = Math.sin(x / e.w * Math.PI * 8 + e.t * 0.4);
@@ -212,6 +220,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_sonar_basin', 'Sonar Basin', 'A rotating sonar sweep reveals range rings over a recessed acoustic floor.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const sweep = Math.exp(-Math.pow(Math.sin(a - e.t * 0.3) * 18, 2)); const rings = Math.sin(r * 72 - e.motion.transient * 15); return sweep * e.motion.high * 0.48 + rings * e.motion.transient * 0.28; },
     
+    clock: (e) => 0.004 + e.motion.transient * 0.026 + e.motion.high * 0.012,
+    trigger: (rc) => rc.motion.transient > 0.82 || rc.motion.high > 0.86,
     head: 'ring', gap: 1.14,
     z: (x, y, e) => {
       const dx = (x - e.w * 0.22) / e.u, dy = (y - e.h * 0.62) / e.u;
@@ -224,6 +234,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_pendulum_wave', 'Pendulum Wave', 'Out-of-phase oscillators turn a straight pin wall into a travelling wave sculpture.', {
     audioHeight: (x, y, e) => { const lane = x / e.w; const phase = lane * (4 + e.motion.mid * 8); return Math.sin(phase + e.t * 0.3) * e.motion.mid * 0.38 + Math.sin(phase * 0.5 - e.motion.low * 4) * e.motion.low * 0.22; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.low * 0.012,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.low > 0.86,
     head: 'dash',
     z: (x, y, e) => {
       const xPhase = x / e.w * 13;
@@ -236,6 +248,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_bloom_disk', 'Bloom Disk', 'A flower-like radial field opens and closes its segmented petal ridges.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const petals = Math.cos(a * 12 + e.motion.mid * 5); const open = Math.max(0, petals) * e.motion.high; return bell((r - (0.22 + open * 0.12)) / 0.13) * open * 0.8 + Math.sin(a * 24) * e.motion.air * 0.1; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.high * 0.014,
+    trigger: (rc) => rc.frame.tonePulse > 0.74 || rc.motion.high > 0.84,
     head: 'dot',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -246,6 +260,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_moire_saddle', 'Moiré Saddle', 'Counter-sliding curved screens create a sculpted optical interference saddle.', {
     audioHeight: (x, y, e) => { const a = Math.sin(x / e.u * 28 + e.motion.mid * 6); const b = Math.sin(y / e.u * 25 - e.motion.high * 7); return (a - b) * e.motion.mid * 0.25 + a * b * e.motion.high * 0.32; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.high * 0.014,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.high > 0.86,
     head: 'cross', gap: 1.1,
     z: (x, y, e) => {
       const a = Math.sin(Math.hypot(x - e.w * 0.5, y - e.h * 0.5) / e.u * 43 + e.t);
@@ -256,6 +272,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_honeycomb_relief', 'Honeycomb Relief', 'Hexagonal cells bulge in a staggered honeycomb with bass-driven pressure.', {
     audioHeight: (x, y, e) => { const edge = voronoiEdge(x, y, e, 6); const pressure = Math.cos(x / e.u * 18 + y / e.u * 12 + e.motion.bass * 6); return (1 - edge) * e.motion.bass * 0.46 + pressure * e.motion.low * 0.2 + edge * e.motion.high * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.024 + e.motion.low * 0.012,
+    trigger: (rc) => rc.motion.bass > 0.86 || rc.motion.low > 0.84,
     head: 'square', gap: 1.2,
     z: (x, y, e) => {
       const cell = e.u / 9, gx = x / cell, gy = y / (cell * 0.866);
@@ -268,6 +286,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_city_grid', 'City Grid', 'A dense skyline of pin towers rises from a street plan that breathes with the beat.', {
     audioHeight: (x, y, e) => { const gx = Math.floor(x / (e.u * 0.09)), gy = Math.floor(y / (e.u * 0.09)); const lot = hash2(gx, gy, 77); const tower = Math.pow(lot, 2) * e.motion.bass; const window = Math.sin(x / e.u * 94 + y / e.u * 73 + e.motion.high * 8); return tower * 0.68 + window * e.motion.high * 0.08 + Math.sin(gx * 2 + gy * 3) * e.motion.mid * 0.12; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.024 + e.motion.high * 0.012,
+    trigger: (rc) => rc.beat.kick || rc.motion.bass > 0.86,
     head: 'square', gap: 1.28,
     z: (x, y, e) => {
       const col = Math.floor(x / (e.u / 14)), row = Math.floor(y / (e.u / 14));
