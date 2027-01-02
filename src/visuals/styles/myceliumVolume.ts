@@ -18,7 +18,7 @@ export function createMyceliumState(seed:number):MyceliumState{
  const tips:Tip[]=Array.from({length:5},(_,i)=>({id:i,x:(i-2)*.16,y:-.62,z:(hash2(i,1,seed)-.5)*.24,dx:(hash2(i,2,seed)-.5)*.5,dy:1,dz:(hash2(i,3,seed)-.5)*.5,age:0,branch:0,alive:true}));
  return {seed,elapsed:0,accumulator:0,tips,segments:[],nextId:5};
 }
-export function advanceMycelium(s:MyceliumState,dt:number,reduced=false):void{
+export function advanceMycelium(s:MyceliumState,dt:number,reduced=false,bass=0,mid=0,build=0):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;s.accumulator+=factor/60;
  let steps=0;
  while(s.accumulator>=1/30&&steps<3){
@@ -30,12 +30,12 @@ export function advanceMycelium(s:MyceliumState,dt:number,reduced=false):void{
    const gx=myceliumNutrient(tip.x+eps,tip.y,tip.z,s.elapsed,s.seed)-myceliumNutrient(tip.x-eps,tip.y,tip.z,s.elapsed,s.seed);
    const gy=myceliumNutrient(tip.x,tip.y+eps,tip.z,s.elapsed,s.seed)-myceliumNutrient(tip.x,tip.y-eps,tip.z,s.elapsed,s.seed);
    const gz=myceliumNutrient(tip.x,tip.y,tip.z+eps,s.elapsed,s.seed)-myceliumNutrient(tip.x,tip.y,tip.z-eps,s.elapsed,s.seed);
-   const direction=normalize([tip.dx*.48+field[0]*.18+gx*1.7,tip.dy*.48+field[1]*.18+gy*1.7,tip.dz*.48+field[2]*.18+gz*1.7]);
+   const direction=normalize([tip.dx*.48+field[0]*(.18+bass*.12)+gx*(1.7+mid*.45),tip.dy*.48+field[1]*(.18+bass*.12)+gy*(1.7+mid*.45),tip.dz*.48+field[2]*(.18+bass*.12)+gz*(1.7+mid*.45)]);
    const length=.012,from:Vec3=[tip.x,tip.y,tip.z],to:Vec3=[tip.x+direction[0]*length,tip.y+direction[1]*length,tip.z+direction[2]*length];
    if(to.some(v=>Math.abs(v)>.88)){tip.alive=false;continue;}
    tip.x=to[0];tip.y=to[1];tip.z=to[2];tip.dx=direction[0];tip.dy=direction[1];tip.dz=direction[2];tip.age++;
    s.segments.push({a:from,b:to,depth:tip.age,branch:tip.branch});
-   if(tip.age%19===0&&tip.branch<4&&s.tips.length+newborn.length<440&&hash2(tip.id,tip.age,s.seed)>.28){
+   if(tip.age%19===0&&tip.branch<4&&s.tips.length+newborn.length<440&&hash2(tip.id,tip.age,s.seed)>.28-build*.12){
     const axis:Vec3=[direction[1],-direction[0],.3],sign=hash2(tip.id,tip.age+3,s.seed)>.5?1:-1;
     const turn=normalize([direction[0]+axis[0]*sign*.74,direction[1]+axis[1]*sign*.74,direction[2]+axis[2]*sign*.74]);
     newborn.push({id:s.nextId++,x:tip.x,y:tip.y,z:tip.z,dx:turn[0],dy:turn[1],dz:turn[2],age:0,branch:tip.branch+1,alive:true});
@@ -50,7 +50,7 @@ export function advanceMycelium(s:MyceliumState,dt:number,reduced=false):void{
 export function drawMyceliumVolume(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<MyceliumState>(()=>createMyceliumState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createMyceliumState(rc.seedOffset));
- advanceMycelium(slot,rc.dtScale,rc.reducedMotion);
+ advanceMycelium(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.beat.build);
  const rot=slot.elapsed*.055,c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*.44,h*.39),cx=mx+w*.5,cy=my+h*.52;
  const projected=slot.segments.map(seg=>{const p=(v:Vec3)=>project3D(v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c,.14,0,cx,cy,scale,3.4);return {a:p(seg.a),b:p(seg.b),depth:(seg.a[2]+seg.b[2])*.5,branch:seg.branch};}).sort((a,b)=>a.depth-b.depth);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
