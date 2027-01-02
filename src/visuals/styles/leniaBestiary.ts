@@ -34,16 +34,16 @@ export function advanceLenia(s:LeniaState,dt:number,reduced=false,bass=0,mid=0):
 export function drawLeniaBestiary(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<LeniaState>(()=>createLeniaState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createLeniaState(rc.seedOffset));advanceLenia(slot,rc.dtScale,rc.reducedMotion,clamp(rc.motion.bass,0,1),clamp(rc.motion.mid,0,1));
- const cellW=w/LENIA_SIZE,cellH=h/LENIA_SIZE;
+ const portrait=rc.composition?.profile.layout==='portrait',cellSize=Math.min(w,h)/LENIA_SIZE,cellW=portrait?cellSize:w/LENIA_SIZE,cellH=portrait?cellSize:h/LENIA_SIZE,offsetX=mx+(w-cellW*LENIA_SIZE)*.5,offsetY=my+(h-cellH*LENIA_SIZE)*.5;
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(let y=0;y<LENIA_SIZE;y++)for(let x=0;x<LENIA_SIZE;x++){
   const v=slot.grid[y*LENIA_SIZE+x];if(v<.035)continue;
   const red=clamp(v*.85,0,1),alpha=.17+v*.76;
   ctx.globalAlpha=alpha;ctx.fillStyle=red>.57?pal.accent:pal.fg;
-  ctx.fillRect(mx+x*cellW,my+y*cellH,cellW+.35,cellH+.35);
+  ctx.fillRect(offsetX+x*cellW,offsetY+y*cellH,cellW+.35,cellH+.35);
  }
  ctx.globalAlpha=.75;ctx.strokeStyle=pal.fg;ctx.lineWidth=.7*rc.s;
- for(let y=0;y<LENIA_SIZE;y+=12){ctx.beginPath();ctx.moveTo(mx,my+y*cellH);ctx.lineTo(mx+w,my+y*cellH);ctx.stroke();}
+ for(let y=0;y<LENIA_SIZE;y+=12){ctx.beginPath();ctx.moveTo(offsetX,offsetY+y*cellH);ctx.lineTo(offsetX+cellW*LENIA_SIZE,offsetY+y*cellH);ctx.stroke();}
  ctx.fillStyle=pal.fg;ctx.globalAlpha=.86;ctx.font=`600 ${10*rc.s}px monospace`;ctx.fillText('LENIA BESTIARY / CONTINUOUS CA',mx+18*rc.s,my+24*rc.s);
  ctx.globalAlpha=.48;ctx.font=`${8*rc.s}px monospace`;ctx.fillText(`KERNEL R=5  /  STEP ${slot.steps.toString().padStart(5,'0')}  /  WRAPPED BOUNDARY`,mx+18*rc.s,my+39*rc.s);ctx.restore();
 }
