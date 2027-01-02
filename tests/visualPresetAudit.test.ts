@@ -229,6 +229,36 @@ function renderSignature(id: string, width: number, height: number, driven: bool
   return `${activeTrace.length}:${(hash >>> 0).toString(16)}`;
 }
 
+function renderBeatSignature(id: string, beatHit: boolean): string {
+  activeTrace = [];
+  const rc = makeContext(960, 540, false);
+  if (beatHit) {
+    rc.beat = {
+      ...rc.beat,
+      phase: 0.78,
+      beatInBar: 3,
+      bar: 2,
+      isDrop: true,
+      build: 0.92,
+      newBeat: true,
+      newBar: true,
+      kick: true,
+      snare: true,
+      hat: true,
+    };
+  }
+  for (let frame = 0; frame < 8; frame++) {
+    assert.equal(renderExtendedStyle(id as never, rc), true, `${id} must have a registered renderer.`);
+  }
+  let hash = 2166136261;
+  for (const entry of activeTrace) {
+    for (let index = 0; index < entry.length; index++) {
+      hash = Math.imul(hash ^ entry.charCodeAt(index), 16777619);
+    }
+  }
+  return `${activeTrace.length}:${(hash >>> 0).toString(16)}`;
+}
+
 const extendedStyles = VISUAL_STYLES.filter((style) => !style.isCore);
 assert.equal(extendedStyles.length, 421, 'All non-core catalogue entries must be covered by the extended renderer registry.');
 const failedAudioResponse: string[] = [];
@@ -240,7 +270,7 @@ for (const style of extendedStyles) {
   const portrait = renderSignature(style.id, 540, 960, false);
   assert.ok(Number(portrait.split(':')[0]) > 0, `${style.index} ${style.label} must emit drawing commands in 9:16.`);
 
-  if (style.id !== 'texture_matrix') {
+  if (style.id !== 'texture_matrix' && style.id !== 'one_beat_alignment') {
     const driven = renderSignature(style.id, 960, 540, true);
     if (driven === quiet) failedAudioResponse.push(`${style.index} ${style.label} (${style.id})`);
   }
@@ -273,6 +303,12 @@ function renderCoreSignature(id: string, width: number, height: number, driven: 
   }
   return `${activeTrace.length}:${(hash >>> 0).toString(16)}`;
 }
+
+assert.notEqual(
+  renderBeatSignature('one_beat_alignment', true),
+  renderBeatSignature('one_beat_alignment', false),
+  'One-Beat Alignment is intentionally beat-led and must respond to beat phase and bar events.',
+);
 
 const coreStyles = VISUAL_STYLES.filter((style) => style.isCore);
 assert.equal(coreStyles.length, 6, 'The six engine-native styles must remain part of the catalogue audit.');
