@@ -3,8 +3,9 @@ import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshSha
 import { TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshMotionShader';
 
 test('True Datamosh compiles and changes actual GPU pixels across frames', async ({ page }) => {
+  test.setTimeout(45000);
   await page.goto('/');
-  const result = await page.evaluate(({ compositeSource, motionSource }) => {
+  const result = await page.evaluate(({ compositeSource, motionSource }: { compositeSource: string; motionSource: string }) => {
     const canvas = document.createElement('canvas');
     canvas.width = 96; canvas.height = 64;
     const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
@@ -140,4 +141,4 @@ test('True Datamosh compiles and changes actual GPU pixels across frames', async
 
   test.skip(!result.supported, 'Browser does not expose WebGL');
   expect(result.changedPixels).toBeGreaterThan(result.totalPixels * 0.12);
-}, { timeout: 45000 });
+});
