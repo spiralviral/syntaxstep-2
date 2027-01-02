@@ -12,7 +12,7 @@ import { resolveFieldMaterialPhase, type FieldMaterialRole } from '../src/visual
 import { resolveLatticePhase, type LatticeAudioRole } from '../src/visuals/styles/latticeAudio';
 import { drawVoronoiCells, drawHalftoneDots, drawHexHoneycomb } from '../src/visuals/styles/lattice';
 import { drawCairoPentagons, drawOpartWaves } from '../src/visuals/styles/lattice2';
-import { drawHilbertCurve, drawDragonFractal, drawTriangleMesh, drawKagomeLattice, drawDotWaveMatrix, drawPlusCrossField, drawCellularCoral } from '../src/visuals/styles/lattice3';
+import { drawHilbertCurve, drawDragonFractal, drawTriangleMesh, drawKagomeLattice, drawMoireGrid, drawDotWaveMatrix, drawPlusCrossField, drawCellularCoral } from '../src/visuals/styles/lattice3';
 import { drawNeuralWeb, drawBoidsSwarm, drawLightningArcs, drawSandDunes, drawPlasmaFilaments, drawPulsarJets, drawFerrofluidCrown, drawVelocityRain } from '../src/visuals/styles/fieldFlow3';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
@@ -324,6 +324,7 @@ const latticeRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = 
   ['Dragon Fractal', drawDragonFractal, 'high'],
   ['Triangle Mesh', drawTriangleMesh, 'stereo'],
   ['Kagome Lattice', drawKagomeLattice, 'low'],
+  ['Crossed Moire Grid', drawMoireGrid, 'high'],
   ['Dot Wave Matrix', drawDotWaveMatrix, 'transient'],
   ['Plus Cross Field', drawPlusCrossField, 'flux'],
   ['Cellular Coral', drawCellularCoral, 'low'],
