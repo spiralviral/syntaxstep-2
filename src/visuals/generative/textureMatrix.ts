@@ -259,7 +259,7 @@ export function drawTextureMatrix(rc: StyleRenderCtx): void {
   state.swapClock += dt / 60 * (0.82 + controls.replacement * 0.52);
   state.flashFrames = Math.max(0, state.flashFrames - dt);
 
-  const portrait = h > w;
+  const portrait = rc.composition?.profile.layout === 'portrait';
   const shortCount = 9;
   const ratio = Math.max(1, Math.max(w, h) / Math.max(1, Math.min(w, h)));
   const longCount = Math.max(9, Math.min(20, Math.round(shortCount * ratio)));
