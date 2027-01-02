@@ -1,10 +1,11 @@
 import type { StyleRenderCtx } from './types';
 import { specAt, waveAt } from './types';
+import { resolveKineticPhase } from './kineticAudio';
 
 /** 279 — Zoetrope Drum: spinning slit-shutter wheel animating dancing step frames */
 export function drawZoetropeSlotWheel(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const phase = resolveKineticPhase(rc, 'zoetrope');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const outerR = Math.min(w, h) * 0.38 * vectorScale * (0.94 + frame.subPulse * 0.12);
@@ -54,7 +55,7 @@ export function drawZoetropeSlotWheel(rc: StyleRenderCtx): void {
 /** 282 — Jacquard Shuttle: vertical loom threads crossed by horizontal FFT shuttles */
 export function drawWavePendulumLoom(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const phase = resolveKineticPhase(rc, 'loom');
   const z = Math.max(0.65, vectorScale);
   const warpN = Math.round((28 + complexity * 22) / z);
   const weftN = Math.round((14 + complexity * 10) / z);
@@ -93,7 +94,7 @@ export function drawWavePendulumLoom(rc: StyleRenderCtx): void {
 /** 284 — Epitrochoid Web: chained planetary vectors firing chord envelopes along cusps */
 export function drawOrbitsEpitrochoid(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const phase = resolveKineticPhase(rc, 'epitrochoid');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const R = Math.min(w, h) * 0.26 * vectorScale;
@@ -135,7 +136,7 @@ export function drawOrbitsEpitrochoid(rc: StyleRenderCtx): void {
 /** 285 — Penta-Prism Fold: 5-band spectral waves folded diagonally through slabs */
 export function drawSplitMirrorPrism(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
-  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const phase = resolveKineticPhase(rc, 'prism');
   const slabs = 5;
   const sw = w / slabs;
 
@@ -186,7 +187,7 @@ export function drawSplitMirrorPrism(rc: StyleRenderCtx): void {
 /** 286 — Chronophoto Dance: Marey multi-exposure articulated vector dancer */
 export function drawChronophotoRunner(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale, energyFlux } = rc;
-  const phase = basePhase + (rc.geometry?.splitting ?? 0) * 0.38 + (rc.geometry?.deformation ?? 0) * 0.22 + (rc.geometry?.reconfiguration ?? 0) * 0.16;
+  const phase = resolveKineticPhase(rc, 'chronophoto');
   const exposures = Math.round(7 + complexity * 6);
   const groundY = my + h * 0.82;
   const figH = h * 0.36 * vectorScale;
