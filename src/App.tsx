@@ -7,16 +7,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, Square } from 'lucide-react';
 import { SyntaxstepAudioEngine } from './audio/engine';
 import { CanvasStage } from './components/CanvasStage';
-import { ReferencesView } from './components/ReferencesView';
-import { SequencerView } from './components/SequencerView';
+import {
+  DiscoveryView,
+  ReferencesView,
+  SeedComparisonView,
+  SequencerView,
+  ShortsWorkflow,
+  SynthesisView,
+  VideoEditor,
+} from './components/lazyStudioViews';
 import { StageMatrixRack, StageSideRack } from './components/StageDeck';
-import { SynthesisView } from './components/SynthesisView';
-import { SeedComparisonView } from './components/SeedComparisonView';
 import { ProjectToolbar } from './components/ProjectToolbar';
 import { StudioHeader } from './components/StudioHeader';
-import { ShortsWorkflow } from './components/ShortsWorkflow';
-import { DiscoveryView } from './components/DiscoveryView';
-import { VideoEditor } from './components/VideoEditor';
+
+
+
 import type { StudioMode } from './components/StudioSwitcher';
 import { ResizeHandle } from './components/ResizeHandle';
 import { TrackDeck } from './components/TrackDeck';
