@@ -15,7 +15,7 @@ export function advanceElectronScope(s:ElectronState,dt:number,reduced=false,hig
 export function drawElectronScope(rc:StyleRenderCtx):void {
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<ElectronState>(()=>createElectronScopeState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createElectronScopeState(rc.seedOffset));advanceElectronScope(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.transientDensity??0)*.1));
- const u=Math.max(.55,Math.min(1.2,rc.s)),scan=slot.elapsed*(.115+rc.motion.high*.055)%1,x0=mx+w*.055,y0=my+h*.13,fw=w*.89,fh=h*.73;
+ const portrait=rc.composition?.profile.layout==='portrait',u=Math.max(.55,Math.min(1.2,rc.s)),scan=slot.elapsed*(.115+rc.motion.high*.055)%1,x0=mx+w*(portrait?.08:.055),y0=my+h*(portrait?.1:.13),fw=w*(portrait?.84:.89),fh=h*(portrait?.76:.73);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  const vignette=ctx.createRadialGradient(mx+w*.5,my+h*.48,Math.min(w,h)*.06,mx+w*.5,my+h*.48,Math.max(w,h)*.72);vignette.addColorStop(0,pal.fg+'12');vignette.addColorStop(1,pal.bg);ctx.fillStyle=vignette;ctx.fillRect(mx,my,w,h);
  ctx.globalAlpha=.09;ctx.strokeStyle=pal.fg;for(let i=0;i<12;i++){const x=x0+fw*i/11;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0+fh);ctx.stroke();}
