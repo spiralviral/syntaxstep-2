@@ -256,12 +256,13 @@ export function drawArchColonnade(rc: StyleRenderCtx): void {
   const red = new Path2D();
 
   for (let i = 0; i < count; i++) {
+    const sp = specAt(frame, i / count);
     const z = ((i / count) + phase * 0.35) % 1;
-    const sc = z * z;
-    const aw = w * sc * 0.9;
-    const ah = h * sc * 0.85;
-    const r = aw * 0.35;
-    const t = i % 3 === 0 || z > 0.82 ? red : fg;
+    const sc = z * z * (0.82 + sp * 0.3);
+    const aw = w * sc * (0.82 + sp * 0.18);
+    const ah = h * sc * (0.72 + sp * 0.34);
+    const r = aw * (0.29 + sp * 0.11);
+    const t = i % 3 === 0 || z > 0.82 || sp > 0.72 ? red : fg;
     t.moveTo(cx - r, baseY);
     t.lineTo(cx - r, baseY - ah + r);
     t.arc(cx, baseY - ah + r, r, Math.PI, Math.PI * 2);
