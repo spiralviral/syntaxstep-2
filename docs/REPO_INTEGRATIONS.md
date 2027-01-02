@@ -370,3 +370,5 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Moved Discovery, Shorts Workflow, Video Editor, Sequencer, Synthesis, Seed Comparison and References views behind typed React lazy boundaries. These secondary workspaces now load only when their corresponding view is opened; the Video Studio stage and audio/visual transport remain eager.
 - Each lazy view has a small in-app loading fallback. This is intended to reduce the initial Studio entry chunk without changing workspace behaviour or adding dependencies.
 - Validation required: Windows lint, full tests, line-count check and production build; inspect emitted chunk sizes and exercise each lazy route in the desktop/browser preview. Do not treat chunk splitting as complete until route loading and Electron packaging are checked.
+
+- Follow-up typecheck fix: lazy wrappers now derive each view's props from its exported component type; the Video Editor export-duration callback is explicitly numeric. This removes the temporary `any` prop boundary and restores strict callback inference.
