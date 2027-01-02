@@ -184,3 +184,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Audio routing for the batch now blends continuous `rc.motion`, measured `rc.frame` bands, beat/build state and optional `rc.choreography` phrase roles; the bands drive different physical parameters per style rather than a shared flash/scale response.
 - No preset numbers or IDs changed; 288, 289 and 290 remain untouched. No dependencies or lockfiles changed and no upstream code was copied.
 - Validation is pending on this batch's latest commit: `npm run lint`, `npm test`, `npm run check:lines`, `npm run build`, offline/vintage builds, Playwright WebGL test and Windows packaging/export smoke test`. Manual visual acceptance remains pending for the 415–427 group, especially 16:9/9:16 composition, real-audio nuance, GPU fallback, long-run stability and preview/export parity.
+
+## Kinetic preset audio separation
+
+- Added `src/visuals/styles/kineticAudio.ts` with ten role-specific phase drivers for the walker, gear train, pantograph, iris, acoustic levitator, zoetrope, loom, epitrochoid, prism and chronophoto systems.
+- Replaced the identical splitting/deformation/reconfiguration phase formula in the two kinetic renderer modules. Each mechanism now uses different spectral, stereo, transient or structural controls appropriate to its visual role.
+- Added `tests/kineticAudio.test.ts` to verify distinct phase signatures and isolated-band response for all ten mechanisms. No third-party source or dependency was added.
+- Remaining: verify rendered geometry differences (not only phase values), inspect 16:9 and 9:16, compare preview/export, and run the full regression workflow.
