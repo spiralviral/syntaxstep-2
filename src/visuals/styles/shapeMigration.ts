@@ -19,23 +19,23 @@ export function shapeMigrationTarget(point:MorphPoint,mode:number,seed:number):V
  const face=point.id%6,u=hash2(point.id,8,seed)*1.02-.51,v=hash2(point.id,9,seed)*1.02-.51;
  if(face===0)return [.5,u,v];if(face===1)return [-.5,u,v];if(face===2)return [u,.5,v];if(face===3)return [u,-.5,v];if(face===4)return [u,v,.5];return [u,v,-.5];
 }
-export function advanceShapeMigration(s:ShapeMigrationState,dt:number,reduced=false):void{
+export function advanceShapeMigration(s:ShapeMigrationState,dt:number,reduced=false,bass=0,build=0,drop=0):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;
- const phase=s.elapsed/12,from=Math.floor(phase)%3,to=(from+1)%3,mix=smooth((phase%1-.57)/.31);
+ const phase=s.elapsed/(12*(1+build*.3)),from=Math.floor(phase)%3,to=(from+1)%3,mix=smooth((phase%1-(.57+build*.12))/(.31-build*.12));
  for(const p of s.points){
   const a=shapeMigrationTarget(p,from,s.seed),b=shapeMigrationTarget(p,to,s.seed);
   const tx=a[0]+(b[0]-a[0])*mix,ty=a[1]+(b[1]-a[1])*mix,tz=a[2]+(b[2]-a[2])*mix;
-  p.vx=(p.vx+(tx-p.x)*.012*factor)*Math.pow(.88,factor);
-  p.vy=(p.vy+(ty-p.y)*.012*factor)*Math.pow(.88,factor);
-  p.vz=(p.vz+(tz-p.z)*.012*factor)*Math.pow(.88,factor);
+  p.vx=(p.vx+(tx-p.x)*(.012+bass*.004+drop*.002)*factor)*Math.pow(.88,factor);
+  p.vy=(p.vy+(ty-p.y)*(.012+bass*.004+drop*.002)*factor)*Math.pow(.88,factor);
+  p.vz=(p.vz+(tz-p.z)*(.012+bass*.004+drop*.002)*factor)*Math.pow(.88,factor);
   p.x+=p.vx*factor;p.y+=p.vy*factor;p.z+=p.vz*factor;
  }
 }
 export function drawShapeMigration(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<ShapeMigrationState>(()=>createShapeMigrationState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createShapeMigrationState(rc.seedOffset));
- advanceShapeMigration(slot,rc.dtScale,rc.reducedMotion);
- const rot=slot.elapsed*.14,c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*.39,h*.34),cx=mx+w*.5,cy=my+h*.51;
+ advanceShapeMigration(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.beat.build,rc.beat.isDrop?1:0);
+ const portrait=rc.composition?.profile.layout==='portrait',rot=slot.elapsed*(portrait?.11:.14),c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*(portrait?.47:.39),h*(portrait?.29:.34)),cx=mx+w*.5,cy=my+h*.51;
  const projected=slot.points.map(p=>{const x=p.x*c-p.z*s,z=p.x*s+p.z*c,q=project3D(x,p.y,z,.28,0,cx,cy,scale,3.4);return {p,x:q[0],y:q[1],z:q[2]};}).sort((a,b)=>a.z-b.z);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  ctx.strokeStyle=pal.fg;ctx.globalAlpha=.1;ctx.lineWidth=.7*rc.s;
