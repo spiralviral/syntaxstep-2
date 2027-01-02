@@ -223,3 +223,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Extended the Canvas-command regression suite with distinct phase signatures, isolated-band assertions and renderer-level geometry checks for all nine systems.
 - No preset IDs, dependencies or lockfiles changed; no third-party code copied. All changed source and test files remain below 500 lines.
 - Validation: fresh CI is required for the latest branch head. Visual acceptance, portrait checks, preview/export parity and real-track performance remain pending.
+
+## Field material and agent audio separation
+
+- Added `src/visuals/styles/fieldMaterialAudio.ts` with nine independent drivers for neural event propagation, boid steering, electrical branching, tectonic deformation, granular dunes, plasma filaments, pulsar jets, ferrofluid spikes and velocity-rain trajectories.
+- Updated presets 147–156 where applicable. Drumhead Grid stays on its Chladni modal solver. The drivers now use different combinations of transients, spectral flux, stereo correlation, bass pressure, air/high-frequency energy and continuous movement.
+- Added phase-signature and isolated-band tests for all nine roles, plus actual Canvas-command response checks for eight renderers.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. The new helper, renderer and test files remain below 500 lines.
+- Validation: CI is still required for the latest commit; visual acceptance, portrait composition, preview/export parity and real-track performance remain outstanding.
