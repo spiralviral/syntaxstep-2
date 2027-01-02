@@ -119,7 +119,8 @@ function renderTrace(
   pathCalls.length = 0;
   const rc = {
     ctx, mx: 0, my: 0, w: 960, h: 540, s: 1, vectorScale: 1, seedOffset: 17,
-    complexity: 0.7, density: 0.6, energyFlux: 0.2, phase,
+    complexity: 0.7, density: 0.6, energyFlux: 0.2, phase, currentStep: 0,
+    patch: { visual: { automataRule: 110 } },
     frame: {
       spectrum: Uint8Array.from({ length: 256 }, (_, i) => Math.round(110 + 55 * Math.sin(i * 0.071) + 35 * Math.cos(i * 0.023))),
       leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
