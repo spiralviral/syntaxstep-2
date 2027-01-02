@@ -14,6 +14,7 @@ import { resolveDitherPhase, type DitherAudioRole } from '../src/visuals/styles/
 import { resolveSyntaxPhase, type SyntaxAudioRole } from '../src/visuals/styles/syntaxAudio';
 import { resolveMaterialDrive, type MaterialProcessRole } from '../src/visuals/styles/materialAudio';
 import { resolveArcProcessDrive, type ArcProcessRole } from '../src/visuals/styles/arcAudio';
+import { PINS } from '../src/visuals/styles/pins';
 import { drawLsystemSyntaxTree, drawParseAstChoreography, drawBnfRailroadSyntax, drawBraidGroupDance } from '../src/visuals/styles/syntaxAutomataGrammar';
 import { drawTuringTapeHelix, drawMarkovStateOrbit, drawLangtonAntSwarm, drawPetriTokenNet, drawElementaryRuleCylinder, drawSortingNetworkBars } from '../src/visuals/styles/syntaxAutomataMachines';
 import { drawAtkinsonWaveField, drawFloydSteinbergTorus, drawBayerOrderedRelief, drawBlueNoiseCaustics, drawRiemersmaHilbertDither, drawStochasticFmVortex, drawClusteredRosettePress, drawWoodcutBurinDither, drawMezzotintRockerField, drawHalftoneMorphMask } from '../src/visuals/styles/ditherOptics';
@@ -462,3 +463,17 @@ assert.notEqual(
   'A bass transient must not produce the same branching response in differential growth and crack propagation.',
 );
 console.log('Morphogenesis tests passed: ten distinct process forces and assigned-band advance checks.');
+
+const pinBands: Record<string, string> = {
+  pin_vortex: 'low', pin_tide: 'bass', pin_studs: 'high', pin_fur: 'flux',
+  pin_craters: 'bass', pin_mandala: 'mid', pin_eye: 'high', pin_hatch: 'stereo',
+  pin_cross: 'high', pin_tower: 'bass',
+};
+const pinRenderers = PINS.filter(([id]) => Object.hasOwn(pinBands, id));
+assert.equal(pinRenderers.length, 10, 'The first ten pin-board presets must be present.');
+for (const [id, , , renderer] of pinRenderers) {
+  const band = pinBands[id];
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    id + ' must alter actual pin geometry under its own ' + band + ' signal.');
+}
+console.log('Pin-board tests passed: ten presets have distinct assigned-band geometry responses.');
