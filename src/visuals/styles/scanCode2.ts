@@ -10,7 +10,7 @@ export function drawAztecBullseye(rc: StyleRenderCtx): void {
   const cell = (Math.min(w, h) * 0.88) / (rings * 2 + 1);
   const fg = new Path2D();
   const red = new Path2D();
-  const tick = Math.floor(phase * 3);
+  const tick = 0; // Encoded payload remains fixed; only the readout may move.
 
   for (let r = 0; r <= rings; r++) {
     const isBull = r < 5;
@@ -57,7 +57,7 @@ export function drawPdf417Stack(rc: StyleRenderCtx): void {
     fg.rect(ox + cw * 2, y, cw * 0.6, bh);
     red.rect(ox + w * 0.88 - cw * 1.4, y, cw * 1.4, bh);
     for (let c = 4; c < cols - 4; c++) {
-      const hVal = hash2(c + Math.floor(phase * 4), r, seedOffset);
+      const hVal = hash2(c, r, seedOffset);
       if (hVal < 0.36 + sp * 0.48) {
         const bw = cw * (0.4 + hVal * 0.65);
         (sp > 0.65 || (c % 12 === 0 && frame.subPulse > 0.5) ? red : fg).rect(ox + c * cw, y, bw, bh);
@@ -82,7 +82,7 @@ export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
   const oy = my + (h - sz) * 0.5;
   const fg = new Path2D();
   const red = new Path2D();
-  const tick = Math.floor(phase * 5);
+  const tick = 0; // Preserve the DataMatrix payload between scans.
 
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
@@ -92,7 +92,7 @@ export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
         if ((r + c) % 2 === 0) fg.rect(ox + c * cell, oy + r * cell, cell - 0.8, cell - 0.8);
       } else {
         const sp = specAt(frame, c / n);
-        const on = hash2(c, r + tick, seedOffset) < 0.25 + sp * 0.62;
+        const on = hash2(c, r, seedOffset) < 0.25 + sp * 0.62;
         if (on) (sp > 0.66 ? red : fg).rect(ox + c * cell, oy + r * cell, cell - 1, cell - 1);
       }
     }
