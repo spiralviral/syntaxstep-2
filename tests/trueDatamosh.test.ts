@@ -21,7 +21,7 @@ assert.ok(Math.abs(negativeMotion+.002)<.00003&&Math.abs(positiveMotion-.002)<.0
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uniform sampler2D uPrevious, uSource, uMotion/, 'Full-resolution composition must sample the separately estimated motion field.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, echoUv\)/, 'Temporal feedback must sample displaced previous output.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'Macroblock tears must sample independent displaced history.');
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 1\.7/, 'Drop events must alter displacement.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 2\.1/, 'Drop events must alter displacement.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uBuild/, 'Build must alter search range and corruption.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /fineTear.*uHigh/s, 'High frequencies must create fine fragmentation rather than a global brightness pulse.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uTime \* 0\.72/, 'The temporal source must retain autonomous movement with audio disconnected.');
