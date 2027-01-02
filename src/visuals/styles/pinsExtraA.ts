@@ -190,6 +190,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_fractal_bough', 'Fractal Bough', 'Branch-like recursive ridges fork into smaller tendrils from a central trunk.', {
     audioHeight: (x, y, e) => { const nx = x / e.u, ny = y / e.u; const trunk = Math.exp(-Math.abs(nx - 0.5) * (18 + e.motion.bass * 24)); const fork = Math.sin(nx * 31 + Math.abs(ny - 0.5) * (22 + e.motion.mid * 25)); return trunk * e.motion.bass * 0.48 + fork * e.motion.mid * 0.24 + Math.sin(nx * 93 + ny * 71) * e.motion.high * 0.08; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.02 + e.motion.mid * 0.014,
+    trigger: (rc) => rc.motion.bass > 0.84 || rc.motion.mid > 0.86,
     head: 'hair', gap: 0.82,
     z: (x, y, e) => {
       const nx = x / e.u, ny = y / e.u;
@@ -203,6 +205,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_geodesic_dome', 'Geodesic Dome', 'Faceted spherical latitude bands intersect with a triangular angular cage.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const cage = Math.abs(Math.sin(a * 10 + r * 28)); return cage * e.motion.high * 0.32 + (1 - r) * e.motion.bass * 0.46 + Math.cos(a * 5 - r * 18) * e.motion.mid * 0.16; },
     
+    clock: (e) => 0.004 + e.motion.high * 0.018 + e.motion.bass * 0.014,
+    trigger: (rc) => rc.motion.high > 0.82 || rc.motion.bass > 0.86,
     head: 'ring',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -214,6 +218,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_gear_sun', 'Gear Sun', 'A radial crown of precision teeth rotates above a recessed central hub.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const teeth = Math.cos(a * 24 + e.motion.low * 5); const crown = Math.pow(Math.max(0, teeth), 5); return crown * e.motion.high * 0.48 + bell((r - 0.34) / 0.12) * e.motion.bass * 0.4; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.02 + e.motion.high * 0.014,
+    trigger: (rc) => rc.beat.kick || rc.motion.low > 0.84,
     head: 'square',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -225,6 +231,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_clock_escapement', 'Clock Escapement', 'Alternating locking teeth and impulse faces advance in mechanical pulses.', {
     audioHeight: (x, y, e) => { const tooth = Math.sin(x / e.u * 38 + e.motion.mid * 8); const lock = Math.sign(Math.cos(y / e.u * 9 + e.motion.low * 5)); return Math.max(0, tooth * lock) * e.motion.high * 0.42 + e.motion.transient * bell((x / e.u - 0.5) * 9) * 0.5; },
     
+    clock: (e) => 0.004 + e.motion.transient * 0.026 + e.motion.mid * 0.01,
+    trigger: (rc) => rc.frame.clickPulse > 0.72 || rc.motion.transient > 0.82,
     head: 'cross',
     z: (x, y, e) => {
       const dx = x / e.u - 0.5, dy = y / e.u - 0.5;
@@ -236,6 +244,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_warp_weft', 'Warp / Weft', 'Interlaced pin rows alternate lift at every crossing like a living Jacquard loom.', {
     audioHeight: (x, y, e) => { const warp = Math.sin(x / e.u * 44 + e.motion.mid * 6); const weft = Math.cos(y / e.u * 37 - e.motion.low * 5); return warp * e.motion.mid * 0.27 + weft * e.motion.low * 0.27 + warp * weft * e.motion.high * 0.22; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.low * 0.012,
+    trigger: (rc) => rc.frame.tonePulse > 0.72 || rc.motion.mid > 0.84,
     head: 'dash', gap: 1.2,
     z: (x, y, e) => {
       const a = Math.sin(x / e.u * 34 + e.t), b = Math.sin(y / e.u * 34 - e.t * 0.72);
@@ -247,6 +257,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_tornado_funnel', 'Tornado Funnel', 'A tapering rotating column pulls the pin field into a suspended vortex.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const twist = Math.sin(a * 5 + r * (28 + e.motion.low * 22) - e.motion.bass * 8); return twist * e.motion.low * 0.4 + (1 - r) * e.motion.bass * 0.62; }, audioLean: (x, y, e) => { const [, a] = polar(x, y, e); return [-Math.sin(a) * e.motion.low * 1.4, Math.cos(a) * e.motion.low * 1.4]; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.022 + e.motion.stereo * 0.014,
+    trigger: (rc) => rc.motion.low > 0.84 || rc.motion.stereo > 0.82,
     head: 'hair',
     z: (x, y, e) => {
       const nx = (x - e.w * 0.5) / e.u, ny = y / e.u;
@@ -259,6 +271,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_vortex_street', 'Vortex Street', 'Alternating vortices trail behind an obstruction in a staggered fluid wake.', {
     audioHeight: (x, y, e) => { const wake = Math.sin(y / e.u * 23 + Math.sin(x / e.u * 8) * 2 + e.motion.mid * 6); const envelope = Math.exp(-Math.abs(x / e.u - 0.5) * 2); return wake * envelope * e.motion.mid * 0.48 + Math.sin(y / e.u * 61 + e.motion.high * 9) * e.motion.high * 0.1; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.high * 0.012,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.transient > 0.8,
     head: 'dot',
     z: (x, y, e) => {
       const nx = x / e.u, ny = y / e.u;
@@ -274,12 +288,16 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_rainfall', 'Rainfall Basin', 'Discrete impacts send concentric wave rings across a shallow pin basin.', {
     audioHeight: (x, y, e) => { const impacts = hitRings(x, y, e, 0.034 + e.motion.high * 0.035, 0.025 + e.motion.high * 0.025); const stipple = Math.sin(x / e.u * 77 + y / e.u * 53); return impacts * (0.25 + e.motion.transient * 0.8) + stipple * e.motion.high * 0.08; },
     
+    clock: (e) => 0.004 + e.motion.transient * 0.026 + e.motion.high * 0.012,
+    trigger: (rc) => rc.beat.kick || rc.frame.subPulse > 0.72,
     head: 'ring', gap: 1.15,
     z: (x, y, e) => 0.13 + hitRings(x, y, e, 0.034, 0.035) * 1.2 + e.bass * 0.1,
   }],
   ['pin_river_delta', 'River Delta', 'Branching channels split into distributaries and flatten into a tidal fan.', {
     audioHeight: (x, y, e) => { const nx = x / e.w, ny = y / e.h; const channel = Math.sin(nx * 31 + Math.sin(ny * 13) * 2); const branches = Math.sin(nx * 73 + ny * 18 + e.motion.mid * 7); return channel * e.motion.low * 0.3 + branches * e.motion.mid * 0.22 - Math.abs(nx - 0.5) * e.motion.bass * 0.24; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.016 + e.motion.mid * 0.018,
+    trigger: (rc) => rc.motion.movement > 0.82 || rc.motion.mid > 0.86,
     head: 'dash',
     z: (x, y, e) => {
       const nx = x / e.u, ny = y / e.u;
@@ -295,6 +313,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_cascade', 'Cascade Steps', 'Terraced water sheets descend in staggered blocks with bass-driven surges.', {
     audioHeight: (x, y, e) => { const terrace = Math.floor((y / e.h) * (7 + e.motion.mid * 6)) / 7; const lip = Math.exp(-Math.pow(((y / e.h) * 7) % 1 - 0.82, 2) * 90); return (terrace - 0.5) * e.motion.bass * 0.65 + lip * e.motion.high * 0.32 + Math.sin(x / e.u * 48 + e.motion.mid * 5) * e.motion.high * 0.08; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.026 + e.motion.high * 0.01,
+    trigger: (rc) => rc.beat.kick || rc.motion.bass > 0.86,
     head: 'square', gap: 1.3,
     z: (x, y, e) => {
       const levels = Math.floor((y / e.u * 15 + Math.sin(x / e.u * 8 + e.t) * 1.2));
