@@ -198,3 +198,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Replaced the repeated deformation/splitting/reconfiguration phase formula in those eight renderers. The dual-trace scope and correlation arc remain direct signal instruments and were not given artificial phase animation.
 - Extended `tests/kineticAudio.test.ts` to assert distinct phase signatures and actual Canvas command changes under isolated band changes for both the ten kinetic systems and eight oscilloscope systems.
 - Remaining: run CI, inspect all 18 systems in 16:9/9:16, and compare preview/export at 1080p and 4K.
+
+## Scan & Code payload stability — 2027-01-02
+
+- Stabilised the deterministic pseudo-payload in QR Telemetry, Aztec Bullseye, PDF417 Stack and DataMatrix Grid. Their encoded cell layouts no longer shift with the renderer phase or beat-seed offset; the scan/readout animation remains separate from the underlying pattern.
+- This prevents a moving read head from appearing to rewrite the code continuously. The instruments remain audio-responsive through their spectral readout, signal marks and scan position; this change does not claim standards-compliant QR/Aztec/PDF417/DataMatrix encoding.
+- No preset IDs, dependencies, lockfiles or third-party code changed. The two renderer modules remain below 500 lines.
+- Validation: CI for the preceding kinetic/oscilloscope commit had Node 22 unit tests, lint, strict typecheck, line-count, production, offline and vintage builds passing; browser and Windows packaging jobs were still running. This scan-payload commit requires a fresh full CI run. Visual review and preview/export comparison remain pending.
