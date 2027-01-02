@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
 import { drawMarbledInk } from '../src/visuals/styles/material';
+import { drawNeuralWeb } from '../src/visuals/styles/fieldFlow3';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
   createGpuUniformValues, getGpuTargetSize, parsePaletteHex, type GpuLayerRequest,
@@ -52,7 +53,9 @@ assert.equal(fieldplayUniforms.drop, 1);
 
 
 const calls: GpuLayerRequest[] = [];
-const frame = { spectrum: new Uint8Array(256), subEnergy: 0.82, midEnergy: 0.54, highEnergy: 0.31 } as never;
+const spectrum = new Uint8Array(256);
+spectrum[16] = 255; spectrum[90] = 200; spectrum[160] = 180; spectrum[220] = 150;
+const frame = { spectrum, subEnergy: 0.82, midEnergy: 0.54, highEnergy: 0.31 } as never;
 const context = {
   ctx: {} as CanvasRenderingContext2D, mx: 20, my: 30, w: 1080, h: 1920, frame,
   phase: 2.25,
@@ -85,4 +88,17 @@ if (marbleCall.shader === 'marbled-ink') {
   assert.equal(marbleCall.build, 0.76);
   assert.equal(marbleCall.palette.accent, '#ff0000');
 }
+
+calls.length = 0;
+drawNeuralWeb(context);
+assert.equal(calls.length, 1);
+assert.equal(calls[0].shader, 'physarum');
+if (calls[0].shader === 'physarum') {
+  assert.equal(calls[0].foodPeaks[0], 16 / 63);
+  assert.equal(calls[0].foodPeaks[1], 26 / 63);
+  assert.equal(calls[0].foodPeaks[2], 32 / 63);
+  assert.equal(calls[0].foodPeaks[3], 28 / 63);
+  assert.equal(calls[0].dtScale, 1);
+}
+
 console.log('Shared GPU layer tests passed: target sizing, uniform normalization, palette inputs and style dispatch.');

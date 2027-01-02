@@ -30,20 +30,21 @@ void main() {
     + (f1 - p) * (0.2 + uMid * 0.55)
     + (f2 - p) * (0.18 + uHigh * 0.5)
     + (f3 - p) * (0.12 + uBuild * 0.45);
-  float angle = atan(food.y, food.x) + sin(t + p.y * 9.0) * (0.35 + uMid * 0.8);
+  float angle = atan(food.y, food.x) + sin(t + p.y * 9.0) * (0.35 + uMid * 0.8 + uComplexity * 0.08) + uSnare * 0.36;
   angle += (hash21(floor(uv * 90.0) + uSeed) - 0.5) * 0.45;
   vec2 direction = vec2(cos(angle), sin(angle));
   vec2 sensorL = uv + vec2(cos(angle - 0.42 - uMid * 0.3), sin(angle - 0.42 - uMid * 0.3)) * 0.012;
   vec2 sensorR = uv + vec2(cos(angle + 0.42 + uMid * 0.3), sin(angle + 0.42 + uMid * 0.3)) * 0.012;
   float trailL = texture2D(uPrevious, clamp(sensorL, 0.002, 0.998)).r;
-  float trailC = texture2D(uPrevious, uv).r;
+  float trailC = uReset > 0.5 ? 0.0 : texture2D(uPrevious, uv).r;
   float trailR = texture2D(uPrevious, clamp(sensorR, 0.002, 0.998)).r;
   float steer = trailL > trailR ? -1.0 : 1.0;
   direction = vec2(cos(angle + steer * (0.18 + uMid * 0.52)), sin(angle + steer * (0.18 + uMid * 0.52)));
   vec2 backUv = clamp(uv - direction * (0.001 + uBass * 0.0015 + uBuild * 0.0018) * uDtScale, vec2(0.002), vec2(0.998));
   vec4 old = uReset > 0.5 ? vec4(0.0) : texture2D(uPrevious, backUv);
   float foodGlow = exp(-dot(food, food) * 2.4) * (0.15 + uBass * 0.25 + uMid * 0.2 + uHigh * 0.15);
-  float agents = 1.0 - smoothstep(0.002, 0.009, abs(sin((uv.x * 170.0 + uv.y * 93.0 + t) * 0.09 + angle)));
+  float agentFrequency = 0.09 + uDensity * 0.025 + uComplexity * 0.01;
+  float agents = 1.0 - smoothstep(0.002, 0.009, abs(sin((uv.x * 170.0 + uv.y * 93.0 + t) * agentFrequency + angle)));
   agents *= 1.0 - smoothstep(0.015, 0.09, abs(sin(uv.y * 110.0 - uv.x * 80.0 + t * 0.7)));
   float ring = exp(-pow((length(p) - (0.18 + uBuild * 0.08)) * 38.0, 2.0)) * uDrop;
   float trail = max(old.r, max(foodGlow * agents, ring));
