@@ -413,12 +413,12 @@ for (const [name, renderer, band] of syntaxRenderers) {
 }
 console.log('Formal systems tests passed: ten distinct drivers and ten renderer-level geometry checks.');
 
-const materialRoles: MaterialProcessRole[] = [
+const materialProcessRoles: MaterialProcessRole[] = [
   'drip', 'crackle', 'shibori', 'scratch', 'stitch', 'cut-grid', 'scrawl',
   'string-loom', 'plumage', 'louvre', 'growth-rings', 'tall-grass', 'quarry', 'velvet',
 ];
-const materialDriveSignatures = materialRoles.map((role) => JSON.stringify(resolveMaterialDrive(context(), role)));
-assert.equal(new Set(materialDriveSignatures).size, materialRoles.length,
+const materialDriveSignatures = materialProcessRoles.map((role) => JSON.stringify(resolveMaterialDrive(context(), role)));
+assert.equal(new Set(materialDriveSignatures).size, materialProcessRoles.length,
   'Each material process must retain its own force, growth and pulse profile.');
 const materialDriveBands: Record<MaterialProcessRole, string> = {
   drip: 'bass', crackle: 'flux', shibori: 'stereo', scratch: 'high',
@@ -426,7 +426,7 @@ const materialDriveBands: Record<MaterialProcessRole, string> = {
   'string-loom': 'stereo', plumage: 'air', louvre: 'mid',
   'growth-rings': 'low', 'tall-grass': 'air', quarry: 'bass', velvet: 'low',
 };
-for (const role of materialRoles) {
+for (const role of materialProcessRoles) {
   const band = materialDriveBands[role];
   const neutral = resolveMaterialDrive(context(), role);
   const driven = resolveMaterialDrive(context({ [band]: 0.96 }), role);
