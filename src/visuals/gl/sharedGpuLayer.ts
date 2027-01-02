@@ -6,6 +6,7 @@ import { REACTION_DIFFUSION_FRAGMENT_SHADER } from './reactionDiffusionShader';
 import { PARTICLE_BODY_FRAGMENT_SHADER } from './particleBodyShader';
 import { TESSERACT_FRAGMENT_SHADER } from './tesseractShader';
 import { FEEDBACK_TUNNEL_FRAGMENT_SHADER } from './feedbackTunnelShader';
+import { SIGNAL_CORRUPT_FRAGMENT_SHADER } from './signalCorruptShader';
 
 export const GPU_MAX_EDGE = 1920;
 export const GPU_MAX_PIXELS = 1920 * 1080;
@@ -51,7 +52,13 @@ export interface FeedbackTunnelGpuRequest extends GpuBaseRequest {
   shader: 'feedback-tunnel';
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
 }
-export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest;
+export interface SignalCorruptGpuRequest extends GpuBaseRequest {
+  shader: 'signal-corrupt';
+  dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
+  source: HTMLCanvasElement;
+  sourceRect: [number, number, number, number];
+}
+export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest | SignalCorruptGpuRequest;
 
 export interface GpuTargetSize { width: number; height: number; scale: number; }
 export interface GpuUniformValues {
@@ -65,6 +72,7 @@ interface MarbleProps extends GpuUniformValues {
 }
 interface PhysarumProps extends MarbleProps { foodPeaks: [number, number, number, number]; }
 interface ReactionProps extends MarbleProps { hat: number; }
+interface SignalProps extends GpuUniformValues { resolution: [number, number]; source: ReglTexture; }
 interface PaletteProps {
   scene: ReglTexture; mode: number;
   background: [number, number, number];
@@ -84,10 +92,13 @@ type DrawReaction = (props: ReactionProps) => void;
 type DrawBody = (props: MarbleProps) => void;
 type DrawTesseract = (props: MarbleProps) => void;
 type DrawTunnel = (props: MarbleProps) => void;
+type DrawSignal = (props: SignalProps) => void;
 type DrawPalette = (props: PaletteProps) => void;
 
 interface GpuRuntime {
   regl: ReglInstance; canvas: HTMLCanvasElement; texture: ReglTexture;
+  sourceCanvas: HTMLCanvasElement; sourceContext: CanvasRenderingContext2D;
+  sourceTexture: ReglTexture;
   target: ReglFramebuffer; simulationTexture: ReglTexture;
   simulationTarget: ReglFramebuffer; quad: ReglBuffer;
   drawScene: DrawScene; drawMarbleA: DrawMarble; drawMarbleB: DrawMarble;
@@ -97,6 +108,7 @@ interface GpuRuntime {
   drawBodyA: DrawBody; drawBodyB: DrawBody;
   drawTesseractA: DrawTesseract; drawTesseractB: DrawTesseract;
   drawTunnelA: DrawTunnel; drawTunnelB: DrawTunnel;
+  drawSignal: DrawSignal;
   drawPalette: DrawPalette; width: number; height: number; contextLost: boolean;
   marbleIndex: 0 | 1; activeShader: GpuLayerRequest['shader'] | null;
   activeSeed: number; resetMarble: boolean;
@@ -149,7 +161,9 @@ varying vec2 vUv;
 void main() {
   vec4 signal = texture2D(uScene, vUv);
   vec3 color = uBackground;
-  if (uMode > 0.5) {
+  if (uMode > 1.5) {
+    color = signal.rgb;
+  } else if (uMode > 0.5) {
     if (signal.g > 0.15) color = uForeground;
     if (signal.g > 0.32) color = uAccent;
   } else {
@@ -181,7 +195,7 @@ export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
 
 /** Normalize GPU inputs before they cross the Canvas2D/WebGL boundary. */
 export function createGpuUniformValues(request: GpuLayerRequest): GpuUniformValues {
-  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' ? request : null;
+  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' || request.shader === 'signal-corrupt' ? request : null;
   return {
     time: finite(request.time), bass: clamp01(request.bass), mid: clamp01(request.mid),
     high: clamp01(request.high), build: clamp01(request.build),
@@ -211,7 +225,10 @@ function createRuntime(): GpuRuntime | null {
   if (gpuUnavailable || typeof document === 'undefined') return null;
   try {
     const canvas = document.createElement('canvas');
-    canvas.width = 2; canvas.height = 2;
+    const sourceCanvas = document.createElement('canvas');
+    canvas.width = 2; canvas.height = 2; sourceCanvas.width = 2; sourceCanvas.height = 2;
+    const sourceContext = sourceCanvas.getContext('2d');
+    if (!sourceContext) throw new Error('2D source canvas unavailable');
     const regl = createREGL({ canvas, attributes: {
       alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true,
     } });
@@ -220,6 +237,7 @@ function createRuntime(): GpuRuntime | null {
     const target = regl.framebuffer({ color: texture, depth: false, stencil: false });
     const simulationTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const simulationTarget = regl.framebuffer({ color: simulationTexture, depth: false, stencil: false });
+    const sourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const drawScene = regl({
       vert: VERTEX_SHADER, frag: SCENE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {
@@ -277,6 +295,28 @@ function createRuntime(): GpuRuntime | null {
     const drawTesseractA = regl({ ...tesseractConfig, framebuffer: target } as never) as unknown as DrawTesseract;
     const drawTesseractB = regl({ ...tesseractConfig, framebuffer: simulationTarget } as never) as unknown as DrawTesseract;
     const tunnelConfig = { ...marbleConfig, frag: FEEDBACK_TUNNEL_FRAGMENT_SHADER };
+    const signalConfig = {
+      vert: VERTEX_SHADER, frag: SIGNAL_CORRUPT_FRAGMENT_SHADER, attributes: { aPosition: quad },
+      uniforms: {
+        uResolution: (_c: unknown, p: SignalProps) => p.resolution,
+        uSource: (_c: unknown, p: SignalProps) => p.source,
+        uTime: (_c: unknown, p: SignalProps) => p.time,
+        uBass: (_c: unknown, p: SignalProps) => p.bass,
+        uMid: (_c: unknown, p: SignalProps) => p.mid,
+        uHigh: (_c: unknown, p: SignalProps) => p.high,
+        uBuild: (_c: unknown, p: SignalProps) => p.build,
+        uComplexity: (_c: unknown, p: SignalProps) => p.complexity,
+        uDensity: (_c: unknown, p: SignalProps) => p.density,
+        uSeed: (_c: unknown, p: SignalProps) => p.seed,
+        uDtScale: (_c: unknown, p: SignalProps) => p.dtScale,
+        uEventSeed: (_c: unknown, p: SignalProps) => p.eventSeed,
+        uKick: (_c: unknown, p: SignalProps) => p.kick,
+        uSnare: (_c: unknown, p: SignalProps) => p.snare,
+        uDrop: (_c: unknown, p: SignalProps) => p.drop,
+      },
+      framebuffer: target, primitive: 'triangle strip', count: 4,
+    };
+    const drawSignal = regl(signalConfig as never) as unknown as DrawSignal;
     const drawTunnelA = regl({ ...tunnelConfig, framebuffer: target } as never) as unknown as DrawTunnel;
     const drawTunnelB = regl({ ...tunnelConfig, framebuffer: simulationTarget } as never) as unknown as DrawTunnel;
     const drawPalette = regl({
@@ -291,7 +331,7 @@ function createRuntime(): GpuRuntime | null {
       primitive: 'triangle strip', count: 4,
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
-      regl, canvas, texture, target, simulationTexture, simulationTarget, quad,
+      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, quad,
       drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
@@ -327,6 +367,8 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
     const size = getGpuTargetSize(request.width, request.height);
     if (runtime.width !== size.width || runtime.height !== size.height) {
       runtime.canvas.width = size.width; runtime.canvas.height = size.height;
+      runtime.sourceCanvas.width = size.width; runtime.sourceCanvas.height = size.height;
+      runtime.sourceTexture.resize(size.width, size.height);
       runtime.target.resize(size.width, size.height);
       runtime.simulationTarget.resize(size.width, size.height);
       runtime.width = size.width; runtime.height = size.height; runtime.resetMarble = true;
@@ -336,6 +378,14 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
     let output = runtime.texture;
     if (request.shader === 'curl-flow') {
       runtime.drawScene({ ...uniforms, resolution: [size.width, size.height] });
+      runtime.activeShader = request.shader; runtime.activeSeed = request.seed;
+    } else if (request.shader === 'signal-corrupt') {
+      const [sx, sy, sw, sh] = request.sourceRect;
+      runtime.sourceContext.clearRect(0, 0, size.width, size.height);
+      runtime.sourceContext.drawImage(request.source, sx, sy, sw, sh, 0, 0, size.width, size.height);
+      runtime.sourceTexture.subimage(runtime.sourceCanvas, 0, 0);
+      runtime.drawSignal({ ...uniforms, resolution: [size.width, size.height], source: runtime.sourceTexture });
+      output = runtime.texture;
       runtime.activeShader = request.shader; runtime.activeSeed = request.seed;
     } else {
       const reset = runtime.resetMarble || runtime.activeShader !== request.shader || runtime.activeSeed !== request.seed;
@@ -371,7 +421,7 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       runtime.marbleIndex = nextIndex; runtime.activeShader = request.shader;
       runtime.activeSeed = request.seed; runtime.resetMarble = false;
     }
-    drawPalette(runtime, output, request.palette, request.shader === 'reaction-diffusion' ? 1 : 0);
+    drawPalette(runtime, output, request.palette, request.shader === 'signal-corrupt' ? 2 : request.shader === 'reaction-diffusion' ? 1 : 0);
     ctx.save(); ctx.imageSmoothingEnabled = true;
     ctx.drawImage(runtime.canvas, request.x, request.y, request.width, request.height);
     ctx.restore();

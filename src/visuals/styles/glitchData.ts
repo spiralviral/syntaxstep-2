@@ -72,6 +72,10 @@ export function drawSignalCorrupt(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
   const rows = Math.round(18 + complexity * 26);
+  const dropState = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
+  const dropEdge = rc.beat.isDrop && !dropState.wasDrop;
+  dropState.wasDrop = rc.beat.isDrop;
+  if (dropEdge) dropState.eventSeed += 1;
   const rh = h / rows;
   const shiftSeed = Math.floor(phase * 5);
 
@@ -95,6 +99,16 @@ export function drawSignalCorrupt(rc: StyleRenderCtx): void {
   ctx.fill(fg);
   ctx.fillStyle = pal.accent;
   ctx.fill(red);
+  rc.gpu?.({
+    shader: 'signal-corrupt',
+    x: mx, y: my, width: w, height: h,
+    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
+    build: rc.beat.build, complexity, density: rc.density, seed: seedOffset,
+    dtScale: rc.dtScale, eventSeed: dropState.eventSeed,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
+    source: ctx.canvas, sourceRect: [mx, my, w, h],
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
 }
 
 /** 55: Broadcast Telemetry Ticker Wall — scrolling real-time signal readout */
