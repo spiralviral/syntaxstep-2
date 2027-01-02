@@ -368,6 +368,34 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
                 <input aria-label="Clip opacity" type="range" min="0" max="1" step="0.01" value={selectedClip.opacity} onChange={(event) => updateSelected((clip) => clip.type === 'visual' ? { ...clip, opacity: Number(event.target.value) } : clip)} className="mt-1 w-full accent-[#ff0000]" />
               </label>
               <label className="flex items-center gap-2 text-[9px]"><input type="checkbox" checked={selectedClip.inverted} onChange={(event) => updateSelected((clip) => clip.type === 'visual' ? { ...clip, inverted: event.target.checked } : clip)} />Inverted layer</label>
+              <div className="space-y-1 border-t border-white/40 pt-2">
+                <label className="block text-[9px] text-white/60">TRANSITION IN · ENDS AT CLIP START
+                  <select aria-label="Incoming transition" value={selectedClip.transitionIn?.kind ?? 'none'}
+                    onChange={(event) => updateSelected((clip) => {
+                      if (clip.type !== 'visual') return clip;
+                      if (event.target.value === 'none') {
+                        const { transitionIn: _transitionIn, ...withoutTransition } = clip;
+                        return withoutTransition;
+                      }
+                      return { ...clip, transitionIn: {
+                        kind: event.target.value as 'wipe' | 'slices' | 'grid-flip',
+                        durationSec: clip.transitionIn?.durationSec ?? 1,
+                      } };
+                    })}
+                    className="mt-1 w-full border border-white bg-black px-2 py-2 text-[10px]">
+                    <option value="none">Off</option><option value="wipe">Wipe</option>
+                    <option value="slices">Slices</option><option value="grid-flip">Grid flip</option>
+                  </select>
+                </label>
+                <label className="block text-[9px] text-white/60">DURATION · {(selectedClip.transitionIn?.durationSec ?? 1).toFixed(2)}s
+                  <input aria-label="Transition duration" type="range" min="0.1" max="4" step="0.05"
+                    disabled={!selectedClip.transitionIn} value={selectedClip.transitionIn?.durationSec ?? 1}
+                    onChange={(event) => updateSelected((clip) => clip.type === 'visual' && clip.transitionIn
+                      ? { ...clip, transitionIn: { ...clip.transitionIn, durationSec: Number(event.target.value) } } : clip)}
+                    className="mt-1 w-full accent-[#ff0000] disabled:opacity-30" />
+                </label>
+                <p className="text-[8px] leading-relaxed text-white/50">Place this clip start on the drop marker. The transition runs before the cut and finishes exactly at that point.</p>
+              </div>
             </div>
           )}
 

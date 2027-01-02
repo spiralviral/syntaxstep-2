@@ -23,6 +23,28 @@ timeline = insertEditorClip(timeline, 'automation-main', {
     { timeOffsetSec: 8, value: 0.4, curve: 'step' },
   ],
 });
+const transitionTimeline = structuredClone(timeline);
+const transitionTrack = transitionTimeline.tracks.find((track) => track.id === 'visual-main')!;
+const baseClip = transitionTrack.clips[0];
+if (baseClip.type !== 'visual') throw new Error('Expected default visual clip.');
+baseClip.durationSec = 10;
+baseClip.visualMode = 'truchet_tiles';
+transitionTrack.clips.push({
+  id: 'pcb-drop', name: 'PCB Traces at drop', type: 'visual', startSec: 10, durationSec: 10,
+  enabled: true, visualMode: 'circuit_board', seed: 'pcb-drop', opacity: 1, inverted: false,
+  transitionIn: { kind: 'grid-flip', durationSec: 2 },
+});
+const transitionCompiled = compileEditorTimeline(transitionTimeline);
+const beforeTransition = resolveCompiledEditorFrame(patch, transitionCompiled, 7.9);
+const halfwayTransition = resolveCompiledEditorFrame(patch, transitionCompiled, 9);
+const atDrop = resolveCompiledEditorFrame(patch, transitionCompiled, 10);
+assert.equal(beforeTransition.visualLayers.length, 0);
+assert.equal(halfwayTransition.patch.visual.mode, 'truchet_tiles');
+assert.equal(halfwayTransition.visualLayers[0].visualMode, 'circuit_board');
+assert.deepEqual(halfwayTransition.visualLayers[0].transition, { kind: 'grid-flip', progress: 0.5 });
+assert.equal(atDrop.patch.visual.mode, 'circuit_board');
+assert.equal(atDrop.visualLayers.length, 0);
+
 const compiled = compileEditorTimeline(timeline);
 const atStart = resolveCompiledEditorFrame(patch, compiled, 4);
 const duringTitle = resolveCompiledEditorFrame(patch, compiled, 6);

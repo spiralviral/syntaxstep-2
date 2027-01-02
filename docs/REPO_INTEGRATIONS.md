@@ -146,3 +146,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Run the complete Node 22/24 workflow: line-count, lint, strict typecheck, unit tests, production/offline/vintage builds, Playwright, Windows installer and packaged MP4 export smoke test.
 - Review all nine adapted presets together after Stage 3 is complete. Check 16:9 and 9:16, long continuous runs, clear kicks/snares/hats/build/drop events, GPU fallback, preview/export parity, and output sharpness at 1080p/4K.
 - The shader math and dispatch are automated; visual quality, performance under real audio, and manual preview/export acceptance remain pending.
+
+
+## Stage 4 — whole-app audiovisual integration
+
+- Prompt 2: added optional, project-saved spectrum routes for Composite controls. Each route maps a bounded Hz range to complexity, barcode density, glow or visual scale, with amount and deterministic dt-scaled smoothing. The Stage rack exposes up to four routes; absent routes preserve legacy project behaviour.
+- Prompt 24: added incoming visual-clip transitions (wipe, staggered slices, grid flip). The transition is resolved from the compiled editor timeline and rendered by the same EditorLayerRenderer in preview and Mediabunny export. It runs before the destination clip start and completes exactly at the cut/drop marker.
+- First transition pair covered: 034 Truchet Maze → 136 PCB Traces. The destination clip carries the transition; align its start with the drop marker. Pair 137 → 040 remains untouched.
+- No upstream shader/code copied and no new dependency or lockfile change. Automated routing, timeline, schema round-trip and transition progress tests are included; final visual acceptance and preview/export frame comparison remain outstanding.
