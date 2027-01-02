@@ -314,3 +314,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Existing per-variant surface-height functions remain intact. All 60 Pushpins audio-height functions retain distinct isolated-band signatures. No preset IDs or indices changed; 288–290 remain untouched.
 - No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
 - Validation: latest CI is required after the pin-board expansion. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Expanded pin-board processes 372–381
+
+- Added independent clocks and edge-triggered excitations for Fractal Bough (bass/mid branching), Geodesic Dome (high/bass facet loading), Gear Sun (low/high tooth rotation), Clock Escapement (transient impulse), Warp/Weft (mid/low interlacing), Tornado Funnel (low/stereo circulation), Vortex Street (mid/high wake shedding), Rainfall Basin (transient impacts), River Delta (low/mid distributary flow) and Cascade Steps (bass-driven terrace surges).
+- These ten designs retain their distinct authored surface-height fields; their simulation clocks and impact events now respond to their own acoustic drivers through the shared pin renderer.
+- The 60 Pushpins entries remain registered with unique IDs, labels, descriptions and isolated-band response functions. No IDs or preset numbers changed; 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
+- Validation: latest CI is required after the additional pin-board wave. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
