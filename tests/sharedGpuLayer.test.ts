@@ -42,6 +42,19 @@ assert.equal(createGpuUniformValues({ ...marbleRequest, dtScale: 99, kick: -2 })
 assert.equal(createGpuUniformValues({ ...marbleRequest, dtScale: 99, kick: -2 }).kick, 0);
 
 
+
+const tunnelRequest: GpuLayerRequest = {
+  ...request, shader: 'feedback-tunnel', dtScale: 2, eventSeed: 4, kick: 1, snare: 0.4, drop: 1,
+};
+assert.equal(createGpuUniformValues(tunnelRequest).dtScale, 2);
+assert.equal(createGpuUniformValues(tunnelRequest).eventSeed, 0.0004);
+assert.equal(createGpuUniformValues(tunnelRequest).kick, 1);
+const tesseractRequest: GpuLayerRequest = {
+  ...request, shader: 'tesseract-depth', dtScale: 0.5, eventSeed: 5, kick: 0.2, snare: 0.3, drop: 0,
+};
+assert.equal(createGpuUniformValues(tesseractRequest).dtScale, 0.5);
+assert.equal(createGpuUniformValues(tesseractRequest).eventSeed, 0.0005);
+
 const reactionRequest: GpuLayerRequest = {
   ...request, shader: 'reaction-diffusion', dtScale: 1, eventSeed: 2,
   kick: 0, snare: 0, drop: 0, hat: 1,
