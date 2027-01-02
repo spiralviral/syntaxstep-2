@@ -10,6 +10,8 @@ import { resolveFieldDynamicsPhase, type FieldDynamicsRole } from '../src/visual
 import { drawGravityStreams, drawSolarCorona, drawWeatherIsobars, drawTwinVortex, drawAcousticWavefront, drawWindTunnel, drawStarStream, drawDoublePendulum, drawPendulumWave } from '../src/visuals/styles/fieldFlow2';
 import { resolveFieldMaterialPhase, type FieldMaterialRole } from '../src/visuals/styles/fieldMaterialAudio';
 import { resolveLatticePhase, type LatticeAudioRole } from '../src/visuals/styles/latticeAudio';
+import { resolveDitherPhase, type DitherAudioRole } from '../src/visuals/styles/ditherAudio';
+import { drawAtkinsonWaveField, drawFloydSteinbergTorus, drawBayerOrderedRelief, drawBlueNoiseCaustics, drawRiemersmaHilbertDither, drawStochasticFmVortex, drawClusteredRosettePress, drawWoodcutBurinDither, drawMezzotintRockerField, drawHalftoneMorphMask } from '../src/visuals/styles/ditherOptics';
 import { drawVoronoiCells, drawHalftoneDots, drawHexHoneycomb } from '../src/visuals/styles/lattice';
 import { drawCairoPentagons, drawOpartWaves } from '../src/visuals/styles/lattice2';
 import { drawHilbertCurve, drawDragonFractal, drawTriangleMesh, drawKagomeLattice, drawMoireGrid, drawDotWaveMatrix, drawPlusCrossField, drawCellularCoral } from '../src/visuals/styles/lattice3';
@@ -334,3 +336,39 @@ for (const [name, renderer, band] of latticeRenderers) {
     name + ' must change actual Canvas geometry when its assigned ' + band + ' band changes.');
 }
 console.log('Lattice tests passed: 13 distinct drivers and 12 renderer-level geometry checks.');
+
+const ditherRoles: DitherAudioRole[] = [
+  'atkinson', 'torus', 'bayer', 'blue-noise', 'hilbert',
+  'fm-vortex', 'rosette', 'burin', 'mezzotint', 'morph-mask',
+];
+const ditherSignatures = ditherRoles.map((role) => resolveDitherPhase(context(), role).toFixed(6));
+assert.equal(new Set(ditherSignatures).size, ditherRoles.length,
+  'Each print process must retain a distinct continuous-audio signature.');
+const ditherBands: Record<DitherAudioRole, string> = {
+  atkinson: 'transient', torus: 'bass', bayer: 'high', 'blue-noise': 'air',
+  hilbert: 'flux', 'fm-vortex': 'high', rosette: 'mid', burin: 'mid',
+  mezzotint: 'flux', 'morph-mask': 'high',
+};
+for (const role of ditherRoles) {
+  const band = ditherBands[role];
+  assert.ok(resolveDitherPhase(context({ [band]: 0.96 }), role) >
+    resolveDitherPhase(context(), role) + 0.04,
+  role + ' must respond to its assigned ' + band + ' signal.');
+}
+const ditherRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['Atkinson Diffusion', drawAtkinsonWaveField, 'transient'],
+  ['Floyd-Steinberg Torus', drawFloydSteinbergTorus, 'bass'],
+  ['Bayer Ordered Relief', drawBayerOrderedRelief, 'high'],
+  ['Blue-Noise Caustics', drawBlueNoiseCaustics, 'air'],
+  ['Hilbert Stipple', drawRiemersmaHilbertDither, 'flux'],
+  ['FM Vortex Screen', drawStochasticFmVortex, 'high'],
+  ['Clustered Rosette', drawClusteredRosettePress, 'mid'],
+  ['Burin Engraving', drawWoodcutBurinDither, 'mid'],
+  ['Mezzotint Rocker', drawMezzotintRockerField, 'flux'],
+  ['Halftone Morph Mask', drawHalftoneMorphMask, 'high'],
+];
+for (const [name, renderer, band] of ditherRenderers) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    name + ' must change actual Canvas drawing commands when its assigned ' + band + ' signal changes.');
+}
+console.log('Dither and print tests passed: ten distinct drivers and ten renderer-level geometry checks.');
