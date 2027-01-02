@@ -324,12 +324,16 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_foam_cells', 'Foam Cells', 'Close-packed foam membranes form irregular polygonal cell walls.', {
     audioHeight: (x, y, e) => { const cells = voronoiEdge(x, y, e, 7 + Math.round(e.motion.mid * 4)); const swell = Math.sin(x / e.u * 9 + y / e.u * 7 + e.motion.low * 5); return cells * e.motion.high * 0.42 + swell * e.motion.low * 0.28; },
     
+    clock: (e) => 0.004 + e.motion.high * 0.02 + e.motion.low * 0.014,
+    trigger: (rc) => rc.motion.high > 0.84 || rc.motion.low > 0.86,
     head: 'cross', gap: 1.1,
     z: (x, y, e) => 0.08 + voronoiEdge(x, y, e, 11) * 1.25,
   }],
   ['pin_bubble_chamber', 'Bubble Chamber', 'Charged particle tracks curve through a field of expanding bubbles.', {
     audioHeight: (x, y, e) => { const tracks = Math.sin(x / e.u * 27 + y / e.u * 11 + e.motion.high * 9); const bubbles = Math.sin(Math.hypot(x - e.w * 0.43, y - e.h * 0.52) / e.u * 92 + e.motion.transient * 8); return tracks * e.motion.high * 0.28 + bubbles * e.motion.transient * 0.42; },
     
+    clock: (e) => 0.004 + e.motion.transient * 0.026 + e.motion.high * 0.012,
+    trigger: (rc) => rc.motion.transient > 0.82 || rc.motion.high > 0.86,
     head: 'ring',
     z: (x, y, e) => {
       let sum = 0;
@@ -345,6 +349,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_lava_crust', 'Lava Crust', 'Molten plates harden into cracked polygons with light leaking through fissures.', {
     audioHeight: (x, y, e) => { const edge = voronoiEdge(x + e.motion.low * 13, y + e.motion.mid * 9, e, 6); const crack = Math.sin(x / e.u * 53 + y / e.u * 41); return (1 - edge) * e.motion.bass * 0.48 + crack * e.motion.high * 0.22; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.024 + e.motion.low * 0.012,
+    trigger: (rc) => rc.beat.kick || rc.motion.bass > 0.86,
     head: 'square',
     z: (x, y, e) => {
       const a = Math.sin(x / e.u * 17 + Math.sin(y / e.u * 11) * 2);
@@ -356,6 +362,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_quartz_growth', 'Quartz Growth', 'Six-sided crystal facets grow from a nucleation point in angular terraces.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const facet = Math.cos(Math.round(a / (Math.PI / 3)) * Math.PI / 3 - a); return facet * e.motion.high * 0.28 + Math.sin(r * 44 - e.motion.mid * 8) * e.motion.mid * 0.28 + e.motion.bass * Math.max(0, 0.6 - r) * 0.35; },
     
+    clock: (e) => 0.004 + e.motion.high * 0.018 + e.motion.mid * 0.014,
+    trigger: (rc) => rc.motion.high > 0.84 || rc.frame.tonePulse > 0.74,
     head: 'dash',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -367,6 +375,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_glacier_crevasse', 'Glacier Crevasse', 'Long branching ice fractures cut through a slow compression field.', {
     audioHeight: (x, y, e) => { const crack = Math.sin(x / e.u * 17 + Math.sin(y / e.u * 4) * 2); const split = Math.exp(-Math.abs(crack) * (12 + e.motion.high * 30)); return split * e.motion.high * 0.5 + Math.cos(y / e.u * 9) * e.motion.low * 0.24; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.02 + e.motion.high * 0.016,
+    trigger: (rc) => rc.motion.low > 0.84 || rc.motion.high > 0.86,
     head: 'hair', gap: 0.78,
     z: (x, y, e) => {
       const nx = x / e.u, ny = y / e.u;
