@@ -44,7 +44,7 @@ export function advancePowder(s:PowderState,dt:number,reduced=false,bass=0,mid=0
 }
 export function drawPowderChamber(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<PowderState>(()=>createPowderState(rc.seedOffset));
- if(slot.seed!==rc.seedOffset)Object.assign(slot,createPowderState(rc.seedOffset));advancePowder(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.motion.high,rc.beat.kick,rc.beat.build);
+ if(slot.seed!==rc.seedOffset)Object.assign(slot,createPowderState(rc.seedOffset));advancePowder(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1),rc.beat.kick,Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
  const cw=w/POWDER_COLS,ch=h/POWDER_ROWS;
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(let y=0;y<POWDER_ROWS;y++)for(let x=0;x<POWDER_COLS;x++){
