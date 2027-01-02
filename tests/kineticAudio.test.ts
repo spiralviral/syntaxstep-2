@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { resolveKineticPhase, type KineticPhaseRole } from '../src/visuals/styles/kineticAudio';
+import { resolveOscilloscopePhase, type OscilloscopePhaseRole } from '../src/visuals/styles/oscilloscopeAudio';
+import {
+  drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
+  drawEcgTelemetry, drawRosslerRibbon, drawButterflyCurve, drawTorusKnotScope,
+} from '../src/visuals/styles/oscilloscope2';
 import {
   drawTheodolitePrismDance, drawMoebiusGearTrain, drawPantographTraceArm,
   drawCaliperIrisShutter, drawAcousticLevitator,
@@ -94,7 +99,7 @@ function renderTrace(
       leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
       rightTime: Float32Array.from({ length: 256 }, (_, i) => Math.cos(i * 0.07)),
       subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15,
-      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35,
+      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35, lastRatio: 0.2,
     },
     motion: { ...neutralMotion, ...overrides },
     geometry: {
@@ -123,4 +128,37 @@ for (const [name, renderer, band] of renderedMechanisms) {
   const driven = renderTrace(renderer, { [band]: 0.96 });
   assert.notEqual(driven, neutral,
     `${name} must change actual Canvas drawing commands when its assigned ${band} band changes.`);
+}
+
+const scopeRoles: OscilloscopePhaseRole[] = [
+  'maurer-rose', 'lorenz', 'fourier', 'z-mod', 'ecg', 'rossler', 'butterfly', 'torus-knot',
+];
+const scopeSignatures = scopeRoles.map((role) => resolveOscilloscopePhase(context(), role).toFixed(6));
+assert.equal(new Set(scopeSignatures).size, scopeRoles.length,
+  'Mathematical and signal instruments must not share one phase signature.');
+const scopeBand: Record<OscilloscopePhaseRole, string> = {
+  'maurer-rose': 'mid', lorenz: 'low', fourier: 'mid', 'z-mod': 'stereo',
+  ecg: 'transient', rossler: 'flux', butterfly: 'high', 'torus-knot': 'bass',
+};
+for (const role of scopeRoles) {
+  const band = scopeBand[role];
+  assert.ok(
+    resolveOscilloscopePhase(context({ [band]: 0.96 }), role) >
+      resolveOscilloscopePhase(context(), role) + 0.04,
+    `${role} must respond to its assigned ${band} signal.`,
+  );
+}
+const renderedScopes: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['Maurer Rose', drawMaurerRose, 'mid'],
+  ['Lorenz orbit', drawLorenzOrbit, 'low'],
+  ['Fourier epicycles', drawFourierEpicycles, 'mid'],
+  ['Z-mod ring', drawZModRing, 'stereo'],
+  ['ECG telemetry', drawEcgTelemetry, 'transient'],
+  ['Rössler ribbon', drawRosslerRibbon, 'flux'],
+  ['Butterfly curve', drawButterflyCurve, 'high'],
+  ['Torus knot', drawTorusKnotScope, 'bass'],
+];
+for (const [name, renderer, band] of renderedScopes) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    `${name} must change its actual drawing geometry when ${band} changes.`);
 }
