@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
+import { terrainHeight, drawDataTopographies } from '../src/visuals/styles/dataTopographies';
+import { createLidarState, advanceLidar, drawLidarGhosts } from '../src/visuals/styles/lidarGhosts';
+import { createInformationState, advanceInformation, drawInformationOrganisms } from '../src/visuals/styles/informationOrganisms';
+import { createBufferArchaeology, advanceBufferArchaeology, bufferArchaeologyStep, drawBufferArchaeology, BUFFER_LAYERS } from '../src/visuals/styles/bufferArchaeology';
+import { createStratigraphy, advanceStratigraphy, stratigraphyStep, drawDigitalStratigraphy, STRATA_WIDTH, STRATA_DEPTH } from '../src/visuals/styles/digitalStratigraphy';
+const render=(fn:(rc:StyleRenderCtx)=>void,seed:number)=>{const calls=new Set<string>(),ctx=new Proxy({},{get:(_t,k)=>{if(typeof k==='string')calls.add(k);return()=>undefined;}}) as CanvasRenderingContext2D;let state:unknown;fn({ctx,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:seed,dtScale:1,reducedMotion:false,pal:{bg:'#050505',fg:'#eee',fgHigh:'#fff',accent:'#f33'},memory:<T,>(init:()=>T)=>{if(state===undefined)state=init();return state as T;}} as unknown as StyleRenderCtx);return calls;};
+assert.ok(terrainHeight(.2,.3,0,1)!==terrainHeight(.2,.3,2,1));assert.ok(render(drawDataTopographies,1).has('lineTo'));
+const l=createLidarState(2,500),l2=createLidarState(2,500);assert.deepEqual(l,l2);advanceLidar(l,120);assert.ok(l.scan>0&&l.points.length===500);assert.ok(render(drawLidarGhosts,2).has('arc'));
+const i=createInformationState(3),i2=createInformationState(3);for(let k=0;k<120;k++){advanceInformation(i,1);advanceInformation(i2,1);}assert.deepEqual(i,i2);assert.ok(i.nodes.length>54&&i.edges.length>54);assert.ok(render(drawInformationOrganisms,3).has('arc'));
+const b=createBufferArchaeology(4),b2=createBufferArchaeology(4);bufferArchaeologyStep(b);bufferArchaeologyStep(b2);assert.deepEqual(b.layers,b2.layers);assert.equal(b.layers.length,BUFFER_LAYERS);assert.ok(b.layers[0].some(v=>v>0));assert.ok(render(drawBufferArchaeology,4).has('fillRect'));
+const s=createStratigraphy(5),s2=createStratigraphy(5);stratigraphyStep(s);stratigraphyStep(s2);assert.deepEqual(s.layers,s2.layers);assert.equal(s.layers.length,STRATA_WIDTH*STRATA_DEPTH);assert.ok(s.height.some(v=>v>0));advanceStratigraphy(s,120);assert.ok(s.tick>1);assert.ok(render(drawDigitalStratigraphy,5).has('fillRect'));
+console.log('Data and temporal accumulation systems passed terrain, lidar, graph growth, buffer-layer history and sediment simulation tests.');
