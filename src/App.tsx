@@ -434,7 +434,7 @@ export default function App() {
           currentTimeSec={track.trackPlayerRef.current?.getCurrentTime() ?? 0} getCurrentTime={() => track.trackPlayerRef.current?.getCurrentTime() ?? 0}
           isPlaying={track.isTrackPlaying} hasAudio={Boolean(track.trackAnalysis)} onTimelineChange={editor.setTimeline}
           onSeek={track.handleSeekTrack} onPlay={track.playPlayback} onPause={track.pausePlayback}
-          onSetExportDuration={(durationSec) => setPatch((previous) => ({ ...previous, exportConfig: { ...previous.exportConfig, durationSec } }))} />}
+          onSetExportDuration={(durationSec: number) => setPatch((previous) => ({ ...previous, exportConfig: { ...previous.exportConfig, durationSec } }))} />}
 
         {studio === 'music' && view === 'sequencer' && (
           <SequencerView
