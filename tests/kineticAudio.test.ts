@@ -481,21 +481,18 @@ for (const [id, , , renderer] of pinRenderers) {
 console.log('Pin-board tests passed: ten presets have distinct assigned-band geometry responses.');
 
 const moireBands: Record<string, string> = {
-  mo_twin_rings: 'bass', mo_cross_grid: 'high', mo_fans: 'air',
-  mo_vortex: 'mid', mo_halftone: 'centroid', mo_liquid: 'movement',
-  mo_box_orbit: 'low', mo_zone_plate: 'high', mo_red_tide: 'bass', mo_iris: 'stereo',
+  mo_twin_rings: 'bass', mo_cross_grid: 'high', mo_fans: 'air', mo_vortex: 'mid',
+  mo_halftone: 'centroid', mo_liquid: 'movement', mo_box_orbit: 'low',
+  mo_zone_plate: 'high', mo_red_tide: 'bass', mo_iris: 'stereo',
 };
 const moireRenderers = MOIRE.filter(([id]) => id in moireBands);
 assert.equal(moireRenderers.length, 10, 'All ten interference systems must be registered.');
 for (const [id, , , renderer] of moireRenderers) {
   const band = moireBands[id];
-  const neutral = renderTrace(renderer);
-  const driven = renderTrace(renderer, { [band]: 0.96 });
-  assert.notEqual(driven, neutral,
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
     id + ' must change actual grating geometry under its assigned ' + band + ' signal.');
 }
 const moireRoles = ['rings', 'grid', 'fans', 'vortex', 'halftone', 'liquid', 'boxes', 'zone', 'tide', 'iris'] as const;
-const moireSignatures = moireRoles.map((role) => JSON.stringify(resolveMoireDrive(context(), role)));
-assert.equal(new Set(moireSignatures).size, moireRoles.length,
+assert.equal(new Set(moireRoles.map((role) => JSON.stringify(resolveMoireDrive(context(), role)))).size, moireRoles.length,
   'Each interference system must retain a distinct spectral drive.');
 console.log('Interference tests passed: ten role-specific grating drivers and ten Canvas geometry checks.');
