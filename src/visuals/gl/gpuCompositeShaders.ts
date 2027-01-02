@@ -1,4 +1,4 @@
-const VERTEX_SHADER = `
+export const VERTEX_SHADER = `
 precision highp float;
 attribute vec2 aPosition;
 varying vec2 vUv;
@@ -8,7 +8,7 @@ void main() {
 }
 `;
 
-const SCENE_FRAGMENT_SHADER = `
+export const SCENE_FRAGMENT_SHADER = `
 precision highp float;
 uniform vec2 uResolution;
 uniform float uTime, uBass, uMid, uHigh, uBuild, uComplexity, uDensity, uSeed;

@@ -30,7 +30,6 @@ interface UpdateProps {
 interface RenderProps {
   state: ReglTexture;
   time: number;
-  resolution: [number, number];
   pointScale: number;
 }
 export interface GpuParticleAgentFrame extends Omit<UpdateProps, 'previous' | 'reset'> {
@@ -114,7 +113,6 @@ export function createGpuParticleAgentRenderer(
     uniforms: {
       uState: (_context: unknown, props: RenderProps) => props.state,
       uTime: (_context: unknown, props: RenderProps) => props.time,
-      uResolution: (_context: unknown, props: RenderProps) => props.resolution,
       uPointScale: (_context: unknown, props: RenderProps) => props.pointScale,
     },
     framebuffer: output, primitive: 'points', count: GPU_PARTICLE_COUNT,
@@ -139,7 +137,7 @@ export function createGpuParticleAgentRenderer(
       const state = nextIndex === 0 ? stateTextureA : stateTextureB;
       drawClear();
       drawParticles({
-        state, time: frame.time, resolution: frame.resolution,
+        state, time: frame.time,
         pointScale: Math.max(0.55, Math.min(2.4, frame.pointScale)),
       });
       currentIndex = nextIndex;

@@ -1,5 +1,6 @@
 import createREGL from 'regl';
 import { VERTEX_SHADER, SCENE_FRAGMENT_SHADER, PALETTE_FRAGMENT_SHADER } from './gpuCompositeShaders';
+import { MARBLE_FRAGMENT_SHADER } from './marbledInkShader';
 import { FIELDPLAY_FRAGMENT_SHADER } from './fieldplayParticleShader';
 import { PHYSARUM_FRAGMENT_SHADER } from './physarumShader';
 import { REACTION_DIFFUSION_FRAGMENT_SHADER } from './reactionDiffusionShader';
