@@ -11,6 +11,7 @@ import {
   createGpuUniformValues, getGpuTargetSize, getGpuPaletteMode, parsePaletteHex, type GpuLayerRequest,
 } from '../src/visuals/gl/sharedGpuLayer';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
+import { TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshMotionShader';
 import { PALETTE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuCompositeShaders';
 import { GPU_PARTICLE_UPDATE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuParticleShaders';
 
@@ -90,7 +91,7 @@ const datamoshRequest: GpuLayerRequest = {
 };
 assert.equal(createGpuUniformValues(datamoshRequest).dtScale, 1.25);
 assert.equal(createGpuUniformValues(datamoshRequest).eventSeed, 0.0006);
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uPreviousSource/);
+assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /uPreviousSource/);
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uPrevious/);
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uSource/);
 
