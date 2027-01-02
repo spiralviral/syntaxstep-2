@@ -329,3 +329,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Existing per-preset height and lean functions remain the source of the geometry; the added clocks and events deepen the material-process behaviour without changing the pin renderer's deterministic construction.
 - No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
 - Validation: latest CI is required after the extended pin-board wave.
+
+## Expanded pin-board processes 387–396
+
+- Added independent clocks and rising-edge excitation for Dune Ridges (air/low wind transport), Mountain Spine (bass/mid ridge loading), Canyon Strata (mid/bass sediment bands), Tectonic Plates (bass/low fault slip), Braid Field (mid/high strand crossings), Rosette Engine (mid/high petal serration), Helix Column (mid/low helical twist), Heartbeat Membrane (bass/transient contraction), Skull Relief (bass/mid sculptural loading) and Palm Terrain (mid/low crease relief).
+- Each retains its own authored height and lean geometry; the shared renderer now advances and deposits events according to the preset's acoustic process.
+- No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraB.ts` remains below 500 lines.
+- Validation: latest CI is required after the additional pin-board wave.
