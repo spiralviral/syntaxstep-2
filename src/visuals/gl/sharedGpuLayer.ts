@@ -151,7 +151,7 @@ function clamp01(value: number): number {
 }
 function finite(value: number): number { return Number.isFinite(value) ? value : 0; }
 
-/** Preserve aspect ratio while keeping every GPU render within a 1080p pixel budget. */
+/** Preserve aspect ratio within the selected render target budget. */
 export function getGpuTargetSize(
   width: number, height: number, pixelBudget = GPU_MAX_PIXELS, maxEdge = GPU_MAX_EDGE,
 ): GpuTargetSize {
@@ -336,7 +336,7 @@ function createRuntime(): GpuRuntime | null {
     const runtime: GpuRuntime = {
       regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext,
       sourceTexture, previousSourceTexture, datamoshMotionTexture, datamoshMotionTarget, particleAgents, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawDatamoshMotion, drawDatamoshA, drawDatamoshB, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawDatamoshMotion: datamoshMotion, drawDatamoshA, drawDatamoshB, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };

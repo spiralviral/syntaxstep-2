@@ -171,3 +171,5 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Corrected the final palette path to preserve the source's actual black/white/red pixels rather than reinterpreting red as a white intensity channel.
 - Added a bounded 640px CPU fallback with patch matching and previous-output smears when WebGL is unavailable. No new dependency and no upstream code copied.
 - Automated tests now assert the richer source geometry, patch-gradient search, displaced history sampling, tear path, and autonomous source evolution. Motion estimation runs once per macroblock in a dedicated low-resolution GPU pass; the final datamosh composite can render up to native 4K when the device texture limit permits. Hardware performance, export parity and visual acceptance still require review.
+
+- Scope correction: removed the unapproved 428–444 and 450–464 catalogue expansion from this branch. The catalogue now stops at 427; no further presets are being added during the visual rebuild.
