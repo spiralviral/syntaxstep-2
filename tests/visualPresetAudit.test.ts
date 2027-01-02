@@ -138,7 +138,7 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
     lastRatio: driven ? 1.5 : 0.5,
   };
   const layout = height > width ? 'portrait' : width === height ? 'square' : 'landscape';
-  const memory = new Map<string, unknown>();
+  let remembered: unknown;
   const ctx = createAuditContext(width, height);
   return {
     ctx,
@@ -196,11 +196,9 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
     dtScale: 1,
     gpu: () => false,
     memory: <T>(init: () => T): T => {
-      const key = String(memory.size);
-      if (!memory.has(key)) memory.set(key, init());
-      return memory.get(key) as T;
+      if (remembered === undefined) remembered = init();
+      return remembered as T;
     },
-    reducedMotion: false,
   } as unknown as StyleRenderCtx;
 }
 
@@ -226,7 +224,7 @@ for (const style of extendedStyles) {
   assert.equal(repeated, quiet, `${style.index} ${style.label} must render deterministically from a fixed context.`);
 
   const portrait = renderSignature(style.id, 540, 960, false);
-  assert.ok(portrait !== '0:811c9dc5', `${style.index} ${style.label} must emit drawing commands in 9:16.`);
+  assert.ok(Number(portrait.split(':')[0]) > 0, `${style.index} ${style.label} must emit drawing commands in 9:16.`);
 
   if (style.id !== 'texture_matrix') {
     const driven = renderSignature(style.id, 960, 540, true);
