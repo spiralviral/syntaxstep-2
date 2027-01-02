@@ -21,18 +21,19 @@ void main() {
   vec2 right = texture2D(uPrevious, uv + vec2(texel.x, 0.0)).rg;
   vec2 up = texture2D(uPrevious, uv - vec2(0.0, texel.y)).rg;
   vec2 down = texture2D(uPrevious, uv + vec2(0.0, texel.y)).rg;
-  vec2 lap = left + right + up + down - 4.0 * state;
+  vec2 lap = uReset > 0.5 ? vec2(0.0) : left + right + up + down - 4.0 * state;
   float a = state.r, b = state.g;
   if (uReset > 0.5) {
     float seed = 0.0;
+    float seedRadius = 0.006 + uDensity * 0.004 + uComplexity * 0.001;
     for (int i = 0; i < 14; i++) {
       vec2 center = vec2(hash21(vec2(float(i), uSeed * 31.0)), hash21(vec2(float(i), uSeed * 71.0)));
-      seed = max(seed, 1.0 - smoothstep(0.006, 0.018, length((uv - center) * vec2(uResolution.x / uResolution.y, 1.0))));
+      seed = max(seed, 1.0 - smoothstep(seedRadius, seedRadius * 2.2, length((uv - center) * vec2(uResolution.x / uResolution.y, 1.0))));
     }
     b = seed * 0.92;
     a = 1.0 - b * 0.5;
   }
-  float feed = clamp(0.034 + uBass * 0.006 + uBuild * 0.003 + uKick * 0.002, 0.026, 0.052);
+  float feed = clamp(0.034 + uBass * 0.006 + uMid * 0.002 + uBuild * 0.003 + uKick * 0.002, 0.026, 0.052);
   float kill = clamp(0.061 + uHigh * 0.006 + uSnare * 0.002 + uComplexity * 0.001, 0.048, 0.074);
   float reaction = a * b * b;
   float dt = min(2.0, uDtScale) * 0.72;
