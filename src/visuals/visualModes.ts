@@ -435,4 +435,9 @@ export type VisualMode =
   | 'latent_atlas'
   | 'slice_scanner'
   | 'schlieren'
-  | 'electron_scope';
+  | 'electron_scope'
+  | 'shape_migration'
+  | 'mycelium_volume'
+  | 'lenia_bestiary'
+  | 'fractal_flame'
+  | 'powder_chamber';

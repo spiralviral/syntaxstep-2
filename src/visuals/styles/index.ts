@@ -7,6 +7,11 @@ import { drawLatentAtlas } from './latentAtlas';
 import { drawSliceScanner } from './sliceScanner';
 import { drawSchlieren } from './schlieren';
 import { drawElectronScope } from './electronScope';
+import { drawShapeMigration } from './shapeMigration';
+import { drawMyceliumVolume } from './myceliumVolume';
+import { drawLeniaBestiary } from './leniaBestiary';
+import { drawFractalFlame } from './fractalFlame';
+import { drawPowderChamber } from './powderChamber';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -71,6 +76,11 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   slice_scanner: drawSliceScanner,
   schlieren: drawSchlieren,
   electron_scope: drawElectronScope,
+  shape_migration: drawShapeMigration,
+  mycelium_volume: drawMyceliumVolume,
+  lenia_bestiary: drawLeniaBestiary,
+  fractal_flame: drawFractalFlame,
+  powder_chamber: drawPowderChamber,
 
   // Material
   marbled_ink: mt.drawMarbledInk,

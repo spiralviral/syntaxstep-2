@@ -114,4 +114,4 @@ const drop = resolveStyleAudioControls(styleId, {
 assert.ok((build.geometry?.growth ?? 0) > (neutral.geometry?.growth ?? 0), 'Build passage must increase structural growth.');
 assert.ok((drop.geometry?.splitting ?? 0) > (neutral.geometry?.splitting ?? 0), 'Drop passage must increase structural splitting.');
 
-console.log('Audio choreography passed: the full 422-style catalogue responds to spectral changes and phrase-level development.');
+console.log('Audio choreography passed: the full 427-style catalogue responds to spectral changes and phrase-level development.');

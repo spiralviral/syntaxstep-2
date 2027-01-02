@@ -13,9 +13,9 @@ Baseline: `main` at `d08997130f3bf67f16081d9404f9c34847d398ab` (2027-01-02).
 
 ## Implemented visual systems
 
-The first eight visual-system prototypes are registered from #415–422: Blob Hunter, Greeble Core, True Datamosh, Curl Smoke, Latent Atlas, Slice Scanner, Schlieren and Electron Scope. They have independent state models and mechanisms: autonomous tracking trajectories, articulated projected solids, previous-frame displacement, GPU-resident particles, embedding-space migration, rotating volume-plane intersection, refractive density fields and granular microscope scanning.
+The first thirteen visual-system prototypes are registered from #415–427: Blob Hunter, Greeble Core, True Datamosh, Curl Smoke, Latent Atlas, Slice Scanner, Schlieren, Electron Scope, Shape Migration, Mycelium Volume, Lenia Bestiary, Fractal Flame and Powder Chamber. They have independent state models and mechanisms: autonomous tracking trajectories, articulated projected solids, previous-frame displacement, GPU-resident particles, embedding-space migration, rotating volume-plane intersection, refractive density fields and granular microscope scanning.
 
-The shared GPU palette uses continuous tonal interpolation. The shared GPU layer includes previous-source/previous-output Datamosh history and a 65,536-agent float-texture/point-sprite simulation where supported. Curl Smoke falls back to Canvas2D if float render targets or vertex texture fetch are unavailable.
+The simulation family adds identity-preserving shape migration, nutrient-driven 3D branching, continuous Lenia cellular dynamics, iterated fractal histogram accumulation and a sand/water/fire material automaton. The shared GPU palette uses continuous tonal interpolation. The shared GPU layer includes previous-source/previous-output Datamosh history and a 65,536-agent float-texture/point-sprite simulation where supported. Curl Smoke falls back to Canvas2D if float render targets or vertex texture fetch are unavailable.
 
 ## First vertical slice
 

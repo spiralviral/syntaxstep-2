@@ -102,4 +102,10 @@ assert.ok(build.motion.low > neutral.motion.low, 'Build sections must affect the
 assert.ok(drop.motion.transient > build.motion.transient, 'Drop sections must affect the transient band consumed by renderer functions.');
 assert.ok(breakdown.density < neutral.density, 'Breakdowns should thin the visual field.');
 
-console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 422 styles.');
+assert.equal(getStyleAudioProfile('shape_migration')?.archetype, 'sculptural');
+assert.equal(getStyleAudioProfile('mycelium_volume')?.archetype, 'biological');
+assert.equal(getStyleAudioProfile('lenia_bestiary')?.archetype, 'cellular');
+assert.equal(getStyleAudioProfile('fractal_flame')?.archetype, 'fractal');
+assert.equal(getStyleAudioProfile('powder_chamber')?.archetype, 'material');
+
+console.log('Renderer audio profiles passed: semantic archetypes and phrase-specific structural routing across all 427 styles.');
