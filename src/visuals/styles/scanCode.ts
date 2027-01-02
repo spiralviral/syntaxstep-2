@@ -47,7 +47,7 @@ export function drawQrTelemetry(rc: StyleRenderCtx): void {
       }
       const dist = Math.hypot(c - cols * 0.5, r - cols * 0.5) / (cols * 0.72);
       const sp = specAt(frame, dist);
-      const n = hash2(c, r, Math.floor(seedOffset + phase * 3));
+      const n = hash2(c, r, seedOffset);
       if (sp + n * 0.35 > 0.58) {
         const target = r === scanRow || sp > 0.68 ? red : fg;
         target.rect(ox + c * cell, oy + r * cell, Math.max(1, cell - 1), Math.max(1, cell - 1));
