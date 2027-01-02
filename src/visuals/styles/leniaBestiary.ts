@@ -1,7 +1,7 @@
 import type { StyleRenderCtx } from './types';
 import { hash2 } from './types';
 export const LENIA_SIZE=72;
-export interface LeniaState {seed:number;elapsed:number;grid:Float32Array;next:Float32Array;steps:number;}
+export interface LeniaState {seed:number;elapsed:number;accumulator:number;grid:Float32Array;next:Float32Array;steps:number;}
 const OFFSETS:Array<[number,number,number]>=[];for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const r=Math.hypot(x,y);if(r>0&&r<=5)OFFSETS.push([x,y,Math.exp(-(((r-3.1)/1.45)**2))]);}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function createLeniaState(seed:number):LeniaState{
@@ -15,26 +15,26 @@ export function createLeniaState(seed:number):LeniaState{
   });
   grid[y*LENIA_SIZE+x]=clamp(value,0,1);
  }
- return {seed,elapsed:0,grid,next,steps:0};
+ return {seed,elapsed:0,accumulator:0,grid,next,steps:0};
 }
-export function leniaStep(s:LeniaState,dt=1):void{
+export function leniaStep(s:LeniaState,dt=1,bass=0,mid=0):void{
  const n=LENIA_SIZE;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   let sum=0,weight=0;
   for(const [ox,oy,w] of OFFSETS){const xx=(x+ox+n)%n,yy=(y+oy+n)%n;sum+=s.grid[yy*n+xx]*w;weight+=w;}
-  const u=sum/weight,mu=.16,sigma=.035,growth=2*Math.exp(-(((u-mu)/sigma)**2))-1,index=y*n+x;
+  const u=sum/weight,mu=.16+bass*.018,sigma=.035+mid*.009,growth=2*Math.exp(-(((u-mu)/sigma)**2))-1,index=y*n+x;
   s.next[index]=clamp(s.grid[index]+growth*.025*dt,0,1);
  }
  const previous=s.grid;s.grid=s.next;s.next=previous;s.steps++;
 }
-export function advanceLenia(s:LeniaState,dt:number,reduced=false):void{
+export function advanceLenia(s:LeniaState,dt:number,reduced=false,bass=0,mid=0):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;
  const ticks=Math.min(2,Math.floor(factor));for(let i=0;i<ticks;i++)leniaStep(s,1);
 }
 export function drawLeniaBestiary(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<LeniaState>(()=>createLeniaState(rc.seedOffset));
- if(slot.seed!==rc.seedOffset)Object.assign(slot,createLeniaState(rc.seedOffset));advanceLenia(slot,rc.dtScale,rc.reducedMotion);
- const cellW=w/LENIA_SIZE,cellH=h/LENIA_SIZE;
+ if(slot.seed!==rc.seedOffset)Object.assign(slot,createLeniaState(rc.seedOffset));advanceLenia(slot,rc.dtScale,rc.reducedMotion,clamp(rc.motion.bass,0,1),clamp(rc.motion.mid,0,1));
+ const cellW=w/LENIA_SIZE,cellH=h/LENIA_SIZE;\n
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(let y=0;y<LENIA_SIZE;y++)for(let x=0;x<LENIA_SIZE;x++){
   const v=slot.grid[y*LENIA_SIZE+x];if(v<.035)continue;
