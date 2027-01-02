@@ -11,7 +11,7 @@ type Sim = (w: number, h: number, g: G, rnd: () => number, c: string[]) => () =>
 
 /** Persistent growth whose branching rate follows spectral structure, not the beat grid. */
 const arc = (make: Sim, perBeat: number, start: number): Render => (rc) => {
-  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0 }));
+  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
   const { g, fresh } = layer(m, rc.w, rc.h);
   if (fresh || !m.step) {
     g.fillStyle = rc.pal.bg;
@@ -213,7 +213,7 @@ const reactionCanvas = arc((w, h, g, rnd, c) => {
 }, 12, 220);
 const reaction: Render = (rc) => {
   reactionCanvas(rc);
-  const state = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
+  const state = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
   const dropEdge = rc.beat.isDrop && !state.wasDrop;
   state.wasDrop = rc.beat.isDrop;
   if (dropEdge) state.eventSeed += 1;
