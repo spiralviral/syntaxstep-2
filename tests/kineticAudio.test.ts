@@ -480,11 +480,7 @@ for (const [id, , , renderer] of pinRenderers) {
 }
 console.log('Pin-board tests passed: ten presets have distinct assigned-band geometry responses.');
 
-const moireBands: Record<string, string> = {
-  mo_twin_rings: 'bass', mo_cross_grid: 'high', mo_fans: 'air', mo_vortex: 'mid',
-  mo_halftone: 'centroid', mo_liquid: 'movement', mo_box_orbit: 'low',
-  mo_zone_plate: 'high', mo_red_tide: 'bass', mo_iris: 'stereo',
-};
+const moireBands: Record<string, string> = { mo_twin_rings: 'bass', mo_cross_grid: 'high', mo_fans: 'air', mo_vortex: 'mid', mo_halftone: 'centroid', mo_liquid: 'movement', mo_box_orbit: 'low', mo_zone_plate: 'high', mo_red_tide: 'bass', mo_iris: 'stereo' };
 const moireRenderers = MOIRE.filter(([id]) => id in moireBands);
 assert.equal(moireRenderers.length, 10, 'All ten interference systems must be registered.');
 for (const [id, , , renderer] of moireRenderers) {
