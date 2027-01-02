@@ -192,14 +192,15 @@ const plumage = live('plumage', (g, w, h, t, pulse, rc, c) => {
 
 const dominoes: Fn = drawDominoPhysics;
 
-const louvres = live('louvre', (g, w, h, t, pulse, _rc, c) => {
+const louvres = live('louvre', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
   const s = h / 26;
   for (let y = 0; y < h; y += s)
     for (let x = 0; x < w; x += s * 3) {
-      const a = Math.sin(x / h * 3 + y / h * 4 - t * 2) + pulse(x, y) * 2;
-      const th = Math.abs(Math.sin(a)) * s * 0.9 + 1;
+      const a = Math.sin(x / h * 3 + y / h * 4 - t * 2 + rc.motion.mid * 0.55)
+        + pulse(x, y) * 2 + (rc.motion.stereo - 0.5) * 0.35;
+      const th = Math.abs(Math.sin(a)) * s * 0.9 + 1 + rc.motion.high * s * 0.24;
       g.fillStyle = c[a > 1.6 ? 2 : 1];
       g.fillRect(x + 1, y + (s - th) / 2, s * 3 - 3, th);
     }
@@ -208,12 +209,15 @@ const louvres = live('louvre', (g, w, h, t, pulse, _rc, c) => {
 const rings = live('growth-rings', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
-  const max = Math.hypot(w, h) * 0.6, gap = h / 34, drift = ((rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar + rc.beat.phase) * gap) / 2;
+  const max = Math.hypot(w, h) * 0.6, gap = h / 34;
+  const drift = ((rc.beat.bar * rc.beat.beatsPerBar + rc.beat.beatInBar + rc.beat.phase) * gap) / 2
+    + (rc.motion.bass * 0.75 + rc.motion.low * 0.5) * gap;
   for (let k = 0; k * gap < max; k++) {
     const id = k - Math.floor(drift / gap), r = k * gap + (drift % gap), pts: number[] = [];
     for (let i = 0; i <= 120; i++) {
       const a = (i / 120) * TAU;
-      const q = r * (1 + 0.09 * Math.sin(a * 3 + id * 0.4) + 0.05 * Math.sin(a * 7 - id * 0.7));
+      const q = r * (1 + 0.09 * Math.sin(a * 3 + id * 0.4)
+        + (0.05 + rc.motion.mid * 0.08) * Math.sin(a * 7 - id * 0.7 + rc.motion.high * 0.3));
       const x = w * 0.42 + Math.cos(a) * q, y = h * 0.54 + Math.sin(a) * q;
       pts.push(x + Math.cos(a) * pulse(x, y) * gap, y + Math.sin(a) * pulse(x, y) * gap);
     }
@@ -225,8 +229,10 @@ const grass = live('tall-grass', (g, w, h, t, pulse, rc, c) => {
   g.fillStyle = c[0];
   g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2600; i++) {
-    const x = hash2(i, 1, 2) * w, y = (i / 2600) * h * 1.2, len = h * (0.07 + hash2(i, 2, 2) * 0.1);
-    const bend = (Math.sin(x / h * 4 - t * 3 + y / h * 3) * 0.35 + pulse(x, y) * 1.2) * len;
+    const x = hash2(i, 1, 2) * w, y = (i / 2600) * h * 1.2;
+    const len = h * (0.07 + hash2(i, 2, 2) * 0.1) * (0.82 + rc.motion.air * 0.35);
+    const bend = (Math.sin(x / h * 4 - t * 3 + y / h * 3) * 0.35
+      + pulse(x, y) * 1.2 + rc.motion.high * 0.28 + (rc.motion.stereo - 0.5) * 0.2) * len;
     g.strokeStyle = c[i % 13 === 0 ? 2 : 1];
     g.lineWidth = h * 0.0028;
     g.beginPath();
