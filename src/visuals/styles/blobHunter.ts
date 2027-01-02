@@ -280,7 +280,7 @@ export function drawBlobHunter(rc: StyleRenderCtx): void {
     slot.seed = rc.seedOffset;
     slot.state = createBlobHunterState(rc.seedOffset);
   }
-  advanceBlobHunterState(slot.state, rc.reducedMotion ? rc.dtScale * 0.22 : rc.dtScale, rc.motion.bass, rc.motion.mid, rc.motion.high, rc.beat.build);
+  advanceBlobHunterState(slot.state, rc.reducedMotion ? rc.dtScale * 0.22 : rc.dtScale, Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1), Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1), Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1), Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
   const state = slot.state;
 
   const portrait = rc.composition?.profile.layout === 'portrait';
