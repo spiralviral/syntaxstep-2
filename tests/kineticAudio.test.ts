@@ -9,6 +9,10 @@ import { drawCurlFlowfield, drawMoireInterference, drawMagneticDipoles, drawStri
 import { resolveFieldDynamicsPhase, type FieldDynamicsRole } from '../src/visuals/styles/fieldDynamicsAudio';
 import { drawGravityStreams, drawSolarCorona, drawWeatherIsobars, drawTwinVortex, drawAcousticWavefront, drawWindTunnel, drawStarStream, drawDoublePendulum, drawPendulumWave } from '../src/visuals/styles/fieldFlow2';
 import { resolveFieldMaterialPhase, type FieldMaterialRole } from '../src/visuals/styles/fieldMaterialAudio';
+import { resolveLatticePhase, type LatticeAudioRole } from '../src/visuals/styles/latticeAudio';
+import { drawVoronoiCells, drawHalftoneDots, drawHexHoneycomb } from '../src/visuals/styles/lattice';
+import { drawCairoPentagons, drawOpartWaves } from '../src/visuals/styles/lattice2';
+import { drawHilbertCurve, drawDragonFractal, drawTriangleMesh, drawKagomeLattice, drawDotWaveMatrix, drawPlusCrossField, drawCellularCoral } from '../src/visuals/styles/lattice3';
 import { drawNeuralWeb, drawBoidsSwarm, drawLightningArcs, drawSandDunes, drawPlasmaFilaments, drawPulsarJets, drawFerrofluidCrown, drawVelocityRain } from '../src/visuals/styles/fieldFlow3';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
@@ -289,3 +293,43 @@ for (const [name, renderer, band] of materialRenderers) {
     name + ' must change actual Canvas geometry when its assigned ' + band + ' band changes.');
 }
 console.log('Field material tests passed: nine distinct drivers and eight renderer-level geometry checks.');
+
+const latticeRoles: LatticeAudioRole[] = [
+  'voronoi', 'halftone', 'honeycomb', 'cairo', 'op-art',
+  'hilbert', 'dragon', 'mesh', 'kagome', 'moire',
+  'dot-wave', 'cross-field', 'coral',
+];
+const latticeSignatures = latticeRoles.map((role) => resolveLatticePhase(context(), role).toFixed(6));
+assert.equal(new Set(latticeSignatures).size, latticeRoles.length,
+  'Each lattice construction must have a distinct continuous-audio response.');
+const latticeBands: Record<LatticeAudioRole, string> = {
+  voronoi: 'movement', halftone: 'bass', honeycomb: 'low', cairo: 'mid',
+  'op-art': 'bass', hilbert: 'flux', dragon: 'high', mesh: 'stereo',
+  kagome: 'low', moire: 'high', 'dot-wave': 'transient',
+  'cross-field': 'flux', coral: 'low',
+};
+for (const role of latticeRoles) {
+  const band = latticeBands[role];
+  assert.ok(resolveLatticePhase(context({ [band]: 0.96 }), role) >
+    resolveLatticePhase(context(), role) + 0.04,
+  role + ' must respond to its assigned ' + band + ' signal.');
+}
+const latticeRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['Voronoi Cells', drawVoronoiCells, 'movement'],
+  ['Halftone Dots', drawHalftoneDots, 'bass'],
+  ['Hex Honeycomb', drawHexHoneycomb, 'low'],
+  ['Cairo Pentagons', drawCairoPentagons, 'mid'],
+  ['Op-Art Waves', drawOpartWaves, 'bass'],
+  ['Hilbert Curve', drawHilbertCurve, 'flux'],
+  ['Dragon Fractal', drawDragonFractal, 'high'],
+  ['Triangle Mesh', drawTriangleMesh, 'stereo'],
+  ['Kagome Lattice', drawKagomeLattice, 'low'],
+  ['Dot Wave Matrix', drawDotWaveMatrix, 'transient'],
+  ['Plus Cross Field', drawPlusCrossField, 'flux'],
+  ['Cellular Coral', drawCellularCoral, 'low'],
+];
+for (const [name, renderer, band] of latticeRenderers) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    name + ' must change actual Canvas geometry when its assigned ' + band + ' band changes.');
+}
+console.log('Lattice tests passed: 13 distinct drivers and 12 renderer-level geometry checks.');
