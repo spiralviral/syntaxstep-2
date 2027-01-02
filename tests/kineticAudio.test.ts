@@ -4,6 +4,8 @@ import { resolveKineticPhase, type KineticPhaseRole } from '../src/visuals/style
 import { resolveOscilloscopePhase, type OscilloscopePhaseRole } from '../src/visuals/styles/oscilloscopeAudio';
 import { drawAztecBullseye, drawPdf417Stack, drawDataMatrixGrid } from '../src/visuals/styles/scanCode2';
 import { drawMagstripeFlux } from '../src/visuals/styles/scanCode3';
+import { resolveFieldFlowPhase, type FieldFlowRole } from '../src/visuals/styles/fieldFlowAudio';
+import { drawCurlFlowfield, drawMoireInterference, drawMagneticDipoles, drawStringHarp, drawOrbitalOrrery } from '../src/visuals/styles/fieldFlow';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
   drawEcgTelemetry, drawRosslerRibbon, drawButterflyCurve, drawTorusKnotScope,
@@ -111,6 +113,11 @@ function renderTrace(
       phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35, lastRatio: 0.2,
     },
     motion: { ...neutralMotion, ...overrides },
+    beat: { phase: 0.25, beatInBar: 0, beatsPerBar: 4, bar: 0, isDrop: false, build: 0.2, newBeat: false, newBar: false, kick: false, snare: false, hat: false },
+    memory: <T,>(init: () => T): T => init(),
+    dtScale: 1,
+    isPlaying: true,
+    reducedMotion: false,
     geometry: {
       branching: 0.1, splitting: 0.2, layering: 0.3, erosion: 0.1,
       growth: 0.4, deformation: 0.25, reconfiguration: 0.15,
@@ -182,3 +189,30 @@ for (const [name, renderer] of [
 console.log('Scan & Code tests passed: encoded payload geometry remains stable across readout phase.');
 assert.notEqual(renderTrace(drawMagstripeFlux, {}, 1.25), renderTrace(drawMagstripeFlux, {}, 9.75),
   'Magstripe read-head geometry must move without changing the stored domain pattern.');
+
+const fieldRoles: FieldFlowRole[] = ['vector-field', 'moire', 'dipole', 'strings', 'contour', 'orrery'];
+const fieldSignatures = fieldRoles.map((role) => resolveFieldFlowPhase(context(), role).toFixed(6));
+assert.equal(new Set(fieldSignatures).size, fieldRoles.length,
+  'Each field system must have a distinct audio phase response.');
+const fieldBands: Record<FieldFlowRole, string> = {
+  'vector-field': 'low', moire: 'high', dipole: 'bass',
+  strings: 'transient', contour: 'movement', orrery: 'mid',
+};
+for (const role of fieldRoles) {
+  const band = fieldBands[role];
+  assert.ok(resolveFieldFlowPhase(context({ [band]: 0.96 }), role) >
+    resolveFieldFlowPhase(context(), role) + 0.04,
+  role + ' must respond to its assigned ' + band + ' control.');
+}
+const fieldRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['Vector Flow Field', drawCurlFlowfield, 'low'],
+  ['Moiré Interference', drawMoireInterference, 'high'],
+  ['Magnetic Dipoles', drawMagneticDipoles, 'bass'],
+  ['String Harp', drawStringHarp, 'transient'],
+  ['Orbital Orrery', drawOrbitalOrrery, 'mid'],
+];
+for (const [name, renderer, band] of fieldRenderers) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    name + ' must change actual Canvas drawing commands when its assigned ' + band + ' band changes.');
+}
+console.log('Field & Flow tests passed: six distinct drivers and five renderer-level geometry checks.');
