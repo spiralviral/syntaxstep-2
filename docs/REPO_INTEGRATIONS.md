@@ -322,3 +322,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - The 60 Pushpins entries remain registered with unique IDs, labels, descriptions and isolated-band response functions. No IDs or preset numbers changed; 288–290 remain untouched.
 - No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
 - Validation: latest CI is required after the additional pin-board wave. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Expanded pin-board processes 382–386
+
+- Added independent clocks and rising-edge excitations to Foam Cells (high/low membrane swell), Bubble Chamber (transient track/bubble events), Lava Crust (bass-driven plate pressure), Quartz Growth (high/mid facet accretion) and Glacier Crevasse (low/high fracture propagation).
+- Existing per-preset height and lean functions remain the source of the geometry; the added clocks and events deepen the material-process behaviour without changing the pin renderer's deterministic construction.
+- No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
+- Validation: latest CI is required after the extended pin-board wave.
