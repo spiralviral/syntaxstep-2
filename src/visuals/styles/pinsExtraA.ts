@@ -40,6 +40,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_aurora_curtain', 'Aurora Curtain', 'Vertical luminous ridges shear and fold like a moving polar-light curtain.', {
     audioHeight: (x, y, e) => { const ridge = Math.sin(x / e.u * 13 + e.motion.mid * 5 + e.t); const filament = Math.sin(x / e.u * 47 + e.motion.high * 11); return ridge * e.motion.mid * 0.34 + filament * e.motion.high * 0.13; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.air * 0.016,
+    trigger: (rc) => rc.motion.air > 0.78 || rc.motion.high > 0.84,
     head: 'hair', gap: 0.82,
     z: (x, y, e) => 0.18 + Math.pow(0.5 + 0.5 * Math.sin(y / e.u * 12 + Math.sin(x / e.u * 5 + e.t) * 2.4), 3) * 0.95,
     lean: (x, y, e) => [Math.sin(y / e.u * 8 + e.t) * 1.4, -1.8],
@@ -47,6 +49,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_faultline', 'Faultline Shear', 'A diagonal geological rupture offsets two pin fields under low-frequency pressure.', {
     audioHeight: (x, y, e) => { const fault = y - x * 0.48; const slip = Math.tanh(fault / (e.u * 0.025)); return slip * e.motion.low * 0.46 + bell(fault / (e.u * (0.025 + e.motion.bass * 0.07))) * e.motion.bass * 0.55; }, audioLean: (x, y, e) => { const side = y - x * 0.48 > 0 ? 1 : -1; return [side * e.motion.low * 1.2, -side * e.motion.bass * 1.5]; },
     
+    clock: (e) => 0.004 + e.motion.low * 0.024 + e.motion.bass * 0.018,
+    trigger: (rc) => rc.beat.kick || rc.motion.bass > 0.84,
     head: 'square',
     z: (x, y, e) => {
       const fault = y - x * 0.48 - Math.sin(x / e.u * 5 + e.t * 0.3) * e.u * 0.035;
@@ -57,6 +61,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_cymatic_plate', 'Cymatic Plate', 'Nodal standing-wave geometry builds vibrating islands and quiet channels.', {
     audioHeight: (x, y, e) => { const nx = Math.sin(x / e.u * (24 + e.motion.high * 18) + e.motion.mid * 4); const ny = Math.sin(y / e.u * (21 + e.motion.low * 15) - e.motion.mid * 3); return nx * ny * (0.22 + e.motion.mid * 0.52 + e.motion.high * 0.18); },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.022 + e.motion.high * 0.01,
+    trigger: (rc) => rc.frame.tonePulse > 0.72 || rc.motion.mid > 0.84,
     head: 'dot', gap: 0.92,
     z: (x, y, e) => Math.abs(Math.sin(x / e.u * 29 + e.t) * Math.sin(y / e.u * 23 - e.t * 0.73)) * (0.68 + e.bass * 0.6),
     overlay: (rc: StyleRenderCtx, e: Env) => {
@@ -68,6 +74,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_magnetic_dipole', 'Magnetic Dipole', 'A two-pole magnetic field bends pin lean around opposing charged centres.', {
     audioHeight: (x, y, e) => { const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u; const field = (dx * dx - dy * dy) / Math.pow(0.12 + dx * dx + dy * dy, 1.5); return Math.max(-0.55, Math.min(0.55, field * e.motion.low * 0.28)); }, audioLean: (x, y, e) => { const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u; const q = 0.16 + dx * dx + dy * dy; return [2 * dx * dy / q * e.motion.bass * 1.8, (dx * dx - dy * dy) / q * e.motion.bass * 1.8]; },
     
+    clock: (e) => 0.004 + e.motion.stereo * 0.024 + e.motion.low * 0.008,
+    trigger: (rc) => Math.abs(rc.frame.phaseCorrelation) > 0.72 || rc.motion.stereo > 0.82,
     head: 'hair',
     z: (x, y, e) => {
       const dx = (x - e.w * 0.5) / e.u, dy = (y - e.h * 0.5) / e.u;
@@ -81,6 +89,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_fingerprint', 'Fingerprint Helix', 'Whorled ridge loops drift around a displaced fingerprint core.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const pitch = 76 + e.motion.high * 54; const core = Math.sin((r + e.motion.mid * 0.035) * pitch + Math.sin(a * 2) * 1.8); return core * e.motion.high * 0.32 + Math.cos(a * 3 + r * 20) * e.motion.mid * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.high * 0.016 + e.motion.mid * 0.014,
+    trigger: (rc) => rc.motion.centroid > 0.82 || rc.motion.mid > 0.86,
     head: 'dash',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -118,6 +128,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_accretion_disk', 'Accretion Disk', 'A tilted spiral disk compresses into a bright central gravitational well.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const spiral = Math.sin(a * 4 + Math.log(0.04 + r) * 15 - e.motion.low * 8); return bell((r - (0.34 - e.motion.bass * 0.12)) / 0.19) * spiral * e.motion.bass * 0.7 + Math.sin(a * 9 + e.motion.high * 8) * e.motion.high * 0.12; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.026 + e.motion.low * 0.012,
+    trigger: (rc) => rc.beat.kick || rc.motion.bass > 0.86,
     head: 'dash', gap: 0.88,
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -129,6 +141,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_solar_corona', 'Solar Corona', 'Radial plasma streamers flare from a pulsing stellar surface.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const ray = Math.pow(Math.max(0, Math.cos(a * 19 + e.motion.high * 4)), 8); return ray * e.motion.high * (0.35 + e.motion.air * 0.5) * bell((r - 0.34) / 0.25) + e.motion.bass * bell(r / 0.18) * 0.28; },
     
+    clock: (e) => 0.004 + e.motion.high * 0.024 + e.motion.air * 0.016,
+    trigger: (rc) => rc.motion.high > 0.82 || rc.motion.transient > 0.78,
     head: 'hair',
     z: (x, y, e) => {
       const [r, a] = polar(x, y, e);
@@ -140,6 +154,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_nebula_cloud', 'Nebula Cloud', 'Layered gaseous knots form a drifting cloud with dark channels between them.', {
     audioHeight: (x, y, e) => { const cloud = Math.sin(x / e.u * 8 + e.motion.low * 4) * Math.cos(y / e.u * 7 - e.motion.mid * 5); const wisps = Math.sin((x + y) / e.u * 31 + e.motion.high * 8); return cloud * e.motion.low * 0.42 + wisps * e.motion.high * 0.12; },
     
+    clock: (e) => 0.004 + e.motion.air * 0.018 + e.motion.movement * 0.016,
+    trigger: (rc) => rc.motion.stereo > 0.82 || rc.motion.air > 0.84,
     head: 'dot', gap: 0.9,
     z: (x, y, e) => Math.min(1.4,
       gaussian(x, y, e.w * 0.28, e.h * 0.38, e.u * 0.2, e.u * 0.28) * 0.95 +
@@ -150,6 +166,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_voronoi_crust', 'Voronoi Crust', 'Irregular cellular plates rise along crisp polygonal boundaries.', {
     audioHeight: (x, y, e) => { const edge = voronoiEdge(x + e.motion.mid * 9, y - e.motion.low * 7, e, 9); return (edge - 0.28) * e.motion.high * 0.9 + Math.sin(x / e.u * 4 + y / e.u * 5) * e.motion.bass * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.flux * 0.022 + e.motion.high * 0.012,
+    trigger: (rc) => rc.motion.flux > 0.82 || rc.motion.transient > 0.8,
     head: 'square', gap: 1.12,
     z: (x, y, e) => 0.08 + voronoiEdge(x, y, e, 8) * (0.9 + e.bass * 0.35),
     lean: (x, y, e) => [Math.sin(x / e.u * 3) * 0.9, -1.2 + Math.cos(y / e.u * 3) * 0.7],
@@ -157,6 +175,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_leaf_venation', 'Leaf Venation', 'A central midrib sends branching veins through an expanding leaf-shaped surface.', {
     audioHeight: (x, y, e) => { const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.5) / e.u; const vein = Math.exp(-Math.abs(nx - Math.sin(ny * 12) * 0.08) * (28 + e.motion.mid * 35)); const branches = Math.sin(Math.abs(ny) * 45 + Math.abs(nx) * 22 + e.motion.high * 7); return vein * e.motion.mid * 0.5 + branches * e.motion.high * 0.12; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.stereo * 0.012,
+    trigger: (rc) => rc.frame.tonePulse > 0.74 || rc.motion.mid > 0.84,
     head: 'dash', gap: 0.9,
     z: (x, y, e) => {
       const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.5) / e.u;
