@@ -51,7 +51,7 @@ export function drawMyceliumVolume(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<MyceliumState>(()=>createMyceliumState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createMyceliumState(rc.seedOffset));
  advanceMycelium(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
- const rot=slot.elapsed*.055,c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*.44,h*.39),cx=mx+w*.5,cy=my+h*.52;
+ const portrait=rc.composition?.profile.layout==='portrait',rot=slot.elapsed*.055,c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*(portrait?.7:.44),h*(portrait?.37:.39)),cx=mx+w*.5,cy=my+h*(portrait?.5:.52);
  const projected=slot.segments.map(seg=>{const p=(v:Vec3)=>project3D(v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c,.14,0,cx,cy,scale,3.4);return {a:p(seg.a),b:p(seg.b),depth:(seg.a[2]+seg.b[2])*.5,branch:seg.branch};}).sort((a,b)=>a.depth-b.depth);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(const seg of projected){const depth=clamp((seg.depth+1)*.5,0,1);ctx.globalAlpha=.18+depth*.48;ctx.strokeStyle=seg.branch===0?pal.fg:seg.branch>2?pal.accent:pal.fg;ctx.lineWidth=(.65+depth*1.25+seg.branch*.12)*rc.s;ctx.beginPath();ctx.moveTo(seg.a[0],seg.a[1]);ctx.lineTo(seg.b[0],seg.b[1]);ctx.stroke();}
