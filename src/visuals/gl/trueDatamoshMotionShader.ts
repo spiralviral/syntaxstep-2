@@ -1,4 +1,4 @@
-export const TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER = \`
+export const TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER = `
 precision highp float;
 uniform sampler2D uSource, uPreviousSource;
 uniform vec2 uBlockCount;
@@ -42,4 +42,4 @@ void main() {
   float novelty = smoothstep(0.012, 0.16, abs(currentPatch.x - previousPatch.x));
   gl_FragColor = vec4(bestMotion, confidence, novelty);
 }
-\`;
+`;

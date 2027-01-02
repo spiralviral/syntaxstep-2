@@ -1,4 +1,4 @@
-export const TRUE_DATAMOSH_FRAGMENT_SHADER = \`
+export const TRUE_DATAMOSH_FRAGMENT_SHADER = `
 precision highp float;
 uniform sampler2D uPrevious, uSource, uMotion;
 uniform vec2 uResolution, uBlockCount;
@@ -47,4 +47,4 @@ void main() {
   result.rgb *= scan;
   gl_FragColor = vec4(result.rgb, 1.0);
 }
-\`;
+`;
