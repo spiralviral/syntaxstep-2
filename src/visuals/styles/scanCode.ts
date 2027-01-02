@@ -19,7 +19,7 @@ function drawFinderSquare(
 
 /** 07: QR Telemetry Matrix — finder squares + live FFT data grid + read head */
 export function drawQrTelemetry(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const size = Math.min(w, h) * 0.9;
   const cols = Math.round(25 + complexity * 14);
