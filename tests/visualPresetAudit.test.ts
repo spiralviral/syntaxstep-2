@@ -269,11 +269,23 @@ function renderBeatSignature(id: string, beatHit: boolean): string {
   return `${activeTrace.length}:${(hash >>> 0).toString(16)}`;
 }
 
+assert.equal(VISUAL_STYLES.length, 427, 'The full 427-preset catalogue must remain intact.');
+assert.equal(new Set(VISUAL_STYLES.map((style) => style.id)).size, 427, 'Preset IDs must remain unique.');
+assert.deepEqual(
+  VISUAL_STYLES.filter((style) => style.index === '411').map((style) => style.id).sort(),
+  ['morphic_network', 'pin_lens_array'],
+  'Preserve the documented duplicate index 411 until its catalogue history is resolved.',
+);
+assert.equal(VISUAL_STYLES.some((style) => style.index === '293'), false,
+  'Do not silently reuse the intentionally unassigned index 293.');
+
 const extendedStyles = VISUAL_STYLES.filter((style) => !style.isCore);
 assert.equal(extendedStyles.length, 421, 'All non-core catalogue entries must be covered by the extended renderer registry.');
 const failedAudioResponse: string[] = [];
 for (const style of extendedStyles) {
   const quiet = renderSignature(style.id, 960, 540, false);
+  assert.ok(Number(quiet.split(':')[0]) > 0,
+    `${style.index} ${style.label} must emit landscape drawing commands.`);
   const repeated = renderSignature(style.id, 960, 540, false);
   assert.equal(repeated, quiet, `${style.index} ${style.label} must render deterministically from a fixed context.`);
 
@@ -324,6 +336,7 @@ const coreStyles = VISUAL_STYLES.filter((style) => style.isCore);
 assert.equal(coreStyles.length, 6, 'The six engine-native styles must remain part of the catalogue audit.');
 for (const style of coreStyles) {
   const quiet = renderCoreSignature(style.id, 960, 540, false);
+  assert.ok(Number(quiet.split(':')[0]) > 0, `${style.index} ${style.label} must emit engine drawing commands.`);
   assert.equal(renderCoreSignature(style.id, 960, 540, false), quiet,
     `${style.index} ${style.label} must render deterministically from a fixed engine state.`);
   assert.notEqual(renderCoreSignature(style.id, 960, 540, true), quiet,
