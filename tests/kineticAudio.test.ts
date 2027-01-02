@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { resolveKineticPhase, type KineticPhaseRole } from '../src/visuals/styles/kineticAudio';
+import {
+  drawTheodolitePrismDance, drawMoebiusGearTrain, drawPantographTraceArm,
+  drawCaliperIrisShutter, drawAcousticLevitator,
+} from '../src/visuals/styles/kineticMechanisms';
+import {
+  drawZoetropeSlotWheel, drawWavePendulumLoom, drawOrbitsEpitrochoid,
+  drawSplitMirrorPrism, drawChronophotoRunner,
+} from '../src/visuals/styles/kineticMotionStudies';
 
 const roles: KineticPhaseRole[] = [
   'walker', 'gear-train', 'pantograph', 'iris', 'levitator',
@@ -51,3 +59,68 @@ assert.notEqual(
   'A bass-heavy signal must not collapse unrelated mechanical systems onto one phase response.',
 );
 console.log('Kinetic audio tests passed: ten mechanisms retain distinct, role-specific phase drivers.');
+
+class TestPath2D {
+  constructor(private readonly calls: string[]) {}
+  moveTo(x: number, y: number) { this.calls.push(`M${x.toFixed(4)},${y.toFixed(4)}`); }
+  lineTo(x: number, y: number) { this.calls.push(`L${x.toFixed(4)},${y.toFixed(4)}`); }
+  closePath() { this.calls.push('Z'); }
+}
+const pathCalls: string[] = [];
+Object.defineProperty(globalThis, 'Path2D', {
+  configurable: true,
+  value: class extends TestPath2D { constructor() { super(pathCalls); } },
+});
+function renderTrace(
+  renderer: (rc: StyleRenderCtx) => void,
+  overrides: Record<string, number> = {},
+): string {
+  const calls: string[] = [];
+  const ctx = new Proxy({}, {
+    get: (_target, key) => (...args: unknown[]) => {
+      calls.push(`${String(key)}(${args.map((value) => typeof value === 'number' ? value.toFixed(4) : String(value)).join(',')})`);
+    },
+    set: (_target, key, value) => {
+      calls.push(`${String(key)}=${String(value)}`);
+      return true;
+    },
+  }) as CanvasRenderingContext2D;
+  pathCalls.length = 0;
+  const rc = {
+    ctx, mx: 0, my: 0, w: 960, h: 540, s: 1, vectorScale: 1,
+    complexity: 0.7, density: 0.6, energyFlux: 0.2, phase: 1.25,
+    frame: {
+      spectrum: new Uint8Array(256).fill(120),
+      leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
+      rightTime: Float32Array.from({ length: 256 }, (_, i) => Math.cos(i * 0.07)),
+      subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15,
+      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35,
+    },
+    motion: { ...neutralMotion, ...overrides },
+    geometry: {
+      branching: 0.1, splitting: 0.2, layering: 0.3, erosion: 0.1,
+      growth: 0.4, deformation: 0.25, reconfiguration: 0.15,
+    },
+    pal: { bg: '#000000', fg: '#ffffff', fgHigh: '#ffffff', accent: '#ff3030' },
+  } as unknown as StyleRenderCtx;
+  renderer(rc);
+  return JSON.stringify({ calls, paths: pathCalls });
+}
+const renderedMechanisms: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['walker', drawTheodolitePrismDance, 'low'],
+  ['gear train', drawMoebiusGearTrain, 'bass'],
+  ['pantograph', drawPantographTraceArm, 'mid'],
+  ['iris', drawCaliperIrisShutter, 'bass'],
+  ['levitator', drawAcousticLevitator, 'high'],
+  ['zoetrope', drawZoetropeSlotWheel, 'high'],
+  ['loom', drawWavePendulumLoom, 'low'],
+  ['epitrochoid', drawOrbitsEpitrochoid, 'mid'],
+  ['prism', drawSplitMirrorPrism, 'air'],
+  ['chronophoto', drawChronophotoRunner, 'movement'],
+];
+for (const [name, renderer, band] of renderedMechanisms) {
+  const neutral = renderTrace(renderer);
+  const driven = renderTrace(renderer, { [band]: 0.96 });
+  assert.notEqual(driven, neutral,
+    `${name} must change actual Canvas drawing commands when its assigned ${band} band changes.`);
+}
