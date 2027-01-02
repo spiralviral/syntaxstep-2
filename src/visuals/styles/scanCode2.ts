@@ -10,7 +10,6 @@ export function drawAztecBullseye(rc: StyleRenderCtx): void {
   const cell = (Math.min(w, h) * 0.88) / (rings * 2 + 1);
   const fg = new Path2D();
   const red = new Path2D();
-  const tick = 0; // Encoded payload remains fixed; only the readout may move.
 
   for (let r = 0; r <= rings; r++) {
     const isBull = r < 5;
@@ -82,7 +81,6 @@ export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
   const oy = my + (h - sz) * 0.5;
   const fg = new Path2D();
   const red = new Path2D();
-  const tick = 0; // Preserve the DataMatrix payload between scans.
 
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
