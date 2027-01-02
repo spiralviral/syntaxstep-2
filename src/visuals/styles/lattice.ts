@@ -99,7 +99,8 @@ export function drawHexHoneycomb(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
   const phase = resolveLatticePhase(rc, 'honeycomb');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
-  const rHex = Math.max(16, (44 - complexity * 16) * s);
+  const pressure = rc.motion.low * 0.18 + rc.motion.bass * 0.08;
+  const rHex = Math.max(16, (44 - complexity * 16) * s * (0.9 + pressure));
   const dx = rHex * 1.5;
   const dy = rHex * Math.sqrt(3);
   const cols = Math.ceil(w / dx) + 2;
