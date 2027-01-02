@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { VISUAL_STYLES } from '../src/visuals/catalog';
 import { renderExtendedStyle } from '../src/visuals/styles';
+import { SyntaxstepVisualEngine } from '../src/visuals/engine';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 
 let activeTrace: string[] = [];
@@ -17,6 +18,7 @@ class AuditPath2D {
   moveTo(...args: number[]): void { activeTrace.push(`path.moveTo:${args.map(valueKey).join(',')}`); }
   lineTo(...args: number[]): void { activeTrace.push(`path.lineTo:${args.map(valueKey).join(',')}`); }
   arc(...args: number[]): void { activeTrace.push(`path.arc:${args.map(valueKey).join(',')}`); }
+  arcTo(...args: number[]): void { activeTrace.push(`path.arcTo:${args.map(valueKey).join(',')}`); }
   ellipse(...args: number[]): void { activeTrace.push(`path.ellipse:${args.map(valueKey).join(',')}`); }
   rect(...args: number[]): void { activeTrace.push(`path.rect:${args.map(valueKey).join(',')}`); }
   roundRect(...args: number[]): void { activeTrace.push(`path.roundRect:${args.map(valueKey).join(',')}`); }
@@ -29,7 +31,7 @@ class AuditPath2D {
 Object.defineProperty(globalThis, 'Path2D', { configurable: true, value: AuditPath2D });
 
 const canvasMethods = new Set([
-  'save', 'restore', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'ellipse',
+  'save', 'restore', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse',
   'rect', 'roundRect', 'quadraticCurveTo', 'bezierCurveTo', 'fill', 'stroke',
   'fillRect', 'strokeRect', 'clearRect', 'clip', 'translate', 'rotate', 'scale',
   'transform', 'setTransform', 'resetTransform', 'drawImage', 'putImageData',
@@ -237,5 +239,52 @@ for (const style of extendedStyles) {
 }
 assert.deepEqual(failedAudioResponse, [],
   `Every sound-reactive renderer must change its actual Canvas output under a contrasting audio passage. Failed: ${failedAudioResponse.join(', ')}`);
+
+
+function renderCoreSignature(id: string, width: number, height: number, driven: boolean): string {
+  activeTrace = [];
+  const rc = makeContext(width, height, driven);
+  const aspectRatio = height > width ? '9:16' : '16:9';
+  const patch = {
+    seed: 'preset-audit-fixed-seed',
+    bpm: 128,
+    stepCount: 16,
+    exportConfig: { aspectRatio },
+    visual: {
+      mode: id,
+      inverted: false,
+      exclusionFlash: false,
+      automataRule: 110,
+      barcodeDensity: 1,
+      vectorScale: 1,
+      persistence: 0.5,
+      complexity: rc.complexity,
+      glow: 0.4,
+      audioControlRoutes: [],
+    },
+  };
+  const engine = new SyntaxstepVisualEngine('preset-audit-fixed-seed', 110);
+  engine.render(rc.ctx, width, height, rc.frame as never, patch as never, driven ? 8 : 0, false, false, { nowMs: 1000 });
+  let hash = 2166136261;
+  for (const entry of activeTrace) {
+    for (let index = 0; index < entry.length; index++) {
+      hash = Math.imul(hash ^ entry.charCodeAt(index), 16777619);
+    }
+  }
+  return `${activeTrace.length}:${(hash >>> 0).toString(16)}`;
+}
+
+const coreStyles = VISUAL_STYLES.filter((style) => style.isCore);
+assert.equal(coreStyles.length, 6, 'The six engine-native styles must remain part of the catalogue audit.');
+for (const style of coreStyles) {
+  const quiet = renderCoreSignature(style.id, 960, 540, false);
+  assert.equal(renderCoreSignature(style.id, 960, 540, false), quiet,
+    `${style.index} ${style.label} must render deterministically from a fixed engine state.`);
+  assert.notEqual(renderCoreSignature(style.id, 960, 540, true), quiet,
+    `${style.index} ${style.label} must change its actual drawing output under a contrasting audio passage.`);
+  const portrait = renderCoreSignature(style.id, 540, 960, false);
+  assert.ok(Number(portrait.split(':')[0]) > 0,
+    `${style.index} ${style.label} must emit drawing commands in 9:16.`);
+}
 
 console.log(`Preset audit passed: ${extendedStyles.length} extended renderers, deterministic replay, portrait rendering and actual audio-response coverage.`);
