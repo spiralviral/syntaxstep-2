@@ -191,3 +191,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Replaced the identical splitting/deformation/reconfiguration phase formula in the two kinetic renderer modules. Each mechanism now uses different spectral, stereo, transient or structural controls appropriate to its visual role.
 - Added `tests/kineticAudio.test.ts` to verify distinct phase signatures and isolated-band response for all ten mechanisms. No third-party source or dependency was added.
 - Remaining: verify rendered geometry differences (not only phase values), inspect 16:9 and 9:16, compare preview/export, and run the full regression workflow.
+
+## Oscilloscope preset audio separation
+
+- Added `src/visuals/styles/oscilloscopeAudio.ts` with eight role-specific phase drivers for the Maurer Rose, Lorenz orbit, Fourier epicycles, Z-mod ring, ECG telemetry, Rössler ribbon, Butterfly curve and Torus knot.
+- Replaced the repeated deformation/splitting/reconfiguration phase formula in those eight renderers. The dual-trace scope and correlation arc remain direct signal instruments and were not given artificial phase animation.
+- Extended `tests/kineticAudio.test.ts` to assert distinct phase signatures and actual Canvas command changes under isolated band changes for both the ten kinetic systems and eight oscilloscope systems.
+- Remaining: run CI, inspect all 18 systems in 16:9/9:16, and compare preview/export at 1080p and 4K.
