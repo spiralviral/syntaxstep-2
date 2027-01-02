@@ -19,8 +19,8 @@ export function resolveLatticePhase(rc: StyleRenderCtx, role: LatticeAudioRole):
       return rc.phase + motion.low * 0.22 + motion.mid * 0.18
         + motion.flux * 0.12 + (geometry?.growth ?? 0) * 0.08;
     case 'cairo':
-      return rc.phase + motion.mid * 0.26 + motion.high * 0.12
-        + motion.stereo * 0.14 + (geometry?.layering ?? 0) * 0.08;
+      return rc.phase + motion.mid * 0.30 + motion.high * 0.18
+        + motion.stereo * 0.14 + (geometry?.layering ?? 0) * 0.10;
     case 'op-art':
       return rc.phase + motion.bass * 0.28 + motion.movement * 0.16
         + frame.subEnergy * 0.12 + motion.low * 0.08;
