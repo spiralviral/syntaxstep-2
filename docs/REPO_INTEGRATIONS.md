@@ -274,3 +274,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Maze carving now combines transient, mid-band and build energy while drop events alter its rewrite ordering. The strange attractor's rotation and orbit tracer respond separately to stereo, high and bass energy. Circuit Collapse retains its constraint-based wave-collapse solver.
 - Added distinct-profile and assigned-band tests for all ten systems. No catalogue IDs or indices changed; presets 288–290 remain untouched. No dependencies or lockfiles changed and no third-party code was copied.
 - Validation: latest CI is required after this wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Pin-board presets 322–331
+
+- The ten original pin-board mechanisms now have independent simulation clocks and edge-triggered excitation: Pin Vortex (low/stereo circulation), Pin Tide (bass swell), Pin Studs (high/transient impacts), Pin Exodus (spectral-flux release), Pin Craters (sub impacts), Pin Mandala (mid/centroid deformation), Pin Eye (high-frequency blink aperture), Pin Cast (stereo/phase-correlation tumbling), Pin Stitch (high/transient stitch excitation) and Pin Towers (bass-pressure lift).
+- The shared renderer now creates a hit only on a trigger's rising edge, preventing sustained high-energy bands from depositing a new hit on every frame. Each preset may define its own clock and trigger while preserving the existing authored relief and audio-height functions.
+- Added actual Canvas-geometry regression checks for all ten presets. Preset numbers and IDs are unchanged; 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. Changed TypeScript files remain below 500 lines.
+- Validation: latest CI is required after this wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
