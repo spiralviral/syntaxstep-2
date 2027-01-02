@@ -375,9 +375,12 @@ export function drawTrueDatamosh(rc: StyleRenderCtx): void {
   // The style memory itself is reset by the engine when the project seed changes.
   state.elapsed += Math.max(0, Math.min(8, rc.dtScale)) * (rc.reducedMotion ? 0.2 : 1) / 60;
   const t = state.elapsed;
+  const audioDrive = Math.min(1, rc.motion.bass * 0.22 + rc.motion.low * 0.18
+    + rc.motion.mid * 0.18 + rc.motion.high * 0.16 + rc.motion.flux * 0.14
+    + rc.motion.transient * 0.12);
 
   const stableRc = { ...rc, seedOffset: state.seed };
-  drawTrueDatamoshSource(stableRc, t);
+  drawTrueDatamoshSource(stableRc, t, audioDrive);
   const rendered = rc.gpu?.({
     shader: 'true-datamosh',
     x: mx, y: my, width: w, height: h,
