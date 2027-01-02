@@ -44,7 +44,7 @@ const anaglyphShift = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg
     guideSegs.push(0, y, w, y);
   }
   flushSegments(g, guideSegs, ink, Math.max(0.8, 0.85 * u));
-});
+}, 'anaglyph');
 
 // ---------- 357 Focus Field ----------
 // Simulated shallow depth-of-field: in-focus plane snaps sharp, out-of-focus blooms to rings.
@@ -109,7 +109,7 @@ const dofDots = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, zAt 
   for (let i = 0; i < sharpPts.length; i += 2) {
     g.fillRect(sharpPts[i] - pip, sharpPts[i + 1] - pip, pip * 2, pip * 2);
   }
-});
+}, 'focus');
 
 // ---------- 358 Ray Shadow ----------
 // Genuine height-field shadow ray-marching under an orbiting directional light.
@@ -171,7 +171,7 @@ const shadowCast = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, z
     const [rx, ry, rw, rh] = rimRects[i];
     g.fillRect(rx, ry, rw, rh);
   }
-});
+}, 'shadow');
 
 // ---------- 359 Relief Warp ----------
 // Perspective-displaced rectilinear wire grid warped directly by the depth field.
@@ -228,7 +228,7 @@ const displacementGrid = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red,
     g.lineWidth = isRed ? redLW : inkLW;
     g.stroke();
   }
-});
+}, 'displacement');
 
 // ---------- 360 Crevice Grain ----------
 // Ambient-occlusion stipple driven by local depth concavity (Laplacian curvature).
@@ -278,7 +278,7 @@ const ambientStipple = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, b
     const [x, y, s] = redPts[i];
     g.fillRect(x - s * 0.5, y - s * 0.5, s, s);
   }
-});
+}, 'stipple');
 
 // ---------- 361 Refract Depth ----------
 // Marries depth maps and moiré: high-frequency screen refracted by the depth gradient.
@@ -349,7 +349,7 @@ const refractLens = makeStyle(({ g, w, h, cx, cy, rad, u, rc, st, ink, red, bg, 
   }
 
   flushSegments(g, redSegs, red, redLW);
-});
+}, 'refract');
 
 
 export const DEPTH_EXTRA: Array<[string, string, string, Fn]> = [
