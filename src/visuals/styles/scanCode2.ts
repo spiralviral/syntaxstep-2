@@ -2,7 +2,7 @@ import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 
 /** Aztec Code — concentric bullseye target with audio-coded spiral rings */
 export function drawAztecBullseye(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -19,7 +19,7 @@ export function drawAztecBullseye(rc: StyleRenderCtx): void {
         if (Math.max(Math.abs(x), Math.abs(y)) !== r) continue;
         const on = isBull
           ? r % 2 === 0
-          : hash2(x + tick, y - r, seedOffset) < 0.35 + sp * 0.5;
+          : hash2(x, y - r, 17017) < 0.35 + sp * 0.5;
         if (!on) continue;
         const px = cx + (x - 0.5) * cell;
         const py = cy + (y - 0.5) * cell;
@@ -37,7 +37,7 @@ export function drawAztecBullseye(rc: StyleRenderCtx): void {
 
 /** PDF417 Stacked Barcode — horizontal start/stop guard bars + data codewords */
 export function drawPdf417Stack(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rows = Math.round(14 + complexity * 14);
   const rh = h / rows;
@@ -72,7 +72,7 @@ export function drawPdf417Stack(rc: StyleRenderCtx): void {
 
 /** DataMatrix L-Border — solid finder edges + dashed timing rails */
 export function drawDataMatrixGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.splitting ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const n = Math.round(20 + complexity * 14);
   const sz = Math.min(w, h) * 0.88;
