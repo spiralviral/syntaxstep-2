@@ -55,9 +55,9 @@ function drawFallback(rc: StyleRenderCtx, state: CurlSmokeState): void {
     const t = state.elapsed * 0.19 + point.phase;
     const curlX = Math.sin(point.y * 18 + t) * Math.cos(point.x * 11 - t * 0.7);
     const curlY = -Math.sin(point.x * 11 - t * 0.7) * Math.cos(point.y * 18 + t);
-    const crossFlow = (stereo - 0.5) * 0.000024 + Math.sin(t + point.phase) * flux * 0.000018;
-    point.vx += (curlX * (0.55 + mid * 1.3) + crossFlow) * 0.000035 * dt;
-    point.vy += (curlY * (0.55 + high * 1.3) + (bass - 0.5) * 0.00002) * 0.000035 * dt;
+    const crossFlow = (stereo - 0.5) * 0.32 + Math.sin(t + point.phase) * flux * 0.24;
+    point.vx += (curlX * (0.55 + mid * 1.3) + crossFlow * 0.08) * 0.000035 * dt;
+    point.vy += (curlY * (0.55 + high * 1.3) + (bass - 0.5) * 0.12) * 0.000035 * dt;
     point.vx *= 0.996 - flux * 0.001;
     point.vy *= 0.996 - air * 0.001;
     point.x = (point.x + point.vx * dt * (0.8 + bass * 0.5 + audioDrive * 0.25) + 1) % 1;
