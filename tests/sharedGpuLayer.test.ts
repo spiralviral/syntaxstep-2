@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
+import { resolveFieldFlowPhase } from '../src/visuals/styles/fieldFlowAudio';
 import { drawMarbledInk } from '../src/visuals/styles/material';
 import { drawNeuralWeb, drawBoidsSwarm } from '../src/visuals/styles/fieldFlow3';
 import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
@@ -165,7 +166,7 @@ drawCurlFlowfield(context);
 assert.equal(calls.length, 1);
 assert.equal(calls[0].shader, 'fieldplay-particles');
 assert.equal(calls[0].build, 0.76);
-assert.equal(calls[0].time, 2.25);
+assert.equal(calls[0].time, resolveFieldFlowPhase(context, 'vector-field'));
 assert.equal(calls[0].dtScale, 1);
 assert.equal(calls[0].palette.accent, '#ff0000');
 
