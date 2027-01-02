@@ -4,7 +4,7 @@ import { resolveKineticPhase } from './kineticAudio';
 
 /** 279 — Zoetrope Drum: spinning slit-shutter wheel animating dancing step frames */
 export function drawZoetropeSlotWheel(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'zoetrope');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -54,7 +54,7 @@ export function drawZoetropeSlotWheel(rc: StyleRenderCtx): void {
 
 /** 282 — Jacquard Shuttle: vertical loom threads crossed by horizontal FFT shuttles */
 export function drawWavePendulumLoom(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, complexity, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'loom');
   const z = Math.max(0.65, vectorScale);
   const warpN = Math.round((28 + complexity * 22) / z);
@@ -93,7 +93,7 @@ export function drawWavePendulumLoom(rc: StyleRenderCtx): void {
 
 /** 284 — Epitrochoid Web: chained planetary vectors firing chord envelopes along cusps */
 export function drawOrbitsEpitrochoid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, complexity, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'epitrochoid');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -135,7 +135,7 @@ export function drawOrbitsEpitrochoid(rc: StyleRenderCtx): void {
 
 /** 285 — Penta-Prism Fold: 5-band spectral waves folded diagonally through slabs */
 export function drawSplitMirrorPrism(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'prism');
   const slabs = 5;
   const sw = w / slabs;
@@ -186,7 +186,7 @@ export function drawSplitMirrorPrism(rc: StyleRenderCtx): void {
 
 /** 286 — Chronophoto Dance: Marey multi-exposure articulated vector dancer */
 export function drawChronophotoRunner(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, complexity, vectorScale, energyFlux } = rc;
   const phase = resolveKineticPhase(rc, 'chronophoto');
   const exposures = Math.round(7 + complexity * 6);
   const groundY = my + h * 0.82;
