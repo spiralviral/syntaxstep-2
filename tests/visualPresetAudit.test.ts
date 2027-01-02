@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { VISUAL_STYLES } from '../src/visuals/catalog';
+import { STUDIO_PRESETS } from '../src/data/presets';
 import { renderExtendedStyle } from '../src/visuals/styles';
 import { SyntaxstepVisualEngine } from '../src/visuals/engine';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
@@ -171,11 +172,12 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
       frame: { x: 0, y: 0, width, height, focalX: width / 2, focalY: height / 2 },
     },
     patch: {
+      ...STUDIO_PRESETS[0],
       seed: 'preset-audit-fixed-seed',
-      visual: { automataRule: 110 },
-      exportConfig: { aspectRatio: layout === 'portrait' ? '9:16' : layout === 'square' ? '1:1' : '16:9' },
-      bpm: 128,
-      stepCount: 16,
+      exportConfig: {
+        ...STUDIO_PRESETS[0].exportConfig,
+        aspectRatio: layout === 'portrait' ? '9:16' : layout === 'square' ? '1:1' : '16:9',
+      },
     },
     currentStep: driven ? 8 : 0,
     phase: driven ? 4.25 : 0.35,
@@ -246,21 +248,13 @@ function renderCoreSignature(id: string, width: number, height: number, driven: 
   const rc = makeContext(width, height, driven);
   const aspectRatio = height > width ? '9:16' : '16:9';
   const patch = {
+    ...STUDIO_PRESETS[0],
     seed: 'preset-audit-fixed-seed',
-    bpm: 128,
-    stepCount: 16,
-    exportConfig: { aspectRatio },
+    exportConfig: { ...STUDIO_PRESETS[0].exportConfig, aspectRatio },
     visual: {
-      mode: id,
-      inverted: false,
-      exclusionFlash: false,
-      automataRule: 110,
-      barcodeDensity: 1,
-      vectorScale: 1,
-      persistence: 0.5,
+      ...STUDIO_PRESETS[0].visual,
+      mode: id as never,
       complexity: rc.complexity,
-      glow: 0.4,
-      audioControlRoutes: [],
     },
   };
   const engine = new SyntaxstepVisualEngine('preset-audit-fixed-seed', 110);
