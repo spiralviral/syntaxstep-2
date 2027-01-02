@@ -257,3 +257,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Other systems retain their native construction: recursive branching, AST edges, railroad branches, braid-generator swaps, rule-based CA evolution and odd-even comparator stages. They now receive separate audio controls rather than the same geometry-phase formula.
 - Added unique-signature, isolated-band and actual Canvas-output regression checks for all ten systems. No preset IDs, dependencies or lockfiles changed; no third-party code copied. Changed source/test files remain below 500 lines.
 - Validation: fresh CI on the latest head is required. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Material and surface-process audio separation
+
+- Added `src/visuals/styles/materialAudio.ts` with 14 independent force profiles for drip viscosity, glaze fracture, shibori folds, scratchboard cuts, cross-stitch, cut-grid layering, scrawl, string-loom tension, plumage, louvres, growth rings, grass wind, quarry loading and velvet folds.
+- Updated the accumulating-paint and living-surface factories in `material4.ts` to use the relevant profile for mark scale, autonomous growth, pulse speed/width and event placement. Domino Run remains on its dedicated physics solver.
+- Added tests for all 14 unique force profiles and each profile's assigned audio band. Protected presets 288–290 were not edited.
+- No dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: latest CI must be rerun after the lattice and material test updates. Preview/export parity, portrait composition and visual review remain outstanding.
