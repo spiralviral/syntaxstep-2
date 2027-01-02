@@ -140,7 +140,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     },
   }],
   ['pin_craters', 'Pin Craters', 'Hollow ring pins cratered by every drum.', {
-    audioHeight: (x, y, e) => -domes(x, y, e, 0.12 + e.motion.low * 0.16) * e.motion.bass * 0.85 + ripples(x, y, e, 0.018, 0.025) * e.motion.high * 0.5,
+    audioHeight: (x, y, e) => -domes(x, y, e, 0.12 + e.motion.low * 0.16) * e.motion.bass * 0.85 + ripples(x, y, e, 0.018, 0.025) * e.motion.high * 0.5 - (0.08 + e.motion.low * 0.08) * e.motion.bass * (0.5 + 0.5 * Math.cos(x / e.u * 13 + Math.sin(y / e.u * 9) * 2)),
     clock: (e) => 0.004 + e.motion.bass * 0.022 + e.motion.transient * 0.014,
     trigger: (rc) => rc.beat.kick || rc.frame.subPulse > 0.68,
     head: 'ring', gap: 1.3,
