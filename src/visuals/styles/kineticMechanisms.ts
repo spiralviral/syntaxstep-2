@@ -4,7 +4,7 @@ import { resolveKineticPhase } from './kineticAudio';
 
 /** 277 — Strandbeest Walk: multi-legged articulated mechanical linkage walker */
 export function drawTheodolitePrismDance(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, complexity, vectorScale, energyFlux } = rc;
   const phase = resolveKineticPhase(rc, 'walker');
   const cx = mx + w * 0.5;
   const cy = my + h * (0.44 - frame.subPulse * 0.04);
@@ -64,7 +64,7 @@ export function drawTheodolitePrismDance(rc: StyleRenderCtx): void {
 
 /** 278 — Elliptic Gears: interlocking non-circular harmonic gears along red pitch curves */
 export function drawMoebiusGearTrain(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'gear-train');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -109,7 +109,7 @@ export function drawMoebiusGearTrain(rc: StyleRenderCtx): void {
 
 /** 280 — Pantograph Arm: dual-linked drafting arms drawing live stereo Lissajous ink */
 export function drawPantographTraceArm(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'pantograph');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -163,7 +163,7 @@ export function drawPantographTraceArm(rc: StyleRenderCtx): void {
 
 /** 281 — Aperture Blades: 12 curved camera iris blades twisting open/shut on sub bass */
 export function drawCaliperIrisShutter(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'iris');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -212,7 +212,7 @@ export function drawCaliperIrisShutter(rc: StyleRenderCtx): void {
 
 /** 283 — Acoustic Levitation: ultrasonic emitter arcs trapping droplets at wave nodes */
 export function drawAcousticLevitator(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame,  pal, s, complexity, vectorScale } = rc;
   const phase = resolveKineticPhase(rc, 'levitator');
   const emitters = Math.max(4, Math.round((5 + complexity * 4) / Math.max(0.65, vectorScale)));
   const nodes = 7;
