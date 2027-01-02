@@ -22,7 +22,8 @@ void main() {
   float cellSeed = hash21(vec2(blockId.y + uSeed * 37.0, blockId.x + uEventSeed * 19.0));
   float direction = mod(blockId.x + blockId.y, 2.0) < 1.0 ? 1.0 : -1.0;
   float fineSeed = hash21(vec2(blockId.x * 7.1 + uEventSeed, blockId.y * 13.7 + uSeed));
-  float fineTear = step(0.68, fineSeed) * uHigh;
+  float fineThreshold = 0.74 - uComplexity * 0.05 - uDensity * 0.03;
+  float fineTear = step(fineThreshold, fineSeed) * uHigh;
   float tear = max(step(0.78, cellSeed), fineTear * 0.72);
   float tearAmount = (cellSeed - 0.5) * (0.42 + uBass * 0.6 + uBuild * 0.9);
   vec2 shear = vec2(direction * tearAmount / uBlockCount.x,
@@ -47,7 +48,7 @@ void main() {
   result = mix(result, echoFrame, (0.12 + novelty * 0.28 + tear * 0.2) * (1.0 - uReset));
   result = mix(result, tornFrame, tear * (0.16 + uDrop * 0.28) * (1.0 - uReset));
 
-  float scan = 0.985 + 0.015 * sin(uv.y * uResolution.y * 3.14159);
+  float scan = 0.985 + 0.015 * sin(uv.y * uResolution.y * 3.14159 + uTime * 0.8);
   result.rgb *= scan;
   gl_FragColor = vec4(result.rgb, 1.0);
 }

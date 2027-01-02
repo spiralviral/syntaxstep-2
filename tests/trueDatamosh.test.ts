@@ -17,6 +17,8 @@ assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'M
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 1\.5/, 'Drop events must alter displacement.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uBuild/, 'Build must alter search range and corruption.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /fineTear.*uHigh/s, 'High frequencies must create fine fragmentation rather than a global brightness pulse.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uTime \* 0\.8/, 'The temporal source must retain autonomous movement with audio disconnected.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uComplexity \* 0\.05/, 'Complexity must alter the micro-fragment threshold.');
 
 
 const width = 48;
