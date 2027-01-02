@@ -364,3 +364,9 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Corrected the stale shared-GPU test to assert Curl Flow's resolved audio-modulated phase instead of the obsolete static phase value.
 - No preset IDs or indices changed. Protected 288–290 remain untouched; index 411 remains unchanged. No dependencies or lockfiles changed; no third-party code copied. All touched source and test files remain below 500 lines.
 - Validation: latest CI is running after this wave. Local preview/export comparison, full-track visual review and 4K/60fps performance review remain outstanding.
+
+## Studio bundle splitting
+
+- Moved Discovery, Shorts Workflow, Video Editor, Sequencer, Synthesis, Seed Comparison and References views behind typed React lazy boundaries. These secondary workspaces now load only when their corresponding view is opened; the Video Studio stage and audio/visual transport remain eager.
+- Each lazy view has a small in-app loading fallback. This is intended to reduce the initial Studio entry chunk without changing workspace behaviour or adding dependencies.
+- Validation required: Windows lint, full tests, line-count check and production build; inspect emitted chunk sizes and exercise each lazy route in the desktop/browser preview. Do not treat chunk splitting as complete until route loading and Electron packaging are checked.
