@@ -1,10 +1,10 @@
 import React, { lazy, Suspense } from 'react';
 
-function deferred(
-  load: () => Promise<{ default: React.ComponentType<any> }>,
-): React.FC<any> {
+function deferred<P extends object>(
+  load: () => Promise<{ default: React.ComponentType<P> }>,
+): React.FC<P> {
   const View = lazy(load);
-  const DeferredView: React.FC<any> = (props) => (
+  const DeferredView: React.FC<P> = (props) => (
     <Suspense
       fallback={
         <div
@@ -21,24 +21,45 @@ function deferred(
   return DeferredView;
 }
 
-export const ReferencesView = deferred(() =>
-  import('./ReferencesView').then(({ ReferencesView }) => ({ default: ReferencesView })),
-);
-export const SequencerView = deferred(() =>
-  import('./SequencerView').then(({ SequencerView }) => ({ default: SequencerView })),
-);
-export const SynthesisView = deferred(() =>
-  import('./SynthesisView').then(({ SynthesisView }) => ({ default: SynthesisView })),
-);
-export const SeedComparisonView = deferred(() =>
-  import('./SeedComparisonView').then(({ SeedComparisonView }) => ({ default: SeedComparisonView })),
-);
-export const ShortsWorkflow = deferred(() =>
-  import('./ShortsWorkflow').then(({ ShortsWorkflow }) => ({ default: ShortsWorkflow })),
-);
-export const DiscoveryView = deferred(() =>
-  import('./DiscoveryView').then(({ DiscoveryView }) => ({ default: DiscoveryView })),
-);
-export const VideoEditor = deferred(() =>
-  import('./VideoEditor').then(({ VideoEditor }) => ({ default: VideoEditor })),
-);
+export const ReferencesView = deferred<
+  React.ComponentProps<typeof import('./ReferencesView').ReferencesView>
+>(async () => {
+  const module = await import('./ReferencesView');
+  return { default: module.ReferencesView };
+});
+export const SequencerView = deferred<
+  React.ComponentProps<typeof import('./SequencerView').SequencerView>
+>(async () => {
+  const module = await import('./SequencerView');
+  return { default: module.SequencerView };
+});
+export const SynthesisView = deferred<
+  React.ComponentProps<typeof import('./SynthesisView').SynthesisView>
+>(async () => {
+  const module = await import('./SynthesisView');
+  return { default: module.SynthesisView };
+});
+export const SeedComparisonView = deferred<
+  React.ComponentProps<typeof import('./SeedComparisonView').SeedComparisonView>
+>(async () => {
+  const module = await import('./SeedComparisonView');
+  return { default: module.SeedComparisonView };
+});
+export const ShortsWorkflow = deferred<
+  React.ComponentProps<typeof import('./ShortsWorkflow').ShortsWorkflow>
+>(async () => {
+  const module = await import('./ShortsWorkflow');
+  return { default: module.ShortsWorkflow };
+});
+export const DiscoveryView = deferred<
+  React.ComponentProps<typeof import('./DiscoveryView').DiscoveryView>
+>(async () => {
+  const module = await import('./DiscoveryView');
+  return { default: module.DiscoveryView };
+});
+export const VideoEditor = deferred<
+  React.ComponentProps<typeof import('./VideoEditor').VideoEditor>
+>(async () => {
+  const module = await import('./VideoEditor');
+  return { default: module.VideoEditor };
+});
