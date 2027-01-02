@@ -342,7 +342,7 @@ function createRuntime(): GpuRuntime | null {
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
       regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawPalette, width: 2, height: 2,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };

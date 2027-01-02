@@ -126,22 +126,24 @@ if (marbleCall.shader === 'marbled-ink') {
 calls.length = 0;
 drawNeuralWeb(context);
 assert.equal(calls.length, 1);
-assert.equal(calls[0].shader, 'physarum');
-if (calls[0].shader === 'physarum') {
-  assert.equal(calls[0].foodPeaks[0], 16 / 63);
-  assert.equal(calls[0].foodPeaks[1], 26 / 63);
-  assert.equal(calls[0].foodPeaks[2], 32 / 63);
-  assert.equal(calls[0].foodPeaks[3], 28 / 63);
-  assert.equal(calls[0].dtScale, 1);
+const physarumCall = calls[0] as GpuLayerRequest;
+assert.equal(physarumCall.shader, 'physarum');
+if (physarumCall.shader === 'physarum') {
+  assert.equal(physarumCall.foodPeaks[0], 16 / 63);
+  assert.equal(physarumCall.foodPeaks[1], 26 / 63);
+  assert.equal(physarumCall.foodPeaks[2], 32 / 63);
+  assert.equal(physarumCall.foodPeaks[3], 28 / 63);
+  assert.equal(physarumCall.dtScale, 1);
 }
 
 calls.length = 0;
 drawBoidsSwarm(context);
 assert.equal(calls.length, 1);
-assert.equal(calls[0].shader, 'particle-life');
-if (calls[0].shader === 'particle-life') {
-  assert.equal(calls[0].eventSeed, 2);
-  assert.equal(calls[0].dtScale, 1);
+const lifeCall = calls[0] as GpuLayerRequest;
+assert.equal(lifeCall.shader, 'particle-life');
+if (lifeCall.shader === 'particle-life') {
+  assert.equal(lifeCall.eventSeed, 2);
+  assert.equal(lifeCall.dtScale, 1);
 }
 
 console.log('Shared GPU layer tests passed: target sizing, uniform normalization, palette inputs and style dispatch.');
