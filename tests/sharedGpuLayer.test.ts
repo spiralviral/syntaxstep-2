@@ -8,8 +8,9 @@ import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
 import { applyAudioControlRoutes } from '../src/visuals/audioControlRouting';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
-  createGpuUniformValues, getGpuTargetSize, parsePaletteHex, PALETTE_FRAGMENT_SHADER, TRUE_DATAMOSH_FRAGMENT_SHADER, type GpuLayerRequest,
+  createGpuUniformValues, getGpuTargetSize, parsePaletteHex, PALETTE_FRAGMENT_SHADER, type GpuLayerRequest,
 } from '../src/visuals/gl/sharedGpuLayer';
+import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
 
 assert.deepEqual(getGpuTargetSize(3840, 2160), { width: 1920, height: 1080, scale: 0.5 });
 assert.deepEqual(getGpuTargetSize(1080, 1920), { width: 1080, height: 1920, scale: 1 });
