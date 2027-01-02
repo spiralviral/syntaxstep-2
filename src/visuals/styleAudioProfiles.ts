@@ -151,6 +151,7 @@ function hasAny(id: string, terms: string[]): boolean {
 /** Resolve by the visual's actual form and material, not catalogue order or a hash. */
 function resolveArchetype(id: string, label: string, description: string, category: VisualCategory): Archetype {
   const text = `${id} ${label} ${description}`.toLowerCase();
+  if (id === 'blob_hunter') return 'telemetry';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';
