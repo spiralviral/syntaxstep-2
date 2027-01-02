@@ -15,6 +15,7 @@ import { drawCalibrationGrid, drawParticles, drawPhaseBar, drawVectorscope } fro
 import { detectDrumHits } from './engineTypes';
 import type { DrumHits, VisualRenderOptions } from './engineTypes';
 import { advanceAudioMotion } from './audioMotion';
+import { applyAudioControlRoutes } from './audioControlRouting';
 import type { AudioMotionState } from './audioMotion';
 import { getCompositionFrame, getCompositionProfile } from './compositionProfiles';
 
@@ -88,7 +89,7 @@ export function renderVisualFrame(
     const t = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
     const rawScale = t ? Math.max(Math.hypot(t.a, t.b), Math.hypot(t.c, t.d)) : 1;
     state.syncOffscreenBuffers(rawScale);
-    const { mode, inverted, exclusionFlash, barcodeDensity, vectorScale, persistence, complexity, glow } = patch.visual;
+    const { mode, inverted, exclusionFlash } = patch.visual;
 
     if (inverted !== state.lastInverted) {
       state.lastInverted = inverted;
@@ -196,7 +197,7 @@ export function renderVisualFrame(
       }
     }
     if (!reducedMotion && !freezeTime && (mode === 'vector' || mode === 'composite' || mode === 'automata')) {
-      state.pushXYFrame(frame, Math.max(2, Math.round(2 + persistence * 4)));
+      state.pushXYFrame(frame, Math.max(2, Math.round(2 + patch.visual.persistence * 4)));
     }
     for (let i = 0; i < queuedStepEvents.length; i++) {
       const ev = queuedStepEvents[i];
@@ -212,6 +213,18 @@ export function renderVisualFrame(
       state.memoryMode = mode;
       state.styleMemory = undefined;
     }
+    let routedVisual = patch.visual;
+    if (mode === 'composite' && patch.visual.audioControlRoutes?.length) {
+      const existing = state.styleMemory as { kind?: string; values?: Record<string, number> } | undefined;
+      const routeMemory = existing?.kind === 'audio-control-routes' && existing.values
+        ? existing as { kind: string; values: Record<string, number> }
+        : { kind: 'audio-control-routes', values: {} as Record<string, number> };
+      state.styleMemory = routeMemory;
+      routedVisual = applyAudioControlRoutes(patch.visual, frame, dtScale, routeMemory.values);
+    } else if (mode === 'composite') {
+      state.styleMemory = undefined;
+    }
+    const { barcodeDensity, vectorScale, persistence, complexity, glow } = routedVisual;
     const now = options?.nowMs ?? performance.now();
     if (isNewStep) {
       const lastEv = queuedStepEvents[queuedStepEvents.length - 1];

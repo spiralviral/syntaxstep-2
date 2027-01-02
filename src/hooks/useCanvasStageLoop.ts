@@ -255,9 +255,11 @@ export function useCanvasStageLoop({
               hits: previewHits,
               pendingStepEvents: flushedEvents,
             };
-            visualEngineRef.current.render(lowResCtx, baseDims.width, baseDims.height, frame, p, exportVisualStep, true, reduced, renderOptions);
             if (editorFrame?.visualLayers.length) {
+              editorLayerRenderer.retainLayers(editorFrame.visualLayers.map((layer) => layer.clipId));
               editorLayerRenderer.render(lowResCtx, previewW, previewH, baseDims.width, baseDims.height, frame, p, exportVisualStep, true, reduced, renderOptions, editorFrame.visualLayers);
+            } else {
+              visualEngineRef.current.render(lowResCtx, baseDims.width, baseDims.height, frame, p, exportVisualStep, true, reduced, renderOptions);
             }
             if (editorFrame?.overlays.length) drawEditorOverlays(lowResCtx, baseDims.width, baseDims.height, editorFrame.overlays);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -306,9 +308,11 @@ export function useCanvasStageLoop({
             track: trackStep >= 0 ? beatState : null,
             pendingStepEvents: normalEvents,
           };
-          visualEngineRef.current.render(ctx, baseDims.width, baseDims.height, frame, p, activeStep, playingRef.current, reduced, renderOptions);
           if (editorFrame?.visualLayers.length) {
+            editorLayerRenderer.retainLayers(editorFrame.visualLayers.map((layer) => layer.clipId));
             editorLayerRenderer.render(ctx, canvas.width, canvas.height, baseDims.width, baseDims.height, frame, p, activeStep, playingRef.current, reduced, renderOptions, editorFrame.visualLayers);
+          } else {
+            visualEngineRef.current.render(ctx, baseDims.width, baseDims.height, frame, p, activeStep, playingRef.current, reduced, renderOptions);
           }
           if (editorFrame?.overlays.length) drawEditorOverlays(ctx, baseDims.width, baseDims.height, editorFrame.overlays);
         }

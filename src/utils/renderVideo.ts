@@ -293,13 +293,14 @@ export async function renderVideo(opts: {
         hits: { kick, snare, hat },
         pendingStepEvents,
       };
-      engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, renderOptions);
-      editorLayerRenderer.retainLayers(e.editorVisualLayers?.map((layer) => layer.clipId) ?? []);
       if (e.editorVisualLayers?.length) {
+        editorLayerRenderer.retainLayers(e.editorVisualLayers.map((layer) => layer.clipId));
         editorLayerRenderer.render(
           ctx, width, height, baseWidth, baseHeight, frame, e.patch, e.step, true, false,
           renderOptions, e.editorVisualLayers
         );
+      } else {
+        engine.render(ctx, baseWidth, baseHeight, frame, e.patch, e.step, true, false, renderOptions);
       }
       if (e.editorOverlays?.length) drawEditorOverlays(ctx, baseWidth, baseHeight, e.editorOverlays);
       await video.add(i / fps, 1 / fps);

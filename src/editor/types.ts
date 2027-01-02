@@ -4,6 +4,14 @@ export type EditorTrackKind = 'audio' | 'visual' | 'overlay' | 'choreography' | 
 export type EditorSnapMode = 'off' | 'beat' | 'bar' | 'phrase';
 export type AutomationTarget = 'complexity' | 'glow' | 'persistence' | 'barcodeDensity' | 'vectorScale';
 export type AutomationCurve = 'linear' | 'ease' | 'step';
+export type EditorTransitionKind = 'wipe' | 'slices' | 'grid-flip';
+
+export interface EditorTransition {
+  kind: EditorTransitionKind;
+  durationSec: number;
+  generated?: boolean;
+  finishOnDrop?: boolean;
+}
 
 export interface EditorClipBase {
   id: string;
@@ -26,6 +34,7 @@ export interface VisualEditorClip extends EditorClipBase {
   seed: string;
   opacity: number;
   inverted: boolean;
+  transitionIn?: EditorTransition;
 }
 
 export interface OverlayEditorClip extends EditorClipBase {
@@ -89,6 +98,7 @@ export interface EditorVisualLayerSnapshot {
   seed: string;
   opacity: number;
   inverted: boolean;
+  transition?: { kind: EditorTransitionKind; progress: number };
 }
 
 export interface EditorOverlaySnapshot {

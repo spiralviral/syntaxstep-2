@@ -66,7 +66,6 @@ const invalid = structuredClone(timeline);
 invalid.durationSec = 9999;
 assert.throws(() => normalizeEditorTimeline(invalid), /invalid editor timeline/);
 assert.equal(normalizeEditorTimeline(timeline).tracks.length, timeline.tracks.length);
-
 const sampleAnalysis = {
   fileName: 'fixture.wav', durationSec: 24, sampleRate: 44100, channels: 2,
   bpm: 120, bpmConfidence: 90, tempoMap: [{ timeSec: 0, bpm: 120 }],
@@ -83,4 +82,24 @@ const generated = createChoreographyFromAnalysis(timeline, sampleAnalysis, 'test
 assert.ok(generated.tracks.find((track) => track.kind === 'choreography')!.clips.length > 0);
 assert.ok(generated.tracks.find((track) => track.kind === 'automation')!.clips.length > 0);
 assert.ok(snapEditorTime(2.13, 'beat', sampleAnalysis, timeline) === 2);
+const pairTimeline = structuredClone(timeline);
+const pairTrack = pairTimeline.tracks.find((track) => track.id === 'visual-main')!;
+const pairSource = pairTrack.clips[0];
+if (pairSource.type !== 'visual') throw new Error('Expected source visual clip.');
+pairSource.visualMode = 'truchet_tiles';
+pairSource.durationSec = 8;
+pairTrack.clips.push({
+  id: 'pair-pcb', name: 'PCB Traces', type: 'visual', startSec: 8, durationSec: 22,
+  enabled: true, visualMode: 'circuit_board', seed: 'pcb-seed', opacity: 1, inverted: false,
+});
+const dropPair = createChoreographyFromAnalysis(pairTimeline, sampleAnalysis, 'drop-pair');
+const generatedPairTrack = dropPair.tracks.find((track) => track.id === 'visual-main')!;
+const generatedDestination = generatedPairTrack.clips.find((clip) => clip.id === 'pair-pcb');
+assert.ok(generatedDestination?.type === 'visual' && generatedDestination.transitionIn?.generated);
+assert.deepEqual(generatedDestination?.type === 'visual' ? generatedDestination.transitionIn : undefined, {
+  kind: 'grid-flip', durationSec: 2, generated: true, finishOnDrop: true,
+});
+const normalizedPair = normalizeEditorTimeline(dropPair);
+const normalizedDestination = normalizedPair.tracks.find((track) => track.id === 'visual-main')!.clips.find((clip) => clip.id === 'pair-pcb');
+assert.ok(normalizedDestination?.type === 'visual' && normalizedDestination.transitionIn?.finishOnDrop);
 console.log('Editor timeline and choreography tests passed.');

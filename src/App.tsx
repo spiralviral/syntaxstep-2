@@ -420,7 +420,7 @@ export default function App() {
               {studio === 'music' && <StageSideRack patch={patch} allPresets={allPresets} seedInput={seedInput}
                 bpmLocked={bpmLocked} genreLocked={genreLocked} onToggleBpmLock={handleToggleBpmLock}
                 onToggleGenreLock={handleToggleGenreLock} onSeedInputChange={setSeedInput} onApplySeed={handleApplySeed}
-                onLoadPreset={loadPreset} onDeleteCustomPreset={handleDeleteCustomPreset} />}
+                onLoadPreset={loadPreset} onDeleteCustomPreset={handleDeleteCustomPreset} onVisualChange={handleVisualChange} />}
             </aside>
           </div>
         )}

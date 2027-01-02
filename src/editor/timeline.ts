@@ -3,6 +3,7 @@ import { buildEffectiveBeatGrid } from '../audio/beatTimeline';
 import { buildMusicalChoreography, getMusicalChoreographyAt } from '../audio/musicalChoreography';
 import { VISUAL_STYLES } from '../visuals/catalog';
 import { compileEditorTimeline, resolveCompiledEditorFrame } from './compiledTimeline';
+import { createFirstDropTransition } from './dropTransitions';
 import type {
   AutomationEditorClip,
   AutomationPoint,
@@ -11,6 +12,8 @@ import type {
   EditorSnapMode,
   EditorTimeline,
   EditorTrack,
+  EditorTransition,
+  EditorTransitionKind,
   ResolvedEditorFrame,
 } from './types';
 
@@ -87,7 +90,26 @@ function validateClip(clip: unknown, trackKind: string, durationSec: number): Ed
     typeof clip.visualMode === 'string' && VISUAL_IDS.has(clip.visualMode) &&
     typeof clip.seed === 'string' && finite(clip.opacity) && clip.opacity >= 0 && clip.opacity <= 1 &&
     typeof clip.inverted === 'boolean') {
-    return { ...base, type: 'visual', visualMode: clip.visualMode as VisualMode, seed: clip.seed, opacity: clip.opacity, inverted: clip.inverted };
+    let transitionIn: EditorTransition | undefined;
+    if (clip.transitionIn !== undefined) {
+      const transition = clip.transitionIn;
+      if (!isRecord(transition) || !['wipe', 'slices', 'grid-flip'].includes(String(transition.kind)) ||
+        !finite(transition.durationSec) || transition.durationSec < 0.1 || transition.durationSec > 4 ||
+        (transition.generated !== undefined && typeof transition.generated !== 'boolean') ||
+        (transition.finishOnDrop !== undefined && typeof transition.finishOnDrop !== 'boolean')) {
+        throw new Error('The editor timeline contains an invalid visual transition.');
+      }
+      transitionIn = {
+        kind: transition.kind as EditorTransitionKind,
+        durationSec: transition.durationSec,
+        ...(transition.generated === true ? { generated: true } : {}),
+        ...(transition.finishOnDrop === true ? { finishOnDrop: true } : {}),
+      };
+    }
+    return {
+      ...base, type: 'visual', visualMode: clip.visualMode as VisualMode, seed: clip.seed,
+      opacity: clip.opacity, inverted: clip.inverted, ...(transitionIn ? { transitionIn } : {}),
+    };
   }
   if (trackKind === 'overlay' && clip.type === 'overlay' && typeof clip.text === 'string' &&
     finite(clip.x) && clip.x >= 0 && clip.x <= 1 && finite(clip.y) && clip.y >= 0 && clip.y <= 1 &&
@@ -352,7 +374,8 @@ export function createChoreographyFromAnalysis(
       automation.push(clip);
     }
   }
-  const updated = timeline.tracks.map((track) => {
+  const transitionPlan = createFirstDropTransition(timeline, analysis, grid.downbeats);
+  const updated = transitionPlan.tracks.map((track) => {
     if (track.kind === 'choreography') return { ...track, clips: [...track.clips.filter((clip) => clip.type !== 'choreography' || !clip.generated), ...markers] };
     if (track.kind === 'automation') return { ...track, clips: [...track.clips.filter((clip) => clip.type !== 'automation' || !clip.generated), ...automation] };
     return track;

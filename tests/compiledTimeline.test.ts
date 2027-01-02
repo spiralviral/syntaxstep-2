@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import { compileEditorTimeline, resolveCompiledEditorFrame } from '../src/editor/compiledTimeline';
 import { createDefaultEditorTimeline, insertEditorClip } from '../src/editor/timeline';
+import { getGridFlipCellProgress } from '../src/editor/transitionRender';
 import type { EditorTimeline } from '../src/editor/types';
 
 const patch = clonePatch(BUILTIN_PRESETS[0]);
@@ -23,18 +24,46 @@ timeline = insertEditorClip(timeline, 'automation-main', {
     { timeOffsetSec: 8, value: 0.4, curve: 'step' },
   ],
 });
+const transitionTimeline = createDefaultEditorTimeline(20, patch);
+const transitionTrack = transitionTimeline.tracks.find((track) => track.id === 'visual-main')!;
+const sourceClip = transitionTrack.clips[0];
+if (sourceClip.type !== 'visual') throw new Error('Expected default visual clip.');
+sourceClip.durationSec = 10;
+sourceClip.visualMode = 'truchet_tiles';
+transitionTrack.clips.push({
+  id: 'pcb-drop', name: 'PCB Traces at drop', type: 'visual', startSec: 10, durationSec: 10,
+  enabled: true, visualMode: 'circuit_board', seed: 'pcb-drop', opacity: 1, inverted: false,
+  transitionIn: { kind: 'grid-flip', durationSec: 2, generated: true, finishOnDrop: true },
+});
+const transitionCompiled = compileEditorTimeline(transitionTimeline);
+const beforeTransition = resolveCompiledEditorFrame(patch, transitionCompiled, 7.9);
+const halfwayTransition = resolveCompiledEditorFrame(patch, transitionCompiled, 9);
+const atDrop = resolveCompiledEditorFrame(patch, transitionCompiled, 10);
+const afterDrop = resolveCompiledEditorFrame(patch, transitionCompiled, 10.1);
+assert.equal(beforeTransition.visualLayers.length, 1);
+assert.equal(halfwayTransition.visualLayers.length, 2);
+assert.equal(halfwayTransition.visualLayers[0].visualMode, 'truchet_tiles');
+assert.equal(halfwayTransition.visualLayers[1].visualMode, 'circuit_board');
+assert.deepEqual(halfwayTransition.visualLayers[1].transition, { kind: 'grid-flip', progress: 0.5 });
+assert.equal(atDrop.visualLayers.length, 1);
+assert.equal(atDrop.visualLayers[0].visualMode, 'circuit_board');
+assert.equal(afterDrop.visualLayers.length, 1);
+assert.equal(getGridFlipCellProgress(0, 0, 0), 0);
+assert.equal(getGridFlipCellProgress(1, 0, 0), 1);
+assert.ok(getGridFlipCellProgress(0.75, 3, 2) >= getGridFlipCellProgress(0.25, 3, 2));
+
 const compiled = compileEditorTimeline(timeline);
 const atStart = resolveCompiledEditorFrame(patch, compiled, 4);
 const duringTitle = resolveCompiledEditorFrame(patch, compiled, 6);
 const atEnd = resolveCompiledEditorFrame(patch, compiled, 12);
-assert.equal(atStart.visualLayers.length, 1);
-assert.equal(atStart.visualLayers[0].clipId, 'second-visual');
+assert.equal(atStart.visualLayers.length, 2);
+assert.equal(atStart.visualLayers[1].clipId, 'second-visual');
 assert.equal(duringTitle.overlays[0].text, 'COMPILED');
 assert.ok(duringTitle.patch.visual.glow > 0.2 && duringTitle.patch.visual.glow < 0.8);
-assert.equal(atEnd.visualLayers.length, 0);
+assert.equal(atEnd.visualLayers.length, 1);
 assert.equal(atEnd.overlays.length, 0);
 assert.equal(duringTitle.visualLayers[0], resolveCompiledEditorFrame(patch, compiled, 7).visualLayers[0]);
 const muted = structuredClone(timeline);
 muted.tracks.find((track) => track.id === 'visual-overlay')!.muted = true;
-assert.equal(resolveCompiledEditorFrame(patch, compileEditorTimeline(muted), 6).visualLayers.length, 0);
+assert.equal(resolveCompiledEditorFrame(patch, compileEditorTimeline(muted), 6).visualLayers.length, 1);
 console.log('Compiled editor timeline tests passed.');
