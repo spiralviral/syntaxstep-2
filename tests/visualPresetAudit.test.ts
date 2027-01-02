@@ -8,7 +8,7 @@ let activeTrace: string[] = [];
 function valueKey(value: unknown): string {
   if (typeof value === 'number') return Number.isFinite(value) ? value.toFixed(5) : String(value);
   if (typeof value === 'string' || typeof value === 'boolean' || value == null) return String(value);
-  if (ArrayBuffer.isView(value)) return `typed-array:${(value as ArrayLike<number>).length}`;
+  if (ArrayBuffer.isView(value)) return `typed-array:${(value as unknown as { length?: number }).length ?? 0}`;
   return Object.prototype.toString.call(value);
 }
 
