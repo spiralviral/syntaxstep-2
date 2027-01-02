@@ -3,6 +3,7 @@ import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { resolveKineticPhase, type KineticPhaseRole } from '../src/visuals/styles/kineticAudio';
 import { resolveOscilloscopePhase, type OscilloscopePhaseRole } from '../src/visuals/styles/oscilloscopeAudio';
 import { drawAztecBullseye, drawPdf417Stack, drawDataMatrixGrid } from '../src/visuals/styles/scanCode2';
+import { drawMagstripeFlux } from '../src/visuals/styles/scanCode3';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
   drawEcgTelemetry, drawRosslerRibbon, drawButterflyCurve, drawTorusKnotScope,
@@ -179,3 +180,5 @@ for (const [name, renderer] of [
     name + ' encoded cells must remain stable while the readout phase advances.');
 }
 console.log('Scan & Code tests passed: encoded payload geometry remains stable across readout phase.');
+assert.notEqual(renderTrace(drawMagstripeFlux, {}, 1.25), renderTrace(drawMagstripeFlux, {}, 9.75),
+  'Magstripe read-head geometry must move without changing the stored domain pattern.');
