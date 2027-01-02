@@ -6,7 +6,8 @@ import { TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER } from '../src/visuals/gl/trueData
 import { drawTrueDatamoshSource } from '../src/visuals/styles/trueDatamoshSource';
 import { estimateDatamoshMotion } from '../src/visuals/styles/trueDatamoshFallback';
 
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /sampler2D uPrevious, uPreviousSource, uSource/);
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /sampler2D uPrevious, uSource, uMotion/);
+assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /sampler2D uSource, uPreviousSource/);
 assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /for \(int y = -1; y <= 1; y\+\+\)/, 'Motion estimation must search a 3x3 candidate field.');
 assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /descriptor\(uPreviousSource/, 'Motion matching must compare patch descriptors against previous source history.');
 assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /patchDistance/, 'Matching must score local gradients as well as centre luminance.');
