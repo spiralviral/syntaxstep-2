@@ -30,6 +30,44 @@ function luminance(data: Uint8ClampedArray, width: number, x: number, y: number)
   return (data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114) / 255;
 }
 
+export interface DatamoshMotionEstimate { dx: number; dy: number; score: number; }
+
+export function estimateDatamoshMotion(
+  current: Uint8ClampedArray,
+  previous: Uint8ClampedArray,
+  width: number,
+  height: number,
+  centerX: number,
+  centerY: number,
+  blockWidth: number,
+  blockHeight: number,
+): DatamoshMotionEstimate {
+  const currentCenter = luminance(current, width, centerX, centerY);
+  const patchX = Math.max(1, Math.floor(blockWidth * 0.18));
+  const patchY = Math.max(1, Math.floor(blockHeight * 0.18));
+  const nowX = luminance(current, width, centerX + patchX, centerY);
+  const nowY = luminance(current, width, centerX, centerY + patchY);
+  let bestScore = Number.POSITIVE_INFINITY;
+  let bestX = 0;
+  let bestY = 0;
+  for (let sy = -2; sy <= 2; sy++) {
+    for (let sx = -2; sx <= 2; sx++) {
+      const dx = Math.round(sx * blockWidth * 0.34);
+      const dy = Math.round(sy * blockHeight * 0.34);
+      const px = Math.max(0, Math.min(width - 1, centerX + dx));
+      const py = Math.max(0, Math.min(height - 1, centerY + dy));
+      const center = luminance(previous, width, px, py);
+      const gx = luminance(previous, width, px + patchX, py);
+      const gy = luminance(previous, width, px, py + patchY);
+      const score = Math.abs(currentCenter - center) * 0.56
+        + Math.abs((nowX - currentCenter) - (gx - center)) * 0.22
+        + Math.abs((nowY - currentCenter) - (gy - center)) * 0.22;
+      if (score < bestScore) { bestScore = score; bestX = dx; bestY = dy; }
+    }
+  }
+  return { dx: bestX, dy: bestY, score: bestScore };
+}
+
 /** CPU fallback: patch matching plus persistent previous-output smears at a bounded working resolution. */
 export function drawTrueDatamoshFallback(
   rc: StyleRenderCtx,
@@ -80,29 +118,12 @@ export function drawTrueDatamoshFallback(
       const y = Math.min(height - 1, row * blockHeight);
       const cx = Math.min(width - 1, x + Math.floor(blockWidth * 0.5));
       const cy = Math.min(height - 1, y + Math.floor(blockHeight * 0.5));
-      const currentCenter = luminance(current.data, width, cx, cy);
-      const patchX = Math.max(1, Math.floor(blockWidth * 0.18));
-      const patchY = Math.max(1, Math.floor(blockHeight * 0.18));
-      let bestScore = Number.POSITIVE_INFINITY;
-      let bestX = 0;
-      let bestY = 0;
-      for (let sy = -2; sy <= 2; sy++) {
-        for (let sx = -2; sx <= 2; sx++) {
-          const dx = Math.round(sx * blockWidth * 0.34);
-          const dy = Math.round(sy * blockHeight * 0.34);
-          const px = Math.max(0, Math.min(width - 1, cx + dx));
-          const py = Math.max(0, Math.min(height - 1, cy + dy));
-          const center = luminance(previous.data, width, px, py);
-          const gx = luminance(previous.data, width, px + patchX, py);
-          const gy = luminance(previous.data, width, px, py + patchY);
-          const nowX = luminance(current.data, width, cx + patchX, cy);
-          const nowY = luminance(current.data, width, cx, cy + patchY);
-          const score = Math.abs(currentCenter - center) * 0.56
-            + Math.abs((nowX - currentCenter) - (gx - center)) * 0.22
-            + Math.abs((nowY - currentCenter) - (gy - center)) * 0.22;
-          if (score < bestScore) { bestScore = score; bestX = dx; bestY = dy; }
-        }
-      }
+      const estimate = estimateDatamoshMotion(
+        current.data, previous.data, width, height, cx, cy, blockWidth, blockHeight,
+      );
+      const bestX = estimate.dx;
+      const bestY = estimate.dy;
+      const bestScore = estimate.score;
       const confidence = Math.max(0, Math.min(1, 1 - bestScore * 4.2));
       const blockW = Math.min(blockWidth, width - x);
       const blockH = Math.min(blockHeight, height - y);

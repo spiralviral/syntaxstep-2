@@ -8,7 +8,7 @@ import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
 import { applyAudioControlRoutes } from '../src/visuals/audioControlRouting';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
-  createGpuUniformValues, getGpuTargetSize, parsePaletteHex, type GpuLayerRequest,
+  createGpuUniformValues, getGpuTargetSize, getGpuPaletteMode, parsePaletteHex, type GpuLayerRequest,
 } from '../src/visuals/gl/sharedGpuLayer';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
 import { PALETTE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuCompositeShaders';
@@ -18,6 +18,10 @@ assert.deepEqual(getGpuTargetSize(3840, 2160), { width: 1920, height: 1080, scal
 assert.deepEqual(getGpuTargetSize(1080, 1920), { width: 1080, height: 1920, scale: 1 });
 assert.deepEqual(getGpuTargetSize(2160, 3840), { width: 1080, height: 1920, scale: 0.5 });
 assert.ok(getGpuTargetSize(2160, 2160).width * getGpuTargetSize(2160, 2160).height <= 1920 * 1080);
+assert.equal(getGpuPaletteMode('true-datamosh'), 2, 'Datamosh must preserve source RGB rather than reinterpret red as an intensity channel.');
+assert.equal(getGpuPaletteMode('signal-corrupt'), 2);
+assert.equal(getGpuPaletteMode('reaction-diffusion'), 1);
+assert.equal(getGpuPaletteMode('marbled-ink'), 0);
 assert.deepEqual(parsePaletteHex('#000000'), [0, 0, 0]);
 assert.deepEqual(parsePaletteHex('#ffffff'), [1, 1, 1]);
 assert.deepEqual(parsePaletteHex('#ff0000'), [1, 0, 0]);

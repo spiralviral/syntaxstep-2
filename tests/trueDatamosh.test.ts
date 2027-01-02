@@ -3,6 +3,7 @@ import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { drawTrueDatamosh } from '../src/visuals/styles/glitchData2';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
 import { drawTrueDatamoshSource } from '../src/visuals/styles/trueDatamoshSource';
+import { estimateDatamoshMotion } from '../src/visuals/styles/trueDatamoshFallback';
 
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /sampler2D uPrevious, uPreviousSource, uSource/);
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /for \(int y = -1; y <= 1; y\+\+\)/, 'Motion estimation must search a 3x3 candidate field.');
@@ -12,6 +13,28 @@ assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, echoUv\)/, 'T
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'Macroblock tears must sample independent displaced history.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 1\.5/, 'Drop events must alter displacement.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uBuild/, 'Build must alter search range and corruption.');
+
+
+const width = 48;
+const height = 40;
+const previousPixels = new Uint8ClampedArray(width * height * 4);
+const currentPixels = new Uint8ClampedArray(width * height * 4);
+for (let i = 0; i < width * height; i++) {
+  previousPixels[i * 4 + 3] = 255;
+  currentPixels[i * 4 + 3] = 255;
+}
+for (let y = 14; y < 23; y++) {
+  for (let x = 15; x < 24; x++) {
+    const oldIndex = (y * width + x) * 4;
+    const newIndex = (y * width + x + 4) * 4;
+    previousPixels[oldIndex] = previousPixels[oldIndex + 1] = previousPixels[oldIndex + 2] = 255;
+    currentPixels[newIndex] = currentPixels[newIndex + 1] = currentPixels[newIndex + 2] = 255;
+  }
+}
+const motion = estimateDatamoshMotion(currentPixels, previousPixels, width, height, 23, 18, 12, 12);
+assert.equal(motion.dx, -4, 'A source patch that moved right must match its previous position to the left.');
+assert.equal(motion.dy, 0);
+assert.ok(motion.score < 0.01, 'A translated patch should have a high-confidence descriptor match.');
 
 const calls: Array<Record<string, unknown>> = [];
 const invoked = new Set<string>();

@@ -327,6 +327,10 @@ function createRuntime(): GpuRuntime | null {
   }
 }
 
+export function getGpuPaletteMode(shader: GpuLayerRequest['shader']): number {
+  return shader === 'signal-corrupt' || shader === 'true-datamosh' ? 2 : shader === 'reaction-diffusion' ? 1 : 0;
+}
+
 function drawPalette(runtime: GpuRuntime, scene: ReglTexture, palette: GpuPalette, mode = 0): void {
   runtime.drawPalette({
     scene, mode, background: parsePaletteHex(palette.background),
@@ -424,8 +428,7 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       runtime.activeSeed = request.seed; runtime.resetMarble = false;
       if (isDatamosh) runtime.previousSourceTexture.subimage(runtime.sourceCanvas, 0, 0);
     }
-    drawPalette(runtime, output, request.palette,
-      request.shader === 'signal-corrupt' || request.shader === 'true-datamosh' ? 2 : request.shader === 'reaction-diffusion' ? 1 : 0);
+    drawPalette(runtime, output, request.palette, getGpuPaletteMode(request.shader));
     ctx.save(); ctx.imageSmoothingEnabled = true;
     ctx.drawImage(runtime.canvas, request.x, request.y, request.width, request.height);
     ctx.restore();
