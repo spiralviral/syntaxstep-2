@@ -197,7 +197,7 @@ export function renderVisualFrame(
       }
     }
     if (!reducedMotion && !freezeTime && (mode === 'vector' || mode === 'composite' || mode === 'automata')) {
-      state.pushXYFrame(frame, Math.max(2, Math.round(2 + persistence * 4)));
+      state.pushXYFrame(frame, Math.max(2, Math.round(2 + patch.visual.persistence * 4)));
     }
     for (let i = 0; i < queuedStepEvents.length; i++) {
       const ev = queuedStepEvents[i];
