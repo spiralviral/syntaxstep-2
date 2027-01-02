@@ -239,3 +239,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added distinct-signature and isolated-band assertions for all 13 roles, plus renderer-level Canvas-command comparisons for 13 implementations, including the crossed moiré grid. These tests are intended to catch profile-only changes that never reach geometry.
 - No preset IDs, dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
 - Validation: latest commit requires fresh CI. Preview/export parity, portrait composition, real-track behaviour and full visual review remain outstanding.
+
+## Print, halftone and dither process separation
+
+- Added `src/visuals/styles/ditherAudio.ts` with ten process-specific drivers for Atkinson diffusion, Floyd–Steinberg torus shading, Bayer ordered relief, blue-noise caustics, Hilbert stipple, FM vortex screening, clustered rosette printing, burin engraving, mezzotint and dual-screen morphing.
+- Updated presets 247–256 so the primary phase/geometry response is not a shared bass-driven dot-size or generic spectrum pulse. The burin field uses its role driver when phrase-cached streamlines are rebuilt and independently changes engraving weight with low/mid energy.
+- Regression coverage now checks ten unique driver signatures, assigned-band sensitivity and actual Canvas-command changes for all ten renderers. The dither algorithms themselves remain distinct: Atkinson/Floyd error diffusion, ordered Bayer thresholds, deterministic blue-noise-like sampling, Hilbert traversal, FM screen geometry and two-screen registration are not collapsed into one quantizer.
+- No preset IDs, dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
+- Validation: fresh CI on the latest head is required. Preview/export parity, portrait composition, real-track listening and visual quality review remain outstanding.
