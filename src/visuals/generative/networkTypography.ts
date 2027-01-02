@@ -76,6 +76,8 @@ function drawSlicedText(
   scaleX = 1,
   scaleY = 1,
   chromaticSplit = fragmentation,
+  foreground: string,
+  accent: string,
 ): void {
   ctx.save();
   ctx.translate(x, y);
@@ -84,16 +86,16 @@ function drawSlicedText(
   ctx.font = '900 ' + fontSize + 'px Arial, Helvetica, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f4f5f6';
+  ctx.fillStyle = foreground;
   ctx.globalAlpha = alpha;
   const width = ctx.measureText(text).width;
   const split = chromaticSplit * fontSize * 0.045;
   ctx.globalAlpha = alpha * chromaticSplit * 0.18;
-  ctx.fillStyle = '#ad91e9';
+  ctx.fillStyle = accent;
   ctx.fillText(text, -split, split * 0.22);
-  ctx.fillStyle = '#00ff66';
+  ctx.fillStyle = foreground;
   ctx.fillText(text, split, -split * 0.18);
-  ctx.fillStyle = '#f4f5f6';
+  ctx.fillStyle = foreground;
   ctx.globalAlpha = alpha;
   const slices = 9;
   const sliceHeight = fontSize * 1.12 / slices;
@@ -142,7 +144,7 @@ function drawNodeGraph(rc: StyleRenderCtx, state: TypographyState, drive: Networ
       const dy = positions[i][1] - positions[j][1];
       const distance = Math.sqrt(dx * dx + dy * dy);
       if (distance >= linkRange) continue;
-      ctx.strokeStyle = '#00ff66';
+      ctx.strokeStyle = rc.pal.accent;
       ctx.globalAlpha = (1 - distance / linkRange) * (0.28 + drive.connection * 0.58);
       ctx.beginPath();
       ctx.moveTo(positions[i][0], positions[i][1]);
@@ -152,7 +154,7 @@ function drawNodeGraph(rc: StyleRenderCtx, state: TypographyState, drive: Networ
   }
   for (let i = 0; i < positions.length; i++) {
     const radius = (1.4 + drive.scan * 1.6 + (i % 5) * 0.12) * s;
-    ctx.fillStyle = '#f4f5f6';
+    ctx.fillStyle = foreground;
     ctx.globalAlpha = 0.62 + drive.connection * 0.32;
     ctx.beginPath();
     ctx.arc(positions[i][0], positions[i][1], radius, 0, Math.PI * 2);
@@ -162,7 +164,7 @@ function drawNodeGraph(rc: StyleRenderCtx, state: TypographyState, drive: Networ
       ctx.font = '400 ' + Math.max(6, 7 * s) + 'px ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
-      ctx.fillStyle = '#d9e1dc';
+      ctx.fillStyle = rc.pal.fgHigh;
       ctx.globalAlpha = 0.62;
       ctx.fillText(label, positions[i][0] + 4 * s, positions[i][1] - 3 * s);
     }
@@ -178,11 +180,12 @@ function drawPurpleTarget(
   seconds: number,
   bass: number,
   alpha: number,
+  accent: string,
 ): void {
   const pulse = 0.5 + 0.5 * Math.sin(seconds * 5.2);
   const radius = (58 + (pulse * 0.48 + bass * 0.52) * 160) * scale;
   ctx.save();
-  ctx.fillStyle = '#ad91e9';
+  ctx.fillStyle = accent;
   for (let i = 0; i < 52; i++) {
     const angle = i / 52 * Math.PI * 2;
     const dot = 2.0 + pulse * 0.7;
@@ -225,28 +228,29 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
     ctx.restore();
   }
 
-  const baseFont = Math.min(w * 0.155, h * 0.095);
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const baseFont = portrait ? Math.min(w * 0.17, h * 0.052) : Math.min(w * 0.155, h * 0.095);
   if (t < 4) {
     const reveal = clamp01((t - 0.7) / 2.3);
     drawSlicedText(ctx, 'SYNTHESIS', cx, cy, baseFont, 0,
       reveal * (0.22 + fracture * 0.78), glitchPhase,
-      t < 0.5 ? 1 : 0.98, typeScaleX, typeScaleY, drive.chromaticSplit);
+      t < 0.5 ? 1 : 0.98, typeScaleX, typeScaleY, drive.chromaticSplit, rc.pal.fg, rc.pal.accent);
   } else if (t < 12) {
     drawSlicedText(ctx, 'SYN', mx + w * 0.18, my + h * 0.25,
       baseFont * 0.74, -0.06, 0.45 + fracture * 0.35, glitchPhase, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit);
     drawSlicedText(ctx, 'THES', mx + w * 0.72, my + h * 0.72,
-      baseFont * 0.65, Math.PI * 0.93, 0.42 + fracture * 0.38, glitchPhase + 1.8, 0.55, typeScaleX, typeScaleY, drive.chromaticSplit);
+      baseFont * 0.65, (portrait ? 0 : Math.PI * 0.93), 0.42 + fracture * 0.38, glitchPhase + 1.8, 0.55, typeScaleX, typeScaleY, drive.chromaticSplit);
     drawSlicedText(ctx, 'SIS', cx, cy, baseFont * 0.82, 0.04,
       0.32 + fracture * 0.55, glitchPhase + 3.1, 0.7, 1.28 * typeScaleX, 0.68 * typeScaleY, drive.chromaticSplit);
   } else if (t < 20) {
     const peak = clamp01(1 - Math.abs(t - 16) / 4);
     drawSlicedText(ctx, 'SYN', mx + w * 0.28, my + h * 0.30,
-      baseFont * 0.82, -0.32, 0.48 + fracture * 0.48, glitchPhase * 0.92, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit);
+      baseFont * 0.82, (portrait ? 0 : -0.32), 0.48 + fracture * 0.48, glitchPhase * 0.92, 0.82, typeScaleX, typeScaleY, drive.chromaticSplit);
     drawSlicedText(ctx, 'THESIS', cx, cy, baseFont * 0.92,
       0.06, 0.6 + fracture * 0.4, glitchPhase * 1.12, 0.88, typeScaleX, typeScaleY, drive.chromaticSplit);
     drawSlicedText(ctx, 'SIS', mx + w * 0.78, my + h * 0.68,
-      baseFont * 0.62, Math.PI * 0.48, 0.55 + fracture * 0.35, glitchPhase * 1.22, 0.58, typeScaleX, typeScaleY, drive.chromaticSplit);
-    drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, 0.42 + peak * 0.58);
+      baseFont * 0.62, (portrait ? 0 : Math.PI * 0.48), 0.55 + fracture * 0.35, glitchPhase * 1.22, 0.58, typeScaleX, typeScaleY, drive.chromaticSplit);
+    drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, 0.42 + peak * 0.58, rc.pal.accent);
   } else if (t < 28) {
     const deconstruct = clamp01((t - 20) / 8);
     const finalFracture = (0.62 + fracture * 0.34) * (1 - drive.reassembly * 0.20);
@@ -254,7 +258,7 @@ export function drawNetworkTypography(rc: StyleRenderCtx): void {
       cx, cy, baseFont * (1.05 + deconstruct * 0.82), 0,
       finalFracture, glitchPhase * 0.78, 0.92, 1.1 * typeScaleX, 0.9 * typeScaleY, drive.chromaticSplit);
     if (t > 22) {
-      drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, (1 - deconstruct) * 0.72);
+      drawPurpleTarget(ctx, cx, cy, rc.s, t, a.bass, (1 - deconstruct) * 0.72, rc.pal.accent);
     }
   }
 }
