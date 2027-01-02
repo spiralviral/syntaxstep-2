@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2 } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { layer } from './material2';
 import { drawMarkovMaze } from './markovMaze';
@@ -11,7 +12,7 @@ type Sim = (w: number, h: number, g: G, rnd: () => number, c: string[]) => () =>
 
 /** Persistent growth whose branching rate follows spectral structure, not the beat grid. */
 const arc = (make: Sim, perBeat: number, start: number): Render => (rc) => {
-  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0 }));
+  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
   const { g, fresh } = layer(m, rc.w, rc.h);
   if (fresh || !m.step) {
     g.fillStyle = rc.pal.bg;
@@ -181,7 +182,7 @@ const circuit: Render = (rc) => {
   rc.ctx.fillRect(rc.mx, rc.my + rc.h - Math.max(2, 2 * rc.s), rc.w * progress, Math.max(2, 2 * rc.s));
 };
 /** Reaction-diffusion kept alive: each cycle wipes one patch and seeds another */
-const reaction = arc((w, h, g, rnd, c) => {
+const reactionCanvas = arc((w, h, g, rnd, c) => {
   const { s, cols, rows } = grid(w, h, 6000);
   const n = cols * rows;
   let A = new Float32Array(n).fill(1), B = new Float32Array(n), A2 = A.slice(), B2 = B.slice();
@@ -211,6 +212,23 @@ const reaction = arc((w, h, g, rnd, c) => {
     }
   };
 }, 12, 220);
+const reaction: Render = (rc) => {
+  reactionCanvas(rc);
+  const state = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
+  const dropEdge = rc.beat.isDrop && !state.wasDrop;
+  state.wasDrop = rc.beat.isDrop;
+  if (dropEdge) state.eventSeed += 1;
+  rc.gpu?.({
+    shader: 'reaction-diffusion',
+    x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
+    time: rc.phase, ...gpuAudioInputs(rc), seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: state.eventSeed,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0,
+    drop: dropEdge ? 1 : 0, hat: rc.beat.hat ? 1 : 0,
+    palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },
+  });
+};
+
 
 const substrate = arc((w, h, g, rnd, c) => {
   const { s, cols, rows } = grid(w, h, 50000);
@@ -354,6 +372,14 @@ const attractor: Render = (rc) => {
     dot(ctx, q[0], q[1], rc.s * (0.5 + (i / 260) * 3), rc.pal.accent);
   }
   ctx.restore();
+  rc.gpu?.({
+    shader: 'particle-body',
+    x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
+    time: m.angle, ...gpuAudioInputs(rc), seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: beat.bar,
+    kick: m.kick, snare: beat.snare ? 1 : 0, drop: beat.isDrop ? 1 : 0,
+    palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },
+  });
 };
 
 export const ARCS: [string, string, string, Render][] = [

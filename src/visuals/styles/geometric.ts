@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, project3D, specAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 
 /** 22: Isometric Monolith — orthographic 3D FFT skyline extruded cleanly */
 export function drawIsometricMonolith(rc: StyleRenderCtx): void {
@@ -200,6 +201,10 @@ export function drawPerspectiveTunnel(rc: StyleRenderCtx): void {
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const gates = Math.round(12 + complexity * 12);
+  const dropState = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
+  const dropEdge = rc.beat.isDrop && !dropState.wasDrop;
+  dropState.wasDrop = rc.beat.isDrop;
+  if (dropEdge) dropState.eventSeed += 1;
   const fg = new Path2D();
   const red = new Path2D();
 
@@ -233,6 +238,14 @@ export function drawPerspectiveTunnel(rc: StyleRenderCtx): void {
   ctx.strokeStyle = pal.accent;
   ctx.lineWidth = Math.max(1.8, 2.5 * s);
   ctx.stroke(red);
+  rc.gpu?.({
+    shader: 'feedback-tunnel',
+    x: mx, y: my, width: w, height: h,
+    time: phase, ...gpuAudioInputs(rc), seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: dropState.eventSeed,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
 }
 
 /** 27: CAD Elevation Blueprint — technical drafting plot with callouts */

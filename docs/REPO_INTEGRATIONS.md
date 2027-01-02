@@ -115,3 +115,34 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - No upstream implementation was copied; no dependency or lockfile change was needed.
 - Only the first listed preset in each Stage 2 prompt is changed. Other presets remain untouched pending review.
 - CAVA tests cover attack, peak hold, freeze, release and resizing. Local lint, full tests, line-count and build checks plus preview/export visual comparison remain outstanding.
+
+
+## Prompt 9 — GPU marbled ink (preset 287)
+
+- Adapted only preset 287, Marbled Ink. Presets 297 Drip Wall and 300 Shibori remain untouched.
+- Added a deterministic fluid-like advection pass to the shared regl layer. Two shared ping-pong framebuffers preserve the ink field across frames without allocating per-style GPU textures or restarting on bar boundaries.
+- Kicks deposit ink, snares increase directional drag, build adds rotational flow, and a drop edge deposits red pigment that diffuses through the field.
+- The palette pass remains restricted to black, white and red from rc.pal. Simulation advances by rc.dtScale; the existing Canvas2D renderer remains the fallback.
+- Reviewed WebGL-Fluid-Simulation's MIT licence. No upstream source, shader or asset was copied. No dependency or lockfile change.
+- Tests cover target sizing, uniform clamping, deterministic dispatch and beat/build inputs. Manual visual acceptance remains: continuous flow without eight-bar resets, crisp non-saturating ink, red drop bloom, portrait/landscape framing and preview/export parity.
+
+
+## Stage 3 — GPU systems (first-listed preset from each prompt)
+
+- Prompt 9: preset 287 Marbled Ink — persistent fluid-style advection; kicks deposit ink, snares drag flow, build adds rotational motion, and the drop edge deposits red pigment.
+- Prompt 10: preset 37 Flow Field — GPU particle traces advect through a bass-bent vector field; build raises particle density/speed and drop changes the field equation.
+- Prompt 11: preset 147 Neural Web — persistent Physarum-like trails steer toward four spectral peak food points; mids alter sensor steering, build changes travel, and a drop seeds a new ring.
+- Prompt 12: preset 317 Turing Skin — persistent Gray–Scott reaction-diffusion state; hats add deterministic seeds, bass/mids alter feed, snares/highs alter kill, and drops add a non-resetting ring.
+- Prompt 13: preset 318 Strange Attractor — GPU particle-body projection with depth shading, curl turbulence and a red comet trail; bass/mids/highs and drop bursts change the body.
+- Prompt 14: preset 97 Tesseract — GPU 4D hypercube projection with independent XW/ZW rotations, depth shading and red W-axis edges.
+- Prompt 1: preset 26 Gate Tunnel — GPU feedback tunnel with build-driven zoom, kick/snare twist and a drop-edge trail clear.
+- Prompt 6: preset 54 Signal Corrupt — GPU pixel-sort/block-shift filter samples the preset's rendered Canvas frame through a bounded downsampled source texture; it preserves the source's existing palette rather than recolouring it.
+- Prompt 4: preset 148 Boids Swarm — GPU species-attraction field with persistent particle trails; bass/mids/highs alter interactions and a drop pulls the swarm into a temporary shape before release.
+- All kernels use the shared regl context and bounded ping-pong targets where state is required. The signal filter uses a reusable source texture downsampled to the GPU target size. Preview and offline export both call the same renderer; rc.dtScale, deterministic seeds, beat/build inputs and rc.pal are used.
+- Only the first listed preset from each Stage 3 prompt was changed. Other presets remain untouched; presets 288, 289 and 290 remain untouched. No new dependency, lockfile change, copied upstream source or asset. The repository has no root LICENSE file; the regl MIT notice already exists in THIRD_PARTY_NOTICES.md.
+
+### Remaining acceptance checks
+
+- Run the complete Node 22/24 workflow: line-count, lint, strict typecheck, unit tests, production/offline/vintage builds, Playwright, Windows installer and packaged MP4 export smoke test.
+- Review all nine adapted presets together after Stage 3 is complete. Check 16:9 and 9:16, long continuous runs, clear kicks/snares/hats/build/drop events, GPU fallback, preview/export parity, and output sharpness at 1080p/4K.
+- The shader math and dispatch are automated; visual quality, performance under real audio, and manual preview/export acceptance remain pending.

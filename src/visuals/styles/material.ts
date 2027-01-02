@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2 } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 
 const TAU = Math.PI * 2;
 
@@ -16,6 +17,7 @@ type Marble = {
   drops: Drop[]; n: number; seed: number;
   grow: { x: number; y: number; left: number }[];
   comb: { a: number; o: number; left: number; gap: number }[];
+  wasDrop: boolean;
 };
 
 /** Ink of area `add` entering at (x,y) pushes every existing point outward */
@@ -94,8 +96,26 @@ export function drawMarbledInk(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, beat, pal, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.erosion ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
   const aspect = w / h;
-  const m = rc.memory<Marble>(() => ({ drops: [], n: 0, seed: rc.seedOffset, grow: [], comb: [] }));
+  const m = rc.memory<Marble>(() => ({
+    drops: [], n: 0, seed: rc.seedOffset, grow: [], comb: [], wasDrop: false,
+  }));
   if (!m.n) for (let i = 0; i < 16; i++) addDrop(m, aspect, 0.11 + 0.1 * hash2(i, 0, m.seed), false);
+  const dropPulse = beat.isDrop && !m.wasDrop;
+  m.wasDrop = beat.isDrop;
+
+  const gpuRendered = rc.gpu?.({
+    shader: 'marbled-ink',
+    x: mx, y: my, width: w, height: h,
+    time: rc.phase, ...gpuAudioInputs(rc), seed: m.seed,
+    eventSeed: m.n, dtScale: rc.dtScale,
+    kick: beat.kick ? 1 : 0, snare: beat.snare ? 1 : 0, drop: dropPulse ? 1 : 0,
+    palette: { background: pal.bg, foreground: pal.fgHigh, accent: pal.accent },
+  });
+  if (gpuRendered) {
+    if (beat.kick) m.n++;
+    return;
+  }
+
   if (beat.newBar) m.drops.forEach(refine);
   if (beat.kick) addDrop(m, aspect, 0.08 + frame.subEnergy * 0.12, true);
   if (beat.snare) {

@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { gpuAudioInputs } from './gpuAudio';
 import { drawChladniField, getChladniState } from './chladniField';
 import { getCachedStreamlineLayers } from './streamlineField';
 
@@ -6,6 +7,24 @@ import { getCachedStreamlineLayers } from './streamlineField';
 export function drawNeuralWeb(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
+  const state = rc.memory(() => ({ wasDrop: false, eventSeed: 0 }));
+  const dropEdge = rc.beat.isDrop && !state.wasDrop;
+  state.wasDrop = rc.beat.isDrop;
+  if (dropEdge) state.eventSeed += 1;
+  const peakPosition = (start: number, end: number): number => {
+    let best = start;
+    for (let i = start + 1; i < end; i++) if (frame.spectrum[i] > frame.spectrum[best]) best = i;
+    return (best - start) / Math.max(1, end - start - 1);
+  };
+  const gpuRendered = rc.gpu?.({
+    shader: 'physarum', x: mx, y: my, width: w, height: h,
+    time: phase, ...gpuAudioInputs(rc), seed: seedOffset,
+    dtScale: rc.dtScale, eventSeed: state.eventSeed,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: dropEdge ? 1 : 0,
+    foodPeaks: [peakPosition(0, 64), peakPosition(64, 128), peakPosition(128, 192), peakPosition(192, 256)],
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
+  if (gpuRendered) return;
   const nodes = Math.round(24 + complexity * 20);
   const pts: Array<{ x: number; y: number; e: number }> = [];
   for (let i = 0; i < nodes; i++) {
@@ -43,6 +62,15 @@ export function drawNeuralWeb(rc: StyleRenderCtx): void {
 export function drawBoidsSwarm(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.deformation ?? 0) * 0.16);
+  const gpuRendered = rc.gpu?.({
+    shader: 'particle-life',
+    x: mx, y: my, width: w, height: h,
+    time: phase, ...gpuAudioInputs(rc), seed: seedOffset,
+    dtScale: rc.dtScale, eventSeed: rc.beat.bar,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
+  if (gpuRendered) return;
   const count = Math.round(48 + complexity * 54);
   const fg = new Path2D();
   const red = new Path2D();
