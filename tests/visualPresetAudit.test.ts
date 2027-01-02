@@ -110,10 +110,9 @@ Object.defineProperty(globalThis, 'document', {
 
 function makeContext(width: number, height: number, driven: boolean): StyleRenderCtx {
   const spectrum = Uint8Array.from({ length: 256 }, (_, index) => {
-    const low = index < 18 ? 0.86 : 0.12;
-    const high = index > 112 ? 0.9 : 0.16;
-    const mid = index >= 18 && index <= 112 ? 0.74 : 0.1;
-    const value = driven ? (low * 0.42 + mid * 0.34 + high * 0.24) : 0.18 + Math.sin(index * 0.071) * 0.06;
+    const value = driven
+      ? index < 18 ? 0.94 : index <= 112 ? 0.82 : 0.9
+      : 0.08 + Math.sin(index * 0.071) * 0.035;
     return Math.round(Math.max(0, Math.min(1, value)) * 255);
   });
   const motion = driven
@@ -144,6 +143,13 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
   };
   const layout = height > width ? 'portrait' : width === height ? 'square' : 'landscape';
   let remembered: unknown;
+  const specHistory = new Float32Array(256 * 32);
+  for (let column = 0; column < 32; column++) {
+    const timeScale = 0.72 + (column % 7) * 0.045;
+    for (let bin = 0; bin < 256; bin++) {
+      specHistory[column * 256 + bin] = (spectrum[bin] / 255) * timeScale;
+    }
+  }
   const ctx = createAuditContext(width, height);
   return {
     ctx,
@@ -187,7 +193,7 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
     glow: 0.4,
     isPlaying: true,
     reducedMotion: false,
-    specHistory: new Float32Array(256 * 32),
+    specHistory,
     specHistoryCols: 32,
     specHistoryBins: 256,
     specHistoryPtr: 0,
@@ -211,7 +217,9 @@ function makeContext(width: number, height: number, driven: boolean): StyleRende
 function renderSignature(id: string, width: number, height: number, driven: boolean): string {
   activeTrace = [];
   const rc = makeContext(width, height, driven);
-  assert.equal(renderExtendedStyle(id as never, rc), true, `${id} must have a registered renderer.`);
+  for (let frame = 0; frame < 8; frame++) {
+    assert.equal(renderExtendedStyle(id as never, rc), true, `${id} must have a registered renderer.`);
+  }
   let hash = 2166136261;
   for (const entry of activeTrace) {
     for (let index = 0; index < entry.length; index++) {
