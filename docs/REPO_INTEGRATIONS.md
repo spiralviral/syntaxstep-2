@@ -290,3 +290,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added ten Canvas geometry regression checks and distinct drive-signature tests. No IDs or preset numbers changed; protected 288–290 remain untouched.
 - No dependencies or lockfiles changed; no third-party code copied. Source files remain below 500 lines.
 - Validation: latest CI is required after the pin-board and interference waves. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Texture and surface treatments 342–351
+
+- Added `src/visuals/styles/textureAudio.ts` with ten independent drivers for facet folding, sphere illumination/grain, calibrated dial sectors, recursive pursuit tiles, ledger cuts, fan-scale swell, Penrose quilt rotation, spiral-cell traversal, scanline monolith tearing and perforated-plate breathing.
+- Updated `texture.ts` and `textureExtra.ts` so those signals alter each treatment's actual construction parameters: vertex displacement, hatch angle/spacing, light direction, recursion, cut offsets, tile rotation, scanline spacing and perforation dimensions.
+- Added `tests/textureAudio.test.ts` to verify distinct drive signatures and actual Canvas output changes for all ten renderers; registered it in `npm test`.
+- No dependencies or lockfiles changed; no third-party code copied. Source and test files remain below 500 lines.
+- Validation: latest CI is required after the texture wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
