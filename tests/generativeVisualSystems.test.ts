@@ -7,7 +7,6 @@ import {
   drawSpectralCube,
   drawNetworkTypography,
   drawTextureMatrix,
-  drawLatentAtlas, drawSliceScanner, drawSchlieren, drawElectronScope,
   deriveMorphicNetworkControls,
   deriveSpectralCubeControls,
   deriveNetworkTypographyControls,
@@ -40,8 +39,8 @@ const profiles = [
   deriveNetworkTypographyControls(bass),
   deriveTextureMatrixControls(bass),
 ];
-assert.equal(VISUAL_STYLES.length, 418);
-assert.equal(getStyleAudioProfileCount(), 418);
+assert.equal(VISUAL_STYLES.length, 422);
+assert.equal(getStyleAudioProfileCount(), 422);
 assert.ok(profiles.every((profile) => Object.values(profile).every((value) => value >= 0 && value <= 1)));
 
 assert.ok(deriveMorphicNetworkControls(bass).expansion > deriveMorphicNetworkControls(highs).expansion);
@@ -117,7 +116,6 @@ const renderers = [
   drawSpectralCube,
   drawNetworkTypography,
   drawTextureMatrix,
-  drawLatentAtlas, drawSliceScanner, drawSchlieren, drawElectronScope,
 ]
 for (const [width, height] of [[1080, 1920], [1920, 1080], [1080, 1080]]) {
   for (const render of renderers) {

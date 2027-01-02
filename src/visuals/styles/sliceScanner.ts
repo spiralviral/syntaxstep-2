@@ -28,8 +28,8 @@ export function drawSliceScanner(rc:StyleRenderCtx):void {
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  ctx.globalAlpha=.18;ctx.strokeStyle=pal.fg;for(let i=0;i<7;i++){const x=mx+mainW*(.12+i*.12);ctx.beginPath();ctx.moveTo(x,my+h*.13);ctx.lineTo(x,my+h*.88);ctx.stroke();}
  ctx.globalAlpha=.75;ctx.strokeStyle=pal.accent;ctx.lineWidth=1.2*u;const plane=[[f.offset,-.72,-.88],[f.offset,.72,-.88],[f.offset,.72,.88],[f.offset,-.72,.88]];
- ctx.beginPath();plane.forEach((p,i)=>{const q=project3D(p[0],p[1],p[2],.27,f.angle,cx,cy,scale,3.4);if(i===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);});ctx.closePath();ctx.stroke();ctx.globalAlpha=.08;ctx.fillStyle=pal.accent;ctx.fill();
- for(const p of f.samples){const q=project3D(p.x,p.y,p.z,.27,f.angle,cx,cy,scale,3.4);ctx.globalAlpha=p.selected?.96:.2;ctx.fillStyle=p.selected?pal.accent:pal.fg;ctx.beginPath();ctx.arc(q[0],q[1],(p.selected?1.75:.72)*u,0,Math.PI*2);ctx.fill();}
+ ctx.beginPath();plane.forEach((p,i)=>{const q=project3D(p[0],p[1],p[2],.27,0,cx,cy,scale,3.4);if(i===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);});ctx.closePath();ctx.stroke();ctx.globalAlpha=.08;ctx.fillStyle=pal.accent;ctx.fill();
+ for(const p of f.samples){const q=project3D(p.x,p.y,p.z,.27,0,cx,cy,scale,3.4);ctx.globalAlpha=p.selected?.96:.2;ctx.fillStyle=p.selected?pal.accent:pal.fg;ctx.beginPath();ctx.arc(q[0],q[1],(p.selected?1.75:.72)*u,0,Math.PI*2);ctx.fill();}
  ctx.globalAlpha=.85;ctx.fillStyle=pal.fg;ctx.font=`600 ${10*u}px monospace`;ctx.fillText('SLICE SCANNER / VOLUME 01',mx+17*u,my+22*u);
  ctx.globalAlpha=.48;ctx.font=`${8*u}px monospace`;ctx.fillText(`PLANE ${f.angle.toFixed(2)} RAD / ${f.selectedCount} INTERSECTIONS`,mx+17*u,my+36*u);
  ctx.globalAlpha=.85;ctx.fillText('CROSS-SECTION',chartX,top-18*u);ctx.globalAlpha=.24;ctx.strokeStyle=pal.fg;ctx.beginPath();ctx.moveTo(chartX,top+chartH);ctx.lineTo(chartX+chartW,top+chartH);ctx.stroke();

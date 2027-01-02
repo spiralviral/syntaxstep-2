@@ -19,11 +19,11 @@ export function latentTarget(p:AtlasPoint,mode:number,seed:number):[number,numbe
  return [(col/(cols-1)-.5)*1.08,(row/Math.ceil(1600/cols)-.5)*.94,Math.sin(col*.51+row*.37)*.035];
 }
 export function advanceLatentAtlas(s:AtlasState,dt:number,reduced=false):void {
- const step=Math.max(0,Math.min(8,dt))/60*(reduced?.2:1);s.elapsed+=step;
+ const factor=Math.max(0,Math.min(8,dt))*(reduced?.2:1);s.elapsed+=factor/60;
  const cycle=s.elapsed/13,from=Math.floor(cycle)%3,to=(from+1)%3,t=smooth((cycle%1-.67)/.33);
  for(const p of s.points){const a=latentTarget(p,from,s.seed),b=latentTarget(p,to,s.seed),target=a.map((v,i)=>v+(b[i]-v)*t);
-  p.vx=(p.vx+(target[0]-p.x)*.055)*.89;p.vy=(p.vy+(target[1]-p.y)*.055)*.89;p.vz=(p.vz+(target[2]-p.z)*.055)*.89;
-  p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+  p.vx=(p.vx+(target[0]-p.x)*.055*factor)*Math.pow(.89,factor);p.vy=(p.vy+(target[1]-p.y)*.055*factor)*Math.pow(.89,factor);p.vz=(p.vz+(target[2]-p.z)*.055*factor)*Math.pow(.89,factor);
+  p.x+=p.vx*factor;p.y+=p.vy*factor;p.z+=p.vz*factor;
  }
 }
 export function drawLatentAtlas(rc:StyleRenderCtx):void {
