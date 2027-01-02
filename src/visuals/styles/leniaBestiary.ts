@@ -34,7 +34,7 @@ export function advanceLenia(s:LeniaState,dt:number,reduced=false,bass=0,mid=0):
 export function drawLeniaBestiary(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<LeniaState>(()=>createLeniaState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createLeniaState(rc.seedOffset));advanceLenia(slot,rc.dtScale,rc.reducedMotion,clamp(rc.motion.bass,0,1),clamp(rc.motion.mid,0,1));
- const cellW=w/LENIA_SIZE,cellH=h/LENIA_SIZE;\n
+ const cellW=w/LENIA_SIZE,cellH=h/LENIA_SIZE;
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(let y=0;y<LENIA_SIZE;y++)for(let x=0;x<LENIA_SIZE;x++){
   const v=slot.grid[y*LENIA_SIZE+x];if(v<.035)continue;
