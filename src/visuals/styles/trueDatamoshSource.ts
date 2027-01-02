@@ -5,9 +5,10 @@ import { hash2 } from './types';
 export function drawTrueDatamoshSource(rc: StyleRenderCtx, time: number): void {
   const { ctx, mx, my, w, h, pal, seedOffset, s } = rc;
   const unit = Math.max(0.55, Math.min(1.5, s));
+  const portrait = rc.composition?.profile.layout === 'portrait';
   const cx = mx + w * 0.5;
-  const cy = my + h * 0.5;
-  const radius = Math.min(w, h) * 0.43;
+  const cy = my + h * (portrait ? 0.47 : 0.5);
+  const radius = Math.min(w, h) * (portrait ? 0.46 : 0.43);
   const rotation = time * 0.075 + hash2(seedOffset, 4, 19) * Math.PI * 2;
 
   ctx.save();
@@ -122,7 +123,7 @@ export function drawTrueDatamoshSource(rc: StyleRenderCtx, time: number): void {
   ctx.restore();
 
   // Perimeter modules add sharp, high-frequency features outside the central object.
-  const cell = Math.max(16 * unit, Math.min(w, h) * 0.035);
+  const cell = Math.max(16 * unit, Math.min(w, h) * (portrait ? 0.031 : 0.035));
   const columns = Math.ceil(w / cell);
   const rows = Math.ceil(h / cell);
   for (let row = 0; row < rows; row++) {

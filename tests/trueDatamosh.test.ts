@@ -16,6 +16,7 @@ assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, echoUv\)/, 'T
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'Macroblock tears must sample independent displaced history.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 1\.5/, 'Drop events must alter displacement.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uBuild/, 'Build must alter search range and corruption.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /fineTear.*uHigh/s, 'High frequencies must create fine fragmentation rather than a global brightness pulse.');
 
 
 const width = 48;

@@ -21,10 +21,14 @@ void main() {
   float novelty = motionData.w;
   float cellSeed = hash21(vec2(blockId.y + uSeed * 37.0, blockId.x + uEventSeed * 19.0));
   float direction = mod(blockId.x + blockId.y, 2.0) < 1.0 ? 1.0 : -1.0;
-  float tear = step(0.78, cellSeed);
+  float fineSeed = hash21(vec2(blockId.x * 7.1 + uEventSeed, blockId.y * 13.7 + uSeed));
+  float fineTear = step(0.68, fineSeed) * uHigh;
+  float tear = max(step(0.78, cellSeed), fineTear * 0.72);
   float tearAmount = (cellSeed - 0.5) * (0.42 + uBass * 0.6 + uBuild * 0.9);
   vec2 shear = vec2(direction * tearAmount / uBlockCount.x,
     (hash21(vec2(blockId.x + 7.0, blockId.y + 13.0)) - 0.5) * (0.12 + uMid * 0.32) / uBlockCount.y);
+  shear += vec2((fineSeed - 0.5) * fineTear * 0.34 / uBlockCount.x,
+    (hash21(vec2(blockId.y + 31.0, blockId.x + 17.0)) - 0.5) * fineTear * 0.12 / uBlockCount.y);
   vec2 motion = bestMotion * (1.0 + confidence * 1.65) + shear;
   motion *= 1.0 + tear * (1.2 + uDrop * 1.5);
   float hold = step(0.64, hash21(vec2(blockId.x + uSeed, blockId.y - uSeed)));
