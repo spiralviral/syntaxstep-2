@@ -66,19 +66,6 @@ const invalid = structuredClone(timeline);
 invalid.durationSec = 9999;
 assert.throws(() => normalizeEditorTimeline(invalid), /invalid editor timeline/);
 assert.equal(normalizeEditorTimeline(timeline).tracks.length, timeline.tracks.length);
-const transitionProject = structuredClone(timeline);
-const transitionVisual = transitionProject.tracks.find((track) => track.kind === 'visual')!.clips[0];
-if (transitionVisual.type !== 'visual') throw new Error('Expected visual clip for transition validation.');
-transitionVisual.transitionIn = { kind: 'slices', durationSec: 1.5 };
-const normalizedTransition = normalizeEditorTimeline(transitionProject);
-const normalizedVisual = normalizedTransition.tracks.find((track) => track.kind === 'visual')!.clips[0];
-assert.equal(normalizedVisual.type, 'visual');
-assert.deepEqual(normalizedVisual.transitionIn, { kind: 'slices', durationSec: 1.5 });
-const invalidTransition = structuredClone(transitionProject);
-const invalidVisual = invalidTransition.tracks.find((track) => track.kind === 'visual')!.clips[0];
-if (invalidVisual.type === 'visual') invalidVisual.transitionIn = { kind: 'unknown' as never, durationSec: 1 };
-assert.throws(() => normalizeEditorTimeline(invalidTransition), /invalid visual transition/);
-
 const sampleAnalysis = {
   fileName: 'fixture.wav', durationSec: 24, sampleRate: 44100, channels: 2,
   bpm: 120, bpmConfidence: 90, tempoMap: [{ timeSec: 0, bpm: 120 }],
@@ -95,4 +82,19 @@ const generated = createChoreographyFromAnalysis(timeline, sampleAnalysis, 'test
 assert.ok(generated.tracks.find((track) => track.kind === 'choreography')!.clips.length > 0);
 assert.ok(generated.tracks.find((track) => track.kind === 'automation')!.clips.length > 0);
 assert.ok(snapEditorTime(2.13, 'beat', sampleAnalysis, timeline) === 2);
+const pairTimeline = structuredClone(timeline);
+const pairTrack = pairTimeline.tracks.find((track) => track.id === 'visual-main')!;
+const pairSource = pairTrack.clips[0];
+if (pairSource.type !== 'visual') throw new Error('Expected source visual clip.');
+pairSource.visualMode = 'truchet_tiles';
+pairSource.durationSec = 8;
+pairTrack.clips.push({
+  id: 'pair-pcb', name: 'PCB Traces', type: 'visual', startSec: 8, durationSec: 22,
+  enabled: true, visualMode: 'circuit_board', seed: 'pcb-seed', opacity: 1, inverted: false,
+});
+const dropPair = createChoreographyFromAnalysis(pairTimeline, sampleAnalysis, 'drop-pair');
+assert.equal(dropPair.transitions?.length, 1);
+assert.equal(dropPair.transitions?.[0].kind, 'grid-flip');
+assert.equal(dropPair.transitions?.[0].endSec, 8);
+assert.equal(normalizeEditorTimeline(dropPair).transitions?.length, 1);
 console.log('Editor timeline and choreography tests passed.');

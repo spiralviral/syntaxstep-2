@@ -151,6 +151,6 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 ## Stage 4 — whole-app audiovisual integration
 
 - Prompt 2: added optional, project-saved spectrum routes for Composite controls. Each route maps a bounded Hz range to complexity, barcode density, glow or visual scale, with amount and deterministic dt-scaled smoothing. The Stage rack exposes up to four routes; absent routes preserve legacy project behaviour.
-- Prompt 24: added incoming visual-clip transitions (wipe, staggered slices, grid flip). The transition is resolved from the compiled editor timeline and rendered by the same EditorLayerRenderer in preview and Mediabunny export. It runs before the destination clip start and completes exactly at the cut/drop marker.
-- First transition pair covered: 034 Truchet Maze → 136 PCB Traces. The destination clip carries the transition; align its start with the drop marker. Pair 137 → 040 remains untouched.
+- Prompt 24: completed the existing drop-transition pipeline for the first pair. Auto Choreography detects adjacent 034 Truchet Maze → 136 PCB Traces clips already aligned to an analyzed drop, then creates a deterministic grid-flip beginning at the previous downbeat and finishing on the drop.
+- The compiled timeline resolves source and destination clip states; both engines stay alive through the transition and the shared EditorLayerRenderer draws it in preview and Mediabunny export. Pair 137 → 040 remains untouched.
 - No upstream shader/code copied and no new dependency or lockfile change. Automated routing, timeline, schema round-trip and transition progress tests are included; final visual acceptance and preview/export frame comparison remain outstanding.
