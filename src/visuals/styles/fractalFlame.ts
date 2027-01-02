@@ -14,9 +14,9 @@ export function createFlameState(seed:number):FlameState{
  if(typeof document!=='undefined'){canvas=document.createElement('canvas');canvas.width=FLAME_SIZE;canvas.height=FLAME_SIZE;surface=canvas.getContext('2d');}
  return {seed,elapsed:0,x:.07,y:.03,iteration:0,density:new Float32Array(FLAME_SIZE*FLAME_SIZE),canvas,surface};
 }
-export function flameIteration(s:FlameState,count=1800):void{
+export function flameIteration(s:FlameState,count=1800,high=0):void{
  for(let i=0;i<count;i++){
-  const variant=Math.floor(hash2(s.iteration,1,s.seed)*4),p=flameTransform(s.x,s.y,variant);
+  const pick=hash2(s.iteration,1,s.seed),variant=pick<high*.32?2:Math.floor(pick*4),p=flameTransform(s.x,s.y,variant);
   s.x=p[0]*.72+(hash2(s.iteration,2,s.seed)-.5)*.24;
   s.y=p[1]*.72+(hash2(s.iteration,3,s.seed)-.5)*.24;
   if(!Number.isFinite(s.x)||!Number.isFinite(s.y)||Math.abs(s.x)>4||Math.abs(s.y)>4){s.x=(hash2(s.iteration,4,s.seed)-.5)*.2;s.y=(hash2(s.iteration,5,s.seed)-.5)*.2;}
@@ -25,14 +25,14 @@ export function flameIteration(s:FlameState,count=1800):void{
   s.iteration++;
  }
 }
-export function advanceFlame(s:FlameState,dt:number,reduced=false):void{
+export function advanceFlame(s:FlameState,dt:number,reduced=false,bass=0,high=0):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;
  for(let i=0;i<s.density.length;i++)s.density[i]*=Math.pow(.986,factor);
- flameIteration(s,Math.max(160,Math.floor(1800*factor)));
+ flameIteration(s,Math.max(160,Math.floor(1800*factor*(.72+bass*.32+high*.28))),high);
 }
 export function drawFractalFlame(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<FlameState>(()=>createFlameState(rc.seedOffset));
- if(slot.seed!==rc.seedOffset)Object.assign(slot,createFlameState(rc.seedOffset));advanceFlame(slot,rc.dtScale,rc.reducedMotion);
+ if(slot.seed!==rc.seedOffset)Object.assign(slot,createFlameState(rc.seedOffset));advanceFlame(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.high);
  if(slot.surface&&slot.canvas){
   const image=slot.surface.createImageData(FLAME_SIZE,FLAME_SIZE),data=image.data;
   for(let i=0;i<slot.density.length;i++){const v=1-Math.exp(-slot.density[i]*.7),index=i*4;
