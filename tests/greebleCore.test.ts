@@ -13,6 +13,8 @@ assert.notDeepEqual(getGreeblePartPose(panel,8),getGreeblePartPose(panel,0),'Pan
 for(let frame=0;frame<240;frame++){advanceGreebleState(state,1);advanceGreebleState(replay,1);}
 assert.deepEqual(state,replay,'Assembly animation must be deterministic.');
 assert.ok(state.elapsed>3.9&&state.elapsed<4.1);
+const bassAssembly=createGreebleState(73),neutralAssembly=createGreebleState(73);advanceGreebleState(bassAssembly,60,false,1,0,0,0);advanceGreebleState(neutralAssembly,60);assert.notDeepEqual(bassAssembly.rotation,neutralAssembly.rotation,'Bass must alter assembly rotation.');
+const highAssembly=createGreebleState(73);advanceGreebleState(highAssembly,60,false,0,0,1,0);assert.notDeepEqual(highAssembly.rotation,neutralAssembly.rotation,'Highs must independently alter articulation.');
 const vertices=getGreebleBoxVertices(panel,state);
 assert.equal(vertices.length,8);
 for(const point of vertices)assert.ok(point.every(Number.isFinite));
