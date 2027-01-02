@@ -1,4 +1,5 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { resolveLatticePhase } from './latticeAudio';
 import { drawLnIsoCubes } from './lnPlotter';
 import { getDitherConfig } from './ditherPrint';
 import { getCachedStreamlineLayers } from './streamlineField';
@@ -6,7 +7,8 @@ import { createTruchetCells, getTruchetBendStrength } from './truchetTiling';
 
 /** 30: Seeded Voronoi Field — audio-warped cellular partition grid with red nuclei */
 export function drawVoronoiCells(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, seedOffset, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'voronoi');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const siteCount = Math.round(14 + complexity * 14);
   const sites: Array<{ x: number; y: number; e: number }> = [];
@@ -68,7 +70,8 @@ export function drawVoronoiCells(rc: StyleRenderCtx): void {
 
 /** 31: Halftone Screen — bass-sized dots on a drop-switched print grid */
 export function drawHalftoneDots(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal } = rc;
+  const { ctx, mx, my, w, h, frame, pal } = rc;
+  const phase = resolveLatticePhase(rc, 'halftone');
   const complexity = Math.min(1.8, rc.complexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const config = getDitherConfig(rc, 34 - complexity * 14, 8);
   const cols = Math.ceil(w / config.step) + 1, rows = Math.ceil(h / config.step) + 1;
@@ -93,7 +96,8 @@ export function drawHalftoneDots(rc: StyleRenderCtx): void {
 
 /** 32: Hexagonal Honeycomb — flat-top hex lattice toggling solid cores per band */
 export function drawHexHoneycomb(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
+  const phase = resolveLatticePhase(rc, 'honeycomb');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.erosion ?? 0) * 0.16);
   const rHex = Math.max(16, (44 - complexity * 16) * s);
   const dx = rHex * 1.5;
