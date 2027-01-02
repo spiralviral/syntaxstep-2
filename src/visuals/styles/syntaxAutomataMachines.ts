@@ -15,13 +15,13 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
     const tape = new Uint8Array(cells);
     for (let i = 0; i < cells; i++) tape[i] = hash2(i, 19, rc.seedOffset) > 0.78 ? 1 : 0;
     tape[Math.floor(cells * 0.5)] = 1;
-    return { tape, head: Math.floor(cells * 0.5), machine: 0, accumulator: 0 };
+    return { tape, head: Math.floor(cells * 0.5), machine: 0 as 0 | 1 | 2, accumulator: 0 };
   });
   state.accumulator += Math.max(0, dtScale) * (0.48 + motion.flux * 0.9
     + motion.low * 0.28 + frame.bytePulse * 0.42);
   let ticks = 0;
   while (state.accumulator >= 1 && ticks < 8) {
-    const symbol = state.tape[state.head];
+    const symbol = state.tape[state.head] === 1 ? 1 : 0;
     // A deterministic three-state machine: read, write, move, change state.
     const transitions = [
       [{ write: 1, move: 1, next: 1 }, { write: 0, move: -1, next: 2 }],
