@@ -19,9 +19,9 @@ assert.deepEqual(parsePaletteHex('#000000'), [0, 0, 0]);
 assert.deepEqual(parsePaletteHex('#ffffff'), [1, 1, 1]);
 assert.deepEqual(parsePaletteHex('#ff0000'), [1, 0, 0]);
 assert.deepEqual(parsePaletteHex('not-a-colour'), [0, 0, 0]);
-assert.match(PALETTE_FRAGMENT_SHADER, /smoothstep\\(0\\.018, 0\\.94, signal\\.r\\)/, 'Default palette must interpolate continuous white tones.');
-assert.match(PALETTE_FRAGMENT_SHADER, /smoothstep\\(0\\.055, 0\\.91, signal\\.g\\)/, 'Accent channel must preserve intermediate shades.');
-assert.doesNotMatch(PALETTE_FRAGMENT_SHADER, /if\\s*\\(signal\\.[rg]\\s*>/, 'Palette must not hard-threshold signal values into flat colours.');
+assert.match(PALETTE_FRAGMENT_SHADER, /smoothstep\(0\.018, 0\.94, signal\.r\)/, 'Default palette must interpolate continuous white tones.');
+assert.match(PALETTE_FRAGMENT_SHADER, /smoothstep\(0\.055, 0\.91, signal\.g\)/, 'Accent channel must preserve intermediate shades.');
+assert.doesNotMatch(PALETTE_FRAGMENT_SHADER, /if\s*\(signal\.[rg]\s*>/, 'Palette must not hard-threshold signal values into flat colours.');
 
 const palette = { background: '#000000', foreground: '#ffffff', accent: '#ff0000' };
 const request: GpuLayerRequest = {
