@@ -23,13 +23,14 @@ const context = new Proxy({ canvas }, {
     return () => undefined;
   },
 }) as unknown as CanvasRenderingContext2D;
+let memoryState: unknown;
 const rc = {
   ctx: context, mx: 0, my: 0, w: 1080, h: 1920, s: 1, seedOffset: 29,
   dtScale: 1, reducedMotion: false, phase: 0,
   pal: { bg: '#050505', fg: '#f0f0f0', fgHigh: '#ffffff', accent: '#ff3030' },
   frame: { spectrum: new Uint8Array(256), subEnergy: 0, midEnergy: 0, highEnergy: 0 },
   beat: { kick: false, snare: false, isDrop: false, build: 0 },
-  memory: <T,>(init: () => T): T => init(),
+  memory: <T,>(init: () => T): T => { if (memoryState === undefined) memoryState = init(); return memoryState as T; },
   gpu: (request: Record<string, unknown>) => { calls.push(request); return true; },
   motion: { bass: 0, low: 0, mid: 0, high: 0, air: 0, flux: 0, transient: 0, movement: 0, energy: 0, phase: 0 },
   complexity: 0.8, density: 0.7,

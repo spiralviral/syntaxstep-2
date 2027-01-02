@@ -1,7 +1,7 @@
 import { StyleRenderCtx, hash2, specAt, waveAt } from './types';
 import { gpuAudioInputs } from './gpuAudio';
 import { drawTrueDatamoshSource } from './trueDatamoshSource';
-import { drawTrueDatamoshFallback } from './trueDatamoshFallback';
+import { drawTrueDatamoshFallback, type DatamoshFallbackState } from './trueDatamoshFallback';
 
 /** Pixel Sort Columns — vertical brightness-sorted streak columns warped by FFT */
 export function drawPixelSortCols(rc: StyleRenderCtx): void {
@@ -368,8 +368,10 @@ export function drawAnalogSyncDropout(rc: StyleRenderCtx): void {
 /** True Datamosh — full-frame patch matching and temporal pixel advection. */
 export function drawTrueDatamosh(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, pal, seedOffset } = rc;
-  const state = rc.memory<{ seed: number; elapsed: number }>(() => ({ seed: seedOffset, elapsed: 0 }));
-  if (state.seed !== seedOffset) { state.seed = seedOffset; state.elapsed = 0; }
+  const state = rc.memory<{ seed: number; elapsed: number; fallback: DatamoshFallbackState | null }>(
+    () => ({ seed: seedOffset, elapsed: 0, fallback: null }),
+  );
+  if (state.seed !== seedOffset) { state.seed = seedOffset; state.elapsed = 0; state.fallback = null; }
   state.elapsed += Math.max(0, Math.min(8, rc.dtScale)) * (rc.reducedMotion ? 0.2 : 1) / 60;
   const t = state.elapsed;
 
@@ -383,5 +385,5 @@ export function drawTrueDatamosh(rc: StyleRenderCtx): void {
     source: ctx.canvas, sourceRect: [mx, my, w, h],
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
   }) ?? false;
-  if (!rendered) drawTrueDatamoshFallback(rc);
+  if (!rendered) drawTrueDatamoshFallback(rc, state);
 }

@@ -1,7 +1,7 @@
 import type { StyleRenderCtx } from './types';
 import { hash2 } from './types';
 
-interface DatamoshFallbackState {
+export interface DatamoshFallbackState {
   seed: number;
   width: number;
   height: number;
@@ -31,14 +31,16 @@ function luminance(data: Uint8ClampedArray, width: number, x: number, y: number)
 }
 
 /** CPU fallback: patch matching plus persistent previous-output smears at a bounded working resolution. */
-export function drawTrueDatamoshFallback(rc: StyleRenderCtx): void {
+export function drawTrueDatamoshFallback(
+  rc: StyleRenderCtx,
+  holder: { fallback: DatamoshFallbackState | null },
+): void {
   if (typeof document === 'undefined') return;
   const { ctx, mx, my, w, h, seedOffset } = rc;
   const scale = Math.min(1, 640 / Math.max(w, h));
   const width = Math.max(96, Math.round(w * scale));
   const height = Math.max(96, Math.round(h * scale));
-  const slot = rc.memory<{ state: DatamoshFallbackState | null }>(() => ({ state: null }));
-  let state = slot.state;
+  let state = holder.fallback;
   if (!state || state.seed !== seedOffset || state.width !== width || state.height !== height) {
     const source = createCanvas(width, height);
     const previousSource = createCanvas(width, height);
@@ -50,7 +52,7 @@ export function drawTrueDatamoshFallback(rc: StyleRenderCtx): void {
       previousSourceCanvas: previousSource[0], previousSourceContext: previousSource[1],
       previousOutputCanvas: previousOutput[0], previousOutputContext: previousOutput[1],
     };
-    slot.state = state;
+    holder.fallback = state;
   }
 
   state.sourceContext.clearRect(0, 0, width, height);
