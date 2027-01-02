@@ -41,10 +41,11 @@ for (const role of roles) {
   assert.notDeepEqual(resolveDepthDrive(makeContext(), role), resolveDepthDrive(makeContext({ [band]: .96 }), role),
     role + ' must respond to its assigned ' + band + ' signal.');
 }
+const roleById: Record<string, DepthAudioRole> = { dp_contour_relief: 'contour', dp_normal_hatch: 'hatch', dp_z_slices: 'slices', dp_voxel_towers: 'columns', dp_anaglyph_shift: 'anaglyph', dp_dof_dots: 'focus', dp_shadow_cast: 'shadow', dp_displacement_grid: 'displacement', dp_ambient_stipple: 'stipple', dp_refract_lens: 'refract' };
 const renderers = [...DEPTH, ...DEPTH_EXTRA];
 assert.equal(renderers.length, 10, 'All ten depth renderers must be registered.');
 for (const [id, , , renderer] of renderers) {
-  const role = id.replace('dp_', '') as DepthAudioRole;
+  const role = roleById[id];
   assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [bands[role]]: .96 }),
     id + ' must change actual Canvas geometry under its assigned signal.');
 }
