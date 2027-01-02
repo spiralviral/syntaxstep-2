@@ -15,6 +15,8 @@ import { PALETTE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuCompositeShaders';
 import { GPU_PARTICLE_UPDATE_FRAGMENT_SHADER } from '../src/visuals/gl/gpuParticleShaders';
 
 assert.deepEqual(getGpuTargetSize(3840, 2160), { width: 1920, height: 1080, scale: 0.5 });
+assert.deepEqual(getGpuTargetSize(3840, 2160, 3840 * 2160, 3840), { width: 3840, height: 2160, scale: 1 });
+assert.deepEqual(getGpuTargetSize(2160, 3840, 3840 * 2160, 3840), { width: 2160, height: 3840, scale: 1 });
 assert.deepEqual(getGpuTargetSize(1080, 1920), { width: 1080, height: 1920, scale: 1 });
 assert.deepEqual(getGpuTargetSize(2160, 3840), { width: 1080, height: 1920, scale: 0.5 });
 assert.ok(getGpuTargetSize(2160, 2160).width * getGpuTargetSize(2160, 2160).height <= 1920 * 1080);

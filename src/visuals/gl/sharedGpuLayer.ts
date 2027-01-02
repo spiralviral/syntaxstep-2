@@ -9,11 +9,14 @@ import { TESSERACT_FRAGMENT_SHADER } from './tesseractShader';
 import { FEEDBACK_TUNNEL_FRAGMENT_SHADER } from './feedbackTunnelShader';
 import { SIGNAL_CORRUPT_FRAGMENT_SHADER } from './signalCorruptShader';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from './trueDatamoshShader';
+import { TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER } from './trueDatamoshMotionShader';
 import { PARTICLE_LIFE_FRAGMENT_SHADER } from './particleLifeShader';
 import { createGpuParticleAgentRenderer, type GpuParticleAgentRenderer } from './gpuParticleAgents';
 
 export const GPU_MAX_EDGE = 1920;
 export const GPU_MAX_PIXELS = 1920 * 1080;
+export const GPU_MAX_EDGE_4K = 3840;
+export const GPU_MAX_PIXELS_4K = 3840 * 2160;
 
 export interface GpuPalette {
   background: string;
@@ -91,7 +94,10 @@ interface MarbleProps extends GpuUniformValues {
 interface PhysarumProps extends MarbleProps { foodPeaks: [number, number, number, number]; }
 interface ReactionProps extends MarbleProps { hat: number; }
 interface SignalProps extends GpuUniformValues { resolution: [number, number]; source: ReglTexture; }
-interface DatamoshProps extends MarbleProps { source: ReglTexture; previousSource: ReglTexture; }
+interface DatamoshProps extends MarbleProps { source: ReglTexture; motion: ReglTexture; blockCount: [number, number]; }
+interface DatamoshMotionProps extends GpuUniformValues {
+  source: ReglTexture; previousSource: ReglTexture; blockCount: [number, number];
+}
 interface PaletteProps {
   scene: ReglTexture; mode: number;
   background: [number, number, number];
@@ -113,6 +119,7 @@ type DrawTesseract = (props: MarbleProps) => void;
 type DrawTunnel = (props: MarbleProps) => void;
 type DrawSignal = (props: SignalProps) => void;
 type DrawDatamosh = (props: DatamoshProps) => void;
+type DrawDatamoshMotion = (props: DatamoshMotionProps) => void;
 type DrawLife = (props: MarbleProps) => void;
 type DrawPalette = (props: PaletteProps) => void;
 
@@ -121,6 +128,7 @@ interface GpuRuntime {
   particleAgents: GpuParticleAgentRenderer | null;
   sourceCanvas: HTMLCanvasElement; sourceContext: CanvasRenderingContext2D;
   sourceTexture: ReglTexture; previousSourceTexture: ReglTexture;
+  datamoshMotionTexture: ReglTexture; datamoshMotionTarget: ReglFramebuffer;
   target: ReglFramebuffer; simulationTexture: ReglTexture;
   simulationTarget: ReglFramebuffer; quad: ReglBuffer;
   drawScene: DrawScene; drawMarbleA: DrawMarble; drawMarbleB: DrawMarble;
@@ -130,7 +138,8 @@ interface GpuRuntime {
   drawBodyA: DrawBody; drawBodyB: DrawBody;
   drawTesseractA: DrawTesseract; drawTesseractB: DrawTesseract;
   drawTunnelA: DrawTunnel; drawTunnelB: DrawTunnel;
-  drawSignal: DrawSignal; drawDatamoshA: DrawDatamosh; drawDatamoshB: DrawDatamosh;
+  drawSignal: DrawSignal; drawDatamoshMotion: DrawDatamoshMotion;
+  drawDatamoshA: DrawDatamosh; drawDatamoshB: DrawDatamosh;
   drawLifeA: DrawLife; drawLifeB: DrawLife;
   drawPalette: DrawPalette; width: number; height: number; contextLost: boolean;
   marbleIndex: 0 | 1; activeShader: GpuLayerRequest['shader'] | null;
@@ -143,10 +152,14 @@ function clamp01(value: number): number {
 function finite(value: number): number { return Number.isFinite(value) ? value : 0; }
 
 /** Preserve aspect ratio while keeping every GPU render within a 1080p pixel budget. */
-export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
+export function getGpuTargetSize(
+  width: number, height: number, pixelBudget = GPU_MAX_PIXELS, maxEdge = GPU_MAX_EDGE,
+): GpuTargetSize {
   const sw = Math.max(1, Math.round(Number.isFinite(width) ? width : 1));
   const sh = Math.max(1, Math.round(Number.isFinite(height) ? height : 1));
-  const scale = Math.min(1, GPU_MAX_EDGE / Math.max(sw, sh), Math.sqrt(GPU_MAX_PIXELS / (sw * sh)));
+  const safeBudget = Math.max(1, Number.isFinite(pixelBudget) ? pixelBudget : GPU_MAX_PIXELS);
+  const safeEdge = Math.max(1, Number.isFinite(maxEdge) ? maxEdge : GPU_MAX_EDGE);
+  const scale = Math.min(1, safeEdge / Math.max(sw, sh), Math.sqrt(safeBudget / (sw * sh)));
   let targetWidth = Math.max(1, Math.floor(sw * scale));
   let targetHeight = Math.max(1, Math.floor(sh * scale));
   while (targetWidth * targetHeight > GPU_MAX_PIXELS) {
@@ -202,6 +215,8 @@ function createRuntime(): GpuRuntime | null {
     const simulationTarget = regl.framebuffer({ color: simulationTexture, depth: false, stencil: false });
     const sourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
     const previousSourceTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'linear', mag: 'linear' });
+    const datamoshMotionTexture = regl.texture({ width: 2, height: 2, format: 'rgba', min: 'nearest', mag: 'nearest' });
+    const datamoshMotionTarget = regl.framebuffer({ color: datamoshMotionTexture, depth: false, stencil: false });
     const particleAgents = createGpuParticleAgentRenderer(regl, quad, target);
     const drawScene = regl({
       vert: VERTEX_SHADER, frag: SCENE_FRAGMENT_SHADER, attributes: { aPosition: quad },
@@ -282,10 +297,23 @@ function createRuntime(): GpuRuntime | null {
       framebuffer: target, primitive: 'triangle strip', count: 4,
     };
     const drawSignal = regl(signalConfig as never) as unknown as DrawSignal;
+    const datamoshMotion = regl({
+      vert: VERTEX_SHADER, frag: TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER,
+      attributes: { aPosition: quad },
+      uniforms: {
+        uSource: (_c: unknown, p: DatamoshMotionProps) => p.source,
+        uPreviousSource: (_c: unknown, p: DatamoshMotionProps) => p.previousSource,
+        uBlockCount: (_c: unknown, p: DatamoshMotionProps) => p.blockCount,
+        uBass: (_c: unknown, p: DatamoshMotionProps) => p.bass,
+        uBuild: (_c: unknown, p: DatamoshMotionProps) => p.build,
+      },
+      framebuffer: datamoshMotionTarget, primitive: 'triangle strip', count: 4,
+    }) as unknown as DrawDatamoshMotion;
     const datamoshConfig = { ...marbleConfig, frag: TRUE_DATAMOSH_FRAGMENT_SHADER, uniforms: {
       ...marbleConfig.uniforms,
       uSource: (_c: unknown, p: DatamoshProps) => p.source,
-      uPreviousSource: (_c: unknown, p: DatamoshProps) => p.previousSource,
+      uMotion: (_c: unknown, p: DatamoshProps) => p.motion,
+      uBlockCount: (_c: unknown, p: DatamoshProps) => p.blockCount,
     } };
     const drawDatamoshA = regl({ ...datamoshConfig, framebuffer: target } as never) as unknown as DrawDatamosh;
     const drawDatamoshB = regl({ ...datamoshConfig, framebuffer: simulationTarget } as never) as unknown as DrawDatamosh;
@@ -306,8 +334,9 @@ function createRuntime(): GpuRuntime | null {
       primitive: 'triangle strip', count: 4,
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
-      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext, sourceTexture, previousSourceTexture, particleAgents, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawDatamoshA, drawDatamoshB, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
+      regl, canvas, texture, target, simulationTexture, simulationTarget, sourceCanvas, sourceContext,
+      sourceTexture, previousSourceTexture, datamoshMotionTexture, datamoshMotionTarget, particleAgents, quad,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawSignal, drawDatamoshMotion, drawDatamoshA, drawDatamoshB, drawLifeA, drawLifeB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };
@@ -343,7 +372,11 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
   const runtime = createRuntime();
   if (!runtime || runtime.contextLost) return false;
   try {
-    const size = getGpuTargetSize(request.width, request.height);
+    const isDatamoshRequest = request.shader === 'true-datamosh';
+    const maxTextureSize = runtime.regl.limits.maxTextureSize;
+    const size = isDatamoshRequest
+      ? getGpuTargetSize(request.width, request.height, GPU_MAX_PIXELS_4K, Math.min(GPU_MAX_EDGE_4K, maxTextureSize))
+      : getGpuTargetSize(request.width, request.height);
     if (runtime.width !== size.width || runtime.height !== size.height) {
       runtime.canvas.width = size.width; runtime.canvas.height = size.height;
       runtime.sourceCanvas.width = size.width; runtime.sourceCanvas.height = size.height;
@@ -414,7 +447,17 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
         if (nextIndex === 0) { runtime.drawTesseractA(props); output = runtime.texture; }
         else { runtime.drawTesseractB(props); output = runtime.simulationTexture; }
       } else if (request.shader === 'true-datamosh') {
-        const datamoshProps: DatamoshProps = { ...props, source: runtime.sourceTexture, previousSource: runtime.previousSourceTexture };
+        const blockCount: [number, number] = [
+          Math.round(16 + uniforms.complexity * 10 + uniforms.density * 7),
+          Math.round(11 + uniforms.density * 13 + uniforms.complexity * 3),
+        ];
+        runtime.datamoshMotionTarget.resize(blockCount[0], blockCount[1]);
+        runtime.drawDatamoshMotion({
+          ...uniforms, source: runtime.sourceTexture, previousSource: runtime.previousSourceTexture, blockCount,
+        });
+        const datamoshProps: DatamoshProps = {
+          ...props, source: runtime.sourceTexture, motion: runtime.datamoshMotionTexture, blockCount,
+        };
         if (nextIndex === 0) { runtime.drawDatamoshA(datamoshProps); output = runtime.texture; }
         else { runtime.drawDatamoshB(datamoshProps); output = runtime.simulationTexture; }
       } else if (request.shader === 'particle-life') {

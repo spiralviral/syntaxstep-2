@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import { drawTrueDatamosh } from '../src/visuals/styles/glitchData2';
 import { TRUE_DATAMOSH_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshShader';
+import { TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER } from '../src/visuals/gl/trueDatamoshMotionShader';
 import { drawTrueDatamoshSource } from '../src/visuals/styles/trueDatamoshSource';
 import { estimateDatamoshMotion } from '../src/visuals/styles/trueDatamoshFallback';
 
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /sampler2D uPrevious, uPreviousSource, uSource/);
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /for \(int y = -1; y <= 1; y\+\+\)/, 'Motion estimation must search a 3x3 candidate field.');
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /descriptor\(uPreviousSource/, 'Motion matching must compare patch descriptors against previous source history.');
-assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /patchDistance/, 'Matching must score local gradients as well as centre luminance.');
+assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /for \(int y = -1; y <= 1; y\+\+\)/, 'Motion estimation must search a 3x3 candidate field.');
+assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /descriptor\(uPreviousSource/, 'Motion matching must compare patch descriptors against previous source history.');
+assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /patchDistance/, 'Matching must score local gradients as well as centre luminance.');
+assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uniform sampler2D uPrevious, uSource, uMotion/, 'Full-resolution composition must sample the separately estimated motion field.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, echoUv\)/, 'Temporal feedback must sample displaced previous output.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'Macroblock tears must sample independent displaced history.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uDrop \* 1\.5/, 'Drop events must alter displacement.');
