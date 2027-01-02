@@ -83,7 +83,18 @@ export function resolveCompiledEditorFrame(
   for (const track of compiled.visualTracks) {
     if (track.muted) continue;
     for (const entry of track.clips) {
-      if (entry.clip.startSec > time) break;
+      if (entry.clip.startSec > time) {
+        const transition = entry.clip.transitionIn;
+        const transitionStart = entry.clip.startSec - (transition?.durationSec ?? 0);
+        if (transition && activeVisuals.length > 0 && time >= transitionStart) {
+          const progress = clamp((time - transitionStart) / transition.durationSec, 0, 1);
+          activeVisuals.push({
+            ...entry,
+            snapshot: { ...entry.snapshot, transition: { kind: transition.kind, progress } },
+          });
+        }
+        break;
+      }
       if (time < entry.clip.startSec + entry.clip.durationSec) {
         activeVisuals.push(entry);
         if (activeVisuals.length === 4) break;

@@ -13,6 +13,8 @@ import type {
   EditorTimeline,
   EditorTrack,
   EditorTransition,
+  EditorTransitionKind,
+  EditorTransition,
   ResolvedEditorFrame,
 } from './types';
 
@@ -90,7 +92,19 @@ function validateClip(clip: unknown, trackKind: string, durationSec: number): Ed
     typeof clip.visualMode === 'string' && VISUAL_IDS.has(clip.visualMode) &&
     typeof clip.seed === 'string' && finite(clip.opacity) && clip.opacity >= 0 && clip.opacity <= 1 &&
     typeof clip.inverted === 'boolean') {
-    return { ...base, type: 'visual', visualMode: clip.visualMode as VisualMode, seed: clip.seed, opacity: clip.opacity, inverted: clip.inverted };
+    let transitionIn: EditorTransition | undefined;
+    if (clip.transitionIn !== undefined) {
+      const transition = clip.transitionIn;
+      if (!isRecord(transition) || !['wipe', 'slices', 'grid-flip'].includes(String(transition.kind)) ||
+        !finite(transition.durationSec) || transition.durationSec < 0.1 || transition.durationSec > 4) {
+        throw new Error('The editor timeline contains an invalid visual transition.');
+      }
+      transitionIn = { kind: transition.kind as EditorTransitionKind, durationSec: transition.durationSec };
+    }
+    return {
+      ...base, type: 'visual', visualMode: clip.visualMode as VisualMode, seed: clip.seed,
+      opacity: clip.opacity, inverted: clip.inverted, ...(transitionIn ? { transitionIn } : {}),
+    };
   }
   if (trackKind === 'overlay' && clip.type === 'overlay' && typeof clip.text === 'string' &&
     finite(clip.x) && clip.x >= 0 && clip.x <= 1 && finite(clip.y) && clip.y >= 0 && clip.y <= 1 &&

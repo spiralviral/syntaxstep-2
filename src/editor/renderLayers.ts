@@ -1,6 +1,7 @@
 import type { AudioFrameData, StudioPatch } from '../types';
 import { SyntaxstepVisualEngine, type VisualRenderOptions } from '../visuals/engine';
 import type { EditorVisualLayerSnapshot } from './types';
+import { drawEditorTransition } from './transitionRender';
 
 const MAX_CACHED_ENGINES = 8;
 
@@ -80,7 +81,14 @@ export class EditorLayerRenderer {
       target.setTransform(outputWidth / baseWidth, 0, 0, outputHeight / baseHeight, 0, 0);
       target.globalCompositeOperation = layer.inverted ? 'multiply' : 'screen';
       target.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
-      target.drawImage(this.canvas, 0, 0, outputWidth, outputHeight, 0, 0, baseWidth, baseHeight);
+      if (layer.transition) {
+        drawEditorTransition(
+          target, this.canvas, outputWidth, outputHeight, baseWidth, baseHeight,
+          layer.transition.kind, layer.transition.progress,
+        );
+      } else {
+        target.drawImage(this.canvas, 0, 0, outputWidth, outputHeight, 0, 0, baseWidth, baseHeight);
+      }
       target.restore();
     }
   }
