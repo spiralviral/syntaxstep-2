@@ -45,7 +45,7 @@ const renderContext = {
   seedOffset: 42,
   dtScale: 1,
   reducedMotion: false,
-  motion: { phase: 0, energy: 0, movement: 0, flux: 0, bass: 0, mid: 0, high: 0, transient: 0, low: 0 },
+  motion: { phase: 0, energy: 0, movement: 0, flux: 0, bass: 0, mid: 0, high: 0, transient: 0, low: 0 },\n  beat: { phase:0, beatInBar:0, beatsPerBar:4, bar:0, isDrop:false, build:0, newBeat:false, newBar:false, kick:false, snare:false, hat:false },\n  composition: { profile: { layout: 'portrait' } },
   memory: <T,>(init: () => T): T => {
     if (memoryValue === undefined) memoryValue = init();
     return memoryValue as T;
