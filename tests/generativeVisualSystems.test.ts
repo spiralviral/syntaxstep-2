@@ -7,6 +7,7 @@ import {
   drawSpectralCube,
   drawNetworkTypography,
   drawTextureMatrix,
+  drawLatentAtlas, drawSliceScanner, drawSchlieren, drawElectronScope,
   deriveMorphicNetworkControls,
   deriveSpectralCubeControls,
   deriveNetworkTypographyControls,
@@ -116,7 +117,8 @@ const renderers = [
   drawSpectralCube,
   drawNetworkTypography,
   drawTextureMatrix,
-];
+  drawLatentAtlas, drawSliceScanner, drawSchlieren, drawElectronScope,
+]
 for (const [width, height] of [[1080, 1920], [1920, 1080], [1080, 1080]]) {
   for (const render of renderers) {
     const context = createRenderContext(motion({ mid: 0.62, high: 0.43, flux: 0.32 }), width, height);

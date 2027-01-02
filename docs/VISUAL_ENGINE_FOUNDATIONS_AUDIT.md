@@ -11,15 +11,25 @@ Baseline: `main` at `d08997130f3bf67f16081d9404f9c34847d398ab` (2027-01-02).
 - Several shaders named as particle systems generate cell/tile-based screen-space patterns in fragment shaders. They do not maintain independent per-particle position/velocity records or render instanced particle geometry.
 - The palette compositor maps most red/green signal channels through hard thresholds to the configured background, foreground and accent. This is the main reason many GPU styles collapse to near-binary palette output.
 
+## Implemented visual systems
+
+The first eight visual-system prototypes are registered from #415–422: Blob Hunter, Greeble Core, True Datamosh, Curl Smoke, Latent Atlas, Slice Scanner, Schlieren and Electron Scope. They have independent state models and mechanisms: autonomous tracking trajectories, articulated projected solids, previous-frame displacement, GPU-resident particles, embedding-space migration, rotating volume-plane intersection, refractive density fields and granular microscope scanning.
+
+The shared GPU palette uses continuous tonal interpolation. The shared GPU layer includes previous-source/previous-output Datamosh history and a 65,536-agent float-texture/point-sprite simulation where supported. Curl Smoke falls back to Canvas2D if float render targets or vertex texture fetch are unavailable.
+
 ## First vertical slice
 
-Blob Hunter is implemented as an autonomous Canvas2D instrument to validate the new-system standard without changing audio, GPU or export infrastructure. It has seven stable tracker identities, seeded autonomous trajectories, procedural point-cloud clusters, confidence telemetry, lock-loss/reacquisition, coordinate readouts, historical trails and leader connectors that visibly break when tracking is lost.
+Blob Hunter is the first autonomous Canvas2D instrument. The data/instrument systems expand this principle with tagged embedding migration, geometric volume slicing, optical-density simulation and granular microscope scanning. Their base movement does not depend on audio or BPM.
 
 ## Capability sequence
 
 1. Blob Hunter — current Canvas2D path; autonomous motion and tracking state.
 2. Greeble Core — full-tone 3D-like procedural geometry and a continuous palette/compositing path.
 3. True Datamosh — previous-frame image history with motion-aware displacement and persistent old-frame content.
-4. GPU agent particles — persistent particle state, independent velocity/position updates, and geometry/point rendering rather than screen-space tile approximations.
+4. GPU agent particles — implemented as a 65,536-agent Curl Smoke prototype; higher counts, depth-aware accumulation and volumetric trails remain future work.
+5. Latent Atlas — cluster/sphere/grid embedding migration.
+6. Slice Scanner — moving plane intersection and live section density analysis.
+7. Schlieren — side-lit refractive density fields.
+8. Electron Scope — granular microscope scanning and instrument telemetry.
 
 Each system must remain visually coherent with audio disconnected. Audio controls may influence its internal parameters, but must not be the only source of motion or complexity.

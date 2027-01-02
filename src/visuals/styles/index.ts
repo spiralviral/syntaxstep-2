@@ -3,6 +3,10 @@ import * as gen from '../generative';
 import { drawBlobHunter } from './blobHunter';
 import { drawGreebleCore } from './greebleCore';
 import { drawCurlSmoke } from './gpuAgents';
+import { drawLatentAtlas } from './latentAtlas';
+import { drawSliceScanner } from './sliceScanner';
+import { drawSchlieren } from './schlieren';
+import { drawElectronScope } from './electronScope';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -63,6 +67,10 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   blob_hunter: drawBlobHunter,
   greeble_core: drawGreebleCore,
   curl_smoke: drawCurlSmoke,
+  latent_atlas: drawLatentAtlas,
+  slice_scanner: drawSliceScanner,
+  schlieren: drawSchlieren,
+  electron_scope: drawElectronScope,
 
   // Material
   marbled_ink: mt.drawMarbledInk,

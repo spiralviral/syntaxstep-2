@@ -431,4 +431,8 @@ export type VisualMode =
   | 'blob_hunter'
   | 'greeble_core'
   | 'true_datamosh'
-  | 'curl_smoke';
+  | 'curl_smoke'
+  | 'latent_atlas'
+  | 'slice_scanner'
+  | 'schlieren'
+  | 'electron_scope';

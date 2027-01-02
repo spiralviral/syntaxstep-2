@@ -153,6 +153,10 @@ function resolveArchetype(id: string, label: string, description: string, catego
   const text = `${id} ${label} ${description}`.toLowerCase();
   if (id === 'blob_hunter') return 'telemetry';
   if (id === 'curl_smoke') return 'flow';
+  if (id === 'latent_atlas') return 'electromagnetic';
+  if (id === 'slice_scanner') return 'telemetry';
+  if (id === 'schlieren') return 'optical';
+  if (id === 'electron_scope') return 'scan';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';

@@ -57,4 +57,8 @@ export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
     category: 'Generative Systems',
     description: 'A persistent GPU-resident field of 65,536 agents advected through interacting curl and orbital vector fields, rendered as layered depth-scaled point sprites with soft particle halos and emergent silk-like flow sheets.',
   },
+  { id:'latent_atlas', index:'419', label:'Latent Atlas', category:'Generative Systems', description:'A tagged embedding field autonomously migrating between six semantic clusters, a spherical manifold and a regular lattice, retaining identity, inertia and centroid tethers.' },
+  { id:'slice_scanner', index:'420', label:'Slice Scanner', category:'Generative Systems', description:'A rotating three-dimensional point-cloud volume intersected by a moving scan plane; intersections are plotted into a live cross-section and density histogram.' },
+  { id:'schlieren', index:'421', label:'Schlieren', category:'Optics & Simulation', description:'An optical-density instrument revealing turbulence through side-lit refractive scalar fields, finite-difference gradients, silver luminance structure and drifting isodensity paths.' },
+  { id:'electron_scope', index:'422', label:'Electron Scope', category:'Data & Instruments', description:'A granular synthetic microscope surface with moving refresh scan, multi-scale interference, contour height traces, magnification telemetry and calibrated scale bar.' },
 ];
