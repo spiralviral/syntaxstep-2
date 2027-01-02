@@ -154,7 +154,7 @@ function drawNodeGraph(rc: StyleRenderCtx, state: TypographyState, drive: Networ
   }
   for (let i = 0; i < positions.length; i++) {
     const radius = (1.4 + drive.scan * 1.6 + (i % 5) * 0.12) * s;
-    ctx.fillStyle = foreground;
+    ctx.fillStyle = rc.pal.fg;
     ctx.globalAlpha = 0.62 + drive.connection * 0.32;
     ctx.beginPath();
     ctx.arc(positions[i][0], positions[i][1], radius, 0, Math.PI * 2);
