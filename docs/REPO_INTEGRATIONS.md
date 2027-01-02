@@ -336,3 +336,10 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Each retains its own authored height and lean geometry; the shared renderer now advances and deposits events according to the preset's acoustic process.
 - No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraB.ts` remains below 500 lines.
 - Validation: latest CI is required after the additional pin-board wave.
+
+## Expanded pin-board processes 397–406
+
+- Added independent clocks and rising-edge excitations for Muscle Fibers (high/low striation), Gear Train (low/mid transmission), Cyclone Eye (bass/low storm wall), Waveguide Modes (mid/high resonant modes), Sonar Basin (transient/high range sweep), Pendulum Wave (mid/low coupled oscillation), Bloom Disk (mid/high petal opening), Moiré Saddle (mid/high interference), Honeycomb Relief (bass/low cell pressure) and City Grid (bass/high tower loading).
+- These ten designs retain their separate authored geometry and overlays; the shared pin renderer now gives each a distinct simulation rate and event source.
+- No IDs or indices changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. `pinsExtraB.ts` remains below 500 lines.
+- Validation: latest CI is required after the pin-board wave.
