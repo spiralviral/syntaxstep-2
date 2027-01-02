@@ -282,3 +282,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added actual Canvas-geometry regression checks for all ten presets. Preset numbers and IDs are unchanged; 288–290 remain untouched.
 - No dependencies or lockfiles changed; no third-party code copied. Changed TypeScript files remain below 500 lines.
 - Validation: latest CI is required after this wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
+
+## Interference and moiré systems 332–341
+
+- Added ten role-specific spectral drivers in `moire.ts`: ring spacing/circulation, grid shear, radial fan density, counter-spiral rotation, halftone screen pitch, liquid-line drift, box/ring scale, zone-plate frequency, red-tide radial swell and iris meshing.
+- The shared grating renderer now applies each role's signal to pitch, relative layer rotation, translation, scale and interference pulse. The authored grating primitives remain distinct; this is not a generic FFT overlay.
+- Added ten Canvas geometry regression checks and distinct drive-signature tests. No IDs or preset numbers changed; protected 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. Source files remain below 500 lines.
+- Validation: latest CI is required after the pin-board and interference waves. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
