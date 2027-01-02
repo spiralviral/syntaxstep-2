@@ -202,8 +202,8 @@ function createRuntime(): GpuRuntime | null {
       },
       primitive: 'triangle strip', count: 4,
     };
-    const drawMarbleA = regl({ ...marbleConfig, framebuffer: target }) as unknown as DrawMarble;
-    const drawMarbleB = regl({ ...marbleConfig, framebuffer: simulationTarget }) as unknown as DrawMarble;
+    const drawMarbleA = regl({ ...marbleConfig, framebuffer: target } as never) as unknown as DrawMarble;
+    const drawMarbleB = regl({ ...marbleConfig, framebuffer: simulationTarget } as never) as unknown as DrawMarble;
     const drawPalette = regl({
       vert: VERTEX_SHADER, frag: PALETTE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {

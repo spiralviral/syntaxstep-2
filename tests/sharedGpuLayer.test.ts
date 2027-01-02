@@ -63,13 +63,14 @@ assert.equal(calls[0].palette.accent, '#ff0000');
 calls.length = 0;
 drawMarbledInk({ ...context, beat: { ...context.beat, kick: true, snare: true, isDrop: true } } as StyleRenderCtx);
 assert.equal(calls.length, 1);
-assert.equal(calls[0].shader, 'marbled-ink');
-if (calls[0].shader === 'marbled-ink') {
-  assert.equal(calls[0].kick, 1);
-  assert.equal(calls[0].snare, 1);
-  assert.equal(calls[0].drop, 1);
-  assert.equal(calls[0].dtScale, 1);
-  assert.equal(calls[0].build, 0.76);
-  assert.equal(calls[0].palette.accent, '#ff0000');
+const marbleCall = calls[0] as GpuLayerRequest;
+assert.equal(marbleCall.shader, 'marbled-ink');
+if (marbleCall.shader === 'marbled-ink') {
+  assert.equal(marbleCall.kick, 1);
+  assert.equal(marbleCall.snare, 1);
+  assert.equal(marbleCall.drop, 1);
+  assert.equal(marbleCall.dtScale, 1);
+  assert.equal(marbleCall.build, 0.76);
+  assert.equal(marbleCall.palette.accent, '#ff0000');
 }
 console.log('Shared GPU layer tests passed: target sizing, uniform normalization, palette inputs and style dispatch.');
