@@ -84,7 +84,7 @@ function createState(seedText: string): CubeState {
   }
   return {
     filaments, stars, sparks, clock: 0, elapsedFrames: 0, previousBurst: 0,
-    previousTransient: 0, eventFrames: 0, eventColor: '#ff7a2c',
+    previousTransient: 0, eventFrames: 0, eventColor: '',
     eventCooldown: 0, knownEvents: 0,
   };
 }
@@ -100,11 +100,12 @@ function drawCubeEdges(
   points: Array<[number, number, number]>,
   scale: number,
   alpha: number,
+  foreground: string,
 ): void {
   const edges = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3],
     [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]];
   ctx.save();
-  ctx.strokeStyle = '#e9eef1';
+  ctx.strokeStyle = foreground;
   ctx.globalAlpha = alpha;
   ctx.lineWidth = Math.max(0.9, scale);
   ctx.beginPath();
@@ -122,14 +123,15 @@ function drawFrequencyRuler(
   cy: number,
   scale: number,
   unit: number,
+  foreground: string,
 ): void {
   const labels = ['45 Hz', '120 Hz', '500 Hz', '1 kHz', '2 kHz', '5.57 kHz'];
   const left = cx - scale * 0.72;
   const right = cx + scale * 0.72;
   const y = cy + scale * 0.72;
   ctx.save();
-  ctx.strokeStyle = '#aab4bb';
-  ctx.fillStyle = '#d3dbe0';
+  ctx.strokeStyle = foreground;
+  ctx.fillStyle = foreground;
   ctx.globalAlpha = 0.68;
   ctx.lineWidth = Math.max(0.6, 0.8 * unit);
   ctx.beginPath();
@@ -174,21 +176,21 @@ function drawDiagnostics(
   ctx.font = '500 ' + Math.max(8, 9 * s) + 'px ui-monospace, SFMono-Regular, Consolas, monospace';
   for (let i = 0; i < values.length; i++) {
     const value = values[i];
-    ctx.fillStyle = '#aeb7bd';
+    ctx.fillStyle = rc.pal.fg;
     ctx.fillText(value[0].padEnd(7, ' '), mx + 18 * s, my + (18 + i * 13) * s);
-    ctx.fillStyle = value[0] === 'SFX' && sfx > 0.7 ? '#ff8a39' : '#f2f4f5';
+    ctx.fillStyle = value[0] === 'SFX' && sfx > 0.7 ? rc.pal.accent : rc.pal.fgHigh;
     ctx.fillText(value[0] === 'KNOWN' ? String(state.knownEvents).padStart(3, '0') : value[1].toFixed(2),
       mx + 80 * s, my + (18 + i * 13) * s);
   }
   const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
   const secs = Math.floor(seconds % 60).toString().padStart(2, '0');
-  ctx.fillStyle = '#aeb7bd';
+  ctx.fillStyle = rc.pal.fg;
   ctx.fillText('TIME    ' + mins + ':' + secs, mx + 18 * s, my + 86 * s);
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#3988ff';
+  ctx.fillStyle = rc.pal.accent;
   ctx.fillText('FILAMENTS ' + String(Math.round(10 + drive.filamentDensity * 62)).padStart(2, '0'),
     mx + rc.w - 18 * s, my + 18 * s);
-  ctx.fillStyle = '#ff8a39';
+  ctx.fillStyle = rc.pal.accent;
   ctx.fillText('PRESSURE ' + Math.round(drive.pressure * 100) + '%',
     mx + rc.w - 18 * s, my + 32 * s);
   ctx.restore();
@@ -209,7 +211,7 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
   const transientEdge = a.transient > 0.76 && state.previousTransient <= 0.76;
   if ((burstEdge || transientEdge) && state.eventCooldown <= 0) {
     state.eventFrames = 10 + Math.round(Math.max(drive.spectralBurst, a.transient) * 11);
-    state.eventColor = a.high > 0.58 ? '#3988ff' : '#ff7a2c';
+    state.eventColor = rc.pal.accent;
     state.knownEvents++;
     state.eventCooldown = 18;
   }
@@ -219,7 +221,7 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
   clearStage(rc);
   for (const star of state.stars) {
     ctx.globalAlpha = star.alpha;
-    ctx.fillStyle = '#d8e0e5';
+    ctx.fillStyle = rc.pal.fg;
     ctx.fillRect(mx + star.x * w, my + star.y * h, star.size * rc.s, star.size * rc.s);
   }
   ctx.globalAlpha = 1;
@@ -234,8 +236,9 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
   const density = Math.max(10, Math.min(72,
     Math.round(10 + densityPhase * 59 + drive.filamentDensity * 5)));
   const cx = mx + w * 0.5;
-  const cy = my + h * 0.52;
-  const scale = Math.min(w * 0.58, h * 0.68) * (0.96 + drive.pressure * 0.08);
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const cy = my + h * (portrait ? 0.45 : 0.52);
+  const scale = Math.min(w * (portrait ? 0.78 : 0.58), h * (portrait ? 0.39 : 0.68)) * (0.96 + drive.pressure * 0.08);
   const rx = 0.46 + state.clock * 0.12;
   const ry = -0.34 + state.clock * 0.17 + drive.twist * 0.22;
   const corners: Array<[number, number, number]> = [];
@@ -268,7 +271,7 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
     }
     const eventAccent = state.eventFrames > 0 && i % 4 === 0;
     const coolAccent = !eventAccent && filament.hue > 0.84 && drive.sparks > 0.52;
-    ctx.strokeStyle = eventAccent ? state.eventColor : coolAccent ? '#8faeff' : '#edf1f3';
+    ctx.strokeStyle = eventAccent || coolAccent ? rc.pal.accent : rc.pal.fgHigh;
     ctx.globalAlpha = (0.28 + filament.amplitude * 0.31 + drive.pressure * 0.12)
       * boundaryAlpha * (eventAccent ? 1 : 0.88);
     ctx.lineWidth = (0.65 + drive.filamentDensity * 0.65 + drive.sparks * 0.16) * rc.s;
@@ -283,15 +286,15 @@ export function drawSpectralCube(rc: StyleRenderCtx): void {
     const point = projectPoint(x, y, z, cx, cy, scale, rx, ry);
     const shimmer = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(phase * 2.1));
     ctx.globalAlpha = (0.08 + drive.sparks * 0.62) * shimmer * boundaryAlpha;
-    ctx.fillStyle = state.eventFrames > 0 ? state.eventColor : '#8bc4ff';
+    ctx.fillStyle = state.eventFrames > 0 ? rc.pal.accent : rc.pal.fg;
     ctx.beginPath();
     ctx.arc(point[0], point[1], (spark.size * (0.65 + drive.sparks * 1.15)) * rc.s, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
 
-  drawCubeEdges(ctx, corners, (1.05 + drive.pressure * 0.25) * rc.s, 0.56 * boundaryAlpha);
-  drawFrequencyRuler(ctx, cx, cy, scale, rc.s);
+  drawCubeEdges(ctx, corners, (1.05 + drive.pressure * 0.25) * rc.s, 0.56 * boundaryAlpha, rc.pal.fgHigh);
+  drawFrequencyRuler(ctx, cx, cy, scale, rc.s, rc.pal.fg);
   drawDiagnostics(rc, state, a, drive, state.elapsedFrames / 60);
 
 }
