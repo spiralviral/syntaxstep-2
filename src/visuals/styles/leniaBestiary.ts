@@ -2,7 +2,7 @@ import type { StyleRenderCtx } from './types';
 import { hash2 } from './types';
 export const LENIA_SIZE=72;
 export interface LeniaState {seed:number;elapsed:number;grid:Float32Array;next:Float32Array;steps:number;}
-const OFFSETS:Array<[number,number,number]>=[];for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const r=Math.hypot(x,y);if(r>0&&r<=5)OFFSETS.push([x,y,Math.exp(-((r-3.1)/1.45)**2)]);}
+const OFFSETS:Array<[number,number,number]>=[];for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const r=Math.hypot(x,y);if(r>0&&r<=5)OFFSETS.push([x,y,Math.exp(-(((r-3.1)/1.45)**2))]);}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export function createLeniaState(seed:number):LeniaState{
  const grid=new Float32Array(LENIA_SIZE*LENIA_SIZE),next=new Float32Array(grid.length);
@@ -10,8 +10,8 @@ export function createLeniaState(seed:number):LeniaState{
  for(let y=0;y<LENIA_SIZE;y++)for(let x=0;x<LENIA_SIZE;x++){
   const nx=x/LENIA_SIZE,ny=y/LENIA_SIZE;let value=0;
   centers.forEach(([cx,cy],i)=>{const dx=Math.min(Math.abs(nx-cx),1-Math.abs(nx-cx)),dy=Math.min(Math.abs(ny-cy),1-Math.abs(ny-cy)),r=Math.hypot(dx,dy);
-   const ring=Math.exp(-((r-(.105+hash2(i,1,seed)*.025))/.028)**2)*.78;
-   const core=Math.exp(-(r/.055)**2)*.22;value=Math.max(value,ring+core);
+   const ring=Math.exp(-(((r-(.105+hash2(i,1,seed)*.025))/.028)**2))*.78;
+   const core=Math.exp(-((r/.055)**2))*.22;value=Math.max(value,ring+core);
   });
   grid[y*LENIA_SIZE+x]=clamp(value,0,1);
  }
@@ -22,7 +22,7 @@ export function leniaStep(s:LeniaState,dt=1):void{
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   let sum=0,weight=0;
   for(const [ox,oy,w] of OFFSETS){const xx=(x+ox+n)%n,yy=(y+oy+n)%n;sum+=s.grid[yy*n+xx]*w;weight+=w;}
-  const u=sum/weight,mu=.16,sigma=.035,growth=2*Math.exp(-((u-mu)/sigma)**2)-1,index=y*n+x;
+  const u=sum/weight,mu=.16,sigma=.035,growth=2*Math.exp(-(((u-mu)/sigma)**2))-1,index=y*n+x;
   s.next[index]=clamp(s.grid[index]+growth*.025*dt,0,1);
  }
  const previous=s.grid;s.grid=s.next;s.next=previous;s.steps++;
