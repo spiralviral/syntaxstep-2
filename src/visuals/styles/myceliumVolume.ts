@@ -21,7 +21,7 @@ export function createMyceliumState(seed:number):MyceliumState{
 export function advanceMycelium(s:MyceliumState,dt:number,reduced=false):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;s.accumulator+=factor/60;
  let steps=0;
- while(s.accumulator>=1/30&&steps<3&&s.segments.length<2600){
+ while(s.accumulator>=1/30&&steps<3){
   s.accumulator-=1/30;steps++;
   const newborn:Tip[]=[];
   for(const tip of s.tips){
