@@ -17,7 +17,8 @@ void main() {
   vec2 blockId = floor(uv * uBlockCount);
   vec2 cell = blockId / max(uBlockCount, vec2(1.0));
   vec4 motionData = texture2D(uMotion, (blockId + 0.5) / uBlockCount);
-  vec2 matchedMotion = motionData.xy;
+  // Decode the RGBA8 midpoint encoding written by the motion-estimation pass.
+  vec2 matchedMotion = (motionData.xy - vec2(0.5)) * 2.4 / uBlockCount;
   float confidence = motionData.z;
   float novelty = motionData.w;
 
