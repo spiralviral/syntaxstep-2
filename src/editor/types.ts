@@ -34,8 +34,6 @@ export interface VisualEditorClip extends EditorClipBase {
   seed: string;
   opacity: number;
   inverted: boolean;
-  /** Runs before this clip's start; the cut itself is the transition endpoint. */
-  transitionIn?: EditorTransition;
 }
 
 export interface OverlayEditorClip extends EditorClipBase {
@@ -99,7 +97,7 @@ export interface EditorVisualLayerSnapshot {
   seed: string;
   opacity: number;
   inverted: boolean;
-  transition?: { kind: EditorTransitionKind; progress: number };
+  transition?: { kind: 'grid-flip'; progress: number };
 }
 
 export interface EditorOverlaySnapshot {

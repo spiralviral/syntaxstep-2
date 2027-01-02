@@ -80,7 +80,7 @@ export class EditorLayerRenderer {
       engine.render(ctx, baseWidth, baseHeight, frame, layerPatch, step, isPlaying, reducedMotion, options);
       target.save();
       target.setTransform(outputWidth / baseWidth, 0, 0, outputHeight / baseHeight, 0, 0);
-      target.globalCompositeOperation = index === 0 ? 'source-over' : layer.inverted ? 'multiply' : 'screen';
+      target.globalCompositeOperation = index === 0 || layer.transition ? 'source-over' : layer.inverted ? 'multiply' : 'screen';
       target.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
       if (layer.transition) {
         drawEditorTransition(

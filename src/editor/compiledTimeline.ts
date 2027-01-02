@@ -82,18 +82,7 @@ export function resolveCompiledEditorFrame(
   for (const track of compiled.visualTracks) {
     if (track.muted) continue;
     for (const entry of track.clips) {
-      if (entry.clip.startSec > time) {
-        const transition = entry.clip.transitionIn;
-        const transitionStart = entry.clip.startSec - (transition?.durationSec ?? 0);
-        if (transition && activeVisuals.length > 0 && time >= transitionStart) {
-          const progress = clamp((time - transitionStart) / transition.durationSec, 0, 1);
-          activeVisuals.push({
-            ...entry,
-            snapshot: { ...entry.snapshot, transition: { kind: transition.kind, progress } },
-          });
-        }
-        break;
-      }
+      if (entry.clip.startSec > time) break;
       if (time < entry.clip.startSec + entry.clip.durationSec) {
         activeVisuals.push(entry);
         if (activeVisuals.length === 4) break;
@@ -123,7 +112,27 @@ export function resolveCompiledEditorFrame(
   }
   return {
     patch: { ...basePatch, seed: primary?.seed ?? basePatch.seed, visual },
-    visualLayers: activeVisuals.map((entry) => entry.snapshot),
+    visualLayers: (() => {
+      if (!activeTransition) return activeVisuals.map((entry) => entry.snapshot);
+      let fromEntry: VisualEntry | undefined;
+      let toEntry: VisualEntry | undefined;
+      for (const track of compiled.visualTracks) {
+        for (const entry of track.clips) {
+          if (entry.clip.id === activeTransition.fromClipId) fromEntry = entry;
+          if (entry.clip.id === activeTransition.toClipId) toEntry = entry;
+        }
+      }
+      if (!fromEntry || !toEntry) return activeVisuals.map((entry) => entry.snapshot);
+      const progress = clamp((time - activeTransition.startSec) / (activeTransition.endSec - activeTransition.startSec), 0, 1);
+      const extras = activeVisuals
+        .filter((entry) => entry.clip.id !== activeTransition.fromClipId && entry.clip.id !== activeTransition.toClipId)
+        .map((entry) => entry.snapshot);
+      return [
+        fromEntry.snapshot,
+        { ...toEntry.snapshot, transition: { kind: activeTransition.kind, progress } },
+        ...extras,
+      ];
+    })(),
     overlays,
   };
 }
