@@ -45,7 +45,7 @@ const context = (overrides: Record<string, number> = {}) => ({
     branching: 0.1, splitting: 0.2, layering: 0.3, erosion: 0.1,
     growth: 0.4, deformation: 0.25, reconfiguration: 0.15,
   },
-  frame: { subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15, subEnergy: 0.25 },
+  frame: { subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15, subEnergy: 0.25, noisePulse: 0.18 },
 }) as unknown as StyleRenderCtx;
 
 const signatures = roles.map((role) => resolveKineticPhase(context(), role).toFixed(6));
@@ -121,7 +121,7 @@ function renderTrace(
       leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
       rightTime: Float32Array.from({ length: 256 }, (_, i) => Math.cos(i * 0.07)),
       subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15,
-      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35, lastRatio: 0.2, spectralCentroid: 0.35,
+      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35, lastRatio: 0.2, spectralCentroid: 0.35, noisePulse: 0.18,
     },
     motion: { ...neutralMotion, ...overrides },
     beat: { phase: 0.25, beatInBar: 0, beatsPerBar: 4, bar: 0, isDrop: false, build: 0.2, newBeat: false, newBar: false, kick: false, snare: false, hat: false },
