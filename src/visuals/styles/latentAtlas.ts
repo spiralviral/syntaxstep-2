@@ -29,7 +29,7 @@ export function advanceLatentAtlas(s:AtlasState,dt:number,reduced=false,bass=0,m
 export function drawLatentAtlas(rc:StyleRenderCtx):void {
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<AtlasState>(()=>createLatentAtlasState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset){const n=createLatentAtlasState(rc.seedOffset);Object.assign(slot,n);}
- advanceLatentAtlas(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.beat.build);const portrait=rc.composition?.profile.layout==='portrait',scale=Math.min(w*(portrait?.47:.43),h*(portrait?.3:.34)),cx=mx+w*.49,cy=my+h*.51,r=slot.elapsed*.095,co=Math.cos(r),si=Math.sin(r);
+ advanceLatentAtlas(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));const portrait=rc.composition?.profile.layout==='portrait',scale=Math.min(w*(portrait?.47:.43),h*(portrait?.3:.34)),cx=mx+w*.49,cy=my+h*.51,r=slot.elapsed*.095,co=Math.cos(r),si=Math.sin(r);
  const project=(p:AtlasPoint):[number,number,number]=>{const x=p.x*co-p.z*si,z=p.x*si+p.z*co,k=2.8/Math.max(1.6,2.8+z);return [cx+x*scale*k,cy-p.y*scale*k,z];};
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();
  const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.62);bg.addColorStop(0,pal.fg+'12');bg.addColorStop(1,pal.bg);ctx.fillStyle=bg;ctx.fillRect(mx,my,w,h);
