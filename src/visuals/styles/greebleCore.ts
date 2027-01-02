@@ -90,8 +90,8 @@ export function createGreebleState(seed: number): GreebleState {
   return { seed: safeSeed, elapsed: 0, rotation: [0, 0, 0], parts };
 }
 
-export function advanceGreebleState(state: GreebleState, dtScale: number, reducedMotion = false): void {
-  const dt = clamp(dtScale, 0, 8) * (reducedMotion ? 0.2 : 1) / 60;
+export function advanceGreebleState(state: GreebleState, dtScale: number, reducedMotion = false, bass=0, mid=0, high=0, build=0): void {
+  const dt = clamp(dtScale, 0, 8) * (reducedMotion ? 0.2 : 1) * (1+bass*.18+mid*.08) / 60;
   state.elapsed += dt;
   const t = state.elapsed;
   state.rotation = [0.22 + Math.sin(t * 0.17) * 0.12,
@@ -189,7 +189,7 @@ export function drawGreebleCore(rc: StyleRenderCtx): void {
   const {ctx,mx,my,w,h,pal}=rc;
   const slot=rc.memory<{seed:number;state:GreebleState}>(()=>({seed:rc.seedOffset,state:createGreebleState(rc.seedOffset)}));
   if(slot.seed!==rc.seedOffset){slot.seed=rc.seedOffset;slot.state=createGreebleState(rc.seedOffset);}
-  advanceGreebleState(slot.state,rc.dtScale,rc.reducedMotion);
+  advanceGreebleState(slot.state,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.motion.high,rc.beat.build);
   const state=slot.state,unit=Math.max(0.55,Math.min(1.2,rc.s));
   const scale=Math.min(w*0.46,h*0.62)*unit,cx=mx+w/2,cy=my+h/2,radius=scale*0.72;
   ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();
