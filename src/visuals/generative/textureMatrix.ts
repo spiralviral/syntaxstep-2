@@ -44,7 +44,7 @@ interface TextureState {
   flashB: number;
 }
 
-const PALETTE_VARIANTS = 6;
+const PALETTE_VARIANTS = 3;
 type TilePalette = [string, string, string, string];
 function resolveTilePalette(tile: Tile, rc: StyleRenderCtx): TilePalette {
   return tile.palette % 3 === 1
