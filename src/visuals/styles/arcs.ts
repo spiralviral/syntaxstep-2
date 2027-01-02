@@ -13,18 +13,19 @@ type Sim = (w: number, h: number, g: G, rnd: () => number, c: string[], drive: (
 
 /** Persistent growth whose branching rate follows spectral structure, not the beat grid. */
 const arc = (make: Sim, role: ArcProcessRole, perBeat: number, start: number): Render => (rc) => {
-  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0 }));
+  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, step: null as null | (() => void), n: 0, due: 0, acc: 0, wasDrop: false, eventSeed: 0, drive: resolveArcProcessDrive(rc, role) }));
   const { g, fresh } = layer(m, rc.w, rc.h);
   if (fresh || !m.step) {
     g.fillStyle = rc.pal.bg;
     g.fillRect(0, 0, rc.w, rc.h);
     const seed = rc.seedOffset;
-    const drive = () => resolveArcProcessDrive(rc, role);
+    const drive = () => m.drive;
     m.step = make(rc.w, rc.h, g, () => hash2(m.n++, seed, 17), [rc.pal.bg, rc.pal.fgHigh, rc.pal.accent], drive);
     for (let i = 0; i < start; i++) m.step();
   }
+  m.drive = resolveArcProcessDrive(rc, role);
   if (rc.isPlaying && !rc.reducedMotion) {
-    const force = resolveArcProcessDrive(rc, role);
+    const force = m.drive;
     m.due += rc.dtScale * perBeat * (0.018 + force.advance * 0.052 + force.branch * 0.026 + force.event * 0.012);
     const release = m.due * (1 - Math.pow(0.94, rc.dtScale));
     m.due -= release;
@@ -55,12 +56,12 @@ const grid = (w: number, h: number, cells: number) => {
 
 /** The loop never stops: when it gets too dense it is coarsened and the view pulls back */
 const growth = arc((w, h, g, rnd, c, drive) => {
-  let R = 10, t = 0, zoom = 3;
+  let R = 10, coarsen = 1, t = 0, zoom = 3;
   let p = Array.from({ length: 50 }, (_, i) => [Math.cos((i / 50) * TAU) * 20, Math.sin((i / 50) * TAU) * 20]);
   let history: number[][][] = [];
   return () => {
     const force = drive();
-    R = Math.max(6, 10 - force.morphology * 2.2);
+    R = Math.max(6, (10 - force.morphology * 2.2) * coarsen);
     const bins = new Map<number, number[][]>();
     const key = (x: number, y: number) => Math.floor(x / R) * 65536 + Math.floor(y / R);
     for (const q of p) {
@@ -86,7 +87,7 @@ const growth = arc((w, h, g, rnd, c, drive) => {
     p = next;
     if (p.length > 2000) {
       p = p.filter((_, i) => i % 2 === 0);
-      R *= 1.45;
+      coarsen *= 1.45;
     }
     if (t++ % 12 === 0) history = [...history.slice(-13), p];
     let ex = 1, ey = 1;
