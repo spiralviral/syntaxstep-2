@@ -24,6 +24,11 @@ import { drawMacroblockRot } from './macroblockRot';
 import { drawTimeCube } from './timeCube';
 import { drawMonitorLoop } from './monitorLoop';
 import { drawStrideBreak } from './strideBreak';
+import { drawMachineArchaeology } from './machineArchaeology';
+import { drawCircuitOrganisms } from './circuitOrganisms';
+import { drawMechanicalMetamorphosis } from './mechanicalMetamorphosis';
+import { drawFracturedArchitecture } from './fracturedArchitecture';
+import { drawSyntheticNervousSystem } from './syntheticNervousSystem';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -105,6 +110,11 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   time_cube: drawTimeCube,
   monitor_loop: drawMonitorLoop,
   stride_break: drawStrideBreak,
+  machine_archaeology: drawMachineArchaeology,
+  circuit_organisms: drawCircuitOrganisms,
+  mechanical_metamorphosis: drawMechanicalMetamorphosis,
+  fractured_architecture: drawFracturedArchitecture,
+  synthetic_nervous_system: drawSyntheticNervousSystem,
 
   // Material
   marbled_ink: mt.drawMarbledInk,

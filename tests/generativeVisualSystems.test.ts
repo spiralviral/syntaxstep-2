@@ -39,8 +39,8 @@ const profiles = [
   deriveNetworkTypographyControls(bass),
   deriveTextureMatrixControls(bass),
 ];
-assert.equal(VISUAL_STYLES.length, 439);
-assert.equal(getStyleAudioProfileCount(), 439);
+assert.equal(VISUAL_STYLES.length, 444);
+assert.equal(getStyleAudioProfileCount(), 444);
 assert.ok(profiles.every((profile) => Object.values(profile).every((value) => value >= 0 && value <= 1)));
 
 assert.ok(deriveMorphicNetworkControls(bass).expansion > deriveMorphicNetworkControls(highs).expansion);

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import type { StyleRenderCtx } from '../src/visuals/styles/types';
+import { createMachineArchaeology, advanceMachineArchaeology, drawMachineArchaeology } from '../src/visuals/styles/machineArchaeology';
+import { createCircuitOrganisms, advanceCircuitOrganisms, drawCircuitOrganisms } from '../src/visuals/styles/circuitOrganisms';
+import { advanceMechanicalMorph, drawMechanicalMetamorphosis } from '../src/visuals/styles/mechanicalMetamorphosis';
+import { createFractureState, advanceFracture, drawFracturedArchitecture } from '../src/visuals/styles/fracturedArchitecture';
+import { createNervousState, advanceNervous, drawSyntheticNervousSystem } from '../src/visuals/styles/syntheticNervousSystem';
+const renderer=(fn:(rc:StyleRenderCtx)=>void,seed:number)=>{const calls=new Set<string>(),ctx=new Proxy({},{get:(_t,k)=>{if(typeof k==='string')calls.add(k);return()=>undefined;}}) as CanvasRenderingContext2D;let state:unknown;fn({ctx,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:seed,dtScale:1,reducedMotion:false,pal:{bg:'#050505',fg:'#eee',fgHigh:'#fff',accent:'#f33'},memory:<T,>(init:()=>T)=>{if(state===undefined)state=init();return state as T;}} as unknown as StyleRenderCtx);return calls;};
+const a=createMachineArchaeology(4),b=createMachineArchaeology(4);assert.deepEqual(a,b);advanceMachineArchaeology(a,120);assert.ok(a.elapsed>1.9);assert.ok(renderer(drawMachineArchaeology,4).has('fillText'));
+const c=createCircuitOrganisms(8),c2=createCircuitOrganisms(8);assert.deepEqual(c,c2);for(let i=0;i<240;i++){advanceCircuitOrganisms(c,1);advanceCircuitOrganisms(c2,1);}assert.deepEqual(c,c2);assert.ok(c.nodes.length>24&&c.traces.length>24);assert.ok(renderer(drawCircuitOrganisms,8).has('arc'));
+const m={elapsed:0,pose:0};advanceMechanicalMorph(m,600);assert.ok(m.pose>=0&&m.pose<=2);assert.ok(renderer(drawMechanicalMetamorphosis,5).has('lineTo'));
+const f=createFractureState(6),f2=createFractureState(6);assert.deepEqual(f,f2);advanceFracture(f,240);assert.ok(f.elapsed>0);assert.ok(renderer(drawFracturedArchitecture,6).has('closePath'));
+const n=createNervousState(7),n2=createNervousState(7);assert.deepEqual(n,n2);advanceNervous(n,90);assert.equal(n.neurons.length,n2.neurons.length);assert.ok(n.neurons.length>100);assert.ok(renderer(drawSyntheticNervousSystem,7).has('arc'));
+console.log('Five structural systems passed deterministic graph growth, articulation, fracture and neural pulse rendering tests.');

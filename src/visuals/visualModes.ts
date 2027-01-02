@@ -452,4 +452,9 @@ export type VisualMode =
   | 'macroblock_rot'
   | 'time_cube'
   | 'monitor_loop'
-  | 'stride_break';
+  | 'stride_break'
+  | 'machine_archaeology'
+  | 'circuit_organisms'
+  | 'mechanical_metamorphosis'
+  | 'fractured_architecture'
+  | 'synthetic_nervous_system';

@@ -174,6 +174,11 @@ function resolveArchetype(id: string, label: string, description: string, catego
   if (id === 'time_cube') return 'fractured';
   if (id === 'monitor_loop') return 'fractured';
   if (id === 'stride_break') return 'fractured';
+  if (id === 'machine_archaeology') return 'mechanical';
+  if (id === 'circuit_organisms') return 'electromagnetic';
+  if (id === 'mechanical_metamorphosis') return 'mechanical';
+  if (id === 'fractured_architecture') return 'fractured';
+  if (id === 'synthetic_nervous_system') return 'biological';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';
