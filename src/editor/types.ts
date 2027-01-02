@@ -75,12 +75,40 @@ export interface EditorTrack {
   clips: EditorClip[];
 }
 
+export interface EditorTransition {
+  id: string;
+  kind: 'grid-flip';
+  fromClipId: string;
+  toClipId: string;
+  fromMode: VisualMode;
+  toMode: VisualMode;
+  fromSeed: string;
+  toSeed: string;
+  fromInverted: boolean;
+  toInverted: boolean;
+  startSec: number;
+  endSec: number;
+  generated: boolean;
+  finishOnDrop: true;
+}
+
+export interface EditorTransitionSnapshot {
+  id: string;
+  kind: 'grid-flip';
+  fromMode: VisualMode;
+  toMode: VisualMode;
+  fromSeed: string;
+  fromInverted: boolean;
+  progress: number;
+}
+
 export interface EditorTimeline {
   version: 1;
   durationSec: number;
   fps: 30 | 60;
   snapMode: EditorSnapMode;
   tracks: EditorTrack[];
+  transitions?: EditorTransition[];
 }
 
 export interface EditorVisualLayerSnapshot {
@@ -105,6 +133,7 @@ export interface ResolvedEditorFrame {
   patch: StudioPatch;
   visualLayers: EditorVisualLayerSnapshot[];
   overlays: EditorOverlaySnapshot[];
+  transition?: EditorTransitionSnapshot;
 }
 
 export interface EditorAnalysisContext {
