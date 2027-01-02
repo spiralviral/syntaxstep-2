@@ -113,7 +113,7 @@ const routed = gpuAudioInputs({
   composition: { profile: { layout: 'portrait' } } as never,
 } as StyleRenderCtx);
 assert.ok(routed.bass > 0.6 && routed.bass < 0.7);
-assert.equal(routed.build, 0.84);
+assert.ok(Math.abs(routed.build - 0.84) < 1e-9);
 assert.ok(routed.density > 0.97 && routed.density < 0.99);
 
 drawCurlFlowfield(context);
