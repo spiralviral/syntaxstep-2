@@ -168,7 +168,7 @@ const VARIANTS: [string, string, string, Variant][] = [
     },
   }],
   ['pin_hatch', 'Pin Cast', 'A tumbling 3D knot pushes through the board.', {
-    audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); return Math.sin(a * 9 + e.motion.stereo * 8) * e.motion.stereo * 0.42 + Math.cos(r * 55 - e.motion.phase * 8) * e.motion.phase * 0.22; },
+    audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); return Math.sin(a * 9 + e.motion.low * 7 + e.motion.stereo * 8) * (e.motion.mid * 0.35 + e.motion.stereo * 0.12) + Math.cos(r * 55 - e.motion.high * 12 - e.motion.phase * 8) * (e.motion.high * 0.3 + e.motion.phase * 0.08); },
     clock: (e) => 0.004 + e.motion.stereo * 0.024 + e.motion.high * 0.008,
     trigger: (rc) => Math.abs(rc.frame.phaseCorrelation) < 0.18 && rc.motion.stereo > 0.58,
     head: 'dash',
