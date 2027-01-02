@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
-import { BUILTIN_PRESETS, clonePatch } from '../src/data/presets';
 import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
 import { drawMarbledInk } from '../src/visuals/styles/material';

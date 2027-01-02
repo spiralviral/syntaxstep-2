@@ -1,6 +1,6 @@
 import type { StudioPatch } from '../types';
 import type {
-  AutomationEditorClip, AutomationPoint, EditorTimeline, EditorTransition, EditorTransitionSnapshot, OverlayEditorClip,
+  AutomationEditorClip, AutomationPoint, EditorTimeline, OverlayEditorClip,
   ResolvedEditorFrame, VisualEditorClip,
 } from './types';
 
@@ -15,7 +15,6 @@ export interface CompiledEditorTimeline {
   visualTracks: CompiledTrack<VisualEntry>[];
   overlayTracks: CompiledTrack<OverlayEntry>[];
   automationTracks: CompiledTrack<AutomationEntry>[];
-  transitions: EditorTransition[];
 }
 
 const byStart = <T extends { startSec: number }>(a: T, b: T) => a.startSec - b.startSec;
@@ -45,7 +44,7 @@ export function compileEditorTimeline(timeline: EditorTimeline): CompiledEditorT
         clip, points: clip.points.slice().sort((a, b) => a.timeOffsetSec - b.timeOffsetSec),
       })),
   }));
-  return { source: timeline, durationSec: timeline.durationSec, visualTracks, overlayTracks, automationTracks, transitions: (timeline.transitions ?? []).slice().sort(byStart) };
+  return { source: timeline, durationSec: timeline.durationSec, visualTracks, overlayTracks, automationTracks };
 }
 
 function evaluateSortedAutomation(points: readonly AutomationPoint[], timeSec: number): number {
@@ -103,29 +102,7 @@ export function resolveCompiledEditorFrame(
     if (activeVisuals.length === 4) break;
   }
   const primary = activeVisuals[0]?.clip;
-  const activeTransition = compiled.transitions.find((item) =>
-    time >= item.startSec && time <= item.endSec);
-  const visual = { ...basePatch.visual };
-  let seed = primary?.seed ?? basePatch.seed;
-  if (primary) {
-    visual.mode = primary.visualMode;
-    visual.inverted = primary.inverted;
-  }
-  let transition: EditorTransitionSnapshot | undefined;
-  if (activeTransition) {
-    visual.mode = activeTransition.toMode;
-    visual.inverted = activeTransition.toInverted;
-    seed = activeTransition.toSeed;
-    transition = {
-      id: activeTransition.id,
-      kind: activeTransition.kind,
-      fromMode: activeTransition.fromMode,
-      toMode: activeTransition.toMode,
-      fromSeed: activeTransition.fromSeed,
-      fromInverted: activeTransition.fromInverted,
-      progress: clamp((time - activeTransition.startSec) / (activeTransition.endSec - activeTransition.startSec), 0, 1),
-    };
-  }
+
   for (const track of compiled.automationTracks) {
     if (track.muted) continue;
     for (const entry of track.clips) {
@@ -145,9 +122,8 @@ export function resolveCompiledEditorFrame(
     }
   }
   return {
-    patch: { ...basePatch, seed, visual },
+    patch: { ...basePatch, seed: primary?.seed ?? basePatch.seed, visual },
     visualLayers: activeVisuals.map((entry) => entry.snapshot),
     overlays,
-    ...(transition ? { transition } : {}),
   };
 }

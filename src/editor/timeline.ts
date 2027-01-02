@@ -14,7 +14,6 @@ import type {
   EditorTrack,
   EditorTransition,
   EditorTransitionKind,
-  EditorTransition,
   ResolvedEditorFrame,
 } from './types';
 
@@ -35,7 +34,6 @@ export function createDefaultEditorTimeline(
     durationSec: duration,
     fps: patch.exportConfig.fps,
     snapMode: 'beat',
-    transitions: [],
     tracks: [
       {
         id: 'audio-main', name: 'SOURCE AUDIO', kind: 'audio', muted: false, locked: true,
@@ -165,53 +163,7 @@ export function normalizeEditorTimeline(value: unknown): EditorTimeline {
   if (new Set(tracks.map((track) => track.id)).size !== tracks.length) {
     throw new Error('The editor timeline contains duplicate track IDs.');
   }
-  const transitionValues = value.transitions === undefined ? [] : value.transitions;
-  if (!Array.isArray(transitionValues) || transitionValues.length > 256) {
-    throw new Error('Editor timeline transitions must be an array of at most 256 items.');
-  }
-  const clipById = new Map<string, VisualEditorClip>();
-  for (const track of tracks) {
-    if (track.kind !== 'visual') continue;
-    for (const clip of track.clips) if (clip.type === 'visual') clipById.set(clip.id, clip);
-  }
-  const transitionIds = new Set<string>();
-  const transitions: EditorTransition[] = transitionValues.map((entry, index) => {
-    if (!isRecord(entry)) throw new Error(`Editor transition ${index} must be an object.`);
-    const id = String(entry.id ?? '');
-    const fromClipId = String(entry.fromClipId ?? '');
-    const toClipId = String(entry.toClipId ?? '');
-    const fromMode = String(entry.fromMode ?? '') as VisualMode;
-    const toMode = String(entry.toMode ?? '') as VisualMode;
-    const fromClip = clipById.get(fromClipId);
-    const toClip = clipById.get(toClipId);
-    const startSec = Number(entry.startSec);
-    const endSec = Number(entry.endSec);
-    if (!id || transitionIds.has(id)) throw new Error(`Editor transition ${index} has a missing or duplicate id.`);
-    transitionIds.add(id);
-    if (entry.kind !== 'grid-flip' || entry.finishOnDrop !== true) throw new Error(`Editor transition ${id} has an unsupported effect.`);
-    if (!VISUAL_IDS.has(fromMode) || !VISUAL_IDS.has(toMode)) throw new Error(`Editor transition ${id} references an unknown visual mode.`);
-    if (!fromClip || !toClip || fromClip.visualMode !== fromMode || toClip.visualMode !== toMode) {
-      throw new Error(`Editor transition ${id} references missing or mismatched clips.`);
-    }
-    if (!Number.isFinite(startSec) || !Number.isFinite(endSec) || startSec < 0 || endSec <= startSec || endSec > durationSec + 0.001) {
-      throw new Error(`Editor transition ${id} has invalid timing.`);
-    }
-    if (Math.abs(fromClip.startSec + fromClip.durationSec - endSec) > 0.1 || Math.abs(toClip.startSec - endSec) > 0.1) {
-      throw new Error(`Editor transition ${id} must finish at the adjacent clip boundary.`);
-    }
-    if (typeof entry.fromSeed !== 'string' || typeof entry.toSeed !== 'string'
-      || typeof entry.fromInverted !== 'boolean' || typeof entry.toInverted !== 'boolean'
-      || (entry.generated !== undefined && typeof entry.generated !== 'boolean')) {
-      throw new Error(`Editor transition ${id} has invalid source or destination state.`);
-    }
-    return {
-      id, kind: 'grid-flip', fromClipId, toClipId, fromMode, toMode,
-      fromSeed: entry.fromSeed, toSeed: entry.toSeed,
-      fromInverted: entry.fromInverted, toInverted: entry.toInverted,
-      startSec, endSec, generated: entry.generated === true, finishOnDrop: true,
-    };
-  });
-  return { version: 1, durationSec, fps: value.fps, snapMode: value.snapMode as EditorSnapMode, tracks, transitions };
+  return { version: 1, durationSec, fps: value.fps, snapMode: value.snapMode as EditorSnapMode, tracks };
 }
 
 export function replaceEditorTimeline(
@@ -415,29 +367,13 @@ export function createChoreographyFromAnalysis(
       automation.push(clip);
     }
   }
-  const updated = timeline.tracks.map((track) => {
+  const transitionPlan = createFirstDropTransition(timeline, analysis, grid.downbeats);
+  const updated = transitionPlan.tracks.map((track) => {
     if (track.kind === 'choreography') return { ...track, clips: [...track.clips.filter((clip) => clip.type !== 'choreography' || !clip.generated), ...markers] };
     if (track.kind === 'automation') return { ...track, clips: [...track.clips.filter((clip) => clip.type !== 'automation' || !clip.generated), ...automation] };
     return track;
   });
-  const transitionPlan = createFirstDropTransition(
-    timeline,
-    analysis,
-    grid.downbeats,
-    `analysis-${Math.round(analysis.durationSec * 1000)}`,
-  );
-  const updatedTracks = transitionPlan.tracks.map((track) => {
-    const generatedTrack = updated.find((candidate) => candidate.id === track.id);
-    return generatedTrack && (track.kind === 'choreography' || track.kind === 'automation')
-      ? generatedTrack
-      : track;
-  });
-  return {
-    ...timeline,
-    durationSec: Math.max(timeline.durationSec, analysis.durationSec),
-    tracks: updatedTracks,
-    transitions: transitionPlan.transitions,
-  };
+  return { ...timeline, durationSec: Math.max(timeline.durationSec, analysis.durationSec), tracks: updated };
 }
 
 export function resolveEditorFrame(
