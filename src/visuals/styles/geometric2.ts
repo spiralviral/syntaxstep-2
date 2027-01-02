@@ -258,10 +258,10 @@ export function drawSpiralStaircase(rc: StyleRenderCtx): void {
 
   for (let i = 0; i < steps; i++) {
     const t = i / steps;
+    const sp = specAt(frame, t);
     const a = t * Math.PI * 4 + phase * 0.65 + (sp - 0.4) * 0.22;
     const r0 = maxR * (0.08 + t * 0.44 + sp * 0.035);
     const r1 = maxR * (0.24 + t * 0.72 + sp * 0.14);
-    const sp = specAt(frame, t);
     const target = sp > 0.62 || i % 9 === 0 ? red : fg;
     target.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
     target.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
