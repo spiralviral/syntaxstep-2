@@ -8,7 +8,7 @@ test('True Datamosh compiles and changes actual GPU pixels across frames', async
     const canvas = document.createElement('canvas');
     canvas.width = 96; canvas.height = 64;
     const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true });
-    if (!gl) return { supported: false, reason: 'WebGL unavailable' };
+    if (!gl) return { supported: false, reason: 'WebGL unavailable', changedPixels: 0, totalPixels: 96*64 };
 
     const vertexSource = `
       attribute vec2 aPosition;
