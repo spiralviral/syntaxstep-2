@@ -4,16 +4,39 @@ import { resolveSyntaxPhase } from './syntaxAudio';
 
 /** 259 — Turing Tape Loop: infinite binary tape around a Lissajous figure-8 */
 export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, complexity, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, complexity, vectorScale, motion, dtScale } = rc;
   const phase = resolveSyntaxPhase(rc, 'turing');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const rx = w * 0.34 * vectorScale * (0.94 + frame.subPulse * 0.12);
   const ry = h * 0.3 * vectorScale * (0.94 + frame.midEnergy * 0.16);
   const cells = Math.round(44 + complexity * 28);
-  const headIdx = Math.floor((phase * 8 + frame.bytePulse * 7) % cells);
+  const state = rc.memory(() => {
+    const tape = new Uint8Array(cells);
+    for (let i = 0; i < cells; i++) tape[i] = hash2(i, 19, rc.seedOffset) > 0.78 ? 1 : 0;
+    tape[Math.floor(cells * 0.5)] = 1;
+    return { tape, head: Math.floor(cells * 0.5), machine: 0, accumulator: 0 };
+  });
+  state.accumulator += Math.max(0, dtScale) * (0.48 + motion.flux * 0.9
+    + motion.low * 0.28 + frame.bytePulse * 0.42);
+  let ticks = 0;
+  while (state.accumulator >= 1 && ticks < 8) {
+    const symbol = state.tape[state.head];
+    // A deterministic three-state machine: read, write, move, change state.
+    const transitions = [
+      [{ write: 1, move: 1, next: 1 }, { write: 0, move: -1, next: 2 }],
+      [{ write: 1, move: -1, next: 0 }, { write: 1, move: 1, next: 2 }],
+      [{ write: 0, move: 1, next: 0 }, { write: 0, move: -1, next: 1 }],
+    ] as const;
+    const transition = transitions[state.machine][symbol];
+    state.tape[state.head] = transition.write;
+    state.head = (state.head + transition.move + cells) % cells;
+    state.machine = transition.next;
+    state.accumulator -= 1;
+    ticks++;
+  }
 
-  // Connecting figure-8 tape rail
+  // Figure-eight tape transport; the tape is a persistent machine, not a decorative bit loop.
   ctx.strokeStyle = pal.fg;
   ctx.lineWidth = Math.max(1.2, 2.0 * s);
   ctx.beginPath();
@@ -33,21 +56,19 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
     const tx = Math.cos(t) * rx;
     const ty = Math.cos(t * 2) * ry * 1.16;
     const ang = Math.atan2(ty, tx);
-    const sp = specAt(frame, i / cells);
-    const bit = ((i * 7 + Math.floor(phase * 3)) % 2 === 1) || sp > 0.48;
-    const isHead = i === headIdx;
+    const isHead = i === state.head;
+    const bit = state.tape[i] === 1;
+    const cw = (isHead ? 22 : 14) * s;
+    const ch = (isHead ? 32 : 18 + (bit ? frame.midEnergy : frame.highEnergy) * 12) * s;
 
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
-    const cw = (isHead ? 22 : 14) * s;
-    const ch = (isHead ? 32 : 20 + sp * 14) * s;
     ctx.fillStyle = isHead ? pal.accent : bit ? pal.fgHigh : pal.bg;
     ctx.strokeStyle = isHead ? pal.fgHigh : pal.fgHigh;
     ctx.lineWidth = Math.max(1, 1.5 * s);
     ctx.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
     ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
-
     if (isHead) {
       ctx.fillStyle = pal.accent;
       ctx.beginPath();
@@ -59,6 +80,10 @@ export function drawTuringTapeHelix(rc: StyleRenderCtx): void {
     }
     ctx.restore();
   }
+
+  // Machine state indicator: three discrete states, with write activity encoded in the accent.
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(cx - 24 * s + state.machine * 18 * s, my + h * 0.08, 12 * s, 5 * s);
 }
 
 /** 260 — Markov Automaton: directed state machine ring firing red transition arcs */
