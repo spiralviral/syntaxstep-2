@@ -103,6 +103,16 @@ legacyV3Project.version = 3;
 delete legacyV3Project.project.editorTimeline;
 assert.equal(parseSchemataProject(JSON.stringify(legacyV3Project)).version, 4, 'Version 3 projects receive a default editor timeline.');
 
+
+const routedPatch = structuredClone(project.project.patch);
+routedPatch.visual.audioControlRoutes = [{
+  id: 'sub-to-glow', enabled: true, minHz: 30, maxHz: 160,
+  target: 'glow', amount: 0.65, smoothing: 0.8,
+}];
+const routedProject = createSchemataProject({ ...project.project, patch: routedPatch });
+const reopenedRouted = parseSchemataProject(serializeSchemataProject(routedProject));
+assert.deepEqual(reopenedRouted.project.patch.visual.audioControlRoutes, routedPatch.visual.audioControlRoutes);
+
 const sampleAnalysis = {
   fileName: 'sample.wav',
   durationSec: 2,
