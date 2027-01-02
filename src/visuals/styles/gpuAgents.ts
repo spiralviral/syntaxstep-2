@@ -38,7 +38,7 @@ function createFallback(seed: number): CurlSmokeState {
 /** CPU fallback only; supported devices use persistent float-texture GPU agents. */
 function drawFallback(rc: StyleRenderCtx, state: CurlSmokeState): void {
   const { ctx, mx, my, w, h, pal } = rc;
-  const dt = clamp(rc.dtScale, 0, 8);
+  const dt = clamp(rc.dtScale, 0, 8) * (rc.reducedMotion ? 0.2 : 1);
   state.points.forEach((point) => {
     const t = state.elapsed * 0.19 + point.phase;
     const curlX = Math.sin(point.y * 18 + t) * Math.cos(point.x * 11 - t * 0.7);
@@ -79,12 +79,14 @@ export function drawCurlSmoke(rc: StyleRenderCtx): void {
     const next = createFallback(rc.seedOffset);
     state.seed = next.seed; state.elapsed = next.elapsed; state.points = next.points;
   }
-  state.elapsed += clamp(rc.dtScale, 0, 8) / 60 * (rc.reducedMotion ? 0.2 : 1);
+  const frameDelta = clamp(rc.dtScale, 0, 8);
+  const motionScale = rc.reducedMotion ? 0.2 : 1;
+  state.elapsed += frameDelta * motionScale / 60;
   const audio = gpuAudioInputs(rc);
   const rendered = rc.gpu?.({
     shader: 'gpu-particle-agents',
     x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
-    time: state.elapsed, dtScale: rc.reducedMotion ? rc.dtScale * 0.2 : rc.dtScale, eventSeed: Math.floor(state.elapsed * 0.17),
+    time: state.elapsed, dtScale: frameDelta * motionScale, eventSeed: Math.floor(state.elapsed * 0.17),
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
     seed: rc.seedOffset, palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },
     pointScale: Math.max(0.7, Math.min(1.8, rc.s * (0.9 + rc.glow * 0.22))),
