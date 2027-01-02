@@ -380,7 +380,7 @@ export function drawSortingNetworkBars(rc: StyleRenderCtx): void {
   ctx.stroke();
 
   // Odd-even comparator stages with live red swap gates
-  const activeStage = Math.floor((phase * 4.5 + frame.subPulse * 3 + energyFlux * 2) % stages);
+  const activeStage = Math.floor((phase * 4.5 + frame.subPulse * 3 + energyFlux * 2 + rc.motion.flux * 3.5) % stages);
   for (let st = 0; st < stages; st++) {
     const x = mx + ((st + 0.5) / stages) * w;
     const start = st % 2;
