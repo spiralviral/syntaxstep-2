@@ -189,7 +189,7 @@ export function drawGreebleCore(rc: StyleRenderCtx): void {
   const {ctx,mx,my,w,h,pal}=rc;
   const slot=rc.memory<{seed:number;state:GreebleState}>(()=>({seed:rc.seedOffset,state:createGreebleState(rc.seedOffset)}));
   if(slot.seed!==rc.seedOffset){slot.seed=rc.seedOffset;slot.state=createGreebleState(rc.seedOffset);}
-  advanceGreebleState(slot.state,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.motion.high,rc.beat.build);
+  advanceGreebleState(slot.state,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1),Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
   const state=slot.state,unit=Math.max(0.55,Math.min(1.2,rc.s));
   const scale=Math.min(w*0.46,h*0.62)*unit,cx=mx+w/2,cy=my+h/2,radius=scale*0.72;
   ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();
