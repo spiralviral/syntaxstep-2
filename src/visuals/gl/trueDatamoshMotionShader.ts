@@ -40,6 +40,9 @@ void main() {
 
   float confidence = 1.0 - smoothstep(0.018, 0.19, bestScore);
   float novelty = smoothstep(0.012, 0.16, abs(currentPatch.x - previousPatch.x));
-  gl_FragColor = vec4(bestMotion, confidence, novelty);
+  // The shared regl motion target is RGBA8. Encode signed block offsets around 0.5
+  // so sub-pixel UV vectors survive quantization and negative values are not clamped.
+  vec2 encodedMotion = vec2(0.5) + bestMotion * uBlockCount / 2.4;
+  gl_FragColor = vec4(clamp(encodedMotion, vec2(0.0), vec2(1.0)), confidence, novelty);
 }
 `;
