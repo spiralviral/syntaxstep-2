@@ -11,6 +11,9 @@ import { drawGravityStreams, drawSolarCorona, drawWeatherIsobars, drawTwinVortex
 import { resolveFieldMaterialPhase, type FieldMaterialRole } from '../src/visuals/styles/fieldMaterialAudio';
 import { resolveLatticePhase, type LatticeAudioRole } from '../src/visuals/styles/latticeAudio';
 import { resolveDitherPhase, type DitherAudioRole } from '../src/visuals/styles/ditherAudio';
+import { resolveSyntaxPhase, type SyntaxAudioRole } from '../src/visuals/styles/syntaxAudio';
+import { drawLsystemSyntaxTree, drawParseAstChoreography, drawBnfRailroadSyntax, drawBraidGroupDance } from '../src/visuals/styles/syntaxAutomataGrammar';
+import { drawTuringTapeHelix, drawMarkovStateOrbit, drawLangtonAntSwarm, drawPetriTokenNet, drawElementaryRuleCylinder, drawSortingNetworkBars } from '../src/visuals/styles/syntaxAutomataMachines';
 import { drawAtkinsonWaveField, drawFloydSteinbergTorus, drawBayerOrderedRelief, drawBlueNoiseCaustics, drawRiemersmaHilbertDither, drawStochasticFmVortex, drawClusteredRosettePress, drawWoodcutBurinDither, drawMezzotintRockerField, drawHalftoneMorphMask } from '../src/visuals/styles/ditherOptics';
 import { drawVoronoiCells, drawHalftoneDots, drawHexHoneycomb } from '../src/visuals/styles/lattice';
 import { drawCairoPentagons, drawOpartWaves } from '../src/visuals/styles/lattice2';
@@ -372,3 +375,39 @@ for (const [name, renderer, band] of ditherRenderers) {
     name + ' must change actual Canvas drawing commands when its assigned ' + band + ' signal changes.');
 }
 console.log('Dither and print tests passed: ten distinct drivers and ten renderer-level geometry checks.');
+
+const syntaxRoles: SyntaxAudioRole[] = [
+  'lsystem', 'ast', 'railroad', 'braid', 'turing',
+  'markov', 'langton', 'petri', 'cellular', 'sorting',
+];
+const syntaxSignatures = syntaxRoles.map((role) => resolveSyntaxPhase(context(), role).toFixed(6));
+assert.equal(new Set(syntaxSignatures).size, syntaxRoles.length,
+  'Each formal/computational system must retain a distinct audio signature.');
+const syntaxBands: Record<SyntaxAudioRole, string> = {
+  lsystem: 'low', ast: 'transient', railroad: 'high', braid: 'stereo',
+  turing: 'flux', markov: 'mid', langton: 'low', petri: 'transient',
+  cellular: 'high', sorting: 'flux',
+};
+for (const role of syntaxRoles) {
+  const band = syntaxBands[role];
+  assert.ok(resolveSyntaxPhase(context({ [band]: 0.96 }), role) >
+    resolveSyntaxPhase(context(), role) + 0.04,
+  role + ' must respond to its assigned ' + band + ' signal.');
+}
+const syntaxRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['L-System Tree', drawLsystemSyntaxTree, 'low'],
+  ['AST Choreography', drawParseAstChoreography, 'transient'],
+  ['BNF Railroad', drawBnfRailroadSyntax, 'high'],
+  ['Artin Braid', drawBraidGroupDance, 'stereo'],
+  ['Turing Tape', drawTuringTapeHelix, 'flux'],
+  ['Markov State Orbit', drawMarkovStateOrbit, 'mid'],
+  ['Langton Ant Swarm', drawLangtonAntSwarm, 'low'],
+  ['Petri Token Net', drawPetriTokenNet, 'transient'],
+  ['Elementary CA Cylinder', drawElementaryRuleCylinder, 'high'],
+  ['Sorting Network', drawSortingNetworkBars, 'flux'],
+];
+for (const [name, renderer, band] of syntaxRenderers) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    name + ' must change actual Canvas output when its assigned ' + band + ' signal changes.');
+}
+console.log('Formal systems tests passed: ten distinct drivers and ten renderer-level geometry checks.');
