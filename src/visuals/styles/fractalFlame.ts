@@ -36,8 +36,7 @@ export function drawFractalFlame(rc:StyleRenderCtx):void{
  if(slot.surface&&slot.canvas){
   const image=slot.surface.createImageData(FLAME_SIZE,FLAME_SIZE),data=image.data;
   for(let i=0;i<slot.density.length;i++){const v=1-Math.exp(-slot.density[i]*.7),index=i*4;
-   data[index]=Math.round(8+v*236);data[index+1]=Math.round(8+v*235);data[index+2]=Math.round(8+v*235);data[index+3]=Math.round(v*255);
-   if(v>.72){data[index]=Math.min(255,data[index]+Math.round((v-.72)*190));data[index+1]=Math.round(data[index+1]*(1-v*.46));}
+   const red=v>.72;data[index]=Math.round(v*255);data[index+1]=red?0:Math.round(v*255);data[index+2]=red?0:Math.round(v*255);data[index+3]=Math.round(v*255);
   }
   slot.surface.putImageData(image,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(slot.canvas,mx,my,w,h);ctx.restore();
  }else{
