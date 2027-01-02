@@ -12,6 +12,7 @@ import { resolveFieldMaterialPhase, type FieldMaterialRole } from '../src/visual
 import { resolveLatticePhase, type LatticeAudioRole } from '../src/visuals/styles/latticeAudio';
 import { resolveDitherPhase, type DitherAudioRole } from '../src/visuals/styles/ditherAudio';
 import { resolveSyntaxPhase, type SyntaxAudioRole } from '../src/visuals/styles/syntaxAudio';
+import { resolveMaterialDrive, type MaterialProcessRole } from '../src/visuals/styles/materialAudio';
 import { drawLsystemSyntaxTree, drawParseAstChoreography, drawBnfRailroadSyntax, drawBraidGroupDance } from '../src/visuals/styles/syntaxAutomataGrammar';
 import { drawTuringTapeHelix, drawMarkovStateOrbit, drawLangtonAntSwarm, drawPetriTokenNet, drawElementaryRuleCylinder, drawSortingNetworkBars } from '../src/visuals/styles/syntaxAutomataMachines';
 import { drawAtkinsonWaveField, drawFloydSteinbergTorus, drawBayerOrderedRelief, drawBlueNoiseCaustics, drawRiemersmaHilbertDither, drawStochasticFmVortex, drawClusteredRosettePress, drawWoodcutBurinDither, drawMezzotintRockerField, drawHalftoneMorphMask } from '../src/visuals/styles/ditherOptics';
@@ -411,3 +412,25 @@ for (const [name, renderer, band] of syntaxRenderers) {
     name + ' must change actual Canvas output when its assigned ' + band + ' signal changes.');
 }
 console.log('Formal systems tests passed: ten distinct drivers and ten renderer-level geometry checks.');
+
+const materialRoles: MaterialProcessRole[] = [
+  'drip', 'crackle', 'shibori', 'scratch', 'stitch', 'cut-grid', 'scrawl',
+  'string-loom', 'plumage', 'louvre', 'growth-rings', 'tall-grass', 'quarry', 'velvet',
+];
+const materialDriveSignatures = materialRoles.map((role) => JSON.stringify(resolveMaterialDrive(context(), role)));
+assert.equal(new Set(materialDriveSignatures).size, materialRoles.length,
+  'Each material process must retain its own force, growth and pulse profile.');
+const materialDriveBands: Record<MaterialProcessRole, string> = {
+  drip: 'bass', crackle: 'flux', shibori: 'stereo', scratch: 'high',
+  stitch: 'mid', 'cut-grid': 'transient', scrawl: 'movement',
+  'string-loom': 'stereo', plumage: 'air', louvre: 'mid',
+  'growth-rings': 'low', 'tall-grass': 'air', quarry: 'bass', velvet: 'low',
+};
+for (const role of materialRoles) {
+  const band = materialDriveBands[role];
+  const neutral = resolveMaterialDrive(context(), role);
+  const driven = resolveMaterialDrive(context({ [band]: 0.96 }), role);
+  assert.ok(driven.growth > neutral.growth + 0.04,
+    role + ' must grow under its assigned ' + band + ' force.');
+}
+console.log('Material process tests passed: 14 distinct force profiles and assigned-band growth checks.');
