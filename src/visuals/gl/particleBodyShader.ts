@@ -25,13 +25,13 @@ void main() {
     cos(twist + p.y * 4.0) - sin(p.x * 3.0 - t),
     sin(twist - p.x * 4.0) + cos(p.y * 3.0 + t)
   );
-  float turbulence = 0.012 + uBass * 0.018 + uMid * 0.01 + uBuild * 0.02 + uDrop * 0.045;
+  float turbulence = 0.012 + uBass * 0.018 + uMid * 0.01 + uBuild * 0.02 + uDrop * 0.045 + uSnare * 0.008;
   vec3 body = vec3(p + curl * turbulence, z * 0.32);
   float shell = abs(length(body) - radius);
   float filaments = 1.0 - smoothstep(0.006, 0.035 + uHigh * 0.012, shell);
   float inner = 1.0 - smoothstep(radius * 0.25, radius * 0.9, length(body.xy));
   float depthLight = clamp(0.35 + body.z * 0.9 + uHigh * 0.18, 0.12, 1.0);
-  float grains = 1.0 - smoothstep(0.004, 0.018, abs(sin((p.x * 150.0 + p.y * 107.0 + z * 34.0 + t) * 0.07)));
+  float grains = 1.0 - smoothstep(0.004, 0.018, abs(sin((p.x * (150.0 + uDensity * 30.0) + p.y * 107.0 + z * 34.0 + t) * 0.07)));
   float whiteBody = max(filaments * depthLight, inner * grains * 0.22);
   vec2 backUv = clamp(uv - normalize(curl + vec2(0.001)) * (0.001 + uBuild * 0.002) * uDtScale, vec2(0.002), vec2(0.998));
   vec4 old = uReset > 0.5 ? vec4(0.0) : texture2D(uPrevious, backUv);

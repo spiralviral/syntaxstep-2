@@ -5,6 +5,7 @@ import { PHYSARUM_FRAGMENT_SHADER } from './physarumShader';
 import { REACTION_DIFFUSION_FRAGMENT_SHADER } from './reactionDiffusionShader';
 import { PARTICLE_BODY_FRAGMENT_SHADER } from './particleBodyShader';
 import { TESSERACT_FRAGMENT_SHADER } from './tesseractShader';
+import { FEEDBACK_TUNNEL_FRAGMENT_SHADER } from './feedbackTunnelShader';
 
 export const GPU_MAX_EDGE = 1920;
 export const GPU_MAX_PIXELS = 1920 * 1080;
@@ -46,7 +47,11 @@ export interface TesseractGpuRequest extends GpuBaseRequest {
   shader: 'tesseract-depth';
   dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
 }
-export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest;
+export interface FeedbackTunnelGpuRequest extends GpuBaseRequest {
+  shader: 'feedback-tunnel';
+  dtScale: number; eventSeed: number; kick: number; snare: number; drop: number;
+}
+export type GpuLayerRequest = CurlFlowGpuRequest | MarbledInkGpuRequest | FieldplayGpuRequest | PhysarumGpuRequest | ReactionDiffusionGpuRequest | ParticleBodyGpuRequest | TesseractGpuRequest | FeedbackTunnelGpuRequest;
 
 export interface GpuTargetSize { width: number; height: number; scale: number; }
 export interface GpuUniformValues {
@@ -78,6 +83,7 @@ type DrawPhysarum = (props: PhysarumProps) => void;
 type DrawReaction = (props: ReactionProps) => void;
 type DrawBody = (props: MarbleProps) => void;
 type DrawTesseract = (props: MarbleProps) => void;
+type DrawTunnel = (props: MarbleProps) => void;
 type DrawPalette = (props: PaletteProps) => void;
 
 interface GpuRuntime {
@@ -90,6 +96,7 @@ interface GpuRuntime {
   drawReactionA: DrawReaction; drawReactionB: DrawReaction;
   drawBodyA: DrawBody; drawBodyB: DrawBody;
   drawTesseractA: DrawTesseract; drawTesseractB: DrawTesseract;
+  drawTunnelA: DrawTunnel; drawTunnelB: DrawTunnel;
   drawPalette: DrawPalette; width: number; height: number; contextLost: boolean;
   marbleIndex: 0 | 1; activeShader: GpuLayerRequest['shader'] | null;
   activeSeed: number; resetMarble: boolean;
@@ -174,7 +181,7 @@ export function getGpuTargetSize(width: number, height: number): GpuTargetSize {
 
 /** Normalize GPU inputs before they cross the Canvas2D/WebGL boundary. */
 export function createGpuUniformValues(request: GpuLayerRequest): GpuUniformValues {
-  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' ? request : null;
+  const stateful = request.shader === 'marbled-ink' || request.shader === 'fieldplay-particles' || request.shader === 'physarum' || request.shader === 'reaction-diffusion' || request.shader === 'particle-body' || request.shader === 'tesseract-depth' || request.shader === 'feedback-tunnel' ? request : null;
   return {
     time: finite(request.time), bass: clamp01(request.bass), mid: clamp01(request.mid),
     high: clamp01(request.high), build: clamp01(request.build),
@@ -269,6 +276,9 @@ function createRuntime(): GpuRuntime | null {
     const tesseractConfig = { ...marbleConfig, frag: TESSERACT_FRAGMENT_SHADER };
     const drawTesseractA = regl({ ...tesseractConfig, framebuffer: target } as never) as unknown as DrawTesseract;
     const drawTesseractB = regl({ ...tesseractConfig, framebuffer: simulationTarget } as never) as unknown as DrawTesseract;
+    const tunnelConfig = { ...marbleConfig, frag: FEEDBACK_TUNNEL_FRAGMENT_SHADER };
+    const drawTunnelA = regl({ ...tunnelConfig, framebuffer: target } as never) as unknown as DrawTunnel;
+    const drawTunnelB = regl({ ...tunnelConfig, framebuffer: simulationTarget } as never) as unknown as DrawTunnel;
     const drawPalette = regl({
       vert: VERTEX_SHADER, frag: PALETTE_FRAGMENT_SHADER, attributes: { aPosition: quad },
       uniforms: {
@@ -282,7 +292,7 @@ function createRuntime(): GpuRuntime | null {
     }) as unknown as DrawPalette;
     const runtime: GpuRuntime = {
       regl, canvas, texture, target, simulationTexture, simulationTarget, quad,
-      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawPalette, width: 2, height: 2,
+      drawScene, drawMarbleA, drawMarbleB, drawFieldA, drawFieldB, drawPhysarumA, drawPhysarumB, drawReactionA, drawReactionB, drawBodyA, drawBodyB, drawTesseractA, drawTesseractB, drawTunnelA, drawTunnelB, drawPalette, width: 2, height: 2,
       contextLost: false, marbleIndex: 0, activeShader: null,
       activeSeed: Number.NaN, resetMarble: true,
     };
@@ -351,9 +361,12 @@ export function renderSharedGpuLayer(ctx: CanvasRenderingContext2D, request: Gpu
       } else if (request.shader === 'particle-body') {
         if (nextIndex === 0) { runtime.drawBodyA(props); output = runtime.texture; }
         else { runtime.drawBodyB(props); output = runtime.simulationTexture; }
-      } else {
+      } else if (request.shader === 'tesseract-depth') {
         if (nextIndex === 0) { runtime.drawTesseractA(props); output = runtime.texture; }
         else { runtime.drawTesseractB(props); output = runtime.simulationTexture; }
+      } else {
+        if (nextIndex === 0) { runtime.drawTunnelA(props); output = runtime.texture; }
+        else { runtime.drawTunnelB(props); output = runtime.simulationTexture; }
       }
       runtime.marbleIndex = nextIndex; runtime.activeShader = request.shader;
       runtime.activeSeed = request.seed; runtime.resetMarble = false;

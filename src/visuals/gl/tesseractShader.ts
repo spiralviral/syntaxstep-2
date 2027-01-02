@@ -35,7 +35,7 @@ void main() {
   vec2 uv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
   float aspect = uResolution.x / max(1.0, uResolution.y);
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-  float t = uTime * (0.45 + uBuild * 0.3) + uSeed * 4.0 + uEventSeed * 0.2 + uKick * 0.18;
+  float t = uTime * (0.45 + uBuild * 0.3) + uSeed * 4.0 + uEventSeed * 0.2 + uKick * 0.18 + uMid * 0.15 + uComplexity * 0.12;
   float nearest = 1.0;
   float nearestDepth = 0.0;
   float redEdge = 0.0;
