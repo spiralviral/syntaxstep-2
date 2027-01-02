@@ -1,7 +1,7 @@
 import type { StyleRenderCtx } from './types';
 interface SchlierenState {seed:number;elapsed:number;surface:HTMLCanvasElement|null;surfaceCtx:CanvasRenderingContext2D|null;}
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-function paletteRgb(color:string):[number,number,number]{const m=/^#?([\\da-f]{6})$/i.exec(color);if(!m)return [0,0,0];const n=Number.parseInt(m[1],16);return [(n>>16)&255,(n>>8)&255,n&255];}
+function paletteRgb(color:string):[number,number,number]{const m=/^#?([\da-f]{6})$/i.exec(color);if(!m)return [0,0,0];const n=Number.parseInt(m[1],16);return [(n>>16)&255,(n>>8)&255,n&255];}
 export function schlierenPotential(x:number,y:number,t:number,seed:number):number {
  const q=t*.22+seed*.13,a=Math.sin(x*5.1+Math.sin(y*3.7+q)*1.24),b=Math.cos(y*6.8-Math.sin(x*4.4-q*.7)*1.15);
  return a*.42+b*.34+Math.sin((x+y)*11.2+q*.63+Math.cos(x*7-y*3)*.48)*.14+Math.cos(Math.hypot(x-.48,y-.52)*15-q*.5)*.1;
