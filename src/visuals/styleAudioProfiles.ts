@@ -162,6 +162,11 @@ function resolveArchetype(id: string, label: string, description: string, catego
   if (id === 'lenia_bestiary') return 'cellular';
   if (id === 'fractal_flame') return 'fractal';
   if (id === 'powder_chamber') return 'material';
+  if (id === 'ct_stack') return 'scan';
+  if (id === 'splat_dissolve') return 'material';
+  if (id === 'voxel_decay') return 'fractured';
+  if (id === 'cable_harness') return 'mechanical';
+  if (id === 'rutt_etra_relief') return 'optical';
   if (hasAny(text, ['fracture', 'crack', 'tear', 'shard', 'glitch', 'dropout', 'corrupt', 'fault', 'stutter', 'datamosh'])) return 'fractured';
   if (hasAny(text, ['fractal', 'sierpinski', 'hilbert', 'dragon', 'turing', 'recursive', 'lsystem', 'mandelbrot'])) return 'fractal';
   if (hasAny(text, ['gear', 'clock', 'pendulum', 'shutter', 'escapement', 'zoetrope', 'pantograph', 'caliper', 'louvre', 'rotor'])) return 'mechanical';

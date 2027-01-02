@@ -440,4 +440,9 @@ export type VisualMode =
   | 'mycelium_volume'
   | 'lenia_bestiary'
   | 'fractal_flame'
-  | 'powder_chamber';
+  | 'powder_chamber'
+  | 'ct_stack'
+  | 'splat_dissolve'
+  | 'voxel_decay'
+  | 'cable_harness'
+  | 'rutt_etra_relief';

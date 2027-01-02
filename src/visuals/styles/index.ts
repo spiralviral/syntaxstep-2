@@ -12,6 +12,11 @@ import { drawMyceliumVolume } from './myceliumVolume';
 import { drawLeniaBestiary } from './leniaBestiary';
 import { drawFractalFlame } from './fractalFlame';
 import { drawPowderChamber } from './powderChamber';
+import { drawCtStack } from './ctStack';
+import { drawSplatDissolve } from './splatDissolve';
+import { drawVoxelDecay } from './voxelDecay';
+import { drawCableHarness } from './cableHarness';
+import { drawRuttEtraRelief } from './ruttEtraRelief';
 import * as f1 from './fieldFlow';
 import * as f2 from './fieldFlow2';
 import * as f3 from './fieldFlow3';
@@ -81,6 +86,11 @@ const STYLE_RENDERERS: Partial<Record<VisualMode, StyleRenderer>> = {
   lenia_bestiary: drawLeniaBestiary,
   fractal_flame: drawFractalFlame,
   powder_chamber: drawPowderChamber,
+  ct_stack: drawCtStack,
+  splat_dissolve: drawSplatDissolve,
+  voxel_decay: drawVoxelDecay,
+  cable_harness: drawCableHarness,
+  rutt_etra_relief: drawRuttEtraRelief,
 
   // Material
   marbled_ink: mt.drawMarbledInk,
