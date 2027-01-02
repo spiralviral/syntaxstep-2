@@ -150,7 +150,8 @@ export function drawKagomeLattice(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, pal, s, complexity: baseComplexity } = rc;
   const phase = resolveLatticePhase(rc, 'kagome');
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.growth ?? 0) * 0.19 + (rc.geometry?.layering ?? 0) * 0.16);
-  const r = Math.max(18, (42 - complexity * 14) * s);
+  const pressure = rc.motion.low * 0.18 + rc.motion.bass * 0.08;
+  const r = Math.max(18, (42 - complexity * 14) * s * (0.9 + pressure));
   const dx = r * 2;
   const dy = r * Math.sqrt(3);
   const fg = new Path2D();
