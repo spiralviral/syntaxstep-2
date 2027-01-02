@@ -162,7 +162,7 @@ export function getGpuTargetSize(
   const scale = Math.min(1, safeEdge / Math.max(sw, sh), Math.sqrt(safeBudget / (sw * sh)));
   let targetWidth = Math.max(1, Math.floor(sw * scale));
   let targetHeight = Math.max(1, Math.floor(sh * scale));
-  while (targetWidth * targetHeight > GPU_MAX_PIXELS) {
+  while (targetWidth * targetHeight > safeBudget) {
     if (targetWidth >= targetHeight) targetWidth--;
     else targetHeight--;
   }
