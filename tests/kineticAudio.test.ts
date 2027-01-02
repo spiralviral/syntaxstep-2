@@ -13,6 +13,7 @@ import { resolveLatticePhase, type LatticeAudioRole } from '../src/visuals/style
 import { resolveDitherPhase, type DitherAudioRole } from '../src/visuals/styles/ditherAudio';
 import { resolveSyntaxPhase, type SyntaxAudioRole } from '../src/visuals/styles/syntaxAudio';
 import { resolveMaterialDrive, type MaterialProcessRole } from '../src/visuals/styles/materialAudio';
+import { resolveArcProcessDrive, type ArcProcessRole } from '../src/visuals/styles/arcAudio';
 import { drawLsystemSyntaxTree, drawParseAstChoreography, drawBnfRailroadSyntax, drawBraidGroupDance } from '../src/visuals/styles/syntaxAutomataGrammar';
 import { drawTuringTapeHelix, drawMarkovStateOrbit, drawLangtonAntSwarm, drawPetriTokenNet, drawElementaryRuleCylinder, drawSortingNetworkBars } from '../src/visuals/styles/syntaxAutomataMachines';
 import { drawAtkinsonWaveField, drawFloydSteinbergTorus, drawBayerOrderedRelief, drawBlueNoiseCaustics, drawRiemersmaHilbertDither, drawStochasticFmVortex, drawClusteredRosettePress, drawWoodcutBurinDither, drawMezzotintRockerField, drawHalftoneMorphMask } from '../src/visuals/styles/ditherOptics';
@@ -435,3 +436,29 @@ for (const role of materialProcessRoles) {
     role + ' must grow under its assigned ' + band + ' force.');
 }
 console.log('Material process tests passed: 14 distinct force profiles and assigned-band growth checks.');
+
+const arcProcessRoles: ArcProcessRole[] = [
+  'growth', 'venation', 'frost', 'maze', 'circuit',
+  'reaction', 'attractor', 'fracture', 'packing', 'ribbons',
+];
+const arcProcessSignatures = arcProcessRoles.map((role) => JSON.stringify(resolveArcProcessDrive(context(), role)));
+assert.equal(new Set(arcProcessSignatures).size, arcProcessRoles.length,
+  'Each morphogenesis system must have a distinct physical/acoustic force profile.');
+const arcProcessBands: Record<ArcProcessRole, string> = {
+  growth: 'low', venation: 'stereo', frost: 'high', maze: 'transient',
+  circuit: 'flux', reaction: 'centroid', attractor: 'bass',
+  fracture: 'bass', packing: 'centroid', ribbons: 'movement',
+};
+for (const role of arcProcessRoles) {
+  const band = arcProcessBands[role];
+  const neutral = resolveArcProcessDrive(context(), role);
+  const driven = resolveArcProcessDrive(context({ [band]: 0.96 }), role);
+  assert.ok(driven.advance > neutral.advance + 0.04,
+    role + ' must advance under its assigned ' + band + ' signal.');
+}
+assert.notEqual(
+  resolveArcProcessDrive(context({ bass: 0.96 }), 'fracture').branch,
+  resolveArcProcessDrive(context({ bass: 0.96 }), 'growth').branch,
+  'A bass transient must not produce the same branching response in differential growth and crack propagation.',
+);
+console.log('Morphogenesis tests passed: ten distinct process forces and assigned-band advance checks.');
