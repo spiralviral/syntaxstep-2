@@ -3,7 +3,7 @@ import type { AudioMotion } from '../audioMotion';
 
 const TAU = Math.PI * 2;
 export type Hit = { x: number; y: number; age: number };
-export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; drive: number; bass: number; motion: AudioMotion };
+export type Env = { w: number; h: number; u: number; t: number; hits: Hit[]; drive: number; bass: number; motion: AudioMotion; memory?: <T>(key: string, init: () => T) => T };
 export type Variant = {
   /** Surface height 0..~1.4 at a point */
   z: (x: number, y: number, e: Env) => number;
@@ -14,6 +14,7 @@ export type Variant = {
   audioLean?: (x: number, y: number, e: Env) => [number, number];
   head: 'dot' | 'square' | 'ring' | 'dash' | 'hair' | 'cross';
   gap?: number;
+  overlay?: (rc: StyleRenderCtx, env: Env) => void;
 };
 
 const bell = (q: number) => Math.exp(-q * q);
@@ -30,7 +31,7 @@ const polar = (x: number, y: number, e: Env) => {
 export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   const { ctx, mx, my, w, h, beat, pal, complexity } = rc;
   const motion = rc.motion;
-  const m = rc.memory(() => ({ hits: [] as Hit[], n: 0, t: 0, seed: rc.seedOffset }));
+  const m = rc.memory(() => ({ hits: [] as Hit[], n: 0, t: 0, seed: rc.seedOffset, extra: {} as Record<string, unknown> }));
   if (beat.kick || beat.snare) {
     const i = m.n++;
     m.hits.push({ x: w * (0.12 + 0.76 * hash2(i, 1, m.seed)), y: h * (0.12 + 0.76 * hash2(i, 2, m.seed)), age: 0 });
@@ -40,7 +41,7 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
   for (const p of m.hits) p.age += rc.dtScale;
   const u = Math.min(w, h);
   const drive = Math.max(0, Math.min(1, motion.energy * 0.34 + motion.movement * 0.30 + motion.flux * 0.22 + motion.transient * 0.14));
-  const e: Env = { w, h, u, t: m.t, hits: m.hits, drive, bass: motion.bass, motion };
+  const e: Env = { w, h, u, t: m.t, hits: m.hits, drive, bass: motion.bass, motion, memory: <T>(key: string, init: () => T): T => (m.extra[key] ??= init()) as T };
   const step = (u / (48 + complexity * 26)) * (v.gap ?? 1);
   const white = new Path2D(), red = new Path2D(), shafts = new Path2D();
   // The base relief remains authored by this preset. Only its own response
@@ -92,6 +93,7 @@ export const pinStyle = (v: Variant) => (rc: StyleRenderCtx) => {
     else ctx.fill(path);
   }
   ctx.restore();
+  v.overlay?.(rc, e);
 };
 
 const VARIANTS: [string, string, string, Variant][] = [

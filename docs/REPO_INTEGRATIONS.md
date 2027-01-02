@@ -19,3 +19,99 @@
 ### Remaining acceptance check
 
 Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same section to MP4. Compare the GPU layer's motion, palette and framing between preview and export, and check the Canvas2D fallback by disabling WebGL in browser settings.
+
+## Prompt 15 — cached streamline fields
+
+- Added `src/visuals/styles/streamlineField.ts`, a deterministic RK2 streamline integrator with evenly distributed seeded starts, phrase-level `rc.memory` caching, build-driven reveal of denser cached paths, and a drop-edge recut. Aspect-aware seeding keeps 16:9 and 9:16 compositions distinct.
+- Adapted preset 35 Crosshatch Etch (orthogonal hatch families), 42 Topo Contours (tangent flow along a harmonic elevation field), 150 Geo Strata (folded strata and fault flow), 254 Burin Engraving (interlaced burin cuts), and 366 Fingerprint Helix (polar whorl streamlines).
+- Bass thickens each preset's ink strokes. Field geometry is generated once per phrase and held stable until the next phrase or drop; drop edges reseed/reorient the field. Build progressively reveals more of the cached dense line set, tightening apparent spacing without per-frame line recomputation.
+- Added deterministic geometry, phrase-cache, build-density and drop-recut tests. No runtime dependency or lockfile change.
+- Reviewed upstream streamlines MIT licence. No upstream source was copied, so no third-party notice was needed.
+
+### Remaining acceptance checks
+
+- Verify no visible line shimmer at phrase boundaries and no stutter on drop recuts.
+- Check the five presets at 1080p and 4K, 16:9 and 9:16; confirm bass stroke weight and build density changes are legible without frame-rate loss.
+- Compare preview and exported MP4. Manual visual/performance acceptance remains pending.
+
+## Prompt 22 — seeded wave-collapse circuits
+
+- Added `src/visuals/styles/waveCollapse.ts`, a deterministic 16-pattern connector solver. It selects low-entropy frontier cells by seeded priority, constrains adjacent connector domains, and stores the solved field and traveling wire pulses in per-style memory.
+- Adapted preset 136 PCB Traces (`lattice3.ts`), preset 316 Circuit Collapse (`arcs.ts`) and preset 407 Circuit Traces (`pinsExtraB.ts`).
+- `beat.build` controls the share of solved cells; a drop edge completes the remaining grid. Kicks/snares launch pulses through connected routes. Preset 316 uses a bounded 540-cell field with a 300-second natural growth horizon, so it grows without an expanding/unbounded history or periodic reset.
+- The grid dimensions follow the composition aspect ratio. The palette is drawn only from `rc.pal`; no external dependency or lockfile change.
+- Reviewed WaveFunctionCollapse MIT licence. No upstream C# source was copied or ported verbatim.
+
+### Remaining acceptance checks
+
+- Confirm the three circuit designs retain distinct identities, every adjacent connector matches, and the drop completes the grid.
+- Run preset 316 continuously for five minutes and confirm bounded memory, stable frame time and no reset/crowding.
+- Check kick/snare pulses, 16:9/9:16 and preview/export parity. Manual visual/performance acceptance remains pending.
+
+## Prompt 19 — deterministic rough ink
+
+- Added `src/visuals/styles/roughInk.ts`: seeded double-stroke paths, clipped diagonal hachure fills, and a per-style memory state that re-inks only when the detected bar changes. Each shape has a stable seed within its bar; snare/transient energy increases jitter amplitude without random boiling.
+- Adapted preset 237 Shipibo Kené Maze and 238 Kené Ronin (`keneTribal1.ts`), preset 246 Tapa Barkcloth (`keneTribal2.ts`), and preset 221 Graphic Score (`symbolic1.ts`).
+- Added a test for stable per-bar seeds, deterministic re-inking and snare-driven roughness. No runtime dependency or lockfile change.
+- Reviewed rough.js MIT licence. No upstream source was copied; the rough-ink geometry is a local deterministic implementation.
+
+### Remaining acceptance checks
+
+- Confirm lines stay stable within a bar, re-ink on bar changes, and roughness rises on snares without boiling.
+- Check hachure density and double-stroke legibility at 1080p/4K and 16:9/9:16. Compare preview and exported MP4.
+
+## Prompt 5 — two-ink dither screens
+
+- Added `src/visuals/styles/ditherPrint.ts`: deterministic 4×4/8×8 Bayer thresholds, serpentine Floyd–Steinberg and Atkinson error diffusion, plus a per-style drop-switched screen state.
+- Adapted preset 117 Bayer Dither (`lattice2.ts`), 247 Atkinson, 249 Bayer Relief, 251 Hilbert Stipple, 253 Rosette Press and 256 Dual Screen Morph (`ditherOptics.ts`), and 31 Halftone Screen (`lattice.ts`).
+- Bass controls dot size; `beat.build` raises screen frequency; each drop edge swaps the ordered/diffusion or screen-angle pattern once. Screen pitch is scaled through `rc.s` to preserve relative dot scale across export resolutions.
+- Added deterministic threshold, diffusion, build, bass and drop-toggle tests. No dependency or lockfile change.
+- Reviewed ditherer MIT licence. No upstream source was copied; the ordered matrices and diffusion routines are local implementations.
+
+### Remaining acceptance checks
+
+- Confirm dots remain stable between frames, build visibly tightens the screen, and drops swap patterns only once.
+- Compare dot scale and density at 1080p/4K and 16:9/9:16; verify preview/export parity and frame rate.
+
+## Prompt 3 — 3D-Chladni modal grain fields
+
+- Added `src/visuals/styles/chladniField.ts`. It evaluates a three-axis modal sum on a 2D Canvas slice and moves grains under the force `-grad(Phi²)`, drawing cached nodal contours and a capped particle field.
+- Adapted preset 137 Chladni Plate (`fieldFlow2.ts`), preset 154 Drumhead Grid (`fieldFlow3.ts`), preset 40 Ripple Tank (`fieldFlow.ts`) and preset 364 Cymatic Plate (`pinsExtraA.ts`).
+- Bass and mids select the three mode numbers only on bar lines. A drop edge throws grains outward; modal forces and damping resettle them over one bar. Particle count is capped at 900, state advances with `rc.dtScale`, and the field uses composition aspect ratio.
+- Added tests for deterministic grains, bar-locked modes, drop impulse, one-bar resettling and the particle cap. No dependency or lockfile change.
+- Reviewed the upstream 3D-Chladni Apache-2.0 licence. The modal-field idea was adapted to a 2D Canvas slice; no upstream source or assets were copied. The adaptation is documented here.
+
+### Remaining acceptance checks
+
+- Confirm grains settle visibly onto nodal curves, mode changes occur only at bar lines, and drops disperse then re-form the pattern over one bar.
+- Run 16:9 and 9:16 at 1080p/4K, check particle cap/frame time, and compare preview with exported MP4.
+
+## Prompt 16 — Truchet isohedral-inspired morph
+
+- Updated only preset 34, Truchet Maze, in `src/visuals/styles/lattice.ts`.
+- Added deterministic shared-edge parallelogram tiling geometry. Adjacent cells derive shared curved edges from the same canonical grid edge, preventing cracks while mids bend the geometry.
+- Mid/low/flux energy controls edge deformation; `beat.build` reduces deformation so the lattice locks before the drop. A downbeat-aligned drop switches between orthogonal and oblique lattice bases.
+- The 9:16 composition uses taller tiles and a denser vertical framing. Palette remains `rc.pal` black/white/red; state is per-style memory and advances by `rc.dtScale`.
+- TactileJS (Craig S. Kaplan, BSD-3-Clause) was reviewed as the geometric reference. No TactileJS source was copied and no dependency was added.
+- Completed the same morphing-tile treatment for preset 119 Warp & Weft (`lattice2.ts`), preset 134 Herringbone (`lattice3.ts`) and preset 112 Girih Star (`geometric3.ts`). Each keeps its original woven, chevron or eight-point-star motif while using deterministic shared-edge cells, mid/low/flux deformation, build locking, a drop-switched lattice basis and portrait-specific proportions.
+- The user explicitly requested that work continue through the entire Stage 1 before review, superseding the earlier per-preset pause.
+
+### Remaining acceptance checks
+
+- Run the full test/lint/line-count/build workflow.
+- Preview presets 34, 119, 134 and 112 in 16:9 and 9:16 with a detected drop. Confirm there are no visible seams, the three motifs remain recognisable, mids bend edges, build locks the pattern, and the drop changes the tiling basis.
+- Compare preview and exported MP4. Visual acceptance remains pending; Stage 1 work continues in roadmap order.
+
+
+## Stage 2 — first-listed Canvas presets
+
+- Preset 36 Iso Cubes uses a beat-stepped isometric camera and opaque back-to-front faces to hide rear edges. Build adds surface hatching; a drop extrudes the field. Portrait uses a taller, narrower grid.
+- Preset 315 Maze Carver uses a seeded rewrite-rule interpreter: one carve per beat, kick bursts, build-accelerated steps, drop-switched rule order and a bounded dying tail.
+- Preset 301 Domino Run uses a fixed-60Hz rigid-body chain, capped at 300 bodies. The drop starts toppling; the next phrase progressively reassembles it.
+- Preset 243 Nazca Linework plots a seeded phrase-specific geoglyph through the phrase, completes on the drop, then drifts deterministically.
+- Preset 18 Ridge Plot scrolls a bounded ring of immutable ridge profiles at beat tempo. Bass affects only newly entering peaks; drops add a red ridge and sun. Portrait has separate terrain density and framing.
+- Preset 51 Hex Dump Wall displays actual sequencer patterns, current step, arrangement count, drop/build state and live low/mid/high levels.
+- Added opt-in CAVA-style bar smoothing and peak gravity in src/visuals/audioMotion.ts; only preset 41 String Harp uses it. Fall-off advances by rc.dtScale; its portrait layout uses the composition-safe frame and a portrait-specific string count.
+- No upstream implementation was copied; no dependency or lockfile change was needed.
+- Only the first listed preset in each Stage 2 prompt is changed. Other presets remain untouched pending review.
+- CAVA tests cover attack, peak hold, freeze, release and resizing. Local lint, full tests, line-count and build checks plus preview/export visual comparison remain outstanding.

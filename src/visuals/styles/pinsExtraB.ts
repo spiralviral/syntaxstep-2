@@ -1,4 +1,6 @@
 import { hash2 } from './types';
+import type { StyleRenderCtx } from './types';
+import { drawWaveCollapseRoutes, getWaveCollapseState } from './waveCollapse';
 import { pinStyle, type Env, type Variant } from './pins';
 
 const TAU = Math.PI * 2;
@@ -266,6 +268,11 @@ const VARIANTS: [string, string, string, Variant][] = [
       return route * (0.2 + pulse * 1.12);
     },
     lean: (x, y, e) => [Math.round(Math.sin(y / e.u * 21)) * 1.4, Math.round(Math.sin(x / e.u * 21)) * -1.4],
+    overlay: (rc: StyleRenderCtx, e: Env) => {
+      const streamRc = { ...rc, memory: <T,>(init: () => T): T => e.memory ? e.memory('circuit-traces-wfc', init) : init() };
+      const state = getWaveCollapseState(streamRc, { cells: 220, durationSeconds: 150 });
+      drawWaveCollapseRoutes(streamRc, state, 0.72);
+    },
   }],
   ['pin_harmonic_scape', 'Harmonic Scape', 'Layered frequency ridges form a stepped mountain range of resonant overtones.', {
     audioHeight: (x, y, e) => { const fundamental = Math.sin(y / e.u * 11 + e.motion.low * 4); const overtone = Math.sin(y / e.u * 33 + x / e.u * 7 + e.motion.mid * 7); const partial = Math.sin(y / e.u * 77 + e.motion.high * 10); return fundamental * e.motion.low * 0.28 + overtone * e.motion.mid * 0.28 + partial * e.motion.high * 0.14; },

@@ -1,4 +1,6 @@
 import { StyleRenderCtx, specAt, waveAt } from './types';
+import { appendRoughHachureRect, appendRoughPolygon, getRoughInk } from './roughInk';
+import { drawNazcaPlotter } from './nazcaPlotter';
 
 /** 242 — Ndebele Stepped Southern African architectural chevron facade */
 export function drawNdebeleSteppedFacade(rc: StyleRenderCtx): void {
@@ -53,61 +55,7 @@ export function drawNdebeleSteppedFacade(rc: StyleRenderCtx): void {
 
 /** 243 — Nazca Linework continuous single-stroke ceremonial spirals & wings */
 export function drawNazcaGeoglyphLoom(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
-  const cx = mx + w * 0.5;
-  const cy = my + h * 0.5;
-  const scale = Math.min(w, h) * 0.36 * vectorScale * (0.94 + frame.subPulse * 0.14);
-  const lw = Math.max(1.2, (1.7 + frame.clickPulse * 1.4) * s);
-
-  ctx.strokeStyle = pal.fg;
-  ctx.lineWidth = Math.max(1, 1.2 * s);
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const y = my + ((i + 0.5) / 6) * h;
-    ctx.moveTo(mx, y);
-    ctx.lineTo(mx + w, y);
-  }
-  ctx.stroke();
-
-  ctx.strokeStyle = frame.subPulse > 0.45 ? pal.accent : pal.fgHigh;
-  ctx.lineWidth = lw;
-  ctx.beginPath();
-  const turns = 5.5 + Math.round(complexity * 3);
-  const steps = 220;
-  for (let i = 0; i <= steps; i++) {
-    const u = i / steps;
-    const a = u * Math.PI * 2 * turns + phase * 0.6;
-    const rr = scale * 0.55 * u * (0.94 + frame.subEnergy * 0.12 + waveAt(frame.leftTime, u) * 0.14);
-    const x = cx + Math.cos(a) * rr;
-    const y = cy + Math.sin(a) * rr;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-
-  for (const side of [-1, 1]) {
-    ctx.strokeStyle = pal.fgHigh;
-    ctx.lineWidth = lw;
-    ctx.beginPath();
-    ctx.moveTo(cx + side * scale * 0.55, cy);
-    for (let k = 0; k < 6; k++) {
-      const sp = specAt(frame, k * 0.14);
-      const wx = cx + side * scale * (0.62 + k * 0.085);
-      const wy = scale * (0.28 + (k % 2 === 0 ? 0.14 : -0.02) + sp * 0.16);
-      ctx.lineTo(wx, cy - wy);
-      ctx.lineTo(wx + side * scale * 0.04, cy - wy);
-      ctx.lineTo(wx + side * scale * 0.04, cy + wy);
-      ctx.lineTo(wx + side * scale * 0.08, cy + wy);
-    }
-    ctx.stroke();
-
-    const tickU = (phase * 0.7) % 1;
-    const tx = cx + side * scale * (0.55 + tickU * 0.55);
-    ctx.fillStyle = pal.accent;
-    ctx.fillRect(tx - 3 * s, cy - scale * 0.48, 6 * s, 14 * s);
-    ctx.fillRect(tx - 3 * s, cy + scale * 0.48 - 14 * s, 6 * s, 14 * s);
-  }
+  drawNazcaPlotter(rc);
 }
 
 /** 244 — Koru Unfurl interlocking logarithmic double-helix fern curls */
@@ -216,7 +164,6 @@ export function drawAztecOllinSyntax(rc: StyleRenderCtx): void {
   ctx.restore();
 }
 
-/** 246 — Tapa Barkcloth Oceanic serrated grids, hourglass lozenges & comb-dots */
 export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, frame, phase, pal, s, complexity: baseComplexity, vectorScale } = rc;
   const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.branching ?? 0) * 0.24 + (rc.geometry?.layering ?? 0) * 0.19 + (rc.geometry?.growth ?? 0) * 0.16);
@@ -225,6 +172,8 @@ export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
   const rows = Math.round((5 + complexity * 4) / Math.sqrt(zoom));
   const cw = w / cols;
   const ch = h / rows;
+  const ink = getRoughInk(rc, 246);
+  const rough = new Path2D(), hatch = new Path2D();
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -233,6 +182,11 @@ export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
       const sp = specAt(frame, (c / cols) * 0.6 + (r / rows) * 0.3);
       const mode = (r + c + Math.floor(phase * 0.4)) % 3;
       const hot = sp > 0.56;
+      const shapeSeed = ink.seed + r * cols + c;
+      appendRoughPolygon(rough, [[x, y], [x + cw, y], [x + cw, y + ch], [x, y + ch]],
+        shapeSeed, ink.roughness, 1.6 * s);
+      appendRoughHachureRect(hatch, x + cw * 0.12, y + ch * 0.12, cw * 0.76, ch * 0.76,
+        Math.max(4 * s, Math.min(cw, ch) * 0.16), shapeSeed + 900, ink.roughness, 1.05 * s);
 
       ctx.fillStyle = hot ? pal.accent : pal.bg;
       ctx.fillRect(x, y, cw, ch);
@@ -281,4 +235,6 @@ export function drawTapaBarkclothGrid(rc: StyleRenderCtx): void {
       }
     }
   }
+  ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(0.7, 0.95 * s); ctx.stroke(rough);
+  ctx.strokeStyle = pal.fgHigh; ctx.lineWidth = Math.max(0.6, 0.8 * s); ctx.stroke(hatch);
 }

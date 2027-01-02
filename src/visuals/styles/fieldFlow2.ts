@@ -1,37 +1,10 @@
 import { StyleRenderCtx, hash2, specAt } from './types';
+import { drawChladniField, getChladniState } from './chladniField';
 
-/** Chladni Nodal Plate — authentic acoustic standing-wave plate patterns */
+/** Chladni Nodal Plate — 3D modal slice with grains settling on nodal lines */
 export function drawChladniPlate(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, complexity: baseComplexity } = rc;
-  const complexity = Math.min(1.8, baseComplexity + (rc.geometry?.growth ?? 0) * 0.24 + (rc.geometry?.deformation ?? 0) * 0.19 + (rc.geometry?.reconfiguration ?? 0) * 0.16);
-  const gx = Math.round(56 + complexity * 24);
-  const gy = Math.max(30, Math.round(gx * (h / Math.max(1, w))));
-  const cw = w / gx;
-  const ch = h / gy;
-  const m = 1 + Math.round(frame.spectralCentroid * 5);
-  const n = 2 + ((Math.floor(phase * 0.4) + Math.round(frame.lastRatio * 2)) % 6);
-  const fg = new Path2D();
-  const red = new Path2D();
-
-  for (let r = 0; r < gy; r++) {
-    const ny = (r / gy) * Math.PI;
-    for (let c = 0; c < gx; c++) {
-      const nx = (c / gx) * Math.PI;
-      const val =
-        Math.cos(n * nx) * Math.cos(m * ny) -
-        Math.cos(m * nx) * Math.cos(n * ny);
-      const av = Math.abs(val);
-      if (av < 0.08 + frame.subPulse * 0.06) {
-        red.rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      } else if (av < 0.22) {
-        fg.rect(mx + c * cw, my + r * ch, cw + 0.5, ch + 0.5);
-      }
-    }
-  }
-  ctx.fillStyle = pal.fg;
-  ctx.fill(fg);
-  ctx.fillStyle = pal.accent;
-  ctx.fill(red);
+  const state = getChladniState(rc, { particles: 720, variant: 'plate' });
+  drawChladniField(rc, state, 'plate', 1.08);
 }
 
 /** Gravity Slingshot Streamlines — orbital trajectories curving around twin masses */
