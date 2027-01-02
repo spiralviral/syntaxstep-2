@@ -283,14 +283,15 @@ export function drawBlobHunter(rc: StyleRenderCtx): void {
   advanceBlobHunterState(slot.state, rc.reducedMotion ? rc.dtScale * 0.22 : rc.dtScale, rc.motion.bass, rc.motion.mid, rc.motion.high, rc.beat.build);
   const state = slot.state;
 
-  const panelWidth = Math.min(w * 0.31, 208 * unit);
+  const portrait = rc.composition?.profile.layout === 'portrait';
+  const panelWidth = portrait ? w - 34 * unit : Math.min(w * 0.31, 208 * unit);
   const gap = 22 * unit;
   const fieldX = mx + 17 * unit;
   const fieldY = my + 55 * unit;
-  const fieldWidth = Math.max(40 * unit, w - panelWidth - gap - 38 * unit);
-  const fieldHeight = Math.max(40 * unit, h - 94 * unit);
-  const panelX = fieldX + fieldWidth + gap;
-  const panelY = my + 76 * unit;
+  const fieldWidth = Math.max(40 * unit, portrait ? w - 34 * unit : w - panelWidth - gap - 38 * unit);
+  const fieldHeight = Math.max(40 * unit, portrait ? h * 0.62 : h - 94 * unit);
+  const panelX = portrait ? fieldX : fieldX + fieldWidth + gap;
+  const panelY = portrait ? my + h * 0.75 : my + 76 * unit;
 
   ctx.save();
   ctx.beginPath();
