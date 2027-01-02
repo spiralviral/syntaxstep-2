@@ -376,7 +376,8 @@ export function drawTrueDatamosh(rc: StyleRenderCtx): void {
   state.elapsed += Math.max(0, Math.min(8, rc.dtScale)) * (rc.reducedMotion ? 0.2 : 1) / 60;
   const t = state.elapsed;
 
-  drawTrueDatamoshSource(rc, t);
+  const stableRc = { ...rc, seedOffset: state.seed };
+  drawTrueDatamoshSource(stableRc, t);
   const rendered = rc.gpu?.({
     shader: 'true-datamosh',
     x: mx, y: my, width: w, height: h,
@@ -386,5 +387,5 @@ export function drawTrueDatamosh(rc: StyleRenderCtx): void {
     source: ctx.canvas, sourceRect: [mx, my, w, h],
     palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
   }) ?? false;
-  if (!rendered) drawTrueDatamoshFallback(rc, state);
+  if (!rendered) drawTrueDatamoshFallback(stableRc, state);
 }
