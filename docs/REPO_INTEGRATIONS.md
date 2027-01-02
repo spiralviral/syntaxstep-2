@@ -306,3 +306,11 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added `tests/depthAudio.test.ts` with ten drive-signature and actual Canvas-output checks; registered it in `npm test`.
 - No IDs or preset numbers changed; protected 288–290 remain untouched. No dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
 - Validation: latest CI is required after the depth wave. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
+
+## Expanded pin-board processes 362–371
+
+- Added ten distinct simulation clocks and edge-triggered excitations for Aurora Curtain (mid/air shear), Faultline Shear (low/bass slip), Cymatic Plate (mid/high modal response), Magnetic Dipole (stereo/correlation field), Fingerprint Helix (centroid/ridge drift), Accretion Disk (bass/low compression), Solar Corona (high/air streamer flare), Nebula Cloud (air/movement drift), Voronoi Crust (flux/high fracture) and Leaf Venation (mid/stereo branching).
+- The shared pin renderer now applies each variant's clock and trigger callbacks; sustained high levels produce one excitation per rising edge rather than depositing a hit every frame.
+- Existing per-variant surface-height functions remain intact. All 60 Pushpins audio-height functions retain distinct isolated-band signatures. No preset IDs or indices changed; 288–290 remain untouched.
+- No dependencies or lockfiles changed; no third-party code copied. `pinsExtraA.ts` remains below 500 lines.
+- Validation: latest CI is required after the pin-board expansion. Preview/export parity, portrait composition and real-track visual/performance review remain outstanding.
