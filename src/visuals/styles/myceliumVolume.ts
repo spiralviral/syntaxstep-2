@@ -50,7 +50,7 @@ export function advanceMycelium(s:MyceliumState,dt:number,reduced=false,bass=0,m
 export function drawMyceliumVolume(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<MyceliumState>(()=>createMyceliumState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createMyceliumState(rc.seedOffset));
- advanceMycelium(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.motion.mid,rc.beat.build);
+ advanceMycelium(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
  const rot=slot.elapsed*.055,c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*.44,h*.39),cx=mx+w*.5,cy=my+h*.52;
  const projected=slot.segments.map(seg=>{const p=(v:Vec3)=>project3D(v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c,.14,0,cx,cy,scale,3.4);return {a:p(seg.a),b:p(seg.b),depth:(seg.a[2]+seg.b[2])*.5,branch:seg.branch};}).sort((a,b)=>a.depth-b.depth);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
