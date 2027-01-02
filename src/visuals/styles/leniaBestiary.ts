@@ -17,23 +17,23 @@ export function createLeniaState(seed:number):LeniaState{
  }
  return {seed,elapsed:0,accumulator:0,grid,next,steps:0};
 }
-export function leniaStep(s:LeniaState,dt=1,bass=0,mid=0):void{
+export function leniaStep(s:LeniaState,dt=1,bass=0,mid=0,build=0):void{
  const n=LENIA_SIZE;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   let sum=0,weight=0;
   for(const [ox,oy,w] of OFFSETS){const xx=(x+ox+n)%n,yy=(y+oy+n)%n;sum+=s.grid[yy*n+xx]*w;weight+=w;}
-  const u=sum/weight,mu=.16+bass*.018,sigma=.035+mid*.009,growth=2*Math.exp(-(((u-mu)/sigma)**2))-1,index=y*n+x;
+  const u=sum/weight,mu=.16+bass*.018-build*.008,sigma=.035+mid*.009+build*.004,growth=2*Math.exp(-(((u-mu)/sigma)**2))-1,index=y*n+x;
   s.next[index]=clamp(s.grid[index]+growth*.025*dt,0,1);
  }
  const previous=s.grid;s.grid=s.next;s.next=previous;s.steps++;
 }
-export function advanceLenia(s:LeniaState,dt:number,reduced=false,bass=0,mid=0):void{
+export function advanceLenia(s:LeniaState,dt:number,reduced=false,bass=0,mid=0,build=0):void{
  const factor=clamp(dt,0,8)*(reduced?.2:1);s.elapsed+=factor/60;
- s.accumulator+=factor;let ticks=0;while(s.accumulator>=1&&ticks<3){leniaStep(s,1,bass,mid);s.accumulator-=1;ticks++;}
+ s.accumulator+=factor;let ticks=0;while(s.accumulator>=1&&ticks<3){leniaStep(s,1,bass,mid,build);s.accumulator-=1;ticks++;}
 }
 export function drawLeniaBestiary(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<LeniaState>(()=>createLeniaState(rc.seedOffset));
- if(slot.seed!==rc.seedOffset)Object.assign(slot,createLeniaState(rc.seedOffset));advanceLenia(slot,rc.dtScale,rc.reducedMotion,clamp(rc.motion.bass,0,1),clamp(rc.motion.mid,0,1));
+ if(slot.seed!==rc.seedOffset)Object.assign(slot,createLeniaState(rc.seedOffset));advanceLenia(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
  const portrait=rc.composition?.profile.layout==='portrait',cellSize=Math.min(w,h)/LENIA_SIZE,cellW=portrait?cellSize:w/LENIA_SIZE,cellH=portrait?cellSize:h/LENIA_SIZE,offsetX=mx+(w-cellW*LENIA_SIZE)*.5,offsetY=my+(h-cellH*LENIA_SIZE)*.5;
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(let y=0;y<LENIA_SIZE;y++)for(let x=0;x<LENIA_SIZE;x++){
