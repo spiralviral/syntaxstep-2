@@ -45,13 +45,13 @@ export function advancePowder(s:PowderState,dt:number,reduced=false,bass=0,mid=0
 export function drawPowderChamber(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<PowderState>(()=>createPowderState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createPowderState(rc.seedOffset));advancePowder(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.mid*.65+rc.frame.midEnergy*.25+(rc.choreography?.mid??0)*.1),Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1),rc.beat.kick,Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)));
- const cw=w/POWDER_COLS,ch=h/POWDER_ROWS;
+ const portrait=rc.composition?.profile.layout==='portrait',panelW=portrait?Math.min(w,h*(POWDER_COLS/POWDER_ROWS)):w,panelH=portrait?panelW*(POWDER_ROWS/POWDER_COLS):h,ox=mx+(w-panelW)*.5,oy=my+(h-panelH)*.5,cw=panelW/POWDER_COLS,ch=panelH/POWDER_ROWS;
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  for(let y=0;y<POWDER_ROWS;y++)for(let x=0;x<POWDER_COLS;x++){
   const value=slot.cells[y*POWDER_COLS+x];if(value===0)continue;
   ctx.globalAlpha=value===4?.9:value===3?.82:.72;
   ctx.fillStyle=value===1?pal.fg:value===2?pal.accent:value===3?pal.accent:pal.fgHigh;
-  ctx.fillRect(mx+x*cw,my+y*ch,cw+.25,ch+.25);
+  ctx.fillRect(ox+x*cw,oy+y*ch,cw+.25,ch+.25);
  }
  ctx.globalAlpha=.9;ctx.fillStyle=pal.fg;ctx.font=`600 ${10*rc.s}px monospace`;ctx.fillText('POWDER CHAMBER / MATERIAL AUTOMATON',mx+15*rc.s,my+22*rc.s);
  ctx.globalAlpha=.48;ctx.font=`${8*rc.s}px monospace`;ctx.fillText(`SAND / WATER / FIRE  /  STEP ${slot.tick.toString().padStart(5,'0')}`,mx+15*rc.s,my+36*rc.s);ctx.restore();
