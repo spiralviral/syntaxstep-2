@@ -44,16 +44,24 @@ function drawFallback(rc: StyleRenderCtx, state: CurlSmokeState): void {
   const fieldW = w * (portrait ? 0.9 : 1);
   const fieldH = h * (portrait ? 0.84 : 1);
   const dt = clamp(rc.dtScale, 0, 8) * (rc.reducedMotion ? 0.2 : 1);
+  const bass = clamp(rc.motion.bass, 0, 1);
+  const mid = clamp(rc.motion.mid, 0, 1);
+  const high = clamp(rc.motion.high, 0, 1);
+  const air = clamp(rc.motion.air, 0, 1);
+  const stereo = clamp(rc.motion.stereo, 0, 1);
+  const flux = clamp(rc.motion.flux, 0, 1);
+  const audioDrive = clamp(bass * 0.22 + mid * 0.24 + high * 0.2 + air * 0.12 + flux * 0.22, 0, 1);
   state.points.forEach((point) => {
     const t = state.elapsed * 0.19 + point.phase;
     const curlX = Math.sin(point.y * 18 + t) * Math.cos(point.x * 11 - t * 0.7);
     const curlY = -Math.sin(point.x * 11 - t * 0.7) * Math.cos(point.y * 18 + t);
-    point.vx += curlX * 0.000035 * dt;
-    point.vy += curlY * 0.000035 * dt;
-    point.vx *= 0.996;
-    point.vy *= 0.996;
-    point.x = (point.x + point.vx * dt + 1) % 1;
-    point.y = (point.y + point.vy * dt + 1) % 1;
+    const crossFlow = (stereo - 0.5) * 0.000024 + Math.sin(t + point.phase) * flux * 0.000018;
+    point.vx += (curlX * (0.55 + mid * 1.3) + crossFlow) * 0.000035 * dt;
+    point.vy += (curlY * (0.55 + high * 1.3) + (bass - 0.5) * 0.00002) * 0.000035 * dt;
+    point.vx *= 0.996 - flux * 0.001;
+    point.vy *= 0.996 - air * 0.001;
+    point.x = (point.x + point.vx * dt * (0.8 + bass * 0.5 + audioDrive * 0.25) + 1) % 1;
+    point.y = (point.y + point.vy * dt * (0.8 + air * 0.5 + audioDrive * 0.25) + 1) % 1;
   });
   ctx.save();
   ctx.beginPath(); ctx.rect(mx, my, w, h); ctx.clip();
@@ -63,8 +71,8 @@ function drawFallback(rc: StyleRenderCtx, state: CurlSmokeState): void {
   ctx.fillStyle = haze; ctx.fillRect(mx, my, w, h);
   state.points.forEach((point, index) => {
     const x = fieldX + point.x * fieldW, y = fieldY + point.y * fieldH;
-    const radius = (0.55 + point.depth * 1.4) * Math.max(0.6, rc.s);
-    ctx.globalAlpha = 0.22 + point.depth * 0.42;
+    const radius = (0.55 + point.depth * 1.4) * Math.max(0.6, rc.s) * (0.82 + audioDrive * 0.36);
+    ctx.globalAlpha = Math.min(0.9, 0.22 + point.depth * 0.42 + audioDrive * 0.12);
     ctx.fillStyle = point.depth > 0.79 ? pal.accent : pal.fg;
     ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
     if (index % 5 === 0) {
