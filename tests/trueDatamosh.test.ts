@@ -13,6 +13,11 @@ assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /descriptor\(uPreviousSource/
 assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /patchDistance/, 'Matching must score local gradients as well as centre luminance.');
 assert.match(TRUE_DATAMOSH_MOTION_FRAGMENT_SHADER, /0\.5\) \+ bestMotion \* uBlockCount \/ 2\.4/, 'Signed motion must be encoded around the 8-bit midpoint.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /motionData\.xy - vec2\(0\.5\)\) \* 2\.4 \/ uBlockCount/, 'The composite pass must decode signed motion after RGBA8 quantization.');
+const encodeMotion=(offset:number,blocks:number)=>Math.round((0.5+offset*blocks/2.4)*255)/255;
+const decodeMotion=(encoded:number,blocks:number)=>(encoded-0.5)*2.4/blocks;
+const negativeMotion=decodeMotion(encodeMotion(-.002,270),270),positiveMotion=decodeMotion(encodeMotion(.002,270),270);
+assert.ok(negativeMotion<0&&positiveMotion>0,'RGBA8 encoding must preserve both motion directions.');
+assert.ok(Math.abs(negativeMotion+.002)<.00003&&Math.abs(positiveMotion-.002)<.00003,'Small block offsets must survive 8-bit quantization.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /uniform sampler2D uPrevious, uSource, uMotion/, 'Full-resolution composition must sample the separately estimated motion field.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, echoUv\)/, 'Temporal feedback must sample displaced previous output.');
 assert.match(TRUE_DATAMOSH_FRAGMENT_SHADER, /texture2D\(uPrevious, tearUv\)/, 'Macroblock tears must sample independent displaced history.');
