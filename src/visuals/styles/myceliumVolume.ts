@@ -43,6 +43,7 @@ export function advanceMycelium(s:MyceliumState,dt:number,reduced=false):void{
    if(tip.age>170)tip.alive=false;
   }
   s.tips.push(...newborn);
+  if(s.segments.length>3000)s.segments.splice(0,s.segments.length-3000);
   if(s.tips.length>440)s.tips=s.tips.filter(t=>t.alive).slice(-440);
  }
 }
