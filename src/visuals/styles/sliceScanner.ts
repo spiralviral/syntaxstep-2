@@ -24,7 +24,7 @@ export function buildSliceFrame(s:SliceState):SliceFrame {
 export function drawSliceScanner(rc:StyleRenderCtx):void {
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<SliceState>(()=>createSliceScannerState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createSliceScannerState(rc.seedOffset));
- advanceSliceScanner(slot,rc.dtScale,rc.reducedMotion);const f=buildSliceFrame(slot),u=Math.max(.55,Math.min(1.2,rc.s)),mainW=w*.68,cx=mx+mainW*.5,cy=my+h*.53,scale=Math.min(mainW*.39,h*.35),chartX=mx+mainW+18*u,chartW=w-mainW-36*u,top=my+h*.22,chartH=h*.48;
+ advanceSliceScanner(slot,rc.dtScale*(1+rc.motion.high*.18),rc.reducedMotion);const f=buildSliceFrame(slot,rc.motion.mid,rc.beat.build),portrait=rc.composition?.profile.layout==='portrait',u=Math.max(.55,Math.min(1.2,rc.s)),mainW=w*(portrait?.94:.68),cx=mx+mainW*.5,cy=my+(portrait?.38:.53)*h,scale=Math.min(mainW*.39,h*(portrait?.24:.35)),chartX=portrait?mx+18*u:mx+mainW+18*u,chartW=portrait?w-36*u:w-mainW-36*u,top=my+h*(portrait?.73:.22),chartH=h*(portrait?.18:.48);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
  ctx.globalAlpha=.18;ctx.strokeStyle=pal.fg;for(let i=0;i<7;i++){const x=mx+mainW*(.12+i*.12);ctx.beginPath();ctx.moveTo(x,my+h*.13);ctx.lineTo(x,my+h*.88);ctx.stroke();}
  ctx.globalAlpha=.75;ctx.strokeStyle=pal.accent;ctx.lineWidth=1.2*u;const plane=[[f.offset,-.72,-.88],[f.offset,.72,-.88],[f.offset,.72,.88],[f.offset,-.72,.88]];
