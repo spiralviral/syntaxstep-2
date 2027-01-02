@@ -34,6 +34,7 @@ export interface VisualEditorClip extends EditorClipBase {
   seed: string;
   opacity: number;
   inverted: boolean;
+  transitionIn?: EditorTransition;
 }
 
 export interface OverlayEditorClip extends EditorClipBase {
@@ -97,7 +98,7 @@ export interface EditorVisualLayerSnapshot {
   seed: string;
   opacity: number;
   inverted: boolean;
-  transition?: { kind: 'grid-flip'; progress: number };
+  transition?: { kind: EditorTransitionKind; progress: number };
 }
 
 export interface EditorOverlaySnapshot {

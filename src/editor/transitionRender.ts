@@ -1,4 +1,4 @@
-import type { EditorTransitionSnapshot } from './types';
+import type { EditorTransitionKind } from './types';
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -7,7 +7,7 @@ export function getGridFlipCellProgress(progress: number, column: number, row: n
   return clamp((clamp(progress) - threshold) / 0.38);
 }
 
-/** Reveal the destination clip over the source using a deterministic cell-flip pattern. */
+/** Draw a deterministic incoming clip reveal without altering its source palette. */
 export function drawEditorTransition(
   target: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
@@ -15,12 +15,31 @@ export function drawEditorTransition(
   outputHeight: number,
   width: number,
   height: number,
-  kind: EditorTransitionSnapshot['kind'],
+  kind: EditorTransitionKind,
   progress: number,
 ): void {
-  if (kind !== 'grid-flip') return;
   const amount = clamp(progress);
   if (amount <= 0) return;
+  if (kind === 'wipe') {
+    const revealWidth = width * amount;
+    target.drawImage(source, 0, 0, outputWidth * amount, outputHeight, 0, 0, revealWidth, height);
+    return;
+  }
+  if (kind === 'slices') {
+    const bands = 8, bandHeight = height / bands;
+    for (let band = 0; band < bands; band++) {
+      const local = clamp((amount - band * 0.055) / (1 - band * 0.055));
+      if (local <= 0) continue;
+      const revealWidth = width * local;
+      const x = band % 2 === 0 ? 0 : width - revealWidth;
+      const sourceX = x / width * outputWidth;
+      const sourceWidth = revealWidth / width * outputWidth;
+      const y = band * bandHeight, sourceY = y / height * outputHeight;
+      const sourceHeight = band === bands - 1 ? outputHeight - sourceY : bandHeight / height * outputHeight;
+      target.drawImage(source, sourceX, sourceY, sourceWidth, sourceHeight, x, y, revealWidth, bandHeight);
+    }
+    return;
+  }
   const columns = 8, rows = 5;
   const cellWidth = width / columns, cellHeight = height / rows;
   for (let row = 0; row < rows; row++) {

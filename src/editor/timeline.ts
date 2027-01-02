@@ -90,9 +90,25 @@ function validateClip(clip: unknown, trackKind: string, durationSec: number): Ed
     typeof clip.visualMode === 'string' && VISUAL_IDS.has(clip.visualMode) &&
     typeof clip.seed === 'string' && finite(clip.opacity) && clip.opacity >= 0 && clip.opacity <= 1 &&
     typeof clip.inverted === 'boolean') {
+    let transitionIn: EditorTransition | undefined;
+    if (clip.transitionIn !== undefined) {
+      const transition = clip.transitionIn;
+      if (!isRecord(transition) || !['wipe', 'slices', 'grid-flip'].includes(String(transition.kind)) ||
+        !finite(transition.durationSec) || transition.durationSec < 0.1 || transition.durationSec > 4 ||
+        (transition.generated !== undefined && typeof transition.generated !== 'boolean') ||
+        (transition.finishOnDrop !== undefined && typeof transition.finishOnDrop !== 'boolean')) {
+        throw new Error('The editor timeline contains an invalid visual transition.');
+      }
+      transitionIn = {
+        kind: transition.kind as EditorTransitionKind,
+        durationSec: transition.durationSec,
+        ...(transition.generated === true ? { generated: true } : {}),
+        ...(transition.finishOnDrop === true ? { finishOnDrop: true } : {}),
+      };
+    }
     return {
       ...base, type: 'visual', visualMode: clip.visualMode as VisualMode, seed: clip.seed,
-      opacity: clip.opacity, inverted: clip.inverted,
+      opacity: clip.opacity, inverted: clip.inverted, ...(transitionIn ? { transitionIn } : {}),
     };
   }
   if (trackKind === 'overlay' && clip.type === 'overlay' && typeof clip.text === 'string' &&
