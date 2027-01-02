@@ -94,8 +94,8 @@ export function advanceGreebleState(state: GreebleState, dtScale: number, reduce
   const dt = clamp(dtScale, 0, 8) * (reducedMotion ? 0.2 : 1) * (1+bass*.18+mid*.08) / 60;
   state.elapsed += dt;
   const t = state.elapsed;
-  state.rotation = [0.22 + Math.sin(t * 0.17) * 0.12,
-    t * 0.105 + Math.sin(t * 0.071) * 0.23, Math.sin(t * 0.09) * 0.075];
+  state.rotation = [0.22 + Math.sin(t * (0.17+high*.06)) * (0.12+mid*.035),
+    t * (0.105+bass*.055) + Math.sin(t * 0.071) * (0.23-build*.09), Math.sin(t * 0.09) * (0.075+high*.025)];
 }
 export function getGreeblePartPose(part: GreeblePart, elapsed: number): { center: Vec3; hinge: number } {
   const wave = Math.sin(elapsed * part.speed + part.phase);
