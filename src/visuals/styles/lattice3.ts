@@ -184,7 +184,8 @@ export function drawKagomeLattice(rc: StyleRenderCtx): void {
 
 /** Crossed Moiré Grid — rotating fine line grids producing optical interference */
 export function drawMoireGrid(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase, pal, s } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s } = rc;
+  const phase = resolveLatticePhase(rc, 'moire');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
   const span = Math.hypot(w, h) * 0.6;
