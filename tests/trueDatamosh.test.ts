@@ -27,8 +27,9 @@ for (let y = 14; y < 23; y++) {
   for (let x = 15; x < 24; x++) {
     const oldIndex = (y * width + x) * 4;
     const newIndex = (y * width + x + 4) * 4;
-    previousPixels[oldIndex] = previousPixels[oldIndex + 1] = previousPixels[oldIndex + 2] = 255;
-    currentPixels[newIndex] = currentPixels[newIndex + 1] = currentPixels[newIndex + 2] = 255;
+    const value = 80 + (y - 14) * 20;
+    previousPixels[oldIndex] = previousPixels[oldIndex + 1] = previousPixels[oldIndex + 2] = value;
+    currentPixels[newIndex] = currentPixels[newIndex + 1] = currentPixels[newIndex + 2] = value;
   }
 }
 const motion = estimateDatamoshMotion(currentPixels, previousPixels, width, height, 23, 18, 12, 12);
