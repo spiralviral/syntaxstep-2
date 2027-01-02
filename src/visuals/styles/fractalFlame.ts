@@ -32,7 +32,7 @@ export function advanceFlame(s:FlameState,dt:number,reduced=false,bass=0,high=0)
  flameIteration(s,Math.max(160,Math.floor(1800*factor*(.72+bass*.32+high*.28))),high);
 }
 export function drawFractalFlame(rc:StyleRenderCtx):void{
- const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<FlameState>(()=>createFlameState(rc.seedOffset));
+ const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<FlameState>(()=>createFlameState(rc.seedOffset)),portrait=rc.composition?.profile.layout==='portrait',flameSize=portrait?Math.min(w*.9,h*.54):0,flameX=portrait?mx+(w-flameSize)*.5:mx,flameY=portrait?my+(h-flameSize)*.5:my,flameW=portrait?flameSize:w,flameH=portrait?flameSize:h;
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createFlameState(rc.seedOffset));advanceFlame(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1));
  if(slot.surface&&slot.canvas){
   const image=slot.surface.createImageData(FLAME_SIZE,FLAME_SIZE),data=image.data;
@@ -40,9 +40,9 @@ export function drawFractalFlame(rc:StyleRenderCtx):void{
   for(let i=0;i<slot.density.length;i++){const v=1-Math.exp(-slot.density[i]*.7),index=i*4,base=v>.72?accent:foreground;
    data[index]=Math.round(base[0]*v);data[index+1]=Math.round(base[1]*v);data[index+2]=Math.round(base[2]*v);data[index+3]=Math.round(v*255);
   }
-  slot.surface.putImageData(image,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(slot.canvas,mx,my,w,h);ctx.restore();
+  slot.surface.putImageData(image,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(slot.canvas,flameX,flameY,flameW,flameH);ctx.restore();
  }else{
-  for(let y=0;y<FLAME_SIZE;y+=2)for(let x=0;x<FLAME_SIZE;x+=2){const v=slot.density[y*FLAME_SIZE+x];if(v>.08){ctx.globalAlpha=clamp(v*.12,0,.8);ctx.fillStyle=v>2.2?pal.accent:pal.fg;ctx.fillRect(mx+x/FLAME_SIZE*w,my+y/FLAME_SIZE*h,Math.max(1,w/FLAME_SIZE*2),Math.max(1,h/FLAME_SIZE*2));}}
+  for(let y=0;y<FLAME_SIZE;y+=2)for(let x=0;x<FLAME_SIZE;x+=2){const v=slot.density[y*FLAME_SIZE+x];if(v>.08){ctx.globalAlpha=clamp(v*.12,0,.8);ctx.fillStyle=v>2.2?pal.accent:pal.fg;ctx.fillRect(flameX+x/FLAME_SIZE*flameW,flameY+y/FLAME_SIZE*flameH,Math.max(1,flameW/FLAME_SIZE*2),Math.max(1,flameH/FLAME_SIZE*2));}}
  }
  ctx.globalAlpha=.86;ctx.fillStyle=pal.fg;ctx.font=`600 ${10*rc.s}px monospace`;ctx.fillText('FRACTAL FLAME / ITERATED VARIATIONS',mx+18*rc.s,my+24*rc.s);
  ctx.globalAlpha=.48;ctx.font=`${8*rc.s}px monospace`;ctx.fillText(`ITERATIONS ${slot.iteration.toLocaleString()} / HISTOGRAM ACCUMULATION`,mx+18*rc.s,my+39*rc.s);
