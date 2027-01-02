@@ -45,6 +45,15 @@ export function drawTesseract4d(rc: StyleRenderCtx): void {
   ctx.stroke(red);
   ctx.fillStyle = pal.accent;
   ctx.fill(red);
+  rc.gpu?.({
+    shader: 'tesseract-depth',
+    x: mx, y: my, width: w, height: h,
+    time: phase, bass: frame.subEnergy, mid: frame.midEnergy, high: frame.highEnergy,
+    build: rc.beat.build, complexity: rc.complexity, density: rc.density, seed: rc.seedOffset,
+    dtScale: rc.dtScale, eventSeed: rc.beat.bar,
+    kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
+    palette: { background: pal.bg, foreground: pal.fg, accent: pal.accent },
+  });
 }
 
 /** 3D Möbius Strip — twisted wireframe manifold ribbon */
