@@ -84,7 +84,7 @@ export function drawCurlSmoke(rc: StyleRenderCtx): void {
   const rendered = rc.gpu?.({
     shader: 'gpu-particle-agents',
     x: rc.mx, y: rc.my, width: rc.w, height: rc.h,
-    time: state.elapsed, dtScale: rc.dtScale, eventSeed: Math.floor(state.elapsed * 0.17),
+    time: state.elapsed, dtScale: rc.reducedMotion ? rc.dtScale * 0.2 : rc.dtScale, eventSeed: Math.floor(state.elapsed * 0.17),
     kick: rc.beat.kick ? 1 : 0, snare: rc.beat.snare ? 1 : 0, drop: rc.beat.isDrop ? 1 : 0,
     seed: rc.seedOffset, palette: { background: rc.pal.bg, foreground: rc.pal.fg, accent: rc.pal.accent },
     pointScale: Math.max(0.7, Math.min(1.8, rc.s * (0.9 + rc.glow * 0.22))),

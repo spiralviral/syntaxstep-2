@@ -73,6 +73,7 @@ export function createGpuParticleAgentRenderer(
     : Boolean(gl.getExtension('WEBGL_color_buffer_float'));
   if (!floatTexture || !floatColorBuffer || gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 1) return null;
 
+  try {
   const textureOptions = {
     width: GRID_SIZE, height: GRID_SIZE, format: 'rgba', type: 'float',
     min: 'nearest', mag: 'nearest', wrap: 'clamp',
@@ -147,4 +148,7 @@ export function createGpuParticleAgentRenderer(
       return true;
     },
   };
+  } catch {
+    return null;
+  }
 }
