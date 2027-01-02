@@ -26,7 +26,7 @@ const context=new Proxy({},{
   if(key==='globalAlpha')return 1;if(key==='shadowBlur')return 0;return()=>undefined;}
 }) as CanvasRenderingContext2D;
 let memoryValue:unknown;
-const rc={ctx:context,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:73,dtScale:1,reducedMotion:false,
+const rc={ctx:context,mx:0,my:0,w:1080,h:1920,s:1,seedOffset:73,dtScale:1,reducedMotion:false,motion:{phase:0,energy:0,movement:0,flux:0,bass:.2,mid:.3,high:.4,transient:0,low:0,air:0},beat:{phase:0,beatInBar:0,beatsPerBar:4,bar:0,isDrop:false,build:.3,newBeat:false,newBar:false,kick:false,snare:false,hat:false},composition:{profile:{layout:'portrait'}},
  pal:{bg:'#050505',fg:'#eeeeee',fgHigh:'#ffffff',accent:'#ff3030'},
  memory:<T,>(init:()=>T):T=>{if(memoryValue===undefined)memoryValue=init();return memoryValue as T;},
 } as unknown as StyleRenderCtx;
