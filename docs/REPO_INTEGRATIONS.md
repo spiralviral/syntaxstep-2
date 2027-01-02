@@ -265,3 +265,12 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - Added tests for all 14 unique force profiles and each profile's assigned audio band. Protected presets 288–290 were not edited.
 - No dependencies or lockfiles changed; no third-party code copied. Source/test files remain below 500 lines.
 - Validation: latest CI must be rerun after the lattice and material test updates. Preview/export parity, portrait composition and visual review remain outstanding.
+
+## Morphogenesis, growth and material-process systems
+
+- Added `src/visuals/styles/arcAudio.ts` with ten process-specific force profiles for differential growth, leaf venation, frost aggregation, maze carving, circuit propagation, reaction-diffusion, strange attractors, fracture propagation, circle packing and non-crossing flow ribbons.
+- Reworked the shared persistent-growth scheduler in `arcs.ts`: each system now advances from its own acoustic force and event signal instead of the same generic growth/branching profile.
+- Differential growth now changes neighbour spacing and branch insertion; venation changes attraction radius, branch angle and vein taper; frost aggregation changes walker count and nucleation; reaction-diffusion changes diffusion/feed/kill behaviour and reseeding; fracture propagation changes crack spawning, directional drift and fracture shading; circle packing changes candidate search and insertion scale; flow ribbons respond through field curvature and drift.
+- Maze carving now combines transient, mid-band and build energy while drop events alter its rewrite ordering. The strange attractor's rotation and orbit tracer respond separately to stereo, high and bass energy. Circuit Collapse retains its constraint-based wave-collapse solver.
+- Added distinct-profile and assigned-band tests for all ten systems. No catalogue IDs or indices changed; presets 288–290 remain untouched. No dependencies or lockfiles changed and no third-party code was copied.
+- Validation: latest CI is required after this wave. Preview/export parity, portrait composition and real-track performance/visual review remain outstanding.
