@@ -148,9 +148,10 @@ export function drawBauhausArcs(rc: StyleRenderCtx): void {
       const t = sp > 0.6 || (col === 2 && row === 1) ? red : fg;
       const cx = mode === 0 || mode === 3 ? x : x + cw;
       const cy = mode === 0 || mode === 1 ? y : y + ch;
-      const start = mode * (Math.PI * 0.5);
+      const localRadius = r * (0.78 + sp * 0.42);
+      const start = mode * (Math.PI * 0.5) + (sp - 0.4) * 0.18;
       t.moveTo(cx, cy);
-      t.arc(cx, cy, r, start, start + Math.PI * 0.5);
+      t.arc(cx, cy, localRadius, start, start + Math.PI * 0.5);
       t.closePath();
     }
   }
