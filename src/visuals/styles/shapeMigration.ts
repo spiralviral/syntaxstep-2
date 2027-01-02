@@ -34,7 +34,7 @@ export function advanceShapeMigration(s:ShapeMigrationState,dt:number,reduced=fa
 export function drawShapeMigration(rc:StyleRenderCtx):void{
  const {ctx,mx,my,w,h,pal}=rc,slot=rc.memory<ShapeMigrationState>(()=>createShapeMigrationState(rc.seedOffset));
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createShapeMigrationState(rc.seedOffset));
- advanceShapeMigration(slot,rc.dtScale,rc.reducedMotion,rc.motion.bass,rc.beat.build,rc.beat.isDrop?1:0);
+ advanceShapeMigration(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.beat.build+(rc.choreography?.kind==='build'?(rc.choreography?.intensity??0)*.1:0)),rc.beat.isDrop?1:0);
  const portrait=rc.composition?.profile.layout==='portrait',rot=slot.elapsed*(portrait?.11:.14),c=Math.cos(rot),s=Math.sin(rot),scale=Math.min(w*(portrait?.47:.39),h*(portrait?.29:.34)),cx=mx+w*.5,cy=my+h*.51;
  const projected=slot.points.map(p=>{const x=p.x*c-p.z*s,z=p.x*s+p.z*c,q=project3D(x,p.y,z,.28,0,cx,cy,scale,3.4);return {p,x:q[0],y:q[1],z:q[2]};}).sort((a,b)=>a.z-b.z);
  ctx.save();ctx.beginPath();ctx.rect(mx,my,w,h);ctx.clip();ctx.fillStyle=pal.bg;ctx.fillRect(mx,my,w,h);
