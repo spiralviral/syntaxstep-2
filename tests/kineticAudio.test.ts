@@ -6,6 +6,8 @@ import { drawAztecBullseye, drawPdf417Stack, drawDataMatrixGrid } from '../src/v
 import { drawMagstripeFlux } from '../src/visuals/styles/scanCode3';
 import { resolveFieldFlowPhase, type FieldFlowRole } from '../src/visuals/styles/fieldFlowAudio';
 import { drawCurlFlowfield, drawMoireInterference, drawMagneticDipoles, drawStringHarp, drawOrbitalOrrery } from '../src/visuals/styles/fieldFlow';
+import { resolveFieldDynamicsPhase, type FieldDynamicsRole } from '../src/visuals/styles/fieldDynamicsAudio';
+import { drawGravityStreams, drawSolarCorona, drawWeatherIsobars, drawTwinVortex, drawAcousticWavefront, drawWindTunnel, drawStarStream, drawDoublePendulum, drawPendulumWave } from '../src/visuals/styles/fieldFlow2';
 import {
   drawMaurerRose, drawLorenzOrbit, drawFourierEpicycles, drawZModRing,
   drawEcgTelemetry, drawRosslerRibbon, drawButterflyCurve, drawTorusKnotScope,
@@ -80,6 +82,7 @@ class TestPath2D {
     this.calls.push(`R${x.toFixed(4)},${y.toFixed(4)},${width.toFixed(4)},${height.toFixed(4)}`);
   }
   closePath() { this.calls.push('Z'); }
+  quadraticCurveTo(cpx: number, cpy: number, x: number, y: number) { this.calls.push(`Q${cpx.toFixed(4)},${cpy.toFixed(4)},${x.toFixed(4)},${y.toFixed(4)}`); }
 }
 const pathCalls: string[] = [];
 Object.defineProperty(globalThis, 'Path2D', {
@@ -110,7 +113,7 @@ function renderTrace(
       leftTime: Float32Array.from({ length: 256 }, (_, i) => Math.sin(i * 0.08)),
       rightTime: Float32Array.from({ length: 256 }, (_, i) => Math.cos(i * 0.07)),
       subPulse: 0.2, tonePulse: 0.3, clickPulse: 0.1, bytePulse: 0.15,
-      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35, lastRatio: 0.2,
+      phaseCorrelation: 0.1, subEnergy: 0.25, midEnergy: 0.3, highEnergy: 0.35, lastRatio: 0.2, spectralCentroid: 0.35,
     },
     motion: { ...neutralMotion, ...overrides },
     beat: { phase: 0.25, beatInBar: 0, beatsPerBar: 4, bar: 0, isDrop: false, build: 0.2, newBeat: false, newBar: false, kick: false, snare: false, hat: false },
@@ -216,3 +219,38 @@ for (const [name, renderer, band] of fieldRenderers) {
     name + ' must change actual Canvas drawing commands when its assigned ' + band + ' band changes.');
 }
 console.log('Field & Flow tests passed: six distinct drivers and five renderer-level geometry checks.');
+
+const dynamicsRoles: FieldDynamicsRole[] = [
+  'gravity', 'corona', 'isobars', 'vortex', 'wavefront',
+  'wind-tunnel', 'star-stream', 'double-pendulum', 'pendulum-wave',
+];
+const dynamicsSignatures = dynamicsRoles.map((role) => resolveFieldDynamicsPhase(context(), role).toFixed(6));
+assert.equal(new Set(dynamicsSignatures).size, dynamicsRoles.length,
+  'Gravity, plasma, weather, fluid, wave and pendulum systems need distinct phase signatures.');
+const dynamicsBands: Record<FieldDynamicsRole, string> = {
+  gravity: 'bass', corona: 'air', isobars: 'low', vortex: 'low',
+  wavefront: 'transient', 'wind-tunnel': 'high', 'star-stream': 'flux',
+  'double-pendulum': 'flux', 'pendulum-wave': 'movement',
+};
+for (const role of dynamicsRoles) {
+  const band = dynamicsBands[role];
+  assert.ok(resolveFieldDynamicsPhase(context({ [band]: 0.96 }), role) >
+    resolveFieldDynamicsPhase(context(), role) + 0.04,
+  role + ' must respond to its assigned ' + band + ' signal.');
+}
+const dynamicsRenderers: Array<[string, (rc: StyleRenderCtx) => void, string]> = [
+  ['Gravity Streams', drawGravityStreams, 'bass'],
+  ['Solar Corona', drawSolarCorona, 'air'],
+  ['Weather Isobars', drawWeatherIsobars, 'low'],
+  ['Twin Vortex', drawTwinVortex, 'low'],
+  ['Acoustic Wavefront', drawAcousticWavefront, 'transient'],
+  ['Wind Tunnel', drawWindTunnel, 'high'],
+  ['Star Stream', drawStarStream, 'flux'],
+  ['Double Pendulum', drawDoublePendulum, 'flux'],
+  ['Pendulum Wave', drawPendulumWave, 'movement'],
+];
+for (const [name, renderer, band] of dynamicsRenderers) {
+  assert.notEqual(renderTrace(renderer), renderTrace(renderer, { [band]: 0.96 }),
+    name + ' must change actual Canvas geometry when its assigned ' + band + ' band changes.');
+}
+console.log('Field dynamics tests passed: nine distinct drivers and nine renderer-level geometry checks.');
