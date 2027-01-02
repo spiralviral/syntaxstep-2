@@ -3,6 +3,7 @@ import { createAudioMotionState } from '../src/visuals/audioMotion';
 import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
 import { drawMarbledInk } from '../src/visuals/styles/material';
 import { drawNeuralWeb, drawBoidsSwarm } from '../src/visuals/styles/fieldFlow3';
+import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
   createGpuUniformValues, getGpuTargetSize, parsePaletteHex, type GpuLayerRequest,
@@ -100,6 +101,20 @@ const context = {
   gpu: (next: GpuLayerRequest) => { calls.push(next); return true; },
   motion: createAudioMotionState(),
 } as unknown as StyleRenderCtx;
+
+const routed = gpuAudioInputs({
+  ...context,
+  motion: { ...createAudioMotionState(), bass: 0.4, mid: 0.3, high: 0.2, movement: 0.5, flux: 0.6, transient: 0.7 },
+  choreography: {
+    phraseIndex: 0, phrasePhase: 0.5, kind: 'build', intensity: 0.8,
+    low: 0.1, mid: 0.2, high: 0.3, flux: 0.4, tension: 0.5, contrast: 0.6,
+    transientDensity: 0.7, boundary: 0.2,
+  },
+  composition: { profile: { layout: 'portrait' } } as never,
+} as StyleRenderCtx);
+assert.ok(routed.bass > 0.6 && routed.bass < 0.7);
+assert.equal(routed.build, 0.84);
+assert.ok(routed.density > 0.97 && routed.density < 0.99);
 
 drawCurlFlowfield(context);
 assert.equal(calls.length, 1);
