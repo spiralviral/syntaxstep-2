@@ -115,3 +115,13 @@ Preview `curl_flowfield` with audio in 16:9 and 9:16, then export the same secti
 - No upstream implementation was copied; no dependency or lockfile change was needed.
 - Only the first listed preset in each Stage 2 prompt is changed. Other presets remain untouched pending review.
 - CAVA tests cover attack, peak hold, freeze, release and resizing. Local lint, full tests, line-count and build checks plus preview/export visual comparison remain outstanding.
+
+
+## Prompt 9 — GPU marbled ink (preset 287)
+
+- Adapted only preset 287, Marbled Ink. Presets 297 Drip Wall and 300 Shibori remain untouched.
+- Added a deterministic fluid-like advection pass to the shared regl layer. Two shared ping-pong framebuffers preserve the ink field across frames without allocating per-style GPU textures or restarting on bar boundaries.
+- Kicks deposit ink, snares increase directional drag, build adds rotational flow, and a drop edge deposits red pigment that diffuses through the field.
+- The palette pass remains restricted to black, white and red from rc.pal. Simulation advances by rc.dtScale; the existing Canvas2D renderer remains the fallback.
+- Reviewed WebGL-Fluid-Simulation's MIT licence. No upstream source, shader or asset was copied. No dependency or lockfile change.
+- Tests cover target sizing, uniform clamping, deterministic dispatch and beat/build inputs. Manual visual acceptance remains: continuous flow without eight-bar resets, crisp non-saturating ink, red drop bloom, portrait/landscape framing and preview/export parity.
