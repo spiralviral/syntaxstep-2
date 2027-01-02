@@ -4,6 +4,7 @@ import { drawCurlFlowfield } from '../src/visuals/styles/fieldFlow';
 import { drawMarbledInk } from '../src/visuals/styles/material';
 import { drawNeuralWeb, drawBoidsSwarm } from '../src/visuals/styles/fieldFlow3';
 import { gpuAudioInputs } from '../src/visuals/styles/gpuAudio';
+import { applyAudioControlRoutes } from '../src/visuals/audioControlRouting';
 import type { StyleRenderCtx } from '../src/visuals/styles/types';
 import {
   createGpuUniformValues, getGpuTargetSize, parsePaletteHex, type GpuLayerRequest,
@@ -101,6 +102,19 @@ const context = {
   gpu: (next: GpuLayerRequest) => { calls.push(next); return true; },
   motion: createAudioMotionState(),
 } as unknown as StyleRenderCtx;
+
+
+const routeVisual = { ...context.patch.visual, audioControlRoutes: [{
+  id: 'low-to-complexity', enabled: true, minHz: 80, maxHz: 120,
+  target: 'complexity' as const, amount: 0.8, smoothing: 0.5,
+}] };
+const routeSpectrum = new Uint8Array(128);
+for (let i = 8; i < 12; i++) routeSpectrum[i] = 255;
+const routeFrame = { ...frame, spectrum: routeSpectrum, spectrumBinHz: 10 } as never;
+const routeState: Record<string, number> = { 'low-to-complexity': 0 };
+const routeResult = applyAudioControlRoutes(routeVisual, routeFrame, 1, routeState);
+assert.ok(Math.abs(routeResult.complexity - (context.patch.visual.complexity + 0.4)) < 1e-9);
+assert.equal(routeState['low-to-complexity'], 0.5);
 
 const routed = gpuAudioInputs({
   ...context,

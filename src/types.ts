@@ -168,6 +168,18 @@ export interface SynthParams {
   fx: MasterFxParams;
 }
 
+export type AudioControlTarget = 'complexity' | 'barcodeDensity' | 'glow' | 'vectorScale';
+
+export interface AudioControlRoute {
+  id: string;
+  enabled: boolean;
+  minHz: number;
+  maxHz: number;
+  target: AudioControlTarget;
+  amount: number;
+  smoothing: number;
+}
+
 export interface VisualParams {
   mode: VisualMode;
   inverted: boolean;
@@ -179,6 +191,8 @@ export interface VisualParams {
   glow: number; // 0..1 phosphor bloom
   automataRule: 30 | 90 | 110 | 184;
   pointerMod: boolean;
+  /** Optional per-preset spectrum-band routing; absent on legacy projects. */
+  audioControlRoutes?: AudioControlRoute[];
 }
 
 export interface HarmonicChordPlan {

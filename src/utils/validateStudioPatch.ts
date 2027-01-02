@@ -249,7 +249,31 @@ export function validateStudioPatch(value: unknown, path = 'patch'): asserts val
   number(visual.vectorScale, `${path}.visual.vectorScale`, 0.1, 3);
   number(visual.persistence, `${path}.visual.persistence`, 0, 1);
   number(visual.complexity, `${path}.visual.complexity`, 0, 1);
-  number(visual.glow, `${path}.visual.glow`, 0, 1);
+  number(visual.glow, path + '.visual.glow', 0, 1);
+  if (visual.audioControlRoutes !== undefined) {
+    if (!Array.isArray(visual.audioControlRoutes) || visual.audioControlRoutes.length > 4) {
+      throw new Error(path + '.visual.audioControlRoutes must contain at most four routes.');
+    }
+    const routeIds = new Set<string>();
+    visual.audioControlRoutes.forEach((value, index) => {
+      const routePath = path + '.visual.audioControlRoutes[' + index + ']';
+      const route = record(value, routePath);
+      text(route.id, routePath + '.id');
+      if (routeIds.has(route.id as string)) throw new Error(routePath + '.id must be unique.');
+      routeIds.add(route.id as string);
+      bool(route.enabled, routePath + '.enabled');
+      number(route.minHz, routePath + '.minHz', 20, 20000);
+      number(route.maxHz, routePath + '.maxHz', 20, 20000);
+      if ((route.maxHz as number) <= (route.minHz as number)) {
+        throw new Error(routePath + '.maxHz must be greater than minHz.');
+      }
+      if (!['complexity', 'barcodeDensity', 'glow', 'vectorScale'].includes(String(route.target))) {
+        throw new Error(routePath + '.target is not a supported visual control.');
+      }
+      number(route.amount, routePath + '.amount', -1.5, 1.5);
+      number(route.smoothing, routePath + '.smoothing', 0, 0.98);
+    });
+  }
   if (![30, 90, 110, 184].includes(visual.automataRule as number)) {
     throw new Error(`${path}.visual.automataRule is not supported.`);
   }

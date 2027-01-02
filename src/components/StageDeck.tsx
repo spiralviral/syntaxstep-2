@@ -7,6 +7,7 @@ import { GenreStudiesList } from './GenreStudiesList';
 import { KitSelector } from './KitSelector';
 import { VintageFader, VintageToggle } from './VintageControls';
 import { VintagePushButton } from './vintage';
+import { AudioControlRoutingPanel } from './AudioControlRoutingPanel';
 
 interface StageMatrixRackProps {
   patch: StudioPatch;
@@ -217,6 +218,7 @@ interface StageSideRackProps {
   onApplySeed: (seed: string) => void;
   onLoadPreset: (preset: StudioPatch) => void;
   onDeleteCustomPreset: (id: string) => void;
+  onVisualChange: (updates: Partial<StudioPatch['visual']>) => void;
 }
 
 /** Right console rack: Seed, BPM/Genre Locks + Collapsible Genre Studies. */
@@ -232,6 +234,7 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
   onApplySeed,
   onLoadPreset,
   onDeleteCustomPreset,
+  onVisualChange,
 }) => {
   return (
     <div className="vintage-rack flex-1 min-h-0 flex flex-col bg-[#000000]">
@@ -302,6 +305,9 @@ export const StageSideRack: React.FC<StageSideRackProps> = ({
         </div>
       </form>
 
+      {patch.visual.mode === 'composite' && (
+        <AudioControlRoutingPanel routes={patch.visual.audioControlRoutes ?? []} onChange={(audioControlRoutes) => onVisualChange({ audioControlRoutes })} />
+      )}
       <GenreStudiesList
         patch={patch}
         allPresets={allPresets}
