@@ -3,6 +3,7 @@ import { hash2 } from './types';
 export interface FlameState {seed:number;elapsed:number;x:number;y:number;iteration:number;density:Float32Array;canvas:HTMLCanvasElement|null;surface:CanvasRenderingContext2D|null;}
 export const FLAME_SIZE=160;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+function paletteRgb(color:string):[number,number,number]{const m=/^#?([\da-f]{6})$/i.exec(color);if(!m)return [0,0,0];const n=Number.parseInt(m[1],16);return [(n>>16)&255,(n>>8)&255,n&255];}
 export function flameTransform(x:number,y:number,variant:number):[number,number]{
  if(variant===0)return [Math.sin(x*1.5),Math.sin(y*1.5)];
  if(variant===1){const r=Math.hypot(x,y)+1e-5,a=Math.atan2(y,x);return [Math.sin(a)/r,Math.cos(a)*r];}
@@ -35,8 +36,9 @@ export function drawFractalFlame(rc:StyleRenderCtx):void{
  if(slot.seed!==rc.seedOffset)Object.assign(slot,createFlameState(rc.seedOffset));advanceFlame(slot,rc.dtScale,rc.reducedMotion,Math.min(1,rc.motion.bass*.65+rc.frame.subEnergy*.25+(rc.choreography?.low??0)*.1),Math.min(1,rc.motion.high*.65+rc.frame.highEnergy*.25+(rc.choreography?.high??0)*.1));
  if(slot.surface&&slot.canvas){
   const image=slot.surface.createImageData(FLAME_SIZE,FLAME_SIZE),data=image.data;
-  for(let i=0;i<slot.density.length;i++){const v=1-Math.exp(-slot.density[i]*.7),index=i*4;
-   const red=v>.72;data[index]=Math.round(v*255);data[index+1]=red?0:Math.round(v*255);data[index+2]=red?0:Math.round(v*255);data[index+3]=Math.round(v*255);
+  const foreground=paletteRgb(pal.fg),accent=paletteRgb(pal.accent);
+  for(let i=0;i<slot.density.length;i++){const v=1-Math.exp(-slot.density[i]*.7),index=i*4,base=v>.72?accent:foreground;
+   data[index]=Math.round(base[0]*v);data[index+1]=Math.round(base[1]*v);data[index+2]=Math.round(base[2]*v);data[index+3]=Math.round(v*255);
   }
   slot.surface.putImageData(image,0,0);ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(slot.canvas,mx,my,w,h);ctx.restore();
  }else{
