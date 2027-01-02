@@ -39,6 +39,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_dune_ridges', 'Dune Ridges', 'Wind-carved sand waves migrate diagonally and accumulate into long soft ridges.', {
     audioHeight: (x, y, e) => { const wind = Math.sin((x + y * 0.38) / e.u * (17 + e.motion.air * 18) + e.motion.low * 5); const crest = Math.pow(Math.max(0, wind), 2); return crest * e.motion.low * 0.52 + wind * e.motion.air * 0.2; }, audioLean: (x, y, e) => [e.motion.air * 0.7, Math.sin(x / e.u * 12) * e.motion.low * 0.65],
     
+    clock: (e) => 0.004 + e.motion.air * 0.024 + e.motion.low * 0.012,
+    trigger: (rc) => rc.motion.air > 0.82 || rc.motion.low > 0.84,
     head: 'dash',
     z: (x, y, e) => {
       const warped = y / e.u * 17 + Math.sin(x / e.u * 6 - e.t * 0.3) * 2.4;
@@ -49,6 +51,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_mountain_spine', 'Mountain Spine', 'A chain of sharp peaks and folded foothills rises out of a low relief plane.', {
     audioHeight: (x, y, e) => { const ridge = Math.exp(-Math.abs(y / e.h - 0.48 - Math.sin(x / e.u * 8) * 0.07) * (18 + e.motion.mid * 24)); const foothill = Math.sin(x / e.u * 29 + e.motion.low * 4); return ridge * e.motion.bass * 0.62 + foothill * e.motion.mid * 0.24; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.024 + e.motion.mid * 0.012,
+    trigger: (rc) => rc.motion.bass > 0.86 || rc.motion.mid > 0.84,
     head: 'square',
     z: (x, y, e) => {
       let peaks = 0;
@@ -60,6 +64,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_canyon_strata', 'Canyon Strata', 'Eroded cliff bands stack into stepped sedimentary walls and deep cuts.', {
     audioHeight: (x, y, e) => { const strata = Math.sin(y / e.u * (22 + e.motion.mid * 18) + Math.sin(x / e.u * 5) * 2); const cliff = Math.sign(x / e.w - 0.5) * e.motion.low; return strata * e.motion.mid * 0.32 + cliff * 0.22 + Math.pow(Math.max(0, Math.cos(x / e.u * 7)), 4) * e.motion.bass * 0.26; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.bass * 0.014,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.frame.tonePulse > 0.74,
     head: 'dash',
     z: (x, y, e) => {
       const strata = Math.sin((y / e.u * 22 + Math.sin(x / e.u * 4) * 1.3) * 1.2);
@@ -70,6 +76,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_tectonic_shift', 'Tectonic Plates', 'Offset continental plates grind, separate and rebound across a deep fault.', {
     audioHeight: (x, y, e) => { const fault = Math.sin(x / e.u * 4 + y / e.u * 2); const plate = x < e.w * 0.5 ? -1 : 1; return plate * e.motion.bass * 0.48 + fault * e.motion.low * 0.26; }, audioLean: (x, y, e) => [Math.sign(x - e.w * 0.5) * e.motion.low * 1.3, Math.sign(y - e.h * 0.5) * e.motion.bass * 0.9],
     
+    clock: (e) => 0.004 + e.motion.bass * 0.026 + e.motion.low * 0.012,
+    trigger: (rc) => rc.beat.kick || rc.motion.bass > 0.86,
     head: 'cross',
     z: (x, y, e) => {
       const nx = x / e.u, ny = y / e.u;
@@ -81,6 +89,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_braid_field', 'Braid Field', 'Three interwoven sinusoidal strands pass over and under in a shifting knot.', {
     audioHeight: (x, y, e) => { const a = Math.sin(x / e.u * 18 + y / e.u * 8 + e.motion.mid * 7); const b = Math.sin(x / e.u * 18 - y / e.u * 8 - e.motion.low * 6); return (a - b) * e.motion.mid * 0.24 + a * b * e.motion.high * 0.2; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.high * 0.014,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.high > 0.86,
     head: 'dash', gap: 0.95,
     z: (x, y, e) => {
       const nx = x / e.u, ny = y / e.u;
@@ -94,6 +104,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_rosette_engine', 'Rosette Engine', 'Offset floral rosettes tessellate into a mechanical ornament field.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const petal = Math.cos(a * 8 + e.motion.mid * 4); const serration = Math.cos(a * 32 + e.motion.high * 9); return petal * e.motion.mid * 0.28 * bell((r - 0.32) / 0.28) + serration * e.motion.high * 0.18; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.018 + e.motion.high * 0.014,
+    trigger: (rc) => rc.frame.tonePulse > 0.74 || rc.motion.high > 0.84,
     head: 'ring',
     z: (x, y, e) => {
       const dx = (x / e.u * 5) % 1 - 0.5, dy = (y / e.u * 5) % 1 - 0.5;
@@ -104,6 +116,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_helix_column', 'Helix Column', 'Twin helical ridges wind around a vertical cylindrical field.', {
     audioHeight: (x, y, e) => { const [r, a] = polar(x, y, e); const helix = Math.sin(a * 2 + y / e.h * 28 + e.motion.mid * 6); return helix * e.motion.mid * 0.38 + (0.5 - r) * e.motion.bass * 0.42; }, audioLean: (x, y, e) => { const [, a] = polar(x, y, e); return [Math.cos(a * 2) * e.motion.low * 0.8, Math.sin(a * 2) * e.motion.low * 0.8]; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.low * 0.012,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.low > 0.86,
     head: 'hair',
     z: (x, y, e) => {
       const a = (x / e.w) * TAU * 2.4 + (y / e.h) * TAU * 2.6 - e.t;
@@ -114,6 +128,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_heartbeat_membrane', 'Heartbeat Membrane', 'Concentric elastic tissue rings contract sharply on the downbeat.', {
     audioHeight: (x, y, e) => { const [r] = polar(x, y, e); const contraction = Math.exp(-Math.pow((r - (0.18 + e.motion.bass * 0.18)) * 18, 2)); return contraction * e.motion.bass * 0.8 + Math.sin(r * 65) * e.motion.transient * 0.24; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.026 + e.motion.transient * 0.016,
+    trigger: (rc) => rc.beat.kick || rc.frame.subPulse > 0.74,
     head: 'dot',
     z: (x, y, e) => {
       const [r] = polar(x, y, e);
@@ -124,6 +140,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_skull_relief', 'Skull Relief', 'A cranial dome, paired orbital recesses and nasal ridge form a carved anatomical mask.', {
     audioHeight: (x, y, e) => { const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.5) / e.u; const dome = Math.exp(-(nx * nx * 8 + (ny + 0.12) ** 2 * 7)); const orbit = Math.exp(-((Math.abs(nx) - 0.16) ** 2 * 180 + (ny - 0.08) ** 2 * 260)); return dome * e.motion.bass * 0.36 - orbit * e.motion.mid * 0.32 + Math.sin(ny * 95 + nx * 12) * e.motion.high * 0.08; },
     
+    clock: (e) => 0.004 + e.motion.bass * 0.018 + e.motion.mid * 0.014,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.bass > 0.86,
     head: 'dot', gap: 0.92,
     z: (x, y, e) => {
       const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.47) / e.u;
@@ -137,6 +155,8 @@ const VARIANTS: [string, string, string, Variant][] = [
   ['pin_palm_terrain', 'Palm Terrain', 'A raised palm, branching creases and five finger ridges emerge as a relief map.', {
     audioHeight: (x, y, e) => { const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.5) / e.u; const palm = Math.exp(-(nx * nx * 18 + (ny - 0.05) ** 2 * 12)); const crease = Math.sin((nx + ny * 0.6) * 58 + e.motion.mid * 5); return palm * e.motion.bass * 0.42 + crease * e.motion.mid * 0.25 + Math.sin(nx * 130 + ny * 90) * e.motion.high * 0.07; },
     
+    clock: (e) => 0.004 + e.motion.mid * 0.02 + e.motion.low * 0.012,
+    trigger: (rc) => rc.motion.mid > 0.84 || rc.motion.low > 0.86,
     head: 'dash',
     z: (x, y, e) => {
       const nx = (x - e.w * 0.5) / e.u, ny = (y - e.h * 0.52) / e.u;
