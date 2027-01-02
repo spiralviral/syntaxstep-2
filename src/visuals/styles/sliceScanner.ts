@@ -13,8 +13,8 @@ export function createSliceScannerState(seed:number,count=1320):SliceState {
  return {seed,elapsed:0,points};
 }
 export function advanceSliceScanner(s:SliceState,dt:number,reduced=false):void{s.elapsed+=Math.max(0,Math.min(8,dt))/60*(reduced?.2:1);}
-export function buildSliceFrame(s:SliceState):SliceFrame {
- const angle=s.elapsed*.31,offset=Math.sin(s.elapsed*.19)*.29,c=Math.cos(angle),si=Math.sin(angle),histogram=Array.from({length:24},()=>0);
+export function buildSliceFrame(s:SliceState,mid=0,build=0):SliceFrame {
+ const angle=s.elapsed*(.31+mid*.09),offset=Math.sin(s.elapsed*.19)*(.29-build*.08),c=Math.cos(angle),si=Math.sin(angle),histogram=Array.from({length:24},()=>0);
  const samples=s.points.map(p=>{const x=p.x*c-p.z*si,z=p.x*si+p.z*c,distance=x*c+z*si-offset,sectionX=-x*si+z*c,selected=Math.abs(distance)<.052;
   if(selected)histogram[Math.max(0,Math.min(23,Math.floor((sectionX+1.15)/2.3*24)))]+=1;
   return {x,y:p.y,z,distance,sectionX,selected};
