@@ -7,7 +7,7 @@ const inks = (rc: StyleRenderCtx) => [rc.pal.bg, rc.pal.fgHigh, rc.pal.accent];
 // ---------- 291 Torn Collage ----------
 export function drawTornCollage(rc: StyleRenderCtx): void {
   const { ctx, mx, my, w, h, beat, isPlaying } = rc;
-  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, n: 0, seed: rc.seedOffset }));
+  const m = rc.memory(() => ({ c: undefined as HTMLCanvasElement | undefined, n: 0, seed: rc.seedOffset, wasFlux: false }));
   const { g, fresh } = layer(m, w, h);
   const col = inks(rc);
   const paste = (size: number, stretch: number) => {
@@ -16,13 +16,14 @@ export function drawTornCollage(rc: StyleRenderCtx): void {
     const tone = n % 3, sides = 3 + Math.floor(r(1) * 6);
     g.save();
     g.translate(r(2) * w, r(3) * h);
-    g.rotate(r(4) * TAU);
+    const audioStretch = 0.82 + rc.motion.stereo * 0.45;
+    g.rotate(r(4) * TAU + (rc.motion.high - 0.5) * 0.18);
     g.beginPath();
     for (let i = 0; i < sides * 14; i++) {
       const u = i / (sides * 14), side = Math.floor(u * sides), f = u * sides - side;
       const a = (side / sides) * TAU, b = ((side + 1) / sides) * TAU;
-      const tear = 1 + (hash2(n, i, 5) - 0.5) * 0.09;
-      g.lineTo((Math.cos(a) * (1 - f) + Math.cos(b) * f) * size * stretch * tear, ((Math.sin(a) * (1 - f) + Math.sin(b) * f) * size * tear) / stretch);
+      const tear = 1 + (hash2(n, i, 5) - 0.5) * (0.09 + rc.motion.flux * 0.08);
+      g.lineTo((Math.cos(a) * (1 - f) + Math.cos(b) * f) * size * stretch * audioStretch * tear, ((Math.sin(a) * (1 - f) + Math.sin(b) * f) * size * tear) / (stretch * audioStretch));
     }
     g.closePath();
     g.shadowColor = col[0];
@@ -45,6 +46,11 @@ export function drawTornCollage(rc: StyleRenderCtx): void {
     g.restore();
   };
   if (fresh) for (let i = 0; i < 24; i++) paste(h * (0.1 + hash2(i, 9, m.seed) * 0.3), 1);
+  const fluxDrive = Math.min(1, rc.motion.transient * 0.45 + rc.motion.flux * 0.35 + rc.motion.high * 0.2);
+  if (isPlaying && !rc.reducedMotion && fluxDrive > 0.5 && !m.wasFlux) {
+    paste(h * (0.05 + rc.motion.bass * 0.08), 0.9 + rc.motion.stereo * 1.5);
+  }
+  m.wasFlux = fluxDrive > 0.5;
   if (isPlaying) {
     if (beat.kick) paste(h * (0.14 + hash2(m.n, 10, m.seed) * 0.24), 1);
     if (beat.snare) paste(h * 0.14, 2.8);
