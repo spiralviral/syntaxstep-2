@@ -20,7 +20,7 @@ export const VISUAL_STYLES_PART_6: VisualStyleMeta[] = [
     index: '413',
     label: 'Network Typography',
     category: 'Generative Systems',
-    description: 'A flat kinetic SYNTHESIS composition with sliced glyphs, a labelled proximity graph and a separate purple dotted target event, resolving to clean black without branding marks.',
+    description: 'A flat kinetic SYNTHESIS composition with sliced glyphs, a labelled proximity graph and a separate red dotted target event, resolving to clean black without branding marks.',
   },
   {
     id: 'texture_matrix',
