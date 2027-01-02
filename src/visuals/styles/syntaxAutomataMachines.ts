@@ -326,7 +326,7 @@ export function drawPetriTokenNet(rc: StyleRenderCtx): void {
 
 /** 264 — CA Drum Cylinder: 3D wrapped elementary cellular automaton spinning on beat */
 export function drawElementaryRuleCylinder(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, patch, vectorScale } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, patch, vectorScale } = rc;
   const phase = resolveSyntaxPhase(rc, 'cellular');
   const cx = mx + w * 0.5;
   const cy = my + h * 0.5;
@@ -365,7 +365,7 @@ export function drawElementaryRuleCylinder(rc: StyleRenderCtx): void {
 
 /** 266 — Sorting Network: live comparator dance swapping FFT bars across red gates */
 export function drawSortingNetworkBars(rc: StyleRenderCtx): void {
-  const { ctx, mx, my, w, h, frame, phase: basePhase, pal, s, vectorScale, energyFlux } = rc;
+  const { ctx, mx, my, w, h, frame, pal, s, vectorScale, energyFlux } = rc;
   const phase = resolveSyntaxPhase(rc, 'sorting');
   const wires = 16;
   const stages = 14;
