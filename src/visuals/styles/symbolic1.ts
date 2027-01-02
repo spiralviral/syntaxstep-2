@@ -400,19 +400,20 @@ export function drawAlchemicalWheel(rc: StyleRenderCtx): void {
   for (let i = 0; i < sidesList.length; i++) {
     const n = sidesList[i];
     const rr = R * ((i + 1) / sidesList.length);
-    const rot = phase * (i % 2 === 0 ? 0.25 : -0.3) + i * 0.5;
     const sp = specAt(frame, i / sidesList.length);
+    const spectralRadius = rr * (0.82 + sp * 0.36);
+    const rot = phase * (i % 2 === 0 ? 0.25 : -0.3) + i * 0.5 + (sp - 0.4) * 0.22;
     const target = sp > 0.58 || i === 0 ? red : fg;
     for (let k = 0; k < n; k++) {
       const a = rot + (k * Math.PI * 2) / n;
-      const px = cx + Math.cos(a) * rr;
-      const py = cy + Math.sin(a) * rr;
+      const px = cx + Math.cos(a) * spectralRadius;
+      const py = cy + Math.sin(a) * spectralRadius;
       if (k === 0) target.moveTo(px, py);
       else target.lineTo(px, py);
     }
     target.closePath();
     fg.moveTo(cx + rr, cy);
-    fg.arc(cx, cy, rr, 0, Math.PI * 2);
+    fg.arc(cx, cy, spectralRadius, 0, Math.PI * 2);
   }
   ctx.strokeStyle = pal.fg;
   ctx.lineWidth = Math.max(1.2, 2 * s);
