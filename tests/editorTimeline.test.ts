@@ -93,8 +93,13 @@ pairTrack.clips.push({
   enabled: true, visualMode: 'circuit_board', seed: 'pcb-seed', opacity: 1, inverted: false,
 });
 const dropPair = createChoreographyFromAnalysis(pairTimeline, sampleAnalysis, 'drop-pair');
-assert.equal(dropPair.transitions?.length, 1);
-assert.equal(dropPair.transitions?.[0].kind, 'grid-flip');
-assert.equal(dropPair.transitions?.[0].endSec, 8);
-assert.equal(normalizeEditorTimeline(dropPair).transitions?.length, 1);
+const generatedPairTrack = dropPair.tracks.find((track) => track.id === 'visual-main')!;
+const generatedDestination = generatedPairTrack.clips.find((clip) => clip.id === 'pair-pcb');
+assert.ok(generatedDestination?.type === 'visual' && generatedDestination.transitionIn?.generated);
+assert.deepEqual(generatedDestination?.type === 'visual' ? generatedDestination.transitionIn : undefined, {
+  kind: 'grid-flip', durationSec: 2, generated: true, finishOnDrop: true,
+});
+const normalizedPair = normalizeEditorTimeline(dropPair);
+const normalizedDestination = normalizedPair.tracks.find((track) => track.id === 'visual-main')!.clips.find((clip) => clip.id === 'pair-pcb');
+assert.ok(normalizedDestination?.type === 'visual' && normalizedDestination.transitionIn?.finishOnDrop);
 console.log('Editor timeline and choreography tests passed.');

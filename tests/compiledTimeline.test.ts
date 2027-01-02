@@ -33,25 +33,21 @@ sourceClip.visualMode = 'truchet_tiles';
 transitionTrack.clips.push({
   id: 'pcb-drop', name: 'PCB Traces at drop', type: 'visual', startSec: 10, durationSec: 10,
   enabled: true, visualMode: 'circuit_board', seed: 'pcb-drop', opacity: 1, inverted: false,
+  transitionIn: { kind: 'grid-flip', durationSec: 2, generated: true, finishOnDrop: true },
 });
-transitionTimeline.transitions = [{
-  id: 'drop-grid-flip', kind: 'grid-flip', fromClipId: sourceClip.id, toClipId: 'pcb-drop',
-  fromMode: 'truchet_tiles', toMode: 'circuit_board', fromSeed: sourceClip.seed, toSeed: 'pcb-drop',
-  fromInverted: false, toInverted: false, startSec: 8, endSec: 10, generated: true, finishOnDrop: true,
-}];
 const transitionCompiled = compileEditorTimeline(transitionTimeline);
 const beforeTransition = resolveCompiledEditorFrame(patch, transitionCompiled, 7.9);
 const halfwayTransition = resolveCompiledEditorFrame(patch, transitionCompiled, 9);
 const atDrop = resolveCompiledEditorFrame(patch, transitionCompiled, 10);
 const afterDrop = resolveCompiledEditorFrame(patch, transitionCompiled, 10.1);
 assert.equal(beforeTransition.visualLayers.length, 1);
-assert.equal(halfwayTransition.patch.visual.mode, 'circuit_board');
+assert.equal(halfwayTransition.visualLayers.length, 2);
 assert.equal(halfwayTransition.visualLayers[0].visualMode, 'truchet_tiles');
 assert.equal(halfwayTransition.visualLayers[1].visualMode, 'circuit_board');
 assert.deepEqual(halfwayTransition.visualLayers[1].transition, { kind: 'grid-flip', progress: 0.5 });
-assert.equal(atDrop.visualLayers[1].transition?.progress, 1);
+assert.equal(atDrop.visualLayers.length, 1);
+assert.equal(atDrop.visualLayers[0].visualMode, 'circuit_board');
 assert.equal(afterDrop.visualLayers.length, 1);
-assert.equal(afterDrop.visualLayers[0].visualMode, 'circuit_board');
 assert.equal(getGridFlipCellProgress(0, 0, 0), 0);
 assert.equal(getGridFlipCellProgress(1, 0, 0), 1);
 assert.ok(getGridFlipCellProgress(0.75, 3, 2) >= getGridFlipCellProgress(0.25, 3, 2));
